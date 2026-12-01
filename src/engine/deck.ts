@@ -1,6 +1,7 @@
 // Deck lists: parsing (choom.gg / official / sim formats), validation, export.
 import { CARD_BY_ID, cardLabel, findCard } from './cards';
 import type { CardDef, Color, DeckList } from './types';
+import type { PlayFormat } from '../lib/playFormat';
 
 export interface ParseResult {
   deck: DeckList;
@@ -197,8 +198,71 @@ export function ramLimits(deck: DeckList): Record<Color, number> {
   return r;
 }
 
+/** The formats decks are built in from opened cards, with the Legends each takes (tournament rules D.2.1 to D.2.4). */
+const SEALED_LEGENDS: Readonly<Record<Exclude<PlayFormat, 'chooms'>, readonly [min: number, max: number]>> = {
+  prerelease: [3, 3],
+  'six-pack': [0, 3],
+  'chroming-up': [0, 3],
+  'chooms-sealed': [0, 3],
+};
+const SEALED_MAIN_MIN = 30;
+const SEALED_COLORS_MAX = 3;
+
+/**
+ * Validate a deck list for a format (src/lib/playFormat.ts); no format is constructed, and Chooms with constructed decks
+ * plays by the same deck rules (tournament rules D.2.4, D.1). `pool`: the cards opened (ids, one per copy; for Chooms
+ * sealed the share of the team's pool this player builds from, or the whole pool to check one deck alone): with it, a
+ * sealed deck, its Legends and its sideboard may use each card only as often as it was opened. Constructed ignores it.
+ */
+export function validateDeck(deck: DeckList, format: 'constructed' | PlayFormat = 'constructed', pool?: readonly string[]): string[] {
+  return format === 'constructed' || format === 'chooms' ? validateConstructed(deck) : validateSealed(deck, format, pool);
+}
+
+/**
+ * Sealed play (tournament rules D.2.1 to D.2.4). Not stated there, so the comprehensive rules stand: Legends must have
+ * different names (CR 7.3.1; D.2 sets aside the deck size, the copy limit and the RAM limits, not this), and a Legend is
+ * no main-deck card (CR 7.3). The sideboard is any of the unused non-Legend cards, of any colour.
+ */
+function validateSealed(deck: DeckList, format: Exclude<PlayFormat, 'chooms'>, pool?: readonly string[]): string[] {
+  const limits = Object.hasOwn(SEALED_LEGENDS, format) ? SEALED_LEGENDS[format] : undefined;
+  if (!limits) return [`Unknown format: ${String(format)}.`];
+  const errs: string[] = [];
+  const all = [...deck.legends, ...deck.main, ...deck.sideboard];
+  for (const id of new Set(all)) if (!CARD_BY_ID[id]) errs.push(`Unknown card id: ${id}.`);
+  const [min, max] = limits;
+  const n = deck.legends.length;
+  if (n < min || n > max) errs.push(min === max ? `Needs exactly ${min} Legends (has ${n}).` : `At most ${max} Legends (has ${n}).`);
+  for (const id of deck.legends) {
+    const c = CARD_BY_ID[id];
+    if (c && c.type !== 'Legend') errs.push(`${cardLabel(c)} is not a Legend.`);
+  }
+  const names = deck.legends.map((id) => CARD_BY_ID[id]?.name);
+  if (new Set(names).size !== names.length) errs.push('Legends must have different names.');
+  if (deck.main.length < SEALED_MAIN_MIN) errs.push(`Main deck must be at least ${SEALED_MAIN_MIN} cards (has ${deck.main.length}).`);
+  const colors = new Set<Color>();
+  for (const id of new Set(deck.main)) {
+    const c = CARD_BY_ID[id];
+    if (!c) continue;
+    if (c.type === 'Legend') errs.push(`${cardLabel(c)} is a Legend and can't be in the main deck.`);
+    else colors.add(c.color);
+  }
+  if (colors.size > SEALED_COLORS_MAX) errs.push(`Main deck can use at most ${SEALED_COLORS_MAX} colors (has ${[...colors].sort().join(', ')}).`);
+  for (const id of new Set(deck.sideboard)) {
+    const c = CARD_BY_ID[id];
+    if (c?.type === 'Legend') errs.push(`${cardLabel(c)} is a Legend and can't be in the sideboard.`);
+  }
+  if (pool) {
+    const opened = counts([...pool]);
+    for (const [id, k] of counts(all)) {
+      const have = opened.get(id) ?? 0;
+      if (k > have) errs.push(`${CARD_BY_ID[id] ? cardLabel(CARD_BY_ID[id]) : id}: ${k} used, ${have} opened.`);
+    }
+  }
+  return errs;
+}
+
 /** Validate against constructed rules (CR 7.3, 3.20; tournament sideboard = 7). */
-export function validateDeck(deck: DeckList): string[] {
+function validateConstructed(deck: DeckList): string[] {
   const errs: string[] = [];
   for (const id of new Set([...deck.legends, ...deck.main, ...deck.sideboard])) if (!CARD_BY_ID[id]) errs.push(`Unknown card id: ${id}.`);
   if (deck.legends.length !== 3) errs.push(`Needs exactly 3 Legends (has ${deck.legends.length}).`);
