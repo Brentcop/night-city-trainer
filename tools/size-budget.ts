@@ -23,7 +23,11 @@
 // The coach's raised 325 → 330 on 2026-11-25 on purpose (REVIEW_2026-11-25 row 6): its grades are worded in win chance
 // from src/lib/ratingCost.ts (the measured cost of each rating band, and the sentences that say it), which took it to
 // 325.3 kB; the confirmation of its costly grades (rows 2, 3) had already used most of its headroom.
-export const WORKER_BUDGET_KB: Readonly<Record<string, number>> = { game: 315, coach: 330, review: 335, watch: 320, bot: 315, playout: 315 };
+// All raised by 11 kB on 2026-12-01 on purpose (ROADMAP3 SRC-2, logged there for the owner): a newly rated deck adds its
+// row of the card table to every worker (about 0.66 kB), the review worker had 1.4 kB left (333.6), so the weekly
+// deck-finding job could have added two decks before the rating series' commit failed the build. 11 kB is room for the 16
+// decks a run may add; the job itself stops where the next deck would not fit (scripts/deck-import-add-run.ts).
+export const WORKER_BUDGET_KB: Readonly<Record<string, number>> = { game: 326, coach: 341, review: 346, watch: 331, bot: 326, playout: 326 };
 
 /** "game.worker-CqcC5VWM.js" → "game"; null for a file that is not a worker bundle. */
 export function workerName(file: string): string | null {
@@ -95,11 +99,14 @@ export function budgetProblems(files: readonly { name: string; bytes: number }[]
 // Decided by the owner on 2026-11-26 ("Yes, four more"): raised from 330 to 360 kB, to record events 27 to 30 on
 // SIM_VERSION 13 beside event 26 (five full-field events, as events 20 to 24 were on version 9). After the re-rating
 // on version 13 the sum was 314.3 kB; event 26 took it to 321.5 (7.2 kB, its rounds and the pairings it gave records).
+// Raised from 360 to 400 kB on 2026-12-01 (ROADMAP3 section 4: the owner allows up to 450, as needed, each raise logged):
+// 345.5 kB that day, and a new deck takes about 0.4 kB when it joins and up to 2.5 kB once it is rated, so 16 decks (one
+// run of the weekly deck-finding job) need about 40 kB.
 
 /** gzip kB: the most one knowledge-pack part file may weigh (the packing in src/lib/kb/site.ts cuts to it). */
 export const KB_FILE_CAP_KB = 90;
 /** gzip kB: every part that loads with the first search, together. */
-export const KB_FIRST_SEARCH_BUDGET_KB = 360;
+export const KB_FIRST_SEARCH_BUDGET_KB = 400;
 /** gzip kB of the search page's chunk (Search-<hash>.js: the page and the search core; 12.26 kB since RAG_PLAN step 4.9). */
 export const SEARCH_CHUNK_BUDGET_KB = 13;
 
