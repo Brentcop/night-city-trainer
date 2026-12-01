@@ -15,8 +15,15 @@
 // spread the library's ratings show (0.51 by the same EM on the pool of 2026-11-22): harmless at 400 games a deck, but
 // it spread the ratings of decks with 20 to 60 games about 1.5 times too far.
 //
-// Intervals (2026-11-12, SIM-6): the expected win rate of deck k against a field is a function of every rating, so its
-// variance is gᵀΣg with g its gradient and Σ the inverse of the full Hessian of the log posterior at the optimum (ratings
+// The expected win rate of deck k against a field (`expectedVs`) is the mean over the field's other decks of the prediction
+// for the pair averaged over both seats (`seatAverage`, what `predictPair` gives): P = (σ(r_k − r_j + h) + σ(r_k − r_j − h)) / 2.
+// Every number called an expected win rate (ratings.json wrField and wrMeta, the Sim tiers, the series' ranges, the
+// anchored "Your decks" rating, a season's own fit) is this one function. Until 2026-12-01 (ROADMAP3 STAT-3) it was the
+// mean of σ(r_k − r_j), as if nobody went first, which read up to 0.5 points further from 50% than the same fit's own
+// predictions (the head-to-heads, the upsets and the forecast always averaged both seats).
+//
+// Intervals (2026-11-12, SIM-6): the expected win rate of deck k against a field is a function of every rating and of h, so
+// its variance is gᵀΣg with g its gradient and Σ the inverse of the full Hessian of the log posterior at the optimum (ratings
 // and h). The diagonal approximation it replaced (1 / (prior precision + Σ p(1−p) over k's games), with every other
 // rating held fixed) ignores the opponents' own uncertainty and is kept as `mode: 'diagonal'` for comparison.
 
@@ -212,28 +219,57 @@ export function invertSpd(m: readonly (readonly number[])[]): number[][] {
   return out;
 }
 
-/** Expected win rate of a deck rated `rk` against the decks `pool` (indices into `r`), leaving out `k` itself. */
-export function expectedVs(r: readonly number[], k: number, rk: number, pool: readonly number[]): number {
+/** The chance to win a game at rating difference d, averaged over going first and going second (going-first term h). */
+export const seatAverage = (d: number, h: number): number => (σ(d + h) + σ(d - h)) / 2;
+
+/** The derivatives of seatAverage: with respect to d, and with respect to h. */
+function seatSlopes(d: number, h: number): [number, number] {
+  const p1 = σ(d + h);
+  const p2 = σ(d - h);
+  const w1 = p1 * (1 - p1);
+  const w2 = p2 * (1 - p2);
+  return [(w1 + w2) / 2, (w1 - w2) / 2];
+}
+
+/**
+ * Expected win rate of a deck rated `rk` against the decks `pool` (indices into `r`), leaving out `k` itself: the mean of
+ * the seat-averaged predictions, h being the fit's going-first term.
+ */
+export function expectedVs(r: readonly number[], k: number, rk: number, pool: readonly number[], h: number): number {
   let s = 0;
   let c = 0;
   for (const j of pool) {
     if (j === k) continue;
-    s += σ(rk - r[j]!);
+    s += seatAverage(rk - r[j]!, h);
     c++;
   }
   return s / Math.max(1, c);
 }
 
-/** Gradient of expectedVs(r, k, r[k], pool) with respect to every parameter (n + 1 long; h's entry is 0). */
-export function fieldGradient(r: readonly number[], k: number, pool: readonly number[]): number[] {
-  const g = new Array<number>(r.length + 1).fill(0);
+/** The derivative of expectedVs with respect to `rk`. */
+export function expectedVsSlope(r: readonly number[], k: number, rk: number, pool: readonly number[], h: number): number {
+  let s = 0;
+  let c = 0;
+  for (const j of pool) {
+    if (j === k) continue;
+    s += seatSlopes(rk - r[j]!, h)[0];
+    c++;
+  }
+  return s / Math.max(1, c);
+}
+
+/** Gradient of expectedVs(r, k, r[k], pool, h) with respect to every parameter (n + 1 long; the last entry is h's). */
+export function fieldGradient(fit: Pick<RatingFit, 'r' | 'h'>, k: number, pool: readonly number[]): number[] {
+  const { r, h } = fit;
+  const n = r.length;
+  const g = new Array<number>(n + 1).fill(0);
   const others = pool.filter((j) => j !== k);
   const c = Math.max(1, others.length);
   for (const j of others) {
-    const p = σ(r[k]! - r[j]!);
-    const d = (p * (1 - p)) / c;
-    g[k]! += d;
-    g[j]! -= d;
+    const [dr, dh] = seatSlopes(r[k]! - r[j]!, h);
+    g[k]! += dr / c;
+    g[j]! -= dr / c;
+    g[n]! += dh / c;
   }
   return g;
 }
@@ -262,14 +298,15 @@ export interface FieldInterval {
 /**
  * The expected win rate of deck k against `pool` with a two-sided interval of `z` standard errors. The interval is
  * drawn on the rating scale and mapped through expectedVs, so it stays inside (0, 1) and keeps its old shape:
- * - 'full': the effective rating spread is sd(wr) / (∂wr/∂r_k), with sd(wr)² = gᵀΣg over every rating;
- * - 'diagonal': the deck's own diagonal standard error, every other rating fixed (the rule before 2026-11-12).
+ * - 'full': the effective rating spread is sd(wr) / (∂wr/∂r_k), with sd(wr)² = gᵀΣg over every rating and h;
+ * - 'diagonal': the deck's own diagonal standard error, every other rating and h fixed (the rule before 2026-11-12).
  */
 export function fieldInterval(fit: RatingFit, k: number, pool: readonly number[], o: { z?: number; mode?: 'full' | 'diagonal' } = {}): FieldInterval {
   const z = o.z ?? 1.645;
-  const g = fieldGradient(fit.r, k, pool);
+  const g = fieldGradient(fit, k, pool);
   const dk = g[k]!;
-  const wr = expectedVs(fit.r, k, fit.r[k]!, pool);
+  const at = (rk: number) => expectedVs(fit.r, k, rk, pool, fit.h);
+  const wr = at(fit.r[k]!);
   let sdRating: number;
   let sdWr: number;
   if (o.mode === 'diagonal') {
@@ -279,13 +316,12 @@ export function fieldInterval(fit: RatingFit, k: number, pool: readonly number[]
     sdWr = Math.sqrt(Math.max(0, quad(fit.cov, g)));
     sdRating = dk > 0 ? sdWr / dk : Math.sqrt(fit.cov[k]![k]!);
   }
-  return { wr, lo: expectedVs(fit.r, k, fit.r[k]! - z * sdRating, pool), hi: expectedVs(fit.r, k, fit.r[k]! + z * sdRating, pool), sdWr, sdRating };
+  return { wr, lo: at(fit.r[k]! - z * sdRating), hi: at(fit.r[k]! + z * sdRating), sdWr, sdRating };
 }
 
-/** Predicted score of a against b averaged over both seats (the going-first term cancels). */
+/** Predicted score of a against b averaged over both seats. */
 export function predictPair(fit: Pick<RatingFit, 'r' | 'h'>, i: number, j: number): number {
-  const d = fit.r[i]! - fit.r[j]!;
-  return (σ(d + fit.h) + σ(d - fit.h)) / 2;
+  return seatAverage(fit.r[i]! - fit.r[j]!, fit.h);
 }
 
 // ---------------------------------------------------------------- the extra-games planner
@@ -364,13 +400,13 @@ export function planExtraGames(fit: RatingFit, o: PlanOptions): Plan {
   const n = fit.names.length;
   const pool = o.pool ?? fit.names.map((_, k) => k);
   const eligible = o.eligible ?? fit.names.map((_, k) => k);
-  const grads = fit.names.map((_, k) => fieldGradient(fit.r, k, pool));
+  const grads = fit.names.map((_, k) => fieldGradient(fit, k, pool));
   const varOf = (cov: number[][], k: number) => Math.max(0, quad(cov, grads[k]!));
   const bounds = o.boundaries ?? TIER_BOUNDARIES;
   const weight = fit.names.map((_, k) => {
     if ((o.target ?? 'tiers') === 'width') return 1;
     const sd = Math.sqrt(varOf(fit.cov, k)) || 1e-9;
-    const wr = expectedVs(fit.r, k, fit.r[k]!, pool);
+    const wr = expectedVs(fit.r, k, fit.r[k]!, pool, fit.h);
     const d = Math.min(...bounds.map((b) => Math.abs(wr - b)));
     return Math.exp(-0.5 * (d / sd) ** 2);
   });
@@ -521,7 +557,7 @@ export function simulateCoverage(o: { decks: number; rounds: number; gamesPerMat
     const centred = truth.map((x) => x - mean);
     for (let k = 0; k < o.decks; k++) {
       if (!fit.played[k]) continue;
-      const tw = expectedVs(centred, k, centred[k]!, pool);
+      const tw = expectedVs(centred, k, centred[k]!, pool, o.h ?? 0.07);
       const f = fieldInterval(fit, k, pool, { z: o.z ?? 1.645 });
       const d = fieldInterval(fit, k, pool, { z: o.z ?? 1.645, mode: 'diagonal' });
       if (tw >= f.lo && tw <= f.hi) hitF++;

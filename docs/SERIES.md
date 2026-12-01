@@ -54,8 +54,8 @@ The five numbers that matter most:
 ## What "under a chosen width" means (Q1)
 
 - **The figure.** The 90% range that `ratings.json` already stores for each deck: its expected win rate against our
-  field (every library list once, the Hard bot, the current simulator version), drawn from the full covariance of
-  the fit (`fieldInterval` in `src/lib/ratingModel.ts`). Half-width = (`wrFieldHi` − `wrFieldLo`) / 2.
+  field (every library list once, the Hard bot, the current simulator version, both seats averaged since 2026-12-01),
+  drawn from the full covariance of the fit (`fieldInterval` in `src/lib/ratingModel.ts`). Half-width = (`wrFieldHi` − `wrFieldLo`) / 2.
 - **The target.** The widest half-width over every deck of the series field. The mean hides the worst deck; a
   tier-weighted target ("settle the letters near a boundary", the planner's default `--target tiers`) never got
   every deck under ±4 within 45,000 games in simulation (it keeps spending on the decks near a boundary), and its
@@ -282,7 +282,8 @@ files together, breaks "an event's id is its seed" and the immutability the repl
 
 The shares file does not exist yet, so the numbers use **invented** shares of the shape `outsideFieldShares` gives
 (20 library decks with weights summing to 65%, 35% of the field uncovered), three seeds. The figure is "expected win
-rate against the real field" = Σ_j w_j σ(r_k − r_j) / Σ_{j≠k} w_j from the same fit, no extra games; its range by the
+rate against the real field" = Σ_j w_j σ(r_k − r_j) / Σ_{j≠k} w_j from the same fit, no extra games (measured before 2026-12-01;
+built, it would average both seats as `expectedVs` does since then: (σ(r_k − r_j + h) + σ(r_k − r_j − h)) / 2); its range by the
 same delta method with the weighted gradient, and optionally the pair spread added (6.4 points × √Σw²/Σw).
 
 | | invented field 1 | 2 | 3 |

@@ -46,7 +46,7 @@ Numbers are fractions: 0.01 is one point. Stored numbers are rounded to 6 decima
 
 | Kind | Nature | Method | Number | Baseline | `n` | Family |
 |---|---|---|---|---|---|---|
-| `deck-strength` | result | `rating-model` | Expected win rate against the field, with its stored 90% range (full covariance), from `src/data/ratings.json`. | 0.5 | rated games | the 47 decks |
+| `deck-strength` | result | `rating-model` | Expected win rate against the field (both seats averaged), with its stored 90% range (full covariance), from `src/data/ratings.json`. | 0.5 | rated games | the 47 decks |
 | `matchup` | result | `shrunk` | The shrunk head-to-head of `public/data/h2h.json` (`h2hFileLookup`), with the raw record in `detail.raw`. Interval below. | 0.5 | the fewer rated games of the two decks | the deck's matchups |
 | `matchup` | result | `direct-games` | Meta decks only: the pairing's recorded win rate over its analysis games, Wilson interval. | 0.5 | the pairing's games | the deck's direct matchups |
 | `seat` | result | `model-residual` | Result minus the ratings' prediction, going first minus going second (below). | 0 | the fewer games of the two seats | the 47 decks |

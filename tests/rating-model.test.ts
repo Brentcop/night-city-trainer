@@ -1,7 +1,9 @@
 // SIM-6: the power-rating model with its full covariance (src/lib/ratingModel.ts), the coverage of its intervals on
 // simulated ratings, and the extra-games planner.
 import { describe, expect, it } from 'vitest';
-import { expectedVs, fieldInterval, fitRatings, invertSpd, planExtraGames, PRIOR_SD_START, priorSdStep, seededRandom, simulateCoverage, type RatedGame } from '../src/lib/ratingModel';
+import { RATINGS } from '../src/data/index';
+import { hFromEdge } from '../src/lib/anchoredRating';
+import { expectedVs, expectedVsSlope, fieldGradient, fieldInterval, fitRatings, invertSpd, planExtraGames, predictPair, PRIOR_SD_START, priorSdStep, seededRandom, simulateCoverage, type RatedGame } from '../src/lib/ratingModel';
 
 const σ = (x: number) => 1 / (1 + Math.exp(-x));
 
@@ -91,7 +93,7 @@ describe('the rating fit', () => {
       expect(f.lo).toBeLessThan(f.wr);
       expect(f.hi).toBeGreaterThan(f.wr);
       expect(f.hi - f.lo).toBeGreaterThanOrEqual(d.hi - d.lo - 1e-9);
-      expect(f.wr).toBeCloseTo(expectedVs(fit.r, k, fit.r[k]!, all), 12);
+      expect(f.wr).toBeCloseTo(expectedVs(fit.r, k, fit.r[k]!, all, fit.h), 12);
     }
   });
 
@@ -100,6 +102,82 @@ describe('the rating fit', () => {
     expect(c.full).toBeGreaterThan(0.85);
     expect(c.full).toBeGreaterThanOrEqual(c.diagonal);
     expect(c.fullWidth).toBeGreaterThan(c.diagonalWidth);
+  });
+});
+
+// ROADMAP3 STAT-3: the expected win rate against a field is the seat-averaged prediction, in one definition
+describe('the expected win rate counts both seats', () => {
+  const truth = Array.from({ length: 12 }, (_, k) => (k - 6) / 4);
+  const fit = fitRatings(synthGames(truth, 900, 21));
+  const all = fit.names.map((_, k) => k);
+  it('equals the mean of predictPair over the field, whatever the field', () => {
+    expect(Math.abs(fit.h)).toBeGreaterThan(0.01);
+    for (const pool of [all, [0, 3, 7], [2, 5]])
+      for (const k of all) {
+        const others = pool.filter((j) => j !== k);
+        const mean = others.reduce((a, j) => a + predictPair(fit, k, j), 0) / others.length;
+        expect(Math.abs(expectedVs(fit.r, k, fit.r[k]!, pool, fit.h) - mean)).toBeLessThan(1e-12);
+      }
+  });
+  it('averages 50% over the field, and a game on the play and one on the draw are equally counted', () => {
+    expect(all.reduce((a, k) => a + expectedVs(fit.r, k, fit.r[k]!, all, fit.h), 0) / all.length).toBeCloseTo(0.5, 12);
+    for (const h of [0, 0.2, 0.6]) expect(predictPair({ r: [0.5, 0], h }, 0, 1)).toBeCloseTo((σ(0.5 + h) + σ(0.5 - h)) / 2, 15);
+    // going first or second: a bigger going-first term pulls a favourite's average toward 50%
+    expect(predictPair({ r: [0.8, 0], h: 0.5 }, 0, 1)).toBeLessThan(predictPair({ r: [0.8, 0], h: 0 }, 0, 1));
+  });
+  it('its gradient, h included, is the numerical derivative; the slope is its own entry', () => {
+    const e = 1e-5;
+    for (const h of [fit.h, 0.4])
+      for (const k of [0, 5, 11])
+        for (const pool of [all, [1, 4, 9, 11]]) {
+          const g = fieldGradient({ r: fit.r, h }, k, pool);
+          expect(g).toHaveLength(all.length + 1);
+          for (const j of all) {
+            const up = [...fit.r];
+            const dn = [...fit.r];
+            up[j]! += e;
+            dn[j]! -= e;
+            expect(g[j]!).toBeCloseTo((expectedVs(up, k, up[k]!, pool, h) - expectedVs(dn, k, dn[k]!, pool, h)) / (2 * e), 8);
+          }
+          expect(g[all.length]!).toBeCloseTo((expectedVs(fit.r, k, fit.r[k]!, pool, h + e) - expectedVs(fit.r, k, fit.r[k]!, pool, h - e)) / (2 * e), 8);
+          expect(expectedVsSlope(fit.r, k, fit.r[k]!, pool, h)).toBeCloseTo(g[k]!, 12);
+        }
+    // the best and worst decks' rates do move with h
+    expect(Math.abs(fieldGradient({ r: fit.r, h: 0.4 }, 11, all)[all.length]!)).toBeGreaterThan(0.005);
+  });
+  it('the interval’s variance is gᵀΣg over the ratings and h, h’s covariances included', () => {
+    const g = fieldGradient(fit, 11, all);
+    const n = all.length;
+    let v = 0;
+    let noH = 0;
+    for (let i = 0; i <= n; i++)
+      for (let j = 0; j <= n; j++) {
+        v += g[i]! * g[j]! * fit.cov[i]![j]!;
+        if (i < n && j < n) noH += g[i]! * g[j]! * fit.cov[i]![j]!;
+      }
+    expect(fieldInterval(fit, 11, all).sdWr).toBeCloseTo(Math.sqrt(v), 12);
+    expect(v).not.toBeCloseTo(noH, 12);
+  });
+  it('ratings.json’s wrField is the seat-averaged prediction of its own ratings and going-first edge', () => {
+    const rows = RATINGS.decks;
+    const f = { r: rows.map((d) => d.rating), h: hFromEdge(RATINGS.firstPlayerEdge) };
+    rows.forEach((d, k) => {
+      const mean = rows.reduce((a, _, j) => (j === k ? a : a + predictPair(f, k, j)), 0) / (rows.length - 1);
+      expect(Math.abs(d.wrField - mean), d.name).toBeLessThan(1e-9);
+      expect(d.wrFieldLo, d.name).toBeLessThan(d.wrField);
+      expect(d.wrFieldHi, d.name).toBeGreaterThan(d.wrField);
+    });
+    const meta = rows.map((d, j) => (d.origin?.startsWith('choom.gg meta') ? j : -1)).filter((j) => j >= 0);
+    expect(meta.length).toBeGreaterThan(0);
+    rows.forEach((d, k) => {
+      const others = meta.filter((j) => j !== k);
+      expect(Math.abs(d.wrMeta! - others.reduce((a, j) => a + predictPair(f, k, j), 0) / others.length), d.name).toBeLessThan(1e-9);
+    });
+  });
+  it('coverage with a going-first term of the recorded size: near 90%, as before', () => {
+    const c = simulateCoverage({ decks: 30, rounds: 20, reps: 40, seed: 9, h: 0.36 });
+    expect(c.full).toBeGreaterThan(0.87);
+    expect(c.full).toBeLessThan(0.93);
   });
 });
 

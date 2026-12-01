@@ -179,7 +179,7 @@ describe('a seeded simulation of the rule (docs/SERIES.md E1, E2)', () => {
       const centred = w.r.map((x) => x - mean);
       w.names.forEach((_, k) => {
         const iv = fieldInterval(fit, k, pool, { z: 1.645 });
-        const truth = expectedVs(centred, k, centred[k]!, pool);
+        const truth = expectedVs(centred, k, centred[k]!, pool, H);
         if (truth >= iv.lo && truth <= iv.hi) hit++;
         cells++;
       });
@@ -262,9 +262,12 @@ describe('the matchup block (2026-11-24)', () => {
     // the same run twice is the same run; a game budget stops it in the block
     const again = await runSeries({ run: 3, input: { games: w.games, field: w.names, switches: sw }, maxGames: 50_000, play: w.play });
     expect(again).toEqual(out);
-    const short = await runSeries({ run: 3, input: { games: w.games, field: w.names, switches: sw }, maxGames: firstBlock + 30, play: w.play, chunk: 30 });
+    // (in chunks of 30 the width is met, and the block starts, after fewer games than in the run above)
+    const whole = await runSeries({ run: 3, input: { games: w.games, field: w.names, switches: sw }, maxGames: 50_000, play: w.play, chunk: 30 });
+    const budget = whole.games.length - whole.block!.start.games + 30;
+    const short = await runSeries({ run: 3, input: { games: w.games, field: w.names, switches: sw }, maxGames: budget, play: w.play, chunk: 30 });
     expect(short.stopped).toBe('budget');
-    expect(short.games).toHaveLength(firstBlock + 30);
+    expect(short.games).toHaveLength(budget);
     expect(short.block!.end.games).toBeGreaterThan(0);
     expect(short.block!.end.games).toBeLessThan(short.block!.start.games);
   });

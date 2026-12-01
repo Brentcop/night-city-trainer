@@ -8,7 +8,8 @@
 // src/lib/ratingModel.ts. 90% intervals on the expected win rate come from the full covariance of the fit (the inverse of
 // the whole Hessian, so the opponents' own uncertainty counts; SIM-6, 2026-11-12); --diagonal draws them the old way
 // (the deck's own diagonal information only, every other rating fixed) and only prints, for comparison (writes nothing). Each deck also gets:
-//   • expected win rate vs the whole field (average over every other deck) and vs the choom.gg meta archetypes;
+//   • expected win rate vs the whole field (the mean over every other deck of the model's prediction averaged over both
+//     seats: `expectedVs`) and vs the choom.gg meta archetypes;
 //   • tournament results: events played, titles, top-8s, average Swiss finish percentile, match record.
 // Which events are pooled (SIM-7): by default only those with the sim version and bot of the newest recorded event, so
 // games from another simulator version or bot never mix in silently; --sim-version / --bot pick another group or `all`
@@ -27,7 +28,7 @@ import fs from 'node:fs';
 import { bool, cli, loadLibrary, readPooled, str, writeJsonStamped } from './lib-node';
 import { aggregateManifest, type RecordedEventInput } from '../src/lib/runManifest';
 import { checkSimVersionFlag, currentListGate, parsePoolFilter, poolEvents, poolRecord, selectEvents } from './event-pool';
-import { fieldInterval, fitRatings } from '../src/lib/ratingModel';
+import { expectedVs, fieldInterval, fitRatings } from '../src/lib/ratingModel';
 import { ordinal } from '../src/lib/playedRecord';
 
 const { values: V } = cli(import.meta.url, { 'sim-version': str('latest', checkSimVersionFlag), bot: str('latest'), diagonal: bool() });
@@ -49,7 +50,6 @@ if (!games.length) {
 
 const fit = fitRatings(games);
 const { names, r, h, played } = fit;
-const expVs = (k: number, rk: number, pool: number[]) => pool.filter((j) => j !== k).reduce((a, j) => a + σ(rk - r[j]), 0) / Math.max(1, pool.filter((j) => j !== k).length);
 const MODE = V.diagonal ? 'diagonal' : 'full';
 const all = names.map((_, k) => k);
 const metaIdx = names.map((n, k) => (metaNames.has(n) ? k : -1)).filter((k) => k >= 0);
@@ -66,10 +66,10 @@ const rows = names
       rating: r[k],
       se,
       games: played[k],
-      wrField: expVs(k, r[k], all),
+      wrField: iv.wr,
       wrFieldLo: iv.lo,
       wrFieldHi: iv.hi,
-      wrMeta: metaIdx.length ? expVs(k, r[k], metaIdx) : null,
+      wrMeta: metaIdx.length ? expectedVs(r, k, r[k], metaIdx, h) : null,
       events: res?.events ?? 0,
       titles: res?.titles ?? 0,
       top8: res?.top8 ?? 0,

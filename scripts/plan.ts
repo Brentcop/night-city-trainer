@@ -7,6 +7,8 @@ import analysis from '../src/data/analysis.json';
 import meta from '../src/data/meta.json';
 import { classify, PLAN_TEXT, type ProfileKey } from '../src/ai/archetype';
 import type { DeckReport } from '../src/analysis/analyze';
+import { hFromEdge } from '../src/lib/anchoredRating';
+import { seatAverage } from '../src/lib/ratingModel';
 import { cli, loadLibrary } from './lib-node';
 import { daysUntil, EVENT } from '../src/content/event';
 
@@ -78,15 +80,15 @@ interface RatingRow {
   top8: number;
   events: number;
 }
-const RT: { events: number; games: number; decks: RatingRow[] } | null = fs.existsSync('src/data/ratings.json') ? JSON.parse(fs.readFileSync('src/data/ratings.json', 'utf8')) : null;
+const RT: { events: number; games: number; firstPlayerEdge?: number; decks: RatingRow[] } | null = fs.existsSync('src/data/ratings.json') ? JSON.parse(fs.readFileSync('src/data/ratings.json', 'utf8')) : null;
 const useRatings = !!RT && RT.decks.length > 10;
 const ratingOf = new Map((RT?.decks ?? []).map((d) => [d.name, d]));
-const σ = (x: number) => 1 / (1 + Math.exp(-x));
-/** Expected win rate of a vs b from the ratings (falls back to the round-robin matrix). */
+const planH = hFromEdge(RT?.firstPlayerEdge ?? 0);
+/** Expected win rate of a vs b from the ratings, both seats averaged (falls back to the round-robin matrix). */
 const expWr = (a: string, b: string) => {
   const ra = ratingOf.get(a);
   const rb = ratingOf.get(b);
-  return useRatings && ra && rb ? σ(ra.rating - rb.rating) : R.matrix[a]?.[b];
+  return useRatings && ra && rb ? seatAverage(ra.rating - rb.rating, planH) : R.matrix[a]?.[b];
 };
 if (useRatings) {
   const top = RT!.decks.filter((d) => lib.find((x) => x.deck.name === d.name));

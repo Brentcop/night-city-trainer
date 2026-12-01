@@ -12,7 +12,8 @@
 // least one side is unrated; a game between two recorded decks says nothing about the unrated ones and is left out.
 //
 // Each unrated deck's expected win rate against the recorded field is the mean over the recorded decks of its chance per
-// game with the going-first term left out (expectedVs in ratingModel.ts: the number ratings.json shows as wrField), with a
+// game averaged over both seats (expectedVs in ratingModel.ts: the number ratings.json shows as wrField; the coverage below
+// was measured before 2026-12-01, when the going-first term was left out of both), with a
 // 90% range by the delta method from the inverse Hessian over the unrated decks, drawn on the rating scale at r ∓ z·sd and
 // mapped through the same mean, as fieldInterval does.
 //
@@ -28,7 +29,7 @@
 //
 // A deck whose games never reach a recorded deck (it met only other unrated decks, or played no game) is
 // `connected: false`: its place against the recorded field is the prior's alone, and its range is that wide.
-import { expectedVs, invertSpd, type RatedGame } from './ratingModel';
+import { expectedVs, expectedVsSlope, invertSpd, type RatedGame } from './ratingModel';
 
 const σ = (x: number) => 1 / (1 + Math.exp(-x));
 
@@ -148,11 +149,11 @@ export function fitAnchored(o: AnchoredInput): AnchoredRow[] {
 
   const field = o.anchors.map((a) => a.rating);
   const pool = field.map((_, k) => k);
-  const vs = (rk: number) => expectedVs(field, -1, rk, pool);
+  const vs = (rk: number) => expectedVs(field, -1, rk, pool, o.h);
   return keys.map((key, k) => {
     const rating = u[k]!;
     const sd = Math.sqrt(Math.max(0, cov[k]![k]!));
-    const slope = field.length ? field.reduce((s, r) => s + σ(rating - r) * (1 - σ(rating - r)), 0) / field.length : 0;
+    const slope = expectedVsSlope(field, -1, rating, pool, o.h);
     return { key, rating, sd, games: played[k]!, wr: vs(rating), lo: vs(rating - z * sd), hi: vs(rating + z * sd), sdWr: slope * sd, connected: reached.has(find(k)) };
   });
 }

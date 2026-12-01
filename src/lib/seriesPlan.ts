@@ -27,7 +27,7 @@
 //
 // Seeds: game k of run n plays seed seriesSeed(n, k) = 1,000,000,000 + n × 100,000 + k, outside every event's, the gate's,
 // the forge's and the re-measurements' ranges, below 2³¹ up to run 11,473 (docs/SERIES.md "Seeds").
-import { fieldInterval, fitRatings, seededRandom, type RatedGame, type RatingFit } from './ratingModel';
+import { fieldGradient, fieldInterval, fitRatings, seededRandom, type RatedGame, type RatingFit } from './ratingModel';
 
 /** Games between refits, and games a pick plays (one pairing, best of one, seats alternating). */
 export const SERIES_CHUNK = 300;
@@ -228,7 +228,7 @@ class Planner {
     this.n = fit.names.length;
     this.cov = fit.cov.map((row) => [...row]);
     const all = fit.names.map((_, k) => k);
-    this.grads = all.map((k) => gradient(fit.r, k, all));
+    this.grads = all.map((k) => fieldGradient(fit, k, all));
   }
   key(i: number, j: number) {
     return i < j ? `${i}|${j}` : `${j}|${i}`;
@@ -256,18 +256,6 @@ class Planner {
 }
 
 const σ = (x: number) => 1 / (1 + Math.exp(-x));
-
-function gradient(r: readonly number[], k: number, pool: readonly number[]): number[] {
-  const g = new Array<number>(r.length + 1).fill(0);
-  const others = pool.filter((j) => j !== k);
-  for (const j of others) {
-    const p = σ(r[k]! - r[j]!);
-    const d = (p * (1 - p)) / Math.max(1, others.length);
-    g[k]! += d;
-    g[j]! -= d;
-  }
-  return g;
-}
 
 /** Sherman–Morrison for adding `amount` of information along e_i − e_j. */
 function addInfo(cov: number[][], i: number, j: number, amount: number) {

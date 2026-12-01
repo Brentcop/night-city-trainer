@@ -50,8 +50,12 @@ describe('anchored fit: one unrated deck against fixed ratings', () => {
     expect(x!.rating).toBeCloseTo(u, 8);
     const w = (p: number) => p * (1 - p);
     expect(x!.sd).toBeCloseTo(1 / Math.sqrt(1 + 2 * w(σ(u - 0.5 + h)) + w(σ(u - 0.5 - h))), 8);
-    // against a field of one anchor, the expected win rate is σ(u − 0.5), with h left out
-    expect(x!.wr).toBeCloseTo(σ(u - 0.5), 9);
+    // against a field of one anchor, the expected win rate is the prediction averaged over both seats (STAT-3, as wrField)
+    expect(x!.wr).toBeCloseTo((σ(u - 0.5 + h) + σ(u - 0.5 - h)) / 2, 9);
+    // the range is the same function at u ∓ z·sd, and sdWr its slope times sd
+    const at = (v: number) => (σ(v - 0.5 + h) + σ(v - 0.5 - h)) / 2;
+    expect([x!.lo, x!.hi]).toEqual([at(u - 1.645 * x!.sd), at(u + 1.645 * x!.sd)].map((v) => expect.closeTo(v, 7)));
+    expect(x!.sdWr).toBeCloseTo(((at(u + 1e-5) - at(u - 1e-5)) / 2e-5) * x!.sd, 7);
   });
 
   it('games between two recorded decks change nothing; a tie is half a win', () => {
@@ -61,7 +65,8 @@ describe('anchored fit: one unrated deck against fixed ratings', () => {
     const [b] = fitAnchored({ ...base, games: [...own, g('A', 'B', 0, 1), g('A', 'B', 1, 0)] });
     expect(b).toEqual(a);
     // the field is both anchors
-    expect(a!.wr).toBeCloseTo((σ(a!.rating - 0.2) + σ(a!.rating + 0.4)) / 2, 12);
+    const at = (d: number) => (σ(d + base.h) + σ(d - base.h)) / 2;
+    expect(a!.wr).toBeCloseTo((at(a!.rating - 0.2) + at(a!.rating + 0.4)) / 2, 12);
   });
 });
 
