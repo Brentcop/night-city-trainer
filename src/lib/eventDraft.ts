@@ -14,9 +14,11 @@ import {
   bracketRounds,
   copyName,
   cutSize,
+  dayTwoOf,
   estimateGames,
   setupProblems,
   type BestOf,
+  type DayTwo,
   type EntrantRef,
   type EventFormat,
   type EventSetup,
@@ -41,6 +43,8 @@ export interface EventDraft {
   /** swiss */
   rounds: number | 'auto';
   top: number;
+  /** swiss: a two-day event (src/lib/twoDay.ts): its points line and day-2 rounds (`rounds` is then day 1's); null = one day */
+  day2: DayTwo | null;
   /** swiss round 1, by entrant name */
   pairings: ForcedPair[];
   /** swiss: how the top cut is seeded; 'manual' with a fixed order (all at once) or at the cut (round by round) */
@@ -80,6 +84,7 @@ export const DEFAULT_DRAFT: EventDraft = {
   next: 'loser',
   rounds: 'auto',
   top: 8,
+  day2: null,
   pairings: [],
   cutSeeding: 'standings',
   cutSeeds: [],
@@ -290,7 +295,7 @@ export function handSetNames(draft: EventDraft): string[] {
   const out: string[] = [];
   if (draft.format === 'swiss') {
     out.push(...draft.pairings.flatMap((p) => [p.a, p.b]));
-    if (draft.cutSeeding === 'manual') out.push(...draft.cutSeeds);
+    if (draft.cutSeeding === 'manual' && !draft.day2) out.push(...draft.cutSeeds);
   } else if (draft.format === 'single-elim') out.push(...(draft.slots ?? []).filter((s): s is string => s !== null));
   else if (draft.format === 'matches') out.push(...draft.matches.flatMap((m) => [m.a, m.b]));
   return [...new Set(out.filter(Boolean))];
@@ -411,8 +416,10 @@ export function draftSetup(draft: EventDraft, byFile: ReadonlyMap<string, Librar
   if (draft.format === 'swiss') {
     setup.rounds = rounds;
     setup.top = draft.top;
+    if (draft.day2) setup.day2 = { minPoints: draft.day2.minPoints, rounds: draft.day2.rounds };
     if (draft.pairings.length) setup.pairings = { 1: draft.pairings.map((p) => ({ a: p.a, b: p.b })) };
-    if (draft.cutSeeding === 'manual' && !o.roundByRound && draft.cutSeeds.length) setup.cutSeeds = [...draft.cutSeeds];
+    // a two-day event's cut is seeded by the standings
+    if (draft.cutSeeding === 'manual' && !draft.day2 && !o.roundByRound && draft.cutSeeds.length) setup.cutSeeds = [...draft.cutSeeds];
   } else if (draft.format === 'single-elim') {
     if (draft.slots) setup.bracket = [...draft.slots];
   } else if (draft.format === 'round-robin') {
@@ -434,7 +441,7 @@ export function draftSetup(draft: EventDraft, byFile: ReadonlyMap<string, Librar
   );
   if (seats) setup.seats = seats;
   const problems = setupProblems(setup);
-  if (draft.format === 'swiss' && draft.cutSeeding === 'manual' && !o.roundByRound) {
+  if (draft.format === 'swiss' && draft.cutSeeding === 'manual' && !draft.day2 && !o.roundByRound) {
     const c = cutSize(draft.top, n);
     if (!draft.cutSeeds.length) problems.push('set the top-cut seed order, or seed the cut by the standings');
     else if (draft.cutSeeds.length !== c) problems.push(`the top cut has ${c} seats: order exactly ${c} seeds (you have ${draft.cutSeeds.length})`);
@@ -466,7 +473,8 @@ export function planText(setup: EventSetup, bot: string, threads: number, measur
   if (n < 2) return '';
   const g = estimateGames(setup, n);
   const range = g.min === g.max ? `${g.max}` : `${g.min.toLocaleString('en-US')}–${g.max.toLocaleString('en-US')}`;
-  return `This event plays ${g.matches.toLocaleString('en-US')} match${g.matches === 1 ? '' : 'es'}: about ${g.estimate.toLocaleString('en-US')} games (${range}), ${durationText(estimateSeconds(g.estimate, bot, threads, measured))} on ${threads} thread${threads === 1 ? '' : 's'}${measured ? ' at the pace of your last run' : ''}.`;
+  const days = dayTwoOf(setup) ? 'about ' : '';
+  return `This event plays ${days}${g.matches.toLocaleString('en-US')} match${g.matches === 1 ? '' : 'es'}: about ${g.estimate.toLocaleString('en-US')} games (${range}), ${durationText(estimateSeconds(g.estimate, bot, threads, measured))} on ${threads} thread${threads === 1 ? '' : 's'}${measured ? ' at the pace of your last run' : ''}.`;
 }
 
 // ---------------------------------------------------------------- links and resuming

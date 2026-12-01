@@ -49,7 +49,10 @@ import {
   type EventDraft,
 } from '../src/lib/eventDraft';
 import { BracketBoEditor, BracketSlotsEditor, EntrantPicker, MatchListEditor, PairingEditor, SeedOrderEditor } from '../src/ui/components/EventSetup';
-import { RoundList } from '../src/ui/components/TourneyViews';
+import { RoundList, StandingsTable, TwoDayLine } from '../src/ui/components/TourneyViews';
+import { TwoDayPicker } from '../src/ui/components/tourney/TwoDayPicker';
+import { twoDayFacts } from '../src/lib/eventFacts';
+import { scaledTwoDay } from '../src/lib/twoDay';
 import { TournamentRunnerPage } from '../src/ui/pages/TournamentRunner';
 import { COLOR_NAMES, fieldColorSplit } from '../src/lib/colorSplit';
 import { setArtEnabled } from '../src/ui/art';
@@ -363,6 +366,84 @@ describe('setup parts (rendered)', () => {
     expect(html).toContain('set by you');
     expect(html).toContain('Bo5');
     expect(html).toContain('<details open=""');
+  });
+});
+
+describe('a two-day event on screen (src/lib/twoDay.ts)', () => {
+  const setup = { format: 'swiss' as const, entrants: ['A', 'B', 'C', 'D'].map((name) => ({ name })), bestOf: 1 as const, rounds: 2, top: 2, day2: { minPoints: 3, rounds: 1 } };
+  const m = (a: string, b: string, winner: string) => ({ a, b, games: [], winner, score: (winner === a ? [1, 0] : [0, 1]) as [number, number] });
+  const ev = {
+    id: 1,
+    date: '2026-12-01T00:00:00Z',
+    bot: 'easy',
+    format: 'x',
+    decks: { A: {}, B: {}, C: {}, D: {} },
+    rounds: [
+      { round: 1, matches: [m('A', 'B', 'A'), m('C', 'D', 'C')] },
+      { round: 2, matches: [m('A', 'C', 'A'), m('B', 'D', 'B')] },
+      { round: 3, matches: [m('A', 'B', 'A'), { a: 'C', b: null, games: [], winner: 'C', score: [2, 0] as [number, number] }] },
+    ],
+    bracket: [{ name: 'Final', matches: [m('A', 'C', 'A')] }],
+    standings: [],
+    seeds: ['A', 'C'],
+    champion: 'A',
+    setup,
+  };
+  const lib = { deck: () => undefined, base: (n: string) => n, copyText: () => null, hasCopies: false } as never;
+  it('the line says how it runs, who made day 2 and where the cuts fell; nothing for another event', () => {
+    const facts = twoDayFacts(ev)!;
+    const html = renderToStaticMarkup(<TwoDayLine setup={setup} facts={facts} />);
+    expect(html).toContain('Day 1: 2 Swiss rounds. Players with 3 or more match points (3 a win) play 1 more on day 2');
+    expect(html).toContain('3 of 4 made day 2');
+    expect(html).toContain('the nearest miss was 0 points (1 deck)');
+    expect(html).toContain('The top 2 was cut at 6 points');
+    expect(renderToStaticMarkup(<TwoDayLine setup={{ ...setup, day2: undefined }} facts={null} />)).toBe('');
+    // one through: no day 2
+    const line6 = { ...setup, day2: { minPoints: 6, rounds: 1 } };
+    const one = twoDayFacts({ ...ev, rounds: ev.rounds.slice(0, 2), bracket: [], seeds: undefined, setup: line6 })!;
+    expect(renderToStaticMarkup(<TwoDayLine setup={line6} facts={one} />)).toContain('1 of 4 made day 2</b>: fewer than two');
+  });
+  it('rounds show under Day 1 and Day 2, and the standings mark who went on', () => {
+    const html = renderToStaticMarkup(<RoundList rounds={ev.rounds} onOpen={() => undefined} day1={2} />);
+    expect(html.match(/Day [12]</g)).toEqual(['Day 1<', 'Day 2<']);
+    expect(html.indexOf('Day 2<')).toBeGreaterThan(html.indexOf('Round 2'));
+    expect(html.indexOf('Day 2<')).toBeLessThan(html.indexOf('Round 3'));
+    expect(renderToStaticMarkup(<RoundList rounds={ev.rounds} onOpen={() => undefined} />)).not.toContain('Day 1');
+    const rows = ['A', 'C', 'B', 'D'].map((deck) => ({ deck, mp: 0, record: '0-0', games: '0-0', omw: 0 }));
+    const table = renderToStaticMarkup(<StandingsTable rows={rows} cut={2} lib={lib} day2={new Set(['A', 'B', 'C'])} />);
+    expect(table.match(/>day 2</g)).toHaveLength(3);
+    expect(renderToStaticMarkup(<StandingsTable rows={rows} cut={2} lib={lib} />)).not.toContain('day 2');
+  });
+  it('the runner opens a two-day setup link: the numbers, the presets, what is assumed and what is not modelled', () => {
+    const files = meta.slice(0, 6).map((d) => d.file);
+    const page = (q: string) => renderToStaticMarkup(<TournamentRunnerPage q={new URLSearchParams(`f=custom&d=${files.join(',')}&r=3&t=4&s=5${q}`)} />);
+    const html = page('&day2=6x1');
+    for (const t of [
+      'Two days (regional)',
+      'Day 1 rounds',
+      'Points to reach day 2',
+      'Day 2 rounds',
+      'Chicago (2,048 players): 8 + 3 rounds, 18 points, top 16',
+      'Warsaw (1,536 players): 8 + 2',
+      `Scaled to ${files.length} players (our assumption)`,
+      'Not modelled: intentional draws',
+      'not a published event’s',
+    ])
+      expect(html).toContain(t);
+    expect(html).toContain('the players with 6 or more points play 1 more on day 2, then the top 4 play a bracket.');
+    expect(html).not.toContain('Top-cut seeds');
+    expect(page('&day2=12x1')).toContain('12 points can&#x27;t be reached in 3 day-1 rounds');
+    const one = page('');
+    expect(one).toContain('Swiss rounds');
+    expect(one).toContain('Top-cut seeds');
+    expect(one).not.toContain('Points to reach day 2');
+    expect(one).toContain('Rounds 2–3 are paired by record as results come in, then the top 4 play a bracket.');
+  });
+  it('the scaled preset and the published ones are named for what they are', () => {
+    const show = (v: Parameters<typeof TwoDayPicker>[0]['value'], n: number) => renderToStaticMarkup(<TwoDayPicker value={v} n={n} onChange={() => undefined} />);
+    expect(show(scaledTwoDay(71), 71)).toContain('Our own assumption, not an official format');
+    expect(show({ rounds: 8, day2: { minPoints: 18, rounds: 3 }, top: 16, bestOf: 3 }, 71)).toContain('Published for Chicago');
+    expect(show({ rounds: 8, day2: null, top: 16, bestOf: 3 }, 71)).not.toContain('Points to reach day 2');
   });
 });
 

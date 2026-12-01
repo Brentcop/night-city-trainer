@@ -19,6 +19,8 @@
 //   - Movement (`roundMovement`) is about the event's own top-cut places, Swiss rounds of standard events only: who
 //     moved into or out of them in a round, the biggest climb and drop in places, and after the last Swiss round who
 //     made the cut and who missed it on tiebreakers.
+//   - Day 2 of a two-day event (`twoDayFacts`, src/lib/twoDay.ts): its players are those whose match points after the
+//     last day-1 round reach the setup's line, read from the rebuilt standings; nothing about it is stored.
 //   - Colours (`eventColors`) use src/lib/colorSplit.ts's words: a deck plays a colour when one of its Legends is that
 //     colour, its combination is its colour pill; results are against decks without it, mirrors counted apart.
 // Upsets judged against ratings fitted on earlier events are in src/lib/eventUpsets.ts. Not here yet: per-game Gig
@@ -29,6 +31,7 @@ import type { EventSetup } from './eventFormats';
 import { h2hFileLookup, type H2HModelBlock } from './h2hModel';
 import { simTier, simTierText, type SimTier } from './simTier';
 import { computeStandings, type MatchRec, type StandingRow } from './tournament';
+import { dayTwoOf } from './twoDay';
 
 // ---------------------------------------------------------------- inputs (the parts of the recorded files read here)
 
@@ -50,7 +53,9 @@ export interface RecordedEvent {
   champion: string | null;
   simVersion?: number;
   custom?: boolean;
-  setup?: { format?: string; bestOf?: number; entrants?: EventSetup['entrants'] };
+  setup?: { format?: string; bestOf?: number; entrants?: EventSetup['entrants']; rounds?: number; day2?: EventSetup['day2'] };
+  /** a run in the browser: 'done' on every recorded event */
+  phase?: string;
 }
 
 /** The event index (src/data/tournaments.json). */
@@ -508,19 +513,104 @@ export function roundMovement(ev: RecordedEvent, round: number): RoundMovement {
     base.climb = most((c) => c.before - c.place);
     base.drop = most((c) => c.place - c.before);
   }
-  if (round === ev.rounds.length && after.rows.length >= cut) {
-    const row = (r: StandingLine): CutRow => ({ deck: r.deck, place: r.place, matchRecord: r.matchRecord, mp: r.mp });
-    const lastRow = after.rows[cut - 1]!;
-    const step = (r: StandingLine): TiebreakStep => (r.omw !== lastRow.omw ? 'omw' : r.gwp !== lastRow.gwp ? 'gwp' : 'name');
-    const made = after.rows.slice(0, cut).map(row);
-    base.cutLine = {
-      made,
-      last: row(lastRow),
-      missedOnTiebreak: after.rows.slice(cut).filter((r) => r.mp === lastRow.mp).map((r) => ({ ...row(r), separatedBy: step(r) })),
-      seedsAgree: ev.seeds ? ev.seeds.length === cut && ev.seeds.every((d, i) => d === made[i]?.deck) : null,
-    };
-  }
+  if (round === ev.rounds.length && after.rows.length >= cut) base.cutLine = cutLineOf(ev, after.rows, cut);
   return base;
+}
+
+const cutRow = (r: StandingLine): CutRow => ({ deck: r.deck, place: r.place, matchRecord: r.matchRecord, mp: r.mp });
+
+/** The cut line of the final Swiss standings `rows` at a cut of `cut` places (1 to the number of rows). */
+function cutLineOf(ev: Pick<RecordedEvent, 'seeds'>, rows: readonly StandingLine[], cut: number): CutLine {
+  const lastRow = rows[cut - 1]!;
+  const step = (r: StandingLine): TiebreakStep => (r.omw !== lastRow.omw ? 'omw' : r.gwp !== lastRow.gwp ? 'gwp' : 'name');
+  const made = rows.slice(0, cut).map(cutRow);
+  return {
+    made,
+    last: cutRow(lastRow),
+    missedOnTiebreak: rows.slice(cut).filter((r) => r.mp === lastRow.mp).map((r) => ({ ...cutRow(r), separatedBy: step(r) })),
+    seedsAgree: ev.seeds ? ev.seeds.length === cut && ev.seeds.every((d, i) => d === made[i]?.deck) : null,
+  };
+}
+
+// ---------------------------------------------------------------- two-day events
+
+export interface TwoDayFacts extends Basis {
+  event: number | string;
+  entrants: number;
+  /** match points a player needs after day 1 to play day 2 */
+  minPoints: number;
+  /** Swiss rounds planned for each day, and the day-2 rounds the event has */
+  day1Rounds: number;
+  day2Rounds: number;
+  day2Played: number;
+  /** the players who made day 2, in the order of the standings after day 1 (null while day 1 is not over) */
+  qualified: CutRow[] | null;
+  /** of those who did not, the ones on the most match points (best first; empty when everyone made it) */
+  nearest: CutRow[];
+  /** after the last Swiss round, with a bracket: who made the top cut, and who missed it on tiebreakers */
+  cutLine: CutLine | null;
+}
+
+/**
+ * Day 2 of a two-day event (null for any other event): who made it and where the lines fell, from the stored matches
+ * alone. Day 1 is over once a later round exists, the event has gone on to its top cut or ended, or every day-1 match has
+ * a result; a stopped run whose last round is day 1's last says nothing (its last match may be unfinished). Players who
+ * stopped after day 1 keep their day-1 record: they have no match on day 2, which is not a bye.
+ */
+export function twoDayFacts(ev: RecordedEvent): TwoDayFacts | null {
+  const d = dayTwoOf(ev.setup);
+  if (!d) return null;
+  const day1 = ev.rounds.slice(0, d.day1);
+  const ended = ev.phase === undefined || ev.phase === 'done' || ev.phase === 'top';
+  const over = day1.length === d.day1 && (ev.rounds.length > d.day1 || ended || (ev.phase !== 'stopped' && day1.every((r) => r.matches.every((m) => m.winner && !m.live))));
+  const base: TwoDayFacts = {
+    event: ev.id,
+    ...eventBasis(ev),
+    entrants: Object.keys(ev.decks).length,
+    minPoints: d.minPoints,
+    day1Rounds: d.day1,
+    day2Rounds: d.rounds,
+    day2Played: Math.max(0, ev.rounds.length - d.day1),
+    qualified: null,
+    nearest: [],
+    cutLine: null,
+  };
+  if (!over) return base;
+  const rows = standingsAfter(ev, d.day1).rows;
+  const out = rows.filter((r) => r.mp < d.minPoints);
+  const best = out[0]?.mp;
+  const cut = cutSize(ev);
+  return {
+    ...base,
+    qualified: rows.filter((r) => r.mp >= d.minPoints).map(cutRow),
+    nearest: out.filter((r) => r.mp === best).map(cutRow),
+    cutLine: ended && cut ? cutLineOf(ev, standingsAfter(ev).rows, cut) : null,
+  };
+}
+
+/**
+ * What is wrong with a recorded two-day event's matches against its own setup (empty when nothing is, or when it is not
+ * one): more rounds than planned, a player on day 2 below the points line, a qualifier left out of a day-2 round, a
+ * top-cut seed who did not make day 2, day 2 missing. Read by scripts/check-data.ts.
+ */
+export function twoDayProblems(ev: RecordedEvent): string[] {
+  const f = twoDayFacts(ev);
+  if (!f) return [];
+  if (!f.qualified) return [`day 1 has ${Math.min(ev.rounds.length, f.day1Rounds)} of its ${f.day1Rounds} rounds`];
+  const out: string[] = [];
+  const q = new Set(f.qualified.map((r) => r.deck));
+  const want = q.size < 2 ? 0 : f.day2Rounds;
+  if (f.day2Played !== want) out.push(`day 2 has ${f.day2Played} rounds, its setup and day-1 results give ${want}`);
+  ev.rounds.slice(f.day1Rounds).forEach((r, i) => {
+    const there = r.matches.flatMap((m) => (m.b === null ? [m.a] : [m.a, m.b]));
+    const below = there.filter((x) => !q.has(x));
+    if (below.length) out.push(`round ${f.day1Rounds + i + 1}: ${below.join(', ')} played without the ${f.minPoints} points for day 2`);
+    const gone = [...q].filter((x) => !there.includes(x));
+    if (gone.length) out.push(`round ${f.day1Rounds + i + 1}: ${gone.join(', ')} made day 2 but has no match or bye`);
+  });
+  const seeds = (ev.seeds ?? []).filter((x) => !q.has(x));
+  if (seeds.length) out.push(`top-cut seed${seeds.length === 1 ? '' : 's'} ${seeds.join(', ')} did not make day 2`);
+  return out;
 }
 
 // ---------------------------------------------------------------- colours (ROADMAP2 §13 goal 2)

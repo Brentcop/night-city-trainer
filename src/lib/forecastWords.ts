@@ -2,6 +2,7 @@
 // (scripts/forecast.ts), so both say the same thing about what the numbers are and are not.
 import { SENSITIVITY_SHARE, type DeckForecast, type ForecastResult, type ForecastSource, type ForecastTournament, type Range } from './forecast';
 import { CURRENT_SIM_VERSION } from './playedRecord';
+import { REGIONAL_PRESETS, TWO_DAY_NOT_MODELLED } from './twoDay';
 
 export const pct = (x: number, digits = 1) => (Number.isFinite(x) ? `${(100 * x).toFixed(digits)}%` : '—');
 const pts = (x: number, digits = 1) => (Math.abs(100 * x) < 0.05 ? 'under 0.1' : `${x >= 0 ? '+' : '−'}${Math.abs(100 * x).toFixed(digits)}`);
@@ -45,7 +46,24 @@ export function forecastVersionNote(s: Pick<ForecastSource, 'simVersion'>, curre
 }
 
 export function tournamentWords(t: ForecastTournament): string {
+  if (t.day2)
+    return `${t.players.toLocaleString('en-US')} players, two days: ${t.rounds} Swiss rounds best of ${t.bestOf}, then ${t.day2.rounds} more on day 2 for players with ${t.day2.minPoints} or more match points${t.top ? `, top ${t.top}${t.playCut ? ' played as single elimination' : ''}` : ', no cut'}`;
   return `${t.players} players, ${t.rounds} Swiss round${t.rounds === 1 ? '' : 's'} best of ${t.bestOf}${t.top ? `, top ${t.top}${t.playCut ? ' played as single elimination' : ''}` : ', no cut'}`;
+}
+
+/** The published preset whose numbers a tournament has exactly, or null. */
+export const presetOf = (t: ForecastTournament) =>
+  REGIONAL_PRESETS.find((p) => t.day2 && p.players === t.players && p.rounds === t.rounds && p.top === t.top && p.bestOf === t.bestOf && p.day2.rounds === t.day2.rounds && p.day2.minPoints === t.day2.minPoints) ?? null;
+
+/** Of a two-day forecast's numbers, which are published and which assumed, and what it leaves out (none for one day). */
+export function twoDayForecastWords(t: ForecastTournament): string[] {
+  if (!t.day2) return [];
+  const p = presetOf(t);
+  return [
+    p ? p.note : 'These are not a published event’s numbers: they are the ones you set.',
+    'Assumed: that every seat is taken and everyone plays to the end of their day; the field; and that pairing and tie-breaks follow our events’ rules (points, then opponents’ match-win %, then game-win %), with the cut taken from those who made day 2.',
+    TWO_DAY_NOT_MODELLED,
+  ];
 }
 
 export function runWords(r: ForecastResult): string {
@@ -62,9 +80,16 @@ export function decidesWords(d: DeckForecast, n = 3): string {
     .join(', ');
 }
 
+/** What "what decides it" means; on a two-day event its size is marked (docs/FORECAST.md "Two-day events"). */
+export const decidesNote = (t: ForecastTournament): string =>
+  t.day2
+    ? `${FORECAST_WORDS.decides} On a two-day event it overstates a change this large (re-running some with the changed field gave about half of it): read which opponents and in what order, not the size.`
+    : FORECAST_WORDS.decides;
+
 /** How wide the ranges are, in one line. */
 export function widthWords(r: ForecastResult): string {
   const noise = r.decks.map((d) => d.noiseShare).filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
   const med = noise.length ? noise[Math.floor(noise.length / 2)]! : Number.NaN;
-  return `The median range of a deck's chance to make the cut is ${Number.isFinite(r.medianWidth) ? r.medianWidth.toFixed(1) : '—'} points wide; sampling noise of the ${r.trials} tournaments a draw is about ${pct(med, 0)} of its spread (median over decks), the rest is the ratings' uncertainty.`;
+  const title = r.tournament.day2 && r.tournament.playCut ? ' The title chance is the top cut’s exact win chances given its seeds; the chance of at least one in the cut and the share of its seats carry the most sampling noise.' : '';
+  return `The median range of a deck's chance to make the cut is ${Number.isFinite(r.medianWidth) ? r.medianWidth.toFixed(1) : '—'} points wide; sampling noise of the ${r.trials} tournaments a draw is about ${pct(med, 0)} of its spread (median over decks), the rest is the ratings' uncertainty.${title}`;
 }

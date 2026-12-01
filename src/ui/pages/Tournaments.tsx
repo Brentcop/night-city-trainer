@@ -9,13 +9,13 @@ import { tierLabel } from '../../ai/tiers';
 import { parseEventId } from '../runParams';
 import { PageHead } from '../components/PageHead';
 import { CURRENT_SIM_VERSION, isHistorical } from '../../lib/playedRecord';
-import { ByDeckSummary, Bracket, Champion, GroupTables, MatchModal, RoundList, StandingsTable, standingsTitle, useEventLib, short, type MatchView } from '../components/TourneyViews';
+import { ByDeckSummary, Bracket, Champion, GroupTables, MatchModal, RoundList, StandingsTable, standingsTitle, TwoDayLine, useEventLib, short, type MatchView } from '../components/TourneyViews';
 import { RecordedAt } from '../components/RecordedAt';
 import { IfPage } from '../components/SiteChrome';
 import { RerunEvent } from '../components/RerunEvent';
 import { allDecks } from '../../lib/browserLibrary';
 import type { RecordedEvent } from '../eventRerun';
-import { eventColors } from '../../lib/eventFacts';
+import { eventColors, twoDayFacts, type RecordedEvent as FactsEvent } from '../../lib/eventFacts';
 import { EventColorsPanel } from '../components/ColorBreakdown';
 
 interface EventLite {
@@ -97,6 +97,9 @@ export function TournamentsPage({ initial }: { initial?: string }) {
         </div>
       </div>
     );
+  // a two-day event: who made day 2, from the event file's own matches
+  const days = full ? twoDayFacts(full as unknown as FactsEvent) : null;
+  const madeDay2 = days?.qualified ? new Set(days.qualified.map((r) => r.deck)) : null;
   const historical = I.events.filter((e) => isHistorical(e.simVersion)).length;
   // titles count standard events only: a custom event's winner played a format or pairings set by hand
   const titles = new Map<string, number>();
@@ -118,7 +121,7 @@ export function TournamentsPage({ initial }: { initial?: string }) {
         {customCount > 0 && (
           <>
             {' '}
-            {customCount} {customCount === 1 ? 'event is' : 'events are'} marked <b>custom</b> (another format, or pairings set by hand): their games count for ratings and
+            {customCount} {customCount === 1 ? 'event is' : 'events are'} marked <b>custom</b> (another format, two days, or pairings set by hand): their games count for ratings and
             head-to-heads, but not for titles, top 8s or Swiss records.
           </>
         )}
@@ -158,6 +161,8 @@ export function TournamentsPage({ initial }: { initial?: string }) {
               </span>
             </div>
             {full && <RerunEvent event={full} lib={library} />}
+            <TwoDayLine setup={full?.setup} facts={days} />
+            {days && <p className="small muted">Its games count for ratings; it is not counted for titles or top 8s.</p>}
             {full?.setup && arrangedNote(full.setup) && <p className="small muted">{arrangedNote(full.setup)} Its games count for ratings; it is not counted for titles or top 8s.</p>}
             {ev.champion && (
               <Champion
@@ -184,7 +189,7 @@ export function TournamentsPage({ initial }: { initial?: string }) {
               {full?.groups ? (
                 <GroupTables groups={full.groups} rows={ev.standings} advance={full.setup?.advance ?? 0} lib={lib} />
               ) : (
-                <StandingsTable rows={ev.standings} cut={ev.kind ? 0 : ev.top8.length} lib={lib} tiers />
+                <StandingsTable rows={ev.standings} cut={ev.kind || (days && !ev.bracket.length) ? 0 : ev.top8.length} lib={lib} tiers day2={madeDay2} />
               )}
               {full && (
                 <ByDeckSummary
@@ -200,7 +205,7 @@ export function TournamentsPage({ initial }: { initial?: string }) {
               <h3 style={{ marginTop: 0 }}>Rounds</h3>
               {!full && !loadError && <p className="muted small">Loading round details…</p>}
               {loadError && <p className="small" style={{ color: 'var(--red)' }}>Couldn't load this event's round details ({loadError}). Standings and bracket above are still correct.</p>}
-              {full && (full.rounds.length ? <RoundList rounds={full.rounds} lib={lib} onOpen={(m) => m.games && setMatch(m as MatchView & { games: GameRec[] })} /> : <p className="muted small">A bracket only: every match is in the bracket above.</p>)}
+              {full && (full.rounds.length ? <RoundList rounds={full.rounds} lib={lib} day1={days?.day1Rounds} onOpen={(m) => m.games && setMatch(m as MatchView & { games: GameRec[] })} /> : <p className="muted small">A bracket only: every match is in the bracket above.</p>)}
             </div>
           </div>
         </>

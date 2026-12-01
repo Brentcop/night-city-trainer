@@ -4,6 +4,7 @@
 // games as the record, with the reasons when it does not. Pure: the page passes the library and the current version.
 import type { LibraryDeck } from '../lib/library';
 import { runnerPool } from '../lib/eventDraft';
+import { dayTwoOf, type DayTwo } from '../lib/twoDay';
 import { runParamsQuery } from './runParams';
 
 /** The parts of a recorded event file (public/tournaments/event-N.json) a re-run reads. */
@@ -38,6 +39,26 @@ export type Rerun =
       changed: number;
     };
 
+/**
+ * What a setup link carries of a recorded setup: a two-day Swiss event with nothing else arranged (its rounds, points
+ * line, cut and entrants in order); null for anything more (hand-set pairings, copies, series rules, people).
+ */
+function linkedTwoDay(setup: unknown): { rounds: number; top: number; day2: DayTwo; entrants: { name: string; file?: string }[] } | null {
+  const d = dayTwoOf(setup);
+  if (!d) return null;
+  const s = setup as Record<string, unknown>;
+  const carried = ['format', 'entrants', 'bestOf', 'rounds', 'top', 'day2'];
+  if (Object.keys(s).some((k) => !carried.includes(k)) || !Array.isArray(s.entrants)) return null;
+  const entrants = s.entrants as { name?: unknown; file?: unknown; copyOf?: unknown }[];
+  if (entrants.some((e) => !e || typeof e.name !== 'string' || e.copyOf !== undefined)) return null;
+  return {
+    rounds: d.day1,
+    top: typeof s.top === 'number' ? s.top : 0,
+    day2: { minPoints: d.minPoints, rounds: d.rounds },
+    entrants: entrants.map((e) => ({ name: e.name as string, ...(typeof e.file === 'string' ? { file: e.file } : {}) })),
+  };
+}
+
 const SEED_MAX = 2 ** 31 - 1;
 const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
@@ -48,9 +69,11 @@ const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.
 export function eventRerun(ev: RecordedEvent, lib: readonly LibraryDeck[], o: { bots: readonly string[]; simVersion: number }): Rerun {
   const cfg = ev.config;
   if (!cfg) return { open: false, why: 'no-config' };
-  if (ev.setup) return { open: false, why: 'arranged' };
-  // entrants in their recorded order: the manifest's, else the order the decks were written in
-  const order = ev.manifest?.decks?.length ? ev.manifest.decks.map((d) => ({ name: d.name, file: d.file ?? ev.decks[d.name]?.file })) : Object.keys(ev.decks).map((name) => ({ name, file: ev.decks[name]?.file }));
+  // a two-day event is the one arranged event the link carries whole
+  const two = ev.setup ? linkedTwoDay(ev.setup) : null;
+  if (ev.setup && !two) return { open: false, why: 'arranged' };
+  // entrants in their recorded order: the setup's or the manifest's, else the order the decks were written in
+  const order = two ? two.entrants.map((e) => ({ name: e.name, file: e.file ?? ev.decks[e.name]?.file })) : ev.manifest?.decks?.length ? ev.manifest.decks.map((d) => ({ name: d.name, file: d.file ?? ev.decks[d.name]?.file })) : Object.keys(ev.decks).map((name) => ({ name, file: ev.decks[name]?.file }));
   const pool = new Map(runnerPool(lib).map((d) => [d.file, d]));
   const files: string[] = [];
   let changed = 0;
@@ -66,9 +89,11 @@ export function eventRerun(ev: RecordedEvent, lib: readonly LibraryDeck[], o: { 
   }
   if (!o.bots.includes(cfg.bot)) return { open: false, why: 'bot' };
   const int = (x: number, min: number, max: number) => Number.isInteger(x) && x >= min && x <= max;
-  if (!int(cfg.rounds, 1, 12) || ![0, 4, 8, 16].includes(cfg.top) || !(cfg.bestOf === 1 || cfg.bestOf === 3 || cfg.bestOf === 5) || !int(cfg.seed, 1, SEED_MAX) || files.length < 2)
+  const rounds = two?.rounds ?? cfg.rounds;
+  const top = two?.top ?? cfg.top;
+  if (!int(rounds, 1, 12) || ![0, 4, 8, 16].includes(top) || (two && (!int(two.day2.rounds, 1, 12) || !int(two.day2.minPoints, 1, 99))) || !(cfg.bestOf === 1 || cfg.bestOf === 3 || cfg.bestOf === 5) || !int(cfg.seed, 1, SEED_MAX) || files.length < 2)
     return { open: false, why: 'settings' };
-  const query = runParamsQuery({ field: 'custom', decks: files, format: 'swiss', rounds: cfg.rounds, top: cfg.top, bestOf: cfg.bestOf, bot: cfg.bot, seed: cfg.seed }).toString();
+  const query = runParamsQuery({ field: 'custom', decks: files, format: 'swiss', ...(two ? { day2: two.day2 } : {}), rounds, top, bestOf: cfg.bestOf, bot: cfg.bot, seed: cfg.seed }).toString();
   const otherVersion = ev.simVersion === o.simVersion ? false : (ev.simVersion ?? null);
   return { open: true, query, same: otherVersion === false && changed === 0, otherVersion, changed };
 }

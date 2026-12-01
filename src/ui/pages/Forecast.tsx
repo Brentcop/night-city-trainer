@@ -1,5 +1,6 @@
 // Regionals forecast (#/forecast, Tournaments → Regionals forecast; feature `forecast`, on by default since 2026-11-18; docs/FORECAST.md):
-// each deck's chance to make a top cut of a Swiss tournament of N players drawn from a field you choose, with 90%
+// each deck's chance to make a top cut of a Swiss tournament of N players drawn from a field you choose (one day, or the
+// regional two-day format with its published presets: src/lib/twoDay.ts), with 90%
 // ranges from the ratings' uncertainty, and the opponents that decide it. The engine is src/lib/forecast.ts (pure); it
 // runs here in slices of a few tens of milliseconds between paints, so the page stays responsive and can be stopped.
 // The ratings come from public/data/h2h.json (fetched when the page opens), the same file the command line reads
@@ -9,9 +10,10 @@ import '../forecast.css';
 import { PageHead } from '../components/PageHead';
 import { BUILTIN } from '../../lib/browserLibrary';
 import { CURRENT_SIM_VERSION } from '../../lib/playedRecord';
-import { defaultRounds, FORECAST_DEFAULTS, ForecastRun, modelFromH2HFile, tournamentOf, type DeckForecast, type ForecastModel, type ForecastResult, type H2HForecastFile } from '../../lib/forecast';
+import { defaultRounds, defaultTrials, FORECAST_DEFAULTS, ForecastRun, modelFromH2HFile, TOP64, TOP64_PLAYERS, totalRounds, tournamentOf, type DeckForecast, type ForecastModel, type ForecastResult, type ForecastTournament, type H2HForecastFile } from '../../lib/forecast';
 import { FieldError, fieldText, outsideField, uniformField, userField, type ForecastFieldInput } from '../../lib/forecastField';
-import { decidesWords, FORECAST_WORDS, forecastVersionNote, pct, rangeText, runWords, sourceWords, tournamentWords, widthWords } from '../../lib/forecastWords';
+import { decidesNote, decidesWords, FORECAST_WORDS, forecastVersionNote, pct, presetOf, rangeText, runWords, sourceWords, tournamentWords, twoDayForecastWords, widthWords } from '../../lib/forecastWords';
+import { dayTwoProblems, REGIONAL_PRESETS, type RegionalPreset } from '../../lib/twoDay';
 import { OUTSIDE_META } from '../../data/outsideMetaData';
 import { sourceTitle } from '../../lib/outsideMeta';
 import { useFeature } from '../useSiteConfig';
@@ -23,6 +25,12 @@ export const PRECISION = {
   fine: { draws: 200, trials: 600, label: 'Fine (200 × 600, about 8 times as long)' },
 } as const;
 type Precision = keyof typeof PRECISION;
+/** A precision's name for this tournament: a large two-day event plays fewer tournaments a draw (`defaultTrials`). */
+export const precisionLabel = (k: Precision, t: Pick<ForecastTournament, 'players' | 'day2'>): string => {
+  const p = PRECISION[k];
+  const trials = defaultTrials(t, p.trials);
+  return trials === p.trials ? p.label : `${k === 'quick' ? 'Quick' : k === 'standard' ? 'Standard' : 'Fine'} (${p.draws} × ${trials}${k === 'standard' ? ', as the command line' : ''})`;
+};
 const CUTS = [2, 4, 8, 16, 32, 64, 128] as const;
 
 let h2hFile: Promise<H2HForecastFile | null> | null = null;
@@ -36,7 +44,7 @@ function loadH2H(): Promise<H2HForecastFile | null> {
 
 type RunState =
   | { status: 'idle' }
-  | { status: 'running'; done: number; total: number; field: ForecastFieldInput }
+  | { status: 'running'; done: number; total: number; progress: number; field: ForecastFieldInput }
   | { status: 'done' | 'stopped'; result: ForecastResult | null; field: ForecastFieldInput }
   | { status: 'error'; message: string; problems: string[] };
 
@@ -80,6 +88,9 @@ export function ForecastPage() {
 }
 
 function ForecastTool({ model }: { model: ForecastModel }) {
+  const [format, setFormat] = useState<'one' | 'two'>('one');
+  const [day2Points, setDay2Points] = useState('');
+  const [day2Rounds, setDay2Rounds] = useState('');
   const [players, setPlayers] = useState('128');
   const [rounds, setRounds] = useState('');
   const [bestOf, setBestOf] = useState<1 | 3>(3);
@@ -102,13 +113,41 @@ function ForecastTool({ model }: { model: ForecastModel }) {
     [],
   );
   const n = Math.floor(Number(players));
-  const playersOk = Number.isFinite(n) && n >= 8 && n <= 1024;
-  const autoRounds = playersOk ? defaultRounds(n) : null;
+  const two = format === 'two';
+  const maxPlayers = two ? 4096 : 1024;
+  const playersOk = Number.isFinite(n) && n >= 8 && n <= maxPlayers;
+  const autoRounds = playersOk && !two ? defaultRounds(n) : null;
   const roundsN = rounds.trim() ? Math.floor(Number(rounds)) : autoRounds;
   const roundsOk = roundsN !== null && Number.isFinite(roundsN) && roundsN >= 1 && roundsN <= 20;
+  const day2 = two ? { minPoints: Math.floor(Number(day2Points)), rounds: Math.floor(Number(day2Rounds)) } : undefined;
+  const day2Problems = day2
+    ? [...dayTwoProblems(day2, roundsOk ? roundsN : undefined), ...(roundsOk && day2.rounds >= 1 && totalRounds({ rounds: roundsN, day2 }) > 20 ? ['the two days together can have at most 20 Swiss rounds'] : [])]
+    : [];
+  const applyPreset = (p: RegionalPreset) => {
+    setPlayers(String(p.players));
+    setRounds(String(p.rounds));
+    setDay2Points(String(p.day2.minPoints));
+    setDay2Rounds(String(p.day2.rounds));
+    setTop(p.top);
+    setBestOf(p.bestOf as 1 | 3);
+  };
+  const chooseFormat = (f: 'one' | 'two') => {
+    if (f === format) return;
+    setFormat(f);
+    if (f === 'two') applyPreset(REGIONAL_PRESETS[0]!);
+    else {
+      // back to the one-day defaults: a regional's numbers mean nothing there
+      setPlayers('128');
+      setRounds('');
+      setTop(8);
+    }
+  };
+  /** the published preset the numbers are, if any */
+  const preset = two && playersOk && roundsOk && day2 ? presetOf({ players: n, rounds: roundsN, bestOf, top, playCut: true, day2 }) : null;
   const seedN = Math.floor(Number(seed));
   const seedOk = seed.trim() !== '' && Number.isFinite(seedN) && seedN >= 0;
   const running = state.status === 'running';
+  const formOk = playersOk && roundsOk && seedOk && day2Problems.length === 0;
 
   const start = () => {
     let field: ForecastFieldInput;
@@ -127,14 +166,14 @@ function ForecastTool({ model }: { model: ForecastModel }) {
       setState({ status: 'error', message: e instanceof Error ? e.message : String(e), problems: e instanceof FieldError ? e.problems : [] });
       return;
     }
-    const t = tournamentOf({ players: n, rounds: roundsN ?? undefined, bestOf, top, playCut: true });
+    const t = tournamentOf({ players: n, rounds: roundsN ?? undefined, bestOf, top, playCut: true, ...(day2 ? { day2 } : {}) });
     const p = PRECISION[precision];
-    const run = new ForecastRun(model, { weights: field.weights }, t, { draws: p.draws, trials: p.trials, seed: seedN });
+    const run = new ForecastRun(model, { weights: field.weights }, t, { draws: p.draws, trials: defaultTrials(t, p.trials), seed: seedN });
     stopRef.current = false;
-    setState({ status: 'running', done: 0, total: run.total, field });
+    setState({ status: 'running', done: 0, total: run.total, progress: 0, field });
     const tick = () => {
       const t0 = performance.now();
-      while (!stopRef.current && performance.now() - t0 < 40 && run.step());
+      if (!stopRef.current) run.advance(() => stopRef.current || performance.now() - t0 >= 40);
       if (stopRef.current) {
         setState({ status: 'stopped', result: run.done ? run.result() : null, field });
         return;
@@ -143,7 +182,7 @@ function ForecastTool({ model }: { model: ForecastModel }) {
         setState({ status: 'done', result: run.result(), field });
         return;
       }
-      setState({ status: 'running', done: run.done, total: run.total, field });
+      setState({ status: 'running', done: run.done, total: run.total, progress: run.progress, field });
       timer.current = setTimeout(tick, 0);
     };
     timer.current = setTimeout(tick, 0);
@@ -159,20 +198,59 @@ function ForecastTool({ model }: { model: ForecastModel }) {
         className="panel forecast-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!running && playersOk && roundsOk && seedOk) start();
+          if (!running && formOk) start();
         }}
       >
         <fieldset disabled={running}>
           <legend>The tournament</legend>
+          <div className="forecast-choices" role="radiogroup" aria-label="Format" style={{ marginBottom: 8 }}>
+            <label className="row">
+              <input type="radio" name="forecast-format" checked={!two} onChange={() => chooseFormat('one')} />
+              <span>
+                <b>One day</b>: Swiss rounds, then a top cut.
+              </span>
+            </label>
+            <label className="row">
+              <input type="radio" name="forecast-format" checked={two} onChange={() => chooseFormat('two')} />
+              <span>
+                <b>Regional, two days</b>: Swiss rounds, a points line, more Swiss rounds on day 2 for those who reach it, then the top cut.
+              </span>
+            </label>
+          </div>
           <div className="forecast-fields">
+            {two && (
+              <label>
+                Numbers
+                <select value={preset?.key ?? ''} onChange={(e) => REGIONAL_PRESETS.filter((p) => p.key === e.target.value).forEach(applyPreset)}>
+                  {REGIONAL_PRESETS.map((p) => (
+                    <option key={p.key} value={p.key}>
+                      {p.label}
+                    </option>
+                  ))}
+                  <option value="">Your own numbers</option>
+                </select>
+              </label>
+            )}
             <label>
               Players
-              <input type="number" inputMode="numeric" min={8} max={1024} value={players} onChange={(e) => setPlayers(e.target.value)} aria-invalid={!playersOk} />
+              <input type="number" inputMode="numeric" min={8} max={maxPlayers} value={players} onChange={(e) => setPlayers(e.target.value)} aria-invalid={!playersOk} />
             </label>
             <label>
-              Swiss rounds
+              {two ? 'Day 1 rounds' : 'Swiss rounds'}
               <input type="number" inputMode="numeric" min={1} max={20} value={rounds} placeholder={autoRounds ? `${autoRounds} (auto)` : 'auto'} onChange={(e) => setRounds(e.target.value)} aria-invalid={!roundsOk} />
             </label>
+            {two && (
+              <>
+                <label>
+                  Points to reach day 2
+                  <input type="number" inputMode="numeric" min={1} max={60} value={day2Points} onChange={(e) => setDay2Points(e.target.value)} aria-invalid={day2Problems.length > 0} />
+                </label>
+                <label>
+                  Day 2 rounds
+                  <input type="number" inputMode="numeric" min={1} max={19} value={day2Rounds} onChange={(e) => setDay2Rounds(e.target.value)} aria-invalid={day2Problems.length > 0} />
+                </label>
+              </>
+            )}
             <label>
               Matches
               <select value={bestOf} onChange={(e) => setBestOf(Number(e.target.value) as 1 | 3)}>
@@ -191,12 +269,27 @@ function ForecastTool({ model }: { model: ForecastModel }) {
               </select>
             </label>
           </div>
+          {two ? (
+            <p className="muted small forecast-two-day">
+              {day2Problems.length === 0 && playersOk && roundsOk && day2
+                ? twoDayForecastWords({ players: n, rounds: roundsN, bestOf, top, playCut: true, day2 }).join(' ')
+                : 'Set the two days’ numbers, or pick a published regional.'}{' '}
+              A match win is 3 points. With {TOP64_PLAYERS} players or more the forecast also gives the chance to finish in the first {TOP64} (a prize line published for Chicago).
+            </p>
+          ) : (
           <p className="muted small">
             Rounds left empty: {autoRounds ?? '—'}, ⌈log₂ players⌉, enough for one undefeated player (the event’s own count may differ). Pairing, tie-breaks and the cut follow our events’ rules: points, then
             opponents’ match-win %, then game-win %. The cut is played as single elimination for a title chance.
           </p>
-          {!playersOk && <p className="forecast-problem">Players: a whole number from 8 to 1,024.</p>}
-          {!roundsOk && <p className="forecast-problem">Swiss rounds: a whole number from 1 to 20.</p>}
+          )}
+          {!playersOk && <p className="forecast-problem">Players: a whole number from 8 to {maxPlayers.toLocaleString('en-US')}.</p>}
+          {!roundsOk && <p className="forecast-problem">{two ? 'Day 1 rounds' : 'Swiss rounds'}: a whole number from 1 to 20.</p>}
+          {roundsOk &&
+            day2Problems.map((p) => (
+              <p key={p} className="forecast-problem">
+                {p[0]!.toUpperCase() + p.slice(1)}.
+              </p>
+            ))}
         </fieldset>
         <fieldset disabled={running}>
           <legend>The field</legend>
@@ -258,7 +351,7 @@ function ForecastTool({ model }: { model: ForecastModel }) {
               <select value={precision} onChange={(e) => setPrecision(e.target.value as Precision)}>
                 {(Object.keys(PRECISION) as Precision[]).map((k) => (
                   <option key={k} value={k}>
-                    {PRECISION[k].label}
+                    {precisionLabel(k, { players: playersOk ? n : 128, ...(day2 ? { day2 } : {}) })}
                   </option>
                 ))}
               </select>
@@ -270,7 +363,7 @@ function ForecastTool({ model }: { model: ForecastModel }) {
           </div>
         </fieldset>
         <div className="row">
-          <button type="submit" className="btn primary" disabled={running || !playersOk || !roundsOk || !seedOk}>
+          <button type="submit" className="btn primary" disabled={running || !formOk}>
             Run the forecast
           </button>
           {running && (
@@ -279,7 +372,7 @@ function ForecastTool({ model }: { model: ForecastModel }) {
             </button>
           )}
           <span className="muted small" aria-live="polite">
-            {state.status === 'running' ? `Draw ${state.done} of ${state.total}…` : state.status === 'stopped' ? 'Stopped.' : ''}
+            {state.status === 'running' ? `Draw ${state.done} of ${state.total}${two ? ` (${Math.floor(100 * state.progress)}%)` : ''}…` : state.status === 'stopped' ? 'Stopped.' : ''}
           </span>
         </div>
       </form>
@@ -313,10 +406,19 @@ function ForecastTool({ model }: { model: ForecastModel }) {
   );
 }
 
-type SortKey = 'deck' | 'share' | 'conversion' | 'any' | 'seats' | 'title';
-const SORT_LABEL: Record<SortKey, string> = { deck: 'Deck', share: 'Share of the field', conversion: 'Makes the cut (one player)', any: 'At least one in the cut', seats: 'Share of the cut', title: 'Wins the event' };
+type SortKey = 'deck' | 'share' | 'day2' | 'conversion' | 'top64' | 'any' | 'seats' | 'title';
+const SORT_LABEL: Record<SortKey, string> = {
+  deck: 'Deck',
+  share: 'Share of the field',
+  day2: 'Reaches day 2 (one player)',
+  conversion: 'Makes the cut (one player)',
+  top64: `Finishes in the first ${TOP64} (one player)`,
+  any: 'At least one in the cut',
+  seats: 'Share of the cut',
+  title: 'Wins the event',
+};
 const value = (d: DeckForecast, k: SortKey): number | string =>
-  k === 'deck' ? d.name : k === 'share' ? d.weight : k === 'conversion' ? d.conversion.mean : k === 'any' ? d.anyInCut.mean : k === 'seats' ? d.cutShare.mean : (d.title?.mean ?? 0);
+  k === 'deck' ? d.name : k === 'share' ? d.weight : k === 'day2' ? (d.day2?.mean ?? 0) : k === 'top64' ? (d.top64?.mean ?? 0) : k === 'conversion' ? d.conversion.mean : k === 'any' ? d.anyInCut.mean : k === 'seats' ? d.cutShare.mean : (d.title?.mean ?? 0);
 
 /** The sources, the field and the table of one finished (or stopped) run. */
 export function ForecastResults({ result, field, names, versionNote = forecastVersionNote(result.source) }: { result: ForecastResult; field: ForecastFieldInput; names: readonly string[]; versionNote?: string | null }) {
@@ -340,6 +442,8 @@ export function ForecastResults({ result, field, names, versionNote = forecastVe
       </button>
     </th>
   );
+  const two = !!result.tournament.day2;
+  const first64 = result.decks.some((d) => d.top64);
   const top = [...field.weights.map((w, k) => ({ name: names[k]!, w }))].filter((x) => x.w > 0).sort((a, b) => b.w - a.w || a.name.localeCompare(b.name));
   const lo = 0;
   const hiX = Math.max(0.05, ...result.decks.map((d) => d.conversion.hi));
@@ -350,7 +454,10 @@ export function ForecastResults({ result, field, names, versionNote = forecastVe
         <h2 id="forecast-sources-h">What these numbers are</h2>
         <dl>
           <dt>Tournament</dt>
-          <dd>{tournamentWords(result.tournament)}.</dd>
+          <dd>
+            {tournamentWords(result.tournament)}.
+            {two && <span className="muted"> {twoDayForecastWords(result.tournament).join(' ')}</span>}
+          </dd>
           <dt>Ratings</dt>
           <dd>
             {sourceWords(result.source)}.{versionNote && <b> {versionNote}</b>}
@@ -409,7 +516,7 @@ export function ForecastResults({ result, field, names, versionNote = forecastVe
       </section>
       <section className="panel" aria-labelledby="forecast-table-h">
         <h2 id="forecast-table-h">Each deck’s chance</h2>
-        <p className="small muted">{FORECAST_WORDS.decides}</p>
+        <p className="small muted">{decidesNote(result.tournament)}</p>
         <div className="scroll-x">
           <table className="small forecast-table">
             <caption className="sr-only">Each deck in the field: its share, its chance to make the top cut with the 90% range, and what decides it. Column headers sort the table.</caption>
@@ -418,7 +525,9 @@ export function ForecastResults({ result, field, names, versionNote = forecastVe
                 <th scope="col">#</th>
                 {head('deck')}
                 {head('share')}
+                {two && head('day2')}
                 {head('conversion')}
+                {first64 && head('top64')}
                 {head('any')}
                 {head('seats')}
                 {result.tournament.playCut && result.tournament.top >= 2 && head('title')}
@@ -438,6 +547,7 @@ export function ForecastResults({ result, field, names, versionNote = forecastVe
                       {pct(d.weight)}
                       <div className="muted">{d.expectedPlayers.toFixed(1)} players</div>
                     </td>
+                    {two && <td className="num">{d.day2 ? rangeText(d.day2) : '—'}</td>}
                     <td className="forecast-conv">
                       <div className="ci" aria-hidden="true">
                         <div className="ci-range" style={{ left: x(d.conversion.lo), width: `calc(${x(d.conversion.hi)} - ${x(d.conversion.lo)})` }} />
@@ -445,6 +555,7 @@ export function ForecastResults({ result, field, names, versionNote = forecastVe
                       </div>
                       <span className="num">{rangeText(d.conversion)}</span>
                     </td>
+                    {first64 && <td className="num">{d.top64 ? rangeText(d.top64) : '—'}</td>}
                     <td className="num">{rangeText(d.anyInCut)}</td>
                     <td className="num">{rangeText(d.cutShare)}</td>
                     {result.tournament.playCut && result.tournament.top >= 2 && <td className="num">{d.title ? rangeText(d.title) : '—'}</td>}

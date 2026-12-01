@@ -2,7 +2,7 @@
 // Every view finds an entrant's deck through one resolver (`useEventLib`, src/ui/deckLookup.ts `eventLib`): a deck entered
 // twice keeps its own label ("X #2") but links to X's page and shows X's colours, tier and list. An event with such copies
 // also gets a "By deck" summary (src/lib/eventByDeck.ts), with games between two entries of one deck counted apart.
-import { lazy, Suspense, useId, useMemo, useState } from 'react';
+import { Fragment, lazy, Suspense, useId, useMemo, useState } from 'react';
 import { allDecks } from '../../lib/browserLibrary';
 import { LegendStrip, OriginBadge } from './DeckIdentity';
 import { gameDeck, type GameRec, type StandingRow } from '../../lib/tournament';
@@ -13,6 +13,8 @@ import type { EntrantName } from '../../lib/entrants';
 import { byDeck, recordText, type ByDeckEvent, type BestFinish } from '../../lib/eventByDeck';
 import { ordinal } from '../../lib/playedRecord';
 import { byHand } from '../../lib/playedEvent';
+import type { TwoDayFacts } from '../../lib/eventFacts';
+import { twoDayNote } from '../../lib/twoDay';
 import type { ReviewRequest } from '../../sim/review.worker';
 import { ReviewPanel } from './ReviewPanel';
 import type { ReplayData } from './ReplayBoard';
@@ -221,9 +223,10 @@ export function Bracket({
 
 /**
  * Swiss standings. With `full`, adds game win %, play/draw splits and average game length. With `tiers`, each deck's
- * current Sim tier (from all recorded events, not this one) beside its name.
+ * current Sim tier (from all recorded events, not this one) beside its name. `day2`: the decks that made day 2 of a
+ * two-day event, marked.
  */
-export function StandingsTable({ rows, cut, lib, full, tiers }: { rows: (StandingRow | { deck: string; mp: number; record: string; games: string; omw: number })[]; cut: number; lib: Lib; full?: boolean; tiers?: boolean }) {
+export function StandingsTable({ rows, cut, lib, full, tiers, day2 }: { rows: (StandingRow | { deck: string; mp: number; record: string; games: string; omw: number })[]; cut: number; lib: Lib; full?: boolean; tiers?: boolean; day2?: ReadonlySet<string> | null }) {
   return (
     <table className="small">
       <thead>
@@ -260,6 +263,14 @@ export function StandingsTable({ rows, cut, lib, full, tiers }: { rows: (Standin
                     <SimTierBadge tier={simTierFor(lib.base(s.deck))} />
                   </>
                 )}
+                {day2?.has(s.deck) && (
+                  <>
+                    {' '}
+                    <span className="tag" title="Reached the points line on day 1 and played day 2">
+                      day 2
+                    </span>
+                  </>
+                )}
               </td>
               <td>{s.mp}</td>
               <td>{rec}</td>
@@ -291,7 +302,8 @@ const matches = (n: number) => `${n} match${n === 1 ? '' : 'es'}`;
 
 /**
  * Rounds and their matches, newest last. `openLast` opens the latest round, `openFirst` the first (a plan before play);
- * `upcoming` labels rounds with no game played yet as planned. Hand-set pairings are marked "set by you".
+ * `upcoming` labels rounds with no game played yet as planned. Hand-set pairings are marked "set by you". `day1`: a
+ * two-day event's number of day-1 rounds; the rounds then show under "Day 1" and "Day 2".
  */
 export function RoundList({
   rounds,
@@ -299,6 +311,7 @@ export function RoundList({
   openLast,
   openFirst,
   lib,
+  day1,
 }: {
   rounds: { round: number; matches: MatchView[] }[];
   onOpen: (m: MatchView) => void;
@@ -306,6 +319,7 @@ export function RoundList({
   openFirst?: boolean;
   /** the event's decks: a copy's name gets a title and screen-reader words saying which entry it is */
   lib?: Lib;
+  day1?: number;
 }) {
   // only a copy gets a title here, so an event without copies renders as before
   const title = (name: string) => (lib?.copyText(name) ? entrantTitle(lib, name) : undefined);
@@ -316,7 +330,7 @@ export function RoundList({
         const done = r.matches.filter((m) => m.winner && (!m.b || m.games?.length)).length;
         const started = r.matches.some((m) => m.games?.length || m.live);
         const set = r.matches.filter((m) => m.set).length;
-        return (
+        const row = (
           <details key={r.round} open={(openLast && ri === rounds.length - 1) || (openFirst && ri === 0)}>
             <summary className="small">
               Round {r.round} · {!started && done < r.matches.length ? `${matches(r.matches.length)} planned` : done < r.matches.length ? `${done}/${matches(r.matches.length)} done` : matches(r.matches.length)}
@@ -344,8 +358,47 @@ export function RoundList({
             </div>
           </details>
         );
+        if (day1 === undefined || (ri !== 0 && r.round !== day1 + 1)) return row;
+        return (
+          <Fragment key={r.round}>
+            <h4 className="dp-section-title" style={{ margin: '6px 0 2px' }}>
+              Day {ri === 0 ? 1 : 2}
+            </h4>
+            {row}
+          </Fragment>
+        );
       })}
     </>
+  );
+}
+
+/**
+ * A two-day event's line: how it runs, and, once day 1 is over, who made day 2 and where the lines fell (from the event's
+ * own matches, src/lib/eventFacts.ts). Nothing for any other event.
+ */
+export function TwoDayLine({ setup, facts }: { setup: unknown; facts: TwoDayFacts | null }) {
+  const note = twoDayNote(setup);
+  if (!note) return null;
+  const q = facts?.qualified;
+  const missed = facts?.cutLine?.missedOnTiebreak.length ?? 0;
+  return (
+    <p className="small muted two-day-line" style={{ margin: '4px 0 0' }}>
+      {note}
+      {facts && q && (
+        <>
+          {' '}
+          <b>
+            {q.length} of {facts.entrants} made day 2
+          </b>
+          {q.length < 2
+            ? ': fewer than two, so there was no day 2 and no top cut, and the leader of the standings won.'
+            : facts.nearest.length
+              ? `; the nearest miss was ${facts.nearest[0]!.mp} points (${plural(facts.nearest.length, 'deck')}).`
+              : '.'}
+          {facts.cutLine && ` The top ${facts.cutLine.made.length} was cut at ${facts.cutLine.last.mp} points${missed ? `; ${plural(missed, 'deck')} missed it on tiebreakers` : ''}.`}
+        </>
+      )}
+    </p>
   );
 }
 

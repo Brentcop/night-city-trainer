@@ -4,8 +4,13 @@
 // writes nothing. Same code and seed as the page, so the same numbers.
 //
 //   npx tsx scripts/forecast.ts [--players 128] [--rounds N] [--best-of 3] [--top 8] [--no-cut-play]
+//     [--preset chicago|warsaw] [--day2-points P --day2-rounds R]
 //     [--field uniform|outside|outside:<source id>|FILE] [--trials 300] [--draws 100] [--seed 1] [--rows N] [--json]
 //
+// --preset        a regional's two-day format: chicago (2,048 players, 8 + 3 rounds, 18 points, top 16) or warsaw (1,536
+//                 players, 8 + 2); any of its numbers given as a flag too takes the flag's value
+// --day2-points   a two-day event: after the Swiss rounds (--rounds, then needed) the players with at least this many match
+// --day2-rounds   points play this many more rounds; then the top cut. Both flags together, or a preset
 // --rounds        Swiss rounds (default ⌈log₂ players⌉, enough for one undefeated player; the regionals' own count may differ)
 // --best-of       1 or 3 (5 also works)
 // --top           top cut, rounded down to a power of two that fits (0 = none)
@@ -15,24 +20,29 @@
 //                 [{ "deck": "<deck>", "weight": 3 }], with an optional "label" and "source");
 //                 outside[:id]: an outside source's shares (src/data/outsideMeta.json, only when that file exists)
 // --draws         parameter draws (each a set of ratings drawn from the fit's covariance); --trials tournaments per draw
+//                 (default 300; a two-day event of more than 512 players plays fewer, 200 up to 2,048 players)
 // --rows          print only the first N decks (default all)
 // --json          print the result as JSON (the field included) instead of the table
 import fs from 'node:fs';
 import path from 'node:path';
-import { bool, cli, int, loadLibrary, Refusal, runMain, str } from './lib-node';
-import { FORECAST_DEFAULTS, modelFromH2HFile, runForecast, tournamentOf } from '../src/lib/forecast';
+import { ArgError, bool, cli, int, loadLibrary, oneOf, Refusal, runMain, str } from './lib-node';
+import { defaultTrials, FORECAST_DEFAULTS, modelFromH2HFile, runForecast, TOP64, tournamentOf, type ForecastTournament } from '../src/lib/forecast';
 import { FieldError, jsonField, outsideField, uniformField, userField, type ForecastFieldInput } from '../src/lib/forecastField';
-import { decidesWords, FORECAST_WORDS, forecastVersionNote, pct, rangeText, runWords, sourceWords, tournamentWords, widthWords } from '../src/lib/forecastWords';
+import { decidesNote, decidesWords, FORECAST_WORDS, forecastVersionNote, pct, rangeText, runWords, sourceWords, tournamentWords, twoDayForecastWords, widthWords } from '../src/lib/forecastWords';
 import type { OutsideMetaFile } from '../src/lib/outsideMeta';
+import { REGIONAL_PRESETS, regionalPreset } from '../src/lib/twoDay';
 
 const { values: V } = cli(import.meta.url, {
-  players: int(128, { min: 2, max: 4096 }),
+  preset: oneOf(REGIONAL_PRESETS.map((p) => p.key)),
+  players: int(undefined, { min: 2, max: 4096 }),
   rounds: int(undefined, { min: 1, max: 20 }),
-  'best-of': int(3, { min: 1, max: 5 }),
-  top: int(8, { min: 0, max: 4096 }),
+  'day2-points': int(undefined, { min: 1 }),
+  'day2-rounds': int(undefined, { min: 1 }),
+  'best-of': int(undefined, { min: 1, max: 5 }),
+  top: int(undefined, { min: 0, max: 4096 }),
   'no-cut-play': bool(),
   field: str('uniform'),
-  trials: int(FORECAST_DEFAULTS.trials, { min: 1, max: 100_000 }),
+  trials: int(undefined, { min: 1, max: 100_000 }),
   draws: int(FORECAST_DEFAULTS.draws, { min: 1, max: 10_000 }),
   seed: int(FORECAST_DEFAULTS.seed),
   rows: int(undefined, { min: 1, max: 10_000 }),
@@ -59,8 +69,35 @@ function fieldOf(names: string[]): ForecastFieldInput {
   return userField(names, text, label);
 }
 
+/** The tournament from the flags: a preset's numbers where no flag gives one (exit 2 for numbers that make none). */
+function tournamentFromFlags(): ForecastTournament {
+  const preset = V.preset ? regionalPreset(V.preset) : undefined;
+  const bestOf = V['best-of'] ?? preset?.bestOf ?? 3;
+  if (![1, 3, 5].includes(bestOf)) throw new ArgError('--best-of must be 1, 3 or 5');
+  const minPoints = V['day2-points'] ?? preset?.day2.minPoints;
+  const day2Rounds = V['day2-rounds'] ?? preset?.day2.rounds;
+  if ((minPoints === undefined) !== (day2Rounds === undefined)) throw new ArgError('--day2-points and --day2-rounds go together (or use --preset)');
+  const rounds = V.rounds ?? preset?.rounds;
+  const day2 = minPoints !== undefined && day2Rounds !== undefined ? { minPoints, rounds: day2Rounds } : undefined;
+  if (day2 && rounds === undefined) throw new ArgError('a two-day event needs its day-1 rounds: --rounds N');
+  try {
+    return tournamentOf({ players: V.players ?? preset?.players ?? 128, rounds, bestOf: bestOf as 1 | 3 | 5, top: V.top ?? preset?.top ?? 8, playCut: !V['no-cut-play'], ...(day2 ? { day2 } : {}) });
+  } catch (e) {
+    throw new ArgError((e as Error).message);
+  }
+}
+
+let T: ForecastTournament;
+try {
+  T = tournamentFromFlags();
+} catch (e) {
+  if (!(e instanceof ArgError)) throw e;
+  console.error(`error: ${e.message}\nRun with --help for usage.`);
+  process.exit(2);
+}
+const TRIALS = V.trials ?? defaultTrials(T);
+
 runMain(async () => {
-  if (![1, 3, 5].includes(V['best-of'])) throw new Refusal('--best-of must be 1, 3 or 5');
   const model = modelFromH2HFile(JSON.parse(fs.readFileSync('public/data/h2h.json', 'utf8')));
   const versionNote = forecastVersionNote(model.source);
   // with --json on stderr, so the output stays one document (the table prints it beside the model)
@@ -72,17 +109,19 @@ runMain(async () => {
     if (e instanceof FieldError) throw new Refusal(`the field: ${e.message}${e.problems.length ? `\n  ${e.problems.join('\n  ')}` : ''}`);
     throw e;
   }
-  const t = tournamentOf({ players: V.players, rounds: V.rounds, bestOf: V['best-of'] as 1 | 3 | 5, top: V.top, playCut: !V['no-cut-play'] });
   const started = Date.now();
-  const res = runForecast(model, { weights: field.weights }, t, { draws: V.draws, trials: V.trials, seed: V.seed });
+  const res = runForecast(model, { weights: field.weights }, T, { draws: V.draws, trials: TRIALS, seed: V.seed });
   const secs = (Date.now() - started) / 1000;
   if (V.json) {
     console.log(JSON.stringify({ field, result: res }, null, 1));
     return;
   }
   const rows = [...res.decks].sort((a, b) => b.conversion.mean - a.conversion.mean || a.name.localeCompare(b.name)).slice(0, V.rows ?? Infinity);
+  const two = !!res.tournament.day2;
+  const top64 = rows.some((d) => d.top64);
   const out = [
     `Regionals forecast: ${tournamentWords(res.tournament)}.`,
+    ...twoDayForecastWords(res.tournament),
     FORECAST_WORDS.what,
     `Model: ${sourceWords(res.source)}.${versionNote ? ` Warning: ${versionNote}` : ''}`,
     `Field: ${field.label}. Source: ${field.source}.${field.leftOutShare > 0 ? ` Left out: ${pct(field.leftOutShare)} of it (${field.leftOut.slice(0, 4).map((x) => `${x.name}: ${x.why}`).join('; ')}${field.leftOut.length > 4 ? '; …' : ''}).` : ''}`,
@@ -91,7 +130,7 @@ runMain(async () => {
     FORECAST_WORDS.ranges,
     widthWords(res),
     '',
-    `${'#'.padStart(3)}  ${'Deck'.padEnd(46)} ${'Share'.padStart(6)} ${'Players'.padStart(7)}  ${'Makes the cut (one player)'.padEnd(26)} ${'At least one'.padEnd(20)} ${'Cut seats'.padEnd(20)} ${res.tournament.playCut && res.tournament.top ? 'Title' : ''}`,
+    `${'#'.padStart(3)}  ${'Deck'.padEnd(46)} ${'Share'.padStart(6)} ${'Players'.padStart(7)}  ${two ? `${'Reaches day 2 (one player)'.padEnd(26)} ` : ''}${'Makes the cut (one player)'.padEnd(26)} ${top64 ? `${`First ${TOP64}`.padEnd(20)} ` : ''}${'At least one'.padEnd(20)} ${'Cut seats'.padEnd(20)} ${res.tournament.playCut && res.tournament.top ? 'Title' : ''}`,
     ...rows.map((d, i) =>
       [
         String(i + 1).padStart(3),
@@ -100,14 +139,16 @@ runMain(async () => {
         pct(d.weight).padStart(6),
         d.expectedPlayers.toFixed(1).padStart(7),
         ' ',
+        ...(d.day2 ? [rangeText(d.day2).padEnd(26)] : []),
         rangeText(d.conversion).padEnd(26),
+        ...(d.top64 ? [rangeText(d.top64).padEnd(20)] : []),
         rangeText(d.anyInCut).padEnd(20),
         rangeText(d.cutShare).padEnd(20),
         d.title ? rangeText(d.title) : '',
       ].join(' '),
     ),
     '',
-    FORECAST_WORDS.decides,
+    decidesNote(res.tournament),
     ...rows.slice(0, Math.min(rows.length, 10)).map((d) => `  ${d.name}: ${decidesWords(d)}`),
   ];
   console.log(out.join('\n'));

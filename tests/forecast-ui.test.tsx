@@ -10,7 +10,8 @@ import { modelFromH2HFile, runForecast, tournamentOf } from '../src/lib/forecast
 import { uniformField, userField } from '../src/lib/forecastField';
 import { FORECAST_WORDS, forecastVersionNote, sourceWords } from '../src/lib/forecastWords';
 import { CURRENT_SIM_VERSION } from '../src/lib/playedRecord';
-import { ForecastPage, ForecastResults } from '../src/ui/pages/Forecast';
+import { ForecastPage, ForecastResults, precisionLabel } from '../src/ui/pages/Forecast';
+import { TWO_DAY_NOT_MODELLED } from '../src/lib/twoDay';
 import { importGraph, rel, ROOT } from './importGraph';
 
 const h2h = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/h2h.json'), 'utf8'));
@@ -109,5 +110,32 @@ describe('the page', () => {
     const html = renderToStaticMarkup(<ForecastResults result={res} field={field} names={model.names} />);
     expect(html).toContain('Left out: 25.0% of it.');
     expect(html).toContain('A deck we never rated: 25.0% of the field, not a rated library deck');
+  });
+  it('a two-day result adds day 2 (and the first 64 from 128 players), names what is assumed and not modelled; one day adds nothing', () => {
+    const field = uniformField(model.names);
+    const day2 = { minPoints: 12, rounds: 2 };
+    const page = (players: number, two: boolean) => {
+      const t = tournamentOf({ players, rounds: 5, top: 8, ...(two ? { day2 } : {}) });
+      return renderToStaticMarkup(<ForecastResults result={runForecast(model, { weights: field.weights }, t, { draws: 2, trials: 4, seed: 1 })} field={field} names={model.names} />);
+    };
+    const big = page(128, true);
+    expect(big).toContain('128 players, two days: 5 Swiss rounds best of 3, then 2 more on day 2 for players with 12 or more match points, top 8 played as single elimination');
+    for (const t of ['Reaches day 2 (one player)', 'Makes the cut (one player)', 'Finishes in the first 64 (one player)', 'Wins the event', TWO_DAY_NOT_MODELLED, 'not a published event’s numbers']) expect(big).toContain(t);
+    const small = page(64, true);
+    expect(small).toContain('Reaches day 2 (one player)');
+    expect(small).not.toContain('Finishes in the first 64');
+    const one = page(128, false);
+    for (const t of ['Reaches day 2', 'Finishes in the first 64', 'Not modelled']) expect(one).not.toContain(t);
+    // every row has a cell per column
+    const cols = (html: string) => html.slice(html.lastIndexOf('<thead>'), html.lastIndexOf('</thead>')).split('<th scope="col"').length - 1;
+    const cells = (html: string) => html.slice(html.lastIndexOf('<tbody>'), html.lastIndexOf('</tbody>')).split('</tr>')[0]!.split(/<t[dh][ >]/).length - 1;
+    expect([cols(big), cols(small), cols(one)]).toEqual([10, 9, 8]);
+    for (const html of [big, small, one]) expect(cells(html)).toBe(cols(html));
+  });
+  it('a large two-day event says it plays fewer tournaments a draw', () => {
+    expect(precisionLabel('standard', { players: 128 })).toBe('Standard (100 × 300, as the command line)');
+    expect(precisionLabel('standard', { players: 128, day2: { minPoints: 12, rounds: 2 } })).toBe('Standard (100 × 300, as the command line)');
+    expect(precisionLabel('standard', { players: 2048, day2: { minPoints: 18, rounds: 3 } })).toBe('Standard (100 × 200, as the command line)');
+    expect(precisionLabel('quick', { players: 2048, day2: { minPoints: 18, rounds: 3 } })).toBe('Quick (40 × 100)');
   });
 });

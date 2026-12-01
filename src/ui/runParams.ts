@@ -1,6 +1,6 @@
 // Input checks for the tournament pages: setup-link params (#/run?f=…&r=…), event files opened from disk,
 // runs stored in localStorage, and the ?e= event id. Anything malformed falls back instead of crashing a page.
-import { isEventFormat, type EventFormat, type TourneyEvent } from '../lib/tournament';
+import { isEventFormat, type DayTwo, type EventFormat, type TourneyEvent } from '../lib/tournament';
 import { entrantKey, entrantsToList, type EventDraft } from '../lib/eventDraft';
 import { seatFor, seatsFromLink, seatsToLink, type DraftSeats, type EntrantSeat } from '../lib/playedEvent';
 
@@ -16,6 +16,8 @@ export interface RunParams {
   bestOf: 1 | 3 | 5;
   /** the event format (default swiss) */
   format: EventFormat;
+  /** a two-day Swiss event (`day2=<points>x<rounds>`, src/lib/twoDay.ts); absent = one day */
+  day2?: DayTwo;
   /** null = not given or not one of `bots` */
   bot: string | null;
   /** null = not given (pick a random seed) */
@@ -37,6 +39,13 @@ const int = (s: string | null, min: number, max: number): number | null => {
   return n >= min && n <= max ? n : null;
 };
 
+/** The link's day 2 (`18x3`: 18 points, 3 rounds), or null when it is not one. */
+function dayTwoParam(s: string | null): DayTwo | null {
+  const m = /^(\d{1,2})x(\d{1,2})$/.exec(s ?? '');
+  const d = m && { minPoints: Number(m[1]), rounds: Number(m[2]) };
+  return d && d.minPoints >= 1 && d.rounds >= 1 && d.rounds <= 12 ? d : null;
+}
+
 /** Parse the setup link. `bots` lists the valid bot keys. */
 export function parseRunParams(q: URLSearchParams, bots: readonly string[]): RunParams {
   const f = q.get('f');
@@ -46,13 +55,16 @@ export function parseRunParams(q: URLSearchParams, bots: readonly string[]): Run
   const top = int(q.get('t'), 0, 16);
   const bot = q.get('bot');
   const seats = decks ? seatsFromLink(q.get('seat')) : null;
+  const format = isEventFormat(q.get('fmt') ?? '') ? (q.get('fmt') as EventFormat) : 'swiss';
+  const day2 = format === 'swiss' ? dayTwoParam(q.get('day2')) : null;
   return {
     field,
     decks: decks && decks.length ? decks : null,
     rounds: int(q.get('r'), 1, 12) ?? 'auto',
     top: top !== null && [0, 4, 8, 16].includes(top) ? top : 8,
     bestOf: q.get('bo') === '1' ? 1 : q.get('bo') === '5' ? 5 : 3,
-    format: isEventFormat(q.get('fmt') ?? '') ? (q.get('fmt') as EventFormat) : 'swiss',
+    format,
+    ...(day2 ? { day2 } : {}),
     bot: bot && bots.includes(bot) ? bot : null,
     seed: int(q.get('s'), 1, 2 ** 31 - 1),
     ...(q.get('one') === '0' ? { oneList: false as const } : {}),
@@ -74,6 +86,7 @@ export function runParamsQuery(p: RunParams): URLSearchParams {
   if (p.bot !== null) q.set('bot', p.bot);
   if (p.seed !== null) q.set('s', String(p.seed));
   if (p.rounds !== 'auto') q.set('r', String(p.rounds));
+  if (p.day2 && p.format === 'swiss') q.set('day2', `${p.day2.minPoints}x${p.day2.rounds}`);
   if (p.oneList === false) q.set('one', '0');
   const seats = p.seats ? seatsToLink(p.seats) : null;
   if (seats) q.set('seat', seats);
@@ -86,7 +99,7 @@ export function runParamsQuery(p: RunParams): URLSearchParams {
  * entrant (`seat=`) and the coach setting; a bot event's link is what it always was.
  */
 export function draftLinkQuery(
-  draft: Pick<EventDraft, 'entrants' | 'format' | 'rounds' | 'top' | 'bestOf'> & Partial<Pick<EventDraft, 'oneList' | 'seats' | 'seatDefault' | 'coach'>>,
+  draft: Pick<EventDraft, 'entrants' | 'format' | 'rounds' | 'top' | 'bestOf'> & Partial<Pick<EventDraft, 'day2' | 'oneList' | 'seats' | 'seatDefault' | 'coach'>>,
   bot: string,
   seed: number,
 ): URLSearchParams {
@@ -97,6 +110,7 @@ export function draftLinkQuery(
     field: 'custom',
     decks: entrantsToList(draft.entrants),
     format: draft.format,
+    ...(draft.day2 && draft.format === 'swiss' ? { day2: draft.day2 } : {}),
     rounds: draft.rounds,
     top: draft.top,
     bestOf: draft.bestOf,

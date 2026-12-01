@@ -15,6 +15,7 @@ import {
   BEST_OF,
   bracketPlan,
   cutSize,
+  dayTwoOf,
   EVENT_FORMATS,
   expandMatchList,
   fieldNote,
@@ -68,6 +69,7 @@ import { useFeature } from '../useSiteConfig';
 import { SeatPicker } from '../components/tourney/SeatPicker';
 import { WaitingMatches } from '../components/tourney/WaitingMatches';
 import { RecordResultDialog } from '../components/tourney/RecordResult';
+import { TwoDayPicker } from '../components/tourney/TwoDayPicker';
 // the game board and the practice session: loaded when "Play your match" is pressed, never with this page
 const TourneyGame = lazy(() => import('../components/tourney/TourneyGame'));
 import { download } from '../../lib/download';
@@ -81,10 +83,10 @@ import '../deckprofile.css';
 import { StatTile } from '../components/DeckStats';
 import { EventColorsPanel, FieldColors } from '../components/ColorBreakdown';
 import { fieldColorSplit } from '../../lib/colorSplit';
-import { eventColors } from '../../lib/eventFacts';
+import { eventColors, twoDayFacts } from '../../lib/eventFacts';
 import { PageHead } from '../components/PageHead';
 import { RecordedAt } from '../components/RecordedAt';
-import { ByDeckSummary, Bracket, Champion, GroupTables, MatchModal, RoundList, StandingsTable, standingsTitle, useEventLib, type Lib, type MatchView } from '../components/TourneyViews';
+import { ByDeckSummary, Bracket, Champion, GroupTables, MatchModal, RoundList, StandingsTable, standingsTitle, TwoDayLine, useEventLib, type Lib, type MatchView } from '../components/TourneyViews';
 import { BracketBoEditor, BracketSlotsEditor, EntrantPicker, MatchListEditor, PairingEditor, SeedOrderEditor } from '../components/EventSetup';
 import { WatchButton, WatchHost } from '../components/watch/WatchEntry';
 import { DealtGames, type WatchTarget } from '../../lib/watchMatch';
@@ -190,6 +192,7 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
     rounds: params.rounds,
     top: params.top,
     bestOf: params.bestOf,
+    day2: params.day2 ?? null,
     ...(linkSeats ? { ...linkSeats, coach: !!params.coach } : {}),
   }));
   const set = <K extends keyof EventDraft>(k: K, v: EventDraft[K]) => setDraft((d) => ({ ...d, [k]: v }));
@@ -397,7 +400,7 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
   const start = () => {
     if (!canStart) return;
     const s = plan.setup;
-    const cfg: TourneyConfig = { name: `${EVENT_FORMATS.find((f) => f.key === s.format)?.label} · ${n} decks`, rounds: s.rounds ?? 0, top: s.top ?? 0, bestOf: s.bestOf, bot, seed };
+    const cfg: TourneyConfig = { name: `${s.day2 ? 'Two days' : EVENT_FORMATS.find((f) => f.key === s.format)?.label} · ${n} decks`, rounds: s.rounds ?? 0, top: s.top ?? 0, bestOf: s.bestOf, bot, seed };
     void launch({ decks: plan.decks, cfg, setup: isPlainSetup(s) ? undefined : s, id: `run-${Date.now().toString(36)}`, ...(isPlayedSetup(s) ? { coach: draft.coach } : {}) });
     // the event keeps its seed (in its config); the form moves on to a new one unless the seed is kept on purpose
     setSeedChoice((c) => seedAfterStart(c));
@@ -460,7 +463,10 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
   const rate = elapsed > 0 && prog ? prog.games / elapsed : 0;
   const kind = ev?.setup?.format ?? 'swiss';
   const evN = ev ? Object.keys(ev.decks).length : 0;
-  const evSlots = ev ? (ev.bracket[0] ? ev.bracket[0].matches.length * 2 : ev.setup ? bracketPlan(ev.setup, evN).slots : cutSize(ev.config?.top ?? 0, evN)) : 0;
+  // a two-day event: who made day 2 (nothing until day 1 is over); a finished one without a bracket has no cut to mark
+  const days = ev && dayTwoOf(ev.setup) ? twoDayFacts(ev) : null;
+  const madeDay2 = days?.qualified ? new Set(days.qualified.map((r) => r.deck)) : null;
+  const evSlots = days && ev?.phase === 'done' && !ev.bracket.length ? 0 : ev ? (ev.bracket[0] ? ev.bracket[0].matches.length * 2 : ev.setup ? bracketPlan(ev.setup, evN).slots : cutSize(ev.config?.top ?? 0, evN)) : 0;
   const liveMatches = ev ? [...(ev.bracket[ev.bracket.length - 1]?.matches ?? []), ...(ev.phase === 'swiss' || ev.phase === 'rounds' ? ev.rounds.flatMap((r) => r.matches) : [])].filter((m) => m.live) : [];
   const open = (m: MatchView) => m.games?.length && setMatch(m as MatchView & { games: GameRec[] });
   /** A match of the running event to watch, read live (its games so far, the game the run has dealt, whether it runs). */
@@ -486,6 +492,8 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
     };
   };
   const stageText = (e: TourneyEvent) => {
+    const d = dayTwoOf(e.setup);
+    if (e.phase === 'swiss' && d) return e.rounds.length > d.day1 ? `Day 2, round ${e.rounds.length - d.day1} of ${d.rounds}` : `Day 1, round ${e.rounds.length} of ${d.day1}`;
     if (e.phase === 'swiss') return `Swiss round ${e.rounds.length} of ${e.config?.rounds}`;
     if (e.phase === 'rounds') return `Round ${Math.min(e.rounds.length, e.rounds.filter((r) => r.matches.some((m) => m.games.length)).length || 1)} of ${e.rounds.length}`;
     return `Bracket: ${e.bracket[e.bracket.length - 1]?.name ?? 'starting'}`;
@@ -568,7 +576,7 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
               {draft.format === 'swiss' && (
                 <>
                   <label className="row muted">
-                    Swiss rounds
+                    {draft.day2 ? 'Day 1 rounds' : 'Swiss rounds'}
                     <select value={draft.rounds} onChange={(e) => set('rounds', e.target.value === 'auto' ? 'auto' : +e.target.value)}>
                       <option value="auto">auto ({autoRounds(n)})</option>
                       {Array.from({ length: 12 }, (_, i) => i + 1).map((x) => (
@@ -588,7 +596,7 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
                       ))}
                     </select>
                   </label>
-                  {cut > 0 && (
+                  {cut > 0 && !draft.day2 && (
                     <label className="row muted">
                       Top-cut seeds
                       <select value={draft.cutSeeding} onChange={(e) => set('cutSeeding', e.target.value as EventDraft['cutSeeding'])}>
@@ -651,8 +659,9 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
                 </div>
               )}
             </div>
+            {draft.format === 'swiss' && <TwoDayPicker value={draft} n={n} onChange={(d) => setDraft((x) => ({ ...x, ...d }))} />}
             {bp.slots >= 2 && <BracketBoEditor slots={bp.slots} values={draft.bracketBo} bestOf={draft.bestOf} onChange={(v) => set('bracketBo', v)} />}
-            {draft.format === 'swiss' && draft.cutSeeding === 'manual' && cut > 0 && (
+            {draft.format === 'swiss' && draft.cutSeeding === 'manual' && cut > 0 && !draft.day2 && (
               <div className="ev-sub">
                 {roundByRound ? (
                   <p className="small muted" style={{ margin: 0 }}>
@@ -671,9 +680,9 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
                 <summary className="small">Set round-1 pairings by hand{draft.pairings.length ? ` (${draft.pairings.length} set)` : ''}</summary>
                 <PairingEditor names={usedNames} pairs={draft.pairings} onChange={(p) => set('pairings', p)} />
                 {roundByRound ? (
-                  <p className="small muted">Later rounds: the run pauses before each one so you can pair it too.</p>
+                  <p className="small muted">Later rounds{draft.day2 ? ' of day 1' : ''}: the run pauses before each one so you can pair it too{draft.day2 ? '; day 2 is paired by record' : ''}.</p>
                 ) : (
-                  <p className="small muted">To pair later rounds as well, run round by round (step 4).</p>
+                  <p className="small muted">To pair later rounds{draft.day2 ? ' of day 1' : ''} as well, run round by round (step 4).</p>
                 )}
               </details>
             )}
@@ -859,6 +868,7 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
               </span>
             </div>
             {arrangedNote(ev.setup) && <p className="small muted" style={{ margin: '4px 0 0' }}>{arrangedNote(ev.setup)}</p>}
+            <TwoDayLine setup={ev.setup} facts={days} />
             {running && prog && (
               <div className="run-progress">
                 <div className="bar">
@@ -945,12 +955,12 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
                   </button>
                 )}
               </div>
-              {ev.groups ? <GroupTables groups={ev.groups} rows={ev.standings} advance={ev.setup?.advance ?? 0} lib={lib} /> : <StandingsTable rows={ev.standings} cut={kind === 'swiss' ? evSlots : 0} lib={lib} full />}
+              {ev.groups ? <GroupTables groups={ev.groups} rows={ev.standings} advance={ev.setup?.advance ?? 0} lib={lib} /> : <StandingsTable rows={ev.standings} cut={kind === 'swiss' ? evSlots : 0} lib={lib} full day2={madeDay2} />}
               <ByDeckSummary ev={{ ...ev, entrants: ev.setup?.entrants.map((e) => e.name) ?? Object.keys(ev.decks) }} lib={lib} />
             </div>
             <div className="panel">
               <h3 style={{ marginTop: 0 }}>Rounds</h3>
-              {ev.rounds.length ? <RoundList rounds={ev.rounds} onOpen={open} openLast={running} lib={lib} /> : <p className="muted small">{kind === 'single-elim' ? 'A bracket only: every match is in the bracket above.' : 'No rounds yet.'}</p>}
+              {ev.rounds.length ? <RoundList rounds={ev.rounds} onOpen={open} openLast={running} lib={lib} day1={days?.day1Rounds} /> : <p className="muted small">{kind === 'single-elim' ? 'A bracket only: every match is in the bracket above.' : 'No rounds yet.'}</p>}
             </div>
           </div>
         </>
@@ -1004,17 +1014,23 @@ function PausePanel({ pause, ev, onChange, onGo }: { pause: Pause; ev: TourneyEv
           ? [`a top cut needs 2, 4, 8 or 16 seeds (you have ${pause.seeds.length})`]
           : []
         : [];
-  const what = step.stage === 'swiss' ? `Swiss round ${step.round} of ${step.of}` : step.stage === 'cut' ? 'the top cut' : step.stage === 'bracket' ? `bracket round ${step.round} of ${step.of}` : `round ${step.round} of ${step.of}`;
+  const d = dayTwoOf(ev.setup);
+  const what = step.stage === 'swiss' && d ? (step.day2 ? `day 2, round ${step.round - d.day1} of ${d.rounds}` : `day 1, round ${step.round} of ${d.day1}`) : step.stage === 'swiss' ? `Swiss round ${step.round} of ${step.of}` : step.stage === 'cut' ? 'the top cut' : step.stage === 'bracket' ? `bracket round ${step.round} of ${step.of}` : `round ${step.round} of ${step.of}`;
   return (
     <section className="ev-pause" aria-label="Paused between rounds">
       <h3 style={{ margin: '0 0 4px' }}>Paused: {what} is next</h3>
       <p className="small muted" style={{ margin: 0 }}>
         The standings below are up to date. Progress is saved in this browser.
       </p>
-      {step.stage === 'swiss' && (
+      {step.day2 && (
+        <p className="small muted" style={{ margin: '4px 0 0' }}>
+          {step.stage === 'cut' ? 'The top cut is seeded by the standings.' : 'Day 2 is paired by record among the players who made it.'}
+        </p>
+      )}
+      {step.stage === 'swiss' && !step.day2 && (
         <PairingEditor names={names} pairs={pause.pairs} met={met} onChange={(pairs) => onChange({ ...pause, pairs })} />
       )}
-      {step.stage === 'cut' && (
+      {step.stage === 'cut' && !step.day2 && (
         <>
           <div className="pb-label">Top-cut seeds, best first (from the standings; reorder or swap in other decks)</div>
           <SeedOrderEditor candidates={ev.standings.map((s) => s.deck)} seeds={pause.seeds} size={step.seeds?.length ?? pause.seeds.length} onChange={(seeds) => onChange({ ...pause, seeds })} />
@@ -1043,12 +1059,20 @@ function PlanPreview({ setup, seed, lib }: { setup: EventSetup; seed: number; li
   const view = (a: string, b: string | null, extra: Partial<MatchView> = {}): MatchView => ({ a, b, score: [0, 0], winner: b ? '' : a, ...extra });
   if (setup.format === 'swiss') {
     const r1 = swissRound1(names, seed, setup.pairings?.[1] ?? []);
-    const c = setup.cutSeeds?.length || cutSize(setup.top ?? 0, names.length);
+    const d = dayTwoOf(setup);
+    const c = setup.cutSeeds?.length || (d ? bracketPlan(setup, names.length).decks : cutSize(setup.top ?? 0, names.length));
+    const later = [
+      setup.rounds === 1 ? '' : `rounds 2–${setup.rounds} are paired by record as results come in`,
+      d ? `the players with ${d.minPoints} or more points play ${d.rounds} more on day 2` : '',
+      c ? `the top ${c} play a bracket` : '',
+    ]
+      .filter(Boolean)
+      .join(', then ');
     return (
       <div className="grid">
         <RoundList rounds={[{ round: 1, matches: r1.map((m) => view(m.a, m.b, m.set ? { set: true } : {})) }]} onOpen={none} openFirst lib={lib} />
         <p className="small muted" style={{ margin: 0 }}>
-          Round 1 exactly as it will be paired with seed {seed}. Rounds 2–{setup.rounds} are paired by record as results come in{c ? `, then the top ${c} play a bracket` : ''}.
+          Round 1 exactly as it will be paired with seed {seed}. {later && `${later[0]!.toUpperCase()}${later.slice(1)}.`}
         </p>
       </div>
     );

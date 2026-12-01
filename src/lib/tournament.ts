@@ -14,10 +14,12 @@ import { RULES_VERSIONS } from './rulesVersions';
 import {
   avgGames,
   bracketBo,
+  bracketBoShift,
   bracketOrder,
   bracketPlan,
   bracketRounds,
   cutSize,
+  dayTwoOf,
   estimateGames,
   eventShape,
   expandMatchList,
@@ -184,7 +186,7 @@ export interface StandingRow {
 }
 export interface TourneyConfig {
   name: string;
-  /** Swiss rounds (other formats: the rounds they play before any bracket) */
+  /** Swiss rounds, both days of a two-day event (other formats: the rounds they play before any bracket) */
   rounds: number;
   top: number; // 0 = no top cut (other formats: decks in the bracket)
   bestOf: BestOf;
@@ -263,10 +265,12 @@ export function computeStandings(st: Map<string, StandingRow>): StandingRow[] {
 export interface RoundStep {
   /** swiss: a Swiss round; rounds: a round-robin or match-list round; cut: seeding the top cut; bracket: a bracket round */
   stage: 'swiss' | 'rounds' | 'cut' | 'bracket';
-  /** 1-based round within the stage (0 for 'cut') */
+  /** 1-based round within the stage (0 for 'cut'); a two-day event's Swiss rounds are numbered on through day 2 */
   round: number;
   /** rounds in the stage */
   of: number;
+  /** a day-2 round of a two-day event (its pairings can't be set by hand), or the cut that follows one */
+  day2?: true;
   /** a snapshot of the event so far */
   event: TourneyEvent;
   /** 'cut': the seeds the standings give, best first */
@@ -308,8 +312,11 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
   const problems = setupProblems({ ...setup, entrants: names.map((n) => setup.entrants.find((e) => e.name === n) ?? { name: n }) });
   if (problems.length) throw new Error(`this event can't run: ${problems.join('; ')}`);
   const plain = isPlainSetup(setup);
-  // a played event seeds every match by its key, Swiss rounds and top cut too (eventFormats.ts, "Seeds")
-  const allKeyed = isPlayedSetup(setup);
+  // a two-day event (src/lib/twoDay.ts): null for every other one
+  const day2 = dayTwoOf(setup);
+  if (day2) setup.top ??= cfg.top;
+  // a played event and a two-day event seed every match by its key, Swiss rounds and top cut too (eventFormats.ts, "Seeds")
+  const allKeyed = isPlayedSetup(setup) || !!day2;
   const fmt = setup.format;
   const r = pairingRng(cfg.seed);
   const byName = new Map(decks.map((d) => [d.name, gameDeck(d)]));
@@ -317,7 +324,9 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
     decks.map((d) => [d.name, { deck: d.name, mp: 0, mw: 0, ml: 0, gw: 0, gl: 0, opps: [], omw: 0, gwp: 0, turns: 0, games: 0, playW: 0, playG: 0, drawW: 0, drawG: 0 }]),
   );
   const swissRounds = fmt === 'swiss' ? (setup.rounds ?? cfg.rounds) : 0;
-  const cut = fmt === 'swiss' ? (setup.cutSeeds?.length || cutSize(setup.top ?? cfg.top, decks.length)) : 0;
+  const planned = fmt === 'swiss' ? (setup.cutSeeds?.length || cutSize(setup.top ?? cfg.top, decks.length)) : 0;
+  /** the top cut's size: a two-day event's is settled when day 2's players are known */
+  let cut = day2 ? bracketPlan(setup, decks.length).decks : planned;
   const bestOf = setup.bestOf;
   const need = winsNeeded(bestOf);
   const avg = avgGames(bestOf);
@@ -328,7 +337,7 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
   const manifestDecks = decks.map((d) => ({ id: deckFingerprint(d), name: d.name, file: d.file }));
   const config: TourneyConfig = plain
     ? cfg
-    : { ...cfg, rounds: fmt === 'swiss' ? swissRounds : eventShape(setup, decks.length).rounds, top: fmt === 'swiss' ? cut : bracketPlan(setup, decks.length).decks, bestOf };
+    : { ...cfg, rounds: fmt === 'swiss' ? swissRounds + (day2?.rounds ?? 0) : eventShape(setup, decks.length).rounds, top: fmt === 'swiss' ? cut : bracketPlan(setup, decks.length).decks, bestOf };
   const ev: TourneyEvent = {
     id: opts.id ?? cfg.seed,
     name: cfg.name,
@@ -451,6 +460,7 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
     let alive = slots;
     let ri = 0;
     const of = bracketRounds(slots.length);
+    const boShift = bracketBoShift(setup, decks.length, of);
     while (alive.length > 1 && !stopped()) {
       if (ri > 0 || o.pauseFirst) {
         await pause({ stage: 'bracket', round: ri + 1, of });
@@ -469,7 +479,7 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
       }
       ev.bracket.push({ name: roundName(alive.length), matches });
       emit();
-      const bo = bracketBo(setup, ri);
+      const bo = bracketBo(setup, ri + boShift);
       const base = cfg.seed * 1_000_000 + 900_000 + ri * 10_000;
       const round = ri;
       await Promise.all(matches.map((m, k) => (m.b ? playMatch(m, o.table ? base + k * 10 : keyed(`${o.prefix}:${round}:${m.a}|${m.b}`), bo, k) : Promise.resolve())));
@@ -504,17 +514,27 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
   const fresh = (a: string, b: string): MatchRec => ({ a, b, games: [], winner: '', score: [0, 0] });
 
   if (fmt === 'swiss') {
-    for (let round = 1; round <= swissRounds && !stopped(); round++) {
-      const input = opts.beforeRound ? await pause({ stage: 'swiss', round, of: swissRounds }) : undefined;
+    const allRounds = swissRounds + (day2?.rounds ?? 0);
+    /** who plays the coming round: everyone, and on day 2 the players who reached the points line after day 1 */
+    let inRound = st;
+    for (let round = 1; round <= allRounds && !stopped(); round++) {
+      const onDay2 = round > swissRounds;
+      if (day2 && round === swissRounds + 1) {
+        inRound = new Map([...st].filter(([, s]) => s.mp >= day2.minPoints));
+        cut = inRound.size < 2 ? 0 : cutSize(setup.top ?? cfg.top, inRound.size);
+        if (inRound.size < 2) break; // no one to play: the event ends with the day-1 standings
+      }
+      const input = opts.beforeRound ? await pause({ stage: 'swiss', round, of: allRounds, ...(onDay2 ? { day2: true as const } : {}) }) : undefined;
       if (stopped()) break;
       const forced = input?.pairs ?? setup.pairings?.[round] ?? [];
+      if (onDay2 && forced.length) throw new Error(`round ${round} pairings: day-2 rounds are paired by record, not by hand`);
       if (forced.length) {
         const bad = forcedPairProblems(names, forced, (a, b) => st.get(a)!.opps.includes(b));
         if (bad.length) throw new Error(`round ${round} pairings: ${bad.join('; ')}`);
         setup.pairings = { ...setup.pairings, [round]: forced.map((p) => ({ a: p.a, b: p.b, ...(p.rematch ? { rematch: true } : {}) })) };
         arrange();
       }
-      const { pairs, bye } = swissPairings(st, r, forced);
+      const { pairs, bye } = swissPairings(inRound, r, forced);
       const matches: MatchRec[] = [...forced.map((p) => ({ ...fresh(p.a, p.b), set: true as const })), ...pairs.map(([a, b]) => fresh(a, b))];
       if (bye) matches.push({ a: bye, b: null, games: [], winner: bye, score: [2, 0] });
       ev.rounds.push({ round, matches });
@@ -533,10 +553,11 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
       const bySt = ev.standings.slice(0, cut).map((s) => s.deck);
       let seeds = setup.cutSeeds?.length ? [...setup.cutSeeds] : bySt;
       if (opts.beforeRound) {
-        const input = await pause({ stage: 'cut', round: 0, of: bracketRounds(cut), seeds: [...seeds] });
+        const input = await pause({ stage: 'cut', round: 0, of: bracketRounds(cut), seeds: [...seeds], ...(day2 ? { day2: true as const } : {}) });
         if (input?.seeds?.length) seeds = [...input.seeds];
       }
       const manual = seeds.join('\u0000') !== ev.standings.slice(0, seeds.length).map((s) => s.deck).join('\u0000');
+      if (manual && day2) throw new Error('top cut: a two-day event’s top cut is seeded by the standings, not by hand');
       if (manual) {
         setup.cutSeeds = seeds;
         const bad = setupProblems({ ...setup, pairings: {} });

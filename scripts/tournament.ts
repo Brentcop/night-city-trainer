@@ -10,13 +10,21 @@
 //   --allow-same-lists   enter decks whose lists are the same (see "One entry per list" below)
 //   --rounds  number of Swiss rounds, or auto (log2 of the field, plus a few)
 //   --top     top-cut size (0 = none; rounded down to a power of two that fits the field)
-//   --bo      1, 3 or 5 games per match
+//   --bo      1, 3 or 5 games per match (default 3)
 //   --bot     hard | mixed | medium | easy   (older names fast | lookahead | deep | hard-v1 still work)
 //   --record  false to skip writing the site's event history (quick experiments)
 //   --out     write events, their index, head-to-heads and evidence files to this directory instead of the site's data (experiments);
 //             event ids still start after the highest event recorded in either place
 //
-// Formats and hand-arranged events (src/lib/eventFormats.ts). Any of these makes a "custom" event: its games count for
+// Two days (the regional format, src/lib/twoDay.ts): --rounds Swiss rounds on day 1, then the players with enough match
+// points (3 a win) play more Swiss rounds on day 2 among themselves, then the top cut from the standings.
+//   --day2-points P   match points to reach day 2      --day2-rounds R   Swiss rounds on day 2 (both, with --rounds N)
+//   --preset NAME     chicago (8 + 3 rounds, 18 points, top 16), warsaw (8 + 2) or scaled (our own assumption for the
+//                     field's size, not an official format); --rounds, --top, --bo and the --day2 flags override it
+// Not modelled: intentional draws, the round clock (time-outs and real draws), the higher seed's choice of going first
+// in the top cut, and drops.
+//
+// Formats and hand-arranged events (src/lib/eventFormats.ts; a two-day event is one too). Any of these makes a "custom" event: its games count for
 // ratings and head-to-heads, but titles, top-8 counts and Swiss records skip it.
 //   --format       swiss | single-elim | round-robin | matches   (default swiss; inferred from --matches / --bracket)
 //   --entrants     an ordered comma list of decks (seed order); a deck listed twice is entered twice, as "Name #2"
@@ -42,18 +50,22 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ARCHIVED_EVENTS_DIR, ArgError, bool, cli, EVENTS_DIR, existing, int, loadLibrary, many, maxEventId, oneOf, readEvents, resolveDeck, str, threadsOpt, TIER_BOTS, workerPool, writeJsonStamped } from './lib-node';
-import { cutSize, runTournament, type BestOf, type BotLevel, type EventFormat, type Game1Rule, type NextRule, type PlayGame, type TourneyEvent } from '../src/lib/tournament';
+import { cutSize, formatLabel, runTournament, type BestOf, type BotLevel, type EventFormat, type Game1Rule, type NextRule, type PlayGame, type TourneyEvent } from '../src/lib/tournament';
 import type { MatchJob, MatchResult } from './worker';
 import { buildH2H } from './build-h2h';
 import { rebuildEvidence } from './build-evidence';
-import { buildEvent, fieldPool, pickField, type BuiltEvent } from './tournament-setup';
+import { buildEvent, fieldPool, pickField, PRESET_KEYS, type BuiltEvent } from './tournament-setup';
+import { REGIONAL_PRESETS, SCALED_NOTE, TWO_DAY_NOT_MODELLED, twoDayWords } from '../src/lib/twoDay';
 import { leftOutLine } from '../src/lib/distinctLists';
 
 const { values: V } = cli(import.meta.url, {
   events: int(12, { min: 1 }),
   start: int(undefined, { min: 1 }),
-  top: int(8, { min: 0 }),
-  bo: oneOf(['1', '3', '5'], '3'),
+  top: int(undefined, { min: 0 }),
+  bo: oneOf(['1', '3', '5']),
+  preset: oneOf(PRESET_KEYS),
+  'day2-points': int(undefined, { min: 1 }),
+  'day2-rounds': int(undefined, { min: 1 }),
   bot: oneOf(TIER_BOTS, 'hard'),
   field: str('all'),
   rounds: str('auto', (v) => (v === 'auto' || /^[1-9]\d*$/.test(v) ? undefined : `must be auto or a whole number ≥ 1, got "${v}"`)),
@@ -80,8 +92,7 @@ const OUT = V.out;
 const EV_DIR = OUT ?? EVENTS_DIR;
 const EVENTS = V.events;
 const START = V.start ?? Math.max(maxEventId(EVENTS_DIR, ARCHIVED_EVENTS_DIR), OUT ? maxEventId(OUT) : 0) + 1;
-const TOP = V.top;
-const BO = Number(V.bo) as BestOf;
+const given = { ...(V.top !== undefined ? { top: V.top } : {}), ...(V.bo ? { bo: Number(V.bo) as BestOf } : {}) };
 const BOT = V.bot as BotLevel;
 const FIELD = V.field;
 const RECORD = V.record !== 'false';
@@ -117,9 +128,13 @@ try {
   built = buildEvent(
     {
       format: V.format as EventFormat | undefined,
-      bo: BO,
+      bo: given.bo ?? 3,
       rounds: V.rounds,
-      top: TOP,
+      top: given.top ?? 8,
+      preset: V.preset,
+      given,
+      day2Points: V['day2-points'],
+      day2Rounds: V['day2-rounds'],
       pair: V.pair,
       matches: readJson('matches', V.matches),
       bracket: readJson('bracket', V.bracket),
@@ -153,6 +168,8 @@ if (built.decks.length < 2) {
   process.exit(2);
 }
 const ROUNDS = built.rounds;
+const TOP = built.top;
+const BO = built.bestOf;
 // said before anything is played: the decks the field left out because their list was already in it
 if (built.sameList.length) console.log(`${leftOutLine(built.sameList)} (Pass --allow-same-lists to enter ${built.sameList.length === 1 ? 'it' : 'them'} too.)`);
 
@@ -210,9 +227,14 @@ function writeIndex() {
 
 async function main() {
   const s = built.setup;
-  const shape = s ? `${s.format}${s.pairings ? ', round-1 pairings set by hand' : ''}` : `Swiss ${ROUNDS} rounds Bo${BO}${cutSize(TOP, built.decks.length) ? ` + top ${cutSize(TOP, built.decks.length)}` : ''}`;
+  const shape = s ? `${s.day2 ? formatLabel(s, built.decks.length) : s.format}${s.pairings ? ', round-1 pairings set by hand' : ''}` : `Swiss ${ROUNDS} rounds Bo${BO}${cutSize(TOP, built.decks.length) ? ` + top ${cutSize(TOP, built.decks.length)}` : ''}`;
   console.log(`Tournament series: ${EVENTS} events × ${built.decks.length} decks (${V.entrants ? 'ordered list' : V.matches || V.bracket ? 'from the file' : FIELD}), ${shape} (${BOT} bot, ${THREADS} threads)`);
   console.log(`Event ids (= seeds): ${planned[0]}${planned.length > 1 ? `–${planned[planned.length - 1]}` : ''}${RECORD ? (OUT ? ` → ${OUT}` : '') : ' (not recorded)'}`);
+  if (s?.day2) {
+    // what is published and what is assumed, and what no simulated event models
+    const note = V.preset === 'scaled' ? SCALED_NOTE : REGIONAL_PRESETS.find((p) => p.key === V.preset)?.note;
+    console.log([`${twoDayWords(ROUNDS, s.day2)} ${TWO_DAY_NOT_MODELLED}`, ...(note ? [`--preset ${V.preset}: ${note} This field has ${built.decks.length} players.`] : [])].join('\n'));
+  }
   const pool = nodePool(THREADS);
   for (const n of planned) {
     let ev: TourneyEvent;

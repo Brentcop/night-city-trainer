@@ -65,6 +65,7 @@ import { KNOWN_MANIFEST_SCHEMAS, storedDeckId, type RecordedEventInput, type Run
 import { deckFingerprint, listFingerprint } from '../src/engine/deck';
 import { LIBRARY_DIRS } from '../src/lib/library';
 import { entrantBase, isPlayedSetup, isStandardSetup, setupProblems, type EventSetup } from '../src/lib/eventFormats';
+import { twoDayProblems, type RecordedEvent as FactsEvent } from '../src/lib/eventFacts';
 import { issueLine, parseSiteConfigText } from '../src/lib/siteConfig';
 import { liftSlice, liftSliceText, readLiftSlice, type LiftSlice } from '../src/ai/packageLift';
 import { packageEffectsProblems, type PackageEffectFile } from '../src/ai/packageEffect';
@@ -561,6 +562,8 @@ export function checkData(input: CheckInput): CheckResult {
     const stored = Object.keys(event.decks).sort();
     if (names.join('\u0000') !== stored.join('\u0000')) failures.push(`${file}: setup entrants (${names.length}) are not the stored decks (${stored.length})`);
     for (const p of setupProblems(s)) failures.push(`${file}: setup: ${p}`);
+    // a two-day event (src/lib/twoDay.ts): its day-2 rounds and cut are the ones its day-1 results give
+    for (const p of twoDayProblems(event as unknown as FactsEvent)) failures.push(`${file}: ${p}`);
     if (!!event.custom !== !isStandardSetup(s)) failures.push(`${file}: ${event.custom ? 'flagged custom but its setup is a standard Swiss event' : 'its setup is not a standard Swiss event but it is not flagged custom'}`);
   }
   if (setups && failures.length === beforeSetups) passed.push(`event setups and custom flags (${setups} arranged event(s))`);

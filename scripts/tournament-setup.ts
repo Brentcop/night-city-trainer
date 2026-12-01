@@ -24,13 +24,22 @@ import {
   type MatchSpec,
   type NextRule,
 } from '../src/lib/eventFormats';
+import { REGIONAL_PRESETS, scaledTwoDay, type TwoDayFormat } from '../src/lib/twoDay';
 
 export interface SetupFlags {
   /** undefined = inferred: matches with --matches, single-elim with --bracket, otherwise swiss */
   format?: EventFormat;
   bo: BestOf;
+  /** Swiss rounds, or 'auto' (a two-day event: its day-1 rounds) */
   rounds: string;
   top: number;
+  /** --preset: a regional's two-day numbers, used where a flag gives none (`rounds` 'auto', no `given`) */
+  preset?: string;
+  /** with a preset: the top cut and best-of given on the command line (the preset's otherwise) */
+  given?: { top?: number; bo?: BestOf };
+  /** --day2-points / --day2-rounds: a two-day event (src/lib/twoDay.ts); both or neither */
+  day2Points?: number;
+  day2Rounds?: number;
   /** "A vs B", round 1 of a Swiss event */
   pair: string[];
   /** contents of --matches (already read and parsed) */
@@ -62,6 +71,11 @@ export interface BuiltEvent {
   top: number;
   bestOf: BestOf;
 }
+
+/** The --preset names: the published regionals, and our own scaled format for small fields. */
+export const PRESET_KEYS = [...REGIONAL_PRESETS.map((p) => p.key), 'scaled'] as const;
+/** The two-day numbers of a --preset for a field of `n` (the published ones do not depend on it). */
+export const presetFormat = (key: string, n: number): TwoDayFormat => REGIONAL_PRESETS.find((p) => p.key === key) ?? scaledTwoDay(n);
 
 const list = (s: string | undefined) => (s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 const COPY = /^(.*\S) #(\d+)$/;
@@ -193,6 +207,10 @@ export function buildEvent(f: SetupFlags, field: () => LibraryDeck[], resolve: (
   if (f.bracket !== undefined && format !== 'single-elim') throw new ArgError('--bracket needs --format single-elim');
   if (f.pair.length && format !== 'swiss') throw new ArgError('--pair sets Swiss round-1 pairings; use --matches for a match list');
   if (f.cutSeeds && format !== 'swiss') throw new ArgError('--cut-seeds is for the Swiss top cut');
+  if ((f.day2Points !== undefined || f.day2Rounds !== undefined) && format !== 'swiss') throw new ArgError('--day2-points and --day2-rounds are for a Swiss event');
+  if (f.preset && format !== 'swiss') throw new ArgError('--preset is for a Swiss event (the regional two-day format)');
+  if (!f.preset && (f.day2Points === undefined) !== (f.day2Rounds === undefined)) throw new ArgError('--day2-points and --day2-rounds go together (or use --preset)');
+  if (!f.preset && f.day2Points !== undefined && f.rounds === 'auto') throw new ArgError('a two-day event needs its number of day-1 rounds: --rounds N (or use --preset)');
   if (format === 'matches' && f.matches === undefined) throw new ArgError('--format matches needs --matches file.json');
   if ((f.times > 1 || f.mirror) && format !== 'round-robin') throw new ArgError('--times and --mirror are for --format round-robin (a match list sets them per match)');
   if ((f.groups > 1 || f.advance > 0) && format !== 'round-robin') throw new ArgError('--groups and --advance are for --format round-robin');
@@ -254,14 +272,20 @@ export function buildEvent(f: SetupFlags, field: () => LibraryDeck[], resolve: (
     return { a: entrantFor(a, '--pair'), b: entrantFor(b, '--pair') };
   });
   const cutSeeds = f.cutSeeds ? list(f.cutSeeds).map((x) => entrantFor(x, '--cut-seeds')) : undefined;
-  const rounds = f.rounds === 'auto' ? autoRounds(n) : Number(f.rounds);
+  const preset = f.preset ? presetFormat(f.preset, n) : null;
+  const rounds = f.rounds === 'auto' ? (preset?.rounds ?? autoRounds(n)) : Number(f.rounds);
+  const top = preset ? (f.given?.top ?? preset.top) : f.top;
+  const bestOf = preset ? (f.given?.bo ?? preset.bestOf) : f.bo;
+  const minPoints = f.day2Points ?? preset?.day2.minPoints;
+  const day2Rounds = f.day2Rounds ?? preset?.day2.rounds;
   const setup: EventSetup = {
     format,
     entrants: E.refs,
-    bestOf: f.bo,
+    bestOf,
     ...(f.game1 !== 'coin' ? { game1: f.game1 } : {}),
     ...(f.next !== 'loser' ? { next: f.next } : {}),
-    ...(format === 'swiss' ? { rounds, top: f.top } : {}),
+    ...(format === 'swiss' ? { rounds, top } : {}),
+    ...(minPoints !== undefined && day2Rounds !== undefined ? { day2: { minPoints, rounds: day2Rounds } } : {}),
     ...(pairs.length ? { pairings: { 1: pairs } } : {}),
     ...(cutSeeds ? { cutSeeds } : {}),
     ...(bestOfList(f.bracketBo) ? { bracketBestOf: bestOfList(f.bracketBo) } : {}),
@@ -271,5 +295,5 @@ export function buildEvent(f: SetupFlags, field: () => LibraryDeck[], resolve: (
   };
   const problems = setupProblems(setup);
   if (problems.length) throw new ArgError(problems.join('; '));
-  return { decks: E.decks, sameList, setup: isPlainSetup(setup) ? undefined : setup, rounds, top: f.top, bestOf: f.bo };
+  return { decks: E.decks, sameList, setup: isPlainSetup(setup) ? undefined : setup, rounds, top, bestOf };
 }

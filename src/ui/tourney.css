@@ -327,3 +327,16 @@
   margin: 0 auto;
   z-index: 1000;
 }
+
+/* the two-day options (TwoDayPicker): a long preset name never widens the page on a phone */
+.two-day-picker {
+  grid-template-columns: minmax(0, 1fr);
+}
+.two-day-picker label {
+  min-width: 0;
+  max-width: 100%;
+}
+.two-day-picker select {
+  min-width: 0;
+  max-width: 100%;
+}

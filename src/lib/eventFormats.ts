@@ -5,7 +5,8 @@
 //
 // Formats
 //   swiss         Swiss rounds (algorithm pairings; any round's pairings can be set by hand), then a top cut seeded by
-//                 the standings or by a manual order.
+//                 the standings or by a manual order. With `day2` it is the regional two-day event (src/lib/twoDay.ts): after
+//                 the day-1 rounds only the players with enough match points play more Swiss rounds, numbered on.
 //   single-elim   a fixed bracket: entrants in seed order (byes to the top seeds when the field is not a power of two)
 //                 or placed slot by slot (null slots are byes); best-of per round.
 //   round-robin   everyone plays everyone (each pairing `times` times, seats mirrored on repeats if asked); with
@@ -22,7 +23,8 @@
 //                 which other matches were arranged. Keys: swiss:<round>:<A>|<B>, top:<i>:<A>|<B>, ko:<i>:<A>|<B>,
 //                 rr:<A>|<B>#<repeat>, m:<round>:<A>|<B>#<occurrence>. A played event (`seats`: some entrant run by
 //                 a person) uses it for every match, its Swiss rounds and top cut too, so a match's games are the same
-//                 whatever the results that paired it.
+//                 whatever the results that paired it. So does a two-day event (`day2`), both days and the top cut.
+import { dayTwoOf, dayTwoProblems, evenShare, expectedQualifiers, maxQualifiers, MAX_SWISS_ROUNDS, winsForLine, type DayTwo } from './twoDay';
 
 export type BestOf = 1 | 3 | 5;
 export const BEST_OF: readonly BestOf[] = [1, 3, 5];
@@ -89,6 +91,12 @@ export interface EventSetup {
   rounds?: number;
   /** swiss: top-cut size (rounded down to a power of two that fits) */
   top?: number;
+  /**
+   * swiss: a two-day event (src/lib/twoDay.ts). After the `rounds` of day 1, the players with at least `minPoints` match
+   * points play `rounds` more among themselves, points carried over; then the top cut from the standings, among those
+   * who made day 2. Absent = one day, exactly as every event before it. Seeded by match keys throughout.
+   */
+  day2?: DayTwo;
   /** swiss: pairings set by hand, by round number; unlisted entrants are paired by the algorithm among themselves */
   pairings?: Record<number, ForcedPair[]>;
   /** swiss: the top-cut seeds in order, set by hand (default: the standings) */
@@ -115,6 +123,9 @@ export interface EventSetup {
    */
   seats?: Record<string, 'you' | 'player'>;
 }
+
+// The two-day format's numbers, checks and words live in the light src/lib/twoDay.ts.
+export { dayTwoOf, type DayTwo };
 
 /**
  * A played event: some entrant is run by a person (`seats`). Reads its argument defensively (stored runs and files are
@@ -465,14 +476,21 @@ export function matchListProblems(specs: readonly MatchSpec[], entrants: readonl
 /** The best-of of bracket round `i` (0 = first). */
 export const bracketBo = (s: Pick<EventSetup, 'bestOf' | 'bracketBestOf'>, i: number): BestOf => s.bracketBestOf?.[i] ?? s.bestOf;
 
+/**
+ * A two-day event's cut can be smaller than planned (fewer players on day 2): its rounds are then the planned bracket's
+ * last ones, so a best-of-5 final stays the final. How many planned rounds are skipped (0 for every other event).
+ */
+export const bracketBoShift = (s: EventSetup, n: number, rounds: number) => (dayTwoOf(s) ? Math.max(0, bracketRounds(bracketPlan(s, n).slots) - rounds) : 0);
+
 const anyPairings = (s: EventSetup) => Object.values(s.pairings ?? {}).some((p) => p.length > 0);
 
 /**
  * A standard event: Swiss rounds paired by the algorithm and a top cut seeded by the standings. Titles, top-8 counts,
- * Swiss records and finishes come only from standard events; every other event is recorded with `custom: true`.
+ * Swiss records and finishes come only from standard events; every other event, a two-day one too, is recorded with
+ * `custom: true`.
  */
 export function isStandardSetup(s: EventSetup | null | undefined): boolean {
-  return !s || (s.format === 'swiss' && !anyPairings(s) && !s.cutSeeds?.length);
+  return !s || (s.format === 'swiss' && !anyPairings(s) && !s.cutSeeds?.length && s.day2 === undefined);
 }
 /**
  * A plain event: standard, and every option at its default (Bo1 or Bo3, coin flip then loser first, one best-of
@@ -494,10 +512,14 @@ export function isPlainSetup(s: EventSetup | null | undefined): boolean {
 /** Bracket rounds of a bracket with `slots` first-round slots. */
 export const bracketRounds = (slots: number) => (slots >= 2 ? Math.round(Math.log2(bracketSize(slots))) : 0);
 
-/** The number of decks in the bracket stage of a setup (0 = none) and its first-round slot count. */
-export function bracketPlan(s: EventSetup, n: number): { decks: number; slots: number } {
+/**
+ * The number of decks in the bracket stage of a setup (0 = none) and its first-round slot count. A two-day event's cut
+ * depends on how many players make day 2 (`day2Players`; by default the most that can), so there it is the planned size.
+ */
+export function bracketPlan(s: EventSetup, n: number, day2Players?: number): { decks: number; slots: number } {
   if (s.format === 'swiss') {
-    const c = s.cutSeeds?.length ? s.cutSeeds.length : cutSize(s.top ?? 0, n);
+    const d = dayTwoOf(s);
+    const c = s.cutSeeds?.length ? s.cutSeeds.length : cutSize(s.top ?? 0, d ? (day2Players ?? maxQualifiers(n, d.day1, d.minPoints)) : n);
     return { decks: c, slots: c };
   }
   if (s.format === 'single-elim') {
@@ -519,14 +541,21 @@ function bracketMatches(decks: number, slots: number): number[] {
   return out;
 }
 
-/** Rounds and matches a setup will play with `n` entrants (Swiss rounds count as rounds, the bracket separately). */
-export function eventShape(s: EventSetup, n: number): { rounds: number; roundMatches: { bo: number; count: number }[]; bracket: number[] } {
-  const bp = bracketPlan(s, n);
+/**
+ * Rounds and matches a setup will play with `n` entrants (Swiss rounds count as rounds, the bracket separately). A
+ * two-day event's day 2 is played by `day2Players` (by default about as many as an even field sends).
+ */
+export function eventShape(s: EventSetup, n: number, day2Players?: number): { rounds: number; roundMatches: { bo: number; count: number }[]; bracket: number[] } {
+  const d = dayTwoOf(s);
+  const q = d ? (day2Players ?? expectedQualifiers(n, d.day1, d.minPoints)) : 0;
+  const bp = bracketPlan(s, n, d ? q : undefined);
   const bracket = bp.decks >= 2 ? bracketMatches(bp.decks, bp.slots) : [];
   switch (s.format) {
     case 'swiss': {
       const rounds = s.rounds ?? autoRounds(n);
-      return { rounds, roundMatches: [{ bo: s.bestOf, count: rounds * Math.floor(n / 2) }], bracket };
+      // day 2 (and the cut) needs two players; its rounds are numbered on from day 1's
+      const day2 = d && q >= 2 ? [{ bo: s.bestOf, count: d.rounds * Math.floor(q / 2) }] : [];
+      return { rounds: rounds + (d?.rounds ?? 0), roundMatches: [{ bo: s.bestOf, count: rounds * Math.floor(n / 2) }, ...day2], bracket };
     }
     case 'single-elim':
       return { rounds: 0, roundMatches: [], bracket };
@@ -551,8 +580,15 @@ export function eventShape(s: EventSetup, n: number): { rounds: number; roundMat
  * series goes the distance). For a plain Swiss event `estimate` and `max` are the numbers the runner has always used.
  */
 export function estimateGames(s: EventSetup, n: number): { estimate: number; min: number; max: number; matches: number } {
-  const sh = eventShape(s, n);
-  const series = [...sh.roundMatches, ...sh.bracket.map((count, i) => ({ bo: bracketBo(s, i), count }))];
+  const d = dayTwoOf(s);
+  // a two-day event: how many players go on is not known before day 1 is played
+  if (!d) return shapeGames(s, n);
+  return { ...shapeGames(s, n), min: shapeGames(s, n, 0).min, max: shapeGames(s, n, maxQualifiers(n, d.day1, d.minPoints)).max };
+}
+function shapeGames(s: EventSetup, n: number, day2Players?: number): { estimate: number; min: number; max: number; matches: number } {
+  const sh = eventShape(s, n, day2Players);
+  const shift = bracketBoShift(s, n, sh.bracket.length);
+  const series = [...sh.roundMatches, ...sh.bracket.map((count, i) => ({ bo: bracketBo(s, i + shift), count }))];
   let est = 0;
   let min = 0;
   let max = 0;
@@ -583,10 +619,17 @@ export function setupProblems(s: EventSetup): string[] {
     if (seated.filter(([, seat]) => seat === 'you').length > 1) out.push('you can play one entrant (set the others to another player or a bot)');
   }
   const n = names.length;
+  if (s.day2 !== undefined && s.format !== 'swiss') out.push('only a Swiss event can have a day 2');
   switch (s.format) {
     case 'swiss': {
       if (n < 2) out.push('Swiss needs at least 2 entrants');
-      if (s.rounds !== undefined && (!Number.isInteger(s.rounds) || s.rounds < 1 || s.rounds > 30)) out.push('Swiss rounds must be 1 to 30');
+      if (s.day2 !== undefined) {
+        out.push(...dayTwoProblems(s.day2, s.rounds));
+        for (const [round, pairs] of Object.entries(s.pairings ?? {}))
+          if (pairs.length && s.rounds !== undefined && Number(round) > s.rounds) out.push(`round ${round}: day-2 rounds are paired by record, not by hand`);
+        if (s.cutSeeds?.length) out.push('a two-day event’s top cut is seeded by the standings, not by hand');
+      }
+      if (s.rounds !== undefined && (!Number.isInteger(s.rounds) || s.rounds < 1 || s.rounds > MAX_SWISS_ROUNDS)) out.push(`Swiss rounds must be 1 to ${MAX_SWISS_ROUNDS}`);
       for (const [round, pairs] of Object.entries(s.pairings ?? {})) for (const p of forcedPairProblems(names, pairs)) out.push(`round ${round}: ${p}`);
       if (s.cutSeeds?.length) {
         const c = s.cutSeeds.length;
@@ -621,6 +664,13 @@ export function fieldNote(s: EventSetup): string {
   const n = s.entrants.length;
   const bp = bracketPlan(s, n);
   const plural = (k: number, w: string) => `${k} ${w}${k === 1 ? '' : w.endsWith('ch') ? 'es' : 's'}`;
+  const d = dayTwoOf(s);
+  if (d && n >= 2) {
+    const q = expectedQualifiers(n, d.day1, d.minPoints);
+    return `${plural(n, 'entrant')} on day 1${n % 2 ? ' (one bye each round)' : ''}; with even decks about ${q} would reach ${d.minPoints} points (${winsForLine(d.minPoints)} of ${d.day1} matches, ${(100 * evenShare(d.day1, d.minPoints)).toFixed(1)}%) and play day 2${
+      bp.decks ? ` · top ${bp.decks}, or the largest bracket that fits those who made day 2` : ' · no top cut'
+    }.`;
+  }
   switch (s.format) {
     case 'swiss':
       return n < 2
@@ -662,6 +712,8 @@ export function formatLabel(s: EventSetup, n: number): string {
   switch (s.format) {
     case 'swiss': {
       const r = s.rounds ?? autoRounds(n);
+      const d = dayTwoOf(s);
+      if (d) return `Two days: Swiss ${r} + ${d.rounds} rounds, ${d.minPoints} points for day 2 (Bo${s.bestOf})${bp.decks ? ` + top ${bp.decks}${cutBo}` : ''}${tail}`;
       return `Swiss ${r} round${r > 1 ? 's' : ''} (Bo${s.bestOf})${bp.decks ? ` + top ${bp.decks}${cutBo}` : ''}${tail}`;
     }
     case 'single-elim':
@@ -683,6 +735,7 @@ export function formatLabel(s: EventSetup, n: number): string {
 export function fieldMode(s: EventSetup | null | undefined): string {
   if (!s) return 'swiss';
   const parts: string[] = [s.format === 'matches' ? 'custom-matches' : s.format === 'round-robin' && (s.groups ?? 1) > 1 ? 'groups' : s.format];
+  if (s.day2 !== undefined) parts.push('two-day');
   if (anyPairings(s)) parts.push('custom-pairings');
   if (s.cutSeeds?.length) parts.push('manual-seeds');
   if (s.format === 'single-elim' && s.bracket) parts.push('custom-bracket');

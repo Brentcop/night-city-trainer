@@ -179,7 +179,7 @@ S about an hour, M a few hours, L most of a night, per agent including tests. Ex
 | 2 | SRC-4 | Import the owner's sim deck-builder links and rate them | S | optional links file | skipped (no links file) |
 | 2 | SRC-1 | choom.gg discovery works on real pages | M | | done (2026-12-01) |
 | 2 | SRC-2 | Weekly deck-finding job | L | SRC-1 | todo |
-| 3 | CHI-1 | Regional two-day format in runner, command line and forecast | M | | todo |
+| 3 | CHI-1 | Regional two-day format in runner, command line and forecast | M | | done (2026-12-01) |
 | 3 | CHI-2 | Chicago field from recent events, newest decks rated | S | wave 2 imports | todo |
 | 3 | CHI-3 | Candidate ranking and matchup tables (private) | M | CHI-1, CHI-2 | todo |
 | 3 | CHI-4 | Tested sideboard swaps (private) | M | CHI-3 | todo |
@@ -387,6 +387,10 @@ When you stop for the night, write the morning summary (section 0), update the b
   the weekly job will need a minimum event size (SRC-2).
 - **2026-12-01, CHI-2:** choom.gg's weekly "Monday Meta" posts give paper Showdown play rates (read from its public posts
   and boards, as a trusted source; melee.gg itself was never opened). They are used for the private Chicago field only.
+- **2026-12-01, CHI-1:** a two-day event is a custom event: its games count for ratings, its finishes do not count as
+  titles or top 8s. The "scaled" preset for small fields (rules-table rounds split 8 to 3, a 75% points line) and Warsaw's
+  18 points and top 16 are assumptions, labelled as such. The "what decides it" figure is first-order and overstates a
+  share change on two-day events; the output says to read the order, not the size.
 
 ## 11. Progress log
 
@@ -412,3 +416,9 @@ When you stop for the night, write the morning summary (section 0), update the b
   a tournament and 6 tournaments a run; `--list` only prints the links. A live run on 12-01 found the one finished
   tournament there (4 players): 4 lists, every card matched, every list legal. The lists behind choom.gg's `/decks` and
   `/meta` come from `/api/` only, so those pages are refused with a plain reason and paste-a-link stays for single decks.
+- **CHI-1 done:** two-day events (`day2` on a Swiss setup: day-1 rounds, a points line, day-2 rounds, then the cut) in the
+  runner, the command line (`--preset chicago|warsaw|scaled`) and the forecast (day 2, first 64, cut and title chances).
+  Numbers re-read from cyberpunktcg.com/eor on 12-01: Chicago 8 + 3 rounds, 18 points, top 16; Warsaw one day-2 round fewer;
+  San Diego's rounds are not published, so it has no preset. Plain events and plain forecasts are unchanged (pins). A
+  2,048-player Chicago forecast (100 draws × 200 tournaments) takes about 40 s on the command line and 47 s on the page.
+  Not modelled, and said so: intentional draws, the round clock, the higher seed's first-turn choice, drops.

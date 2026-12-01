@@ -104,6 +104,7 @@ npx tsx scripts/tune-profiles.ts --seed 1           # matched meta-field trainin
 npx tsx scripts/tune-profiles.ts --seed 1 --apply   # apply only when the held-out lower CI exceeds --min-gain (default 1pp)
 npx tsx scripts/season.ts                           # the next unrecorded season: breed 8 new decks, tournament, forge, finals, leaderboard
 npm run tournament -- --field meta --bo 3 --top 8 --bot hard   # record a new event (shown on the Events page)
+npm run tournament -- --events 1 --preset chicago --out ../try   # the regional two-day format (src/lib/twoDay.ts), outside the site's data
 npm run tournament -- --events 1 --matches showdown.json --out ../try   # a match list, written outside the site's data
 ```
 
