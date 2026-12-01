@@ -1,0 +1,210 @@
+diff -ru copy/src/ai/heuristic.ts v2/src/ai/heuristic.ts
+--- copy/src/ai/heuristic.ts	2026-12-01 04:28:12.000000000 -0500
++++ v2/src/ai/heuristic.ts	2026-12-01 04:54:34.449226300 -0500
+@@ -9,7 +9,7 @@
+ import { cardValue, isSpendTriggerGear } from './knowledge';
+ import { CARDS } from '../engine/cards';
+ import { activeSteer, handHoldCredit, holdCredit, packageFacts, seatPackages, steerCredit, type SteerKind } from './packages';
+-import { shuffleInPlace } from '../engine/rng';
++import { copyStreams, shuffleInPlace } from '../engine/rng';
+ import { applyProfile, type Archetype, type Profiles } from './archetype';
+ import { cardImpact } from './impact';
+ import { planTurn } from './turnPlan';
+@@ -1802,6 +1802,7 @@
+  * into the same places in the hand. With none known every random number is drawn as before, so the deal is the same.
+  */
+ export function hideInfo(g: Game, viewer: PlayerId) {
++  copyStreams(g.s);
+   // deck order is unknown to everyone
+   for (const pl of [0, 1] as PlayerId[]) shuffleInPlace(g.s, g.P(pl).deck);
+   // the rival's hand is unknown, but for the cards both know: re-deal the rest from the rival's unseen cards (hand + deck)
+diff -ru copy/src/engine/engine.ts v2/src/engine/engine.ts
+--- copy/src/engine/engine.ts	2026-12-01 04:28:12.000000000 -0500
++++ v2/src/engine/engine.ts	2026-12-01 04:54:34.440198600 -0500
+@@ -7,7 +7,7 @@
+ import { CARD_BY_ID } from './cards';
+ import { listFingerprint } from './deck';
+ import { copyGameState } from './copyState';
+-import { nextRandom, randInt, shuffleInPlace } from './rng';
++import { newStreams, nextRandom, randInt, shuffleFor } from './rng';
+ import { SCRIPTS } from './scripts';
+ import type { DecisionRecorder } from './telemetry';
+ import { GameOverSignal, other } from './game/common';
+@@ -95,6 +95,7 @@
+     const seed = opts.seed ?? Math.floor(Math.random() * 2 ** 31);
+     const s: GameState = {
+       rng: seed,
++      ...newStreams(seed),
+       turn: 0,
+       active: 0,
+       first: 0,
+@@ -160,8 +161,8 @@
+     s.first = opts.first ?? ((randInt(s, 2) as PlayerId));
+     s.active = s.first;
+     for (const p of [0, 1] as PlayerId[]) {
+-      shuffleInPlace(s, s.players[p].deck);
+-      shuffleInPlace(s, s.players[p].legends);
++      shuffleFor(s, p, 'deck', s.players[p].deck);
++      shuffleFor(s, p, 'legends', s.players[p].legends);
+     }
+     // First player spends their 2 left-most legends (7.7.4)
+     const fl = s.players[s.first].legends;
+@@ -274,7 +275,7 @@
+         for (const uid of ps.hand) this.s.cards[uid].zone = 'deck';
+         ps.deck.push(...ps.hand);
+         ps.hand = [];
+-        shuffleInPlace(this.s, ps.deck);
++        shuffleFor(this.s, p, 'mulligan', ps.deck);
+         for (let i = 0; i < 6; i++) this.drawRaw(p);
+         this.log(p, 'mulligans');
+         this.tr('mulligan', p);
+diff -ru copy/src/engine/game/gigs.ts v2/src/engine/game/gigs.ts
+--- copy/src/engine/game/gigs.ts	2026-12-01 04:28:12.000000000 -0500
++++ v2/src/engine/game/gigs.ts	2026-12-01 04:54:34.442698600 -0500
+@@ -1,6 +1,6 @@
+ // Gigs: rolling in, changing values, moving, swapping and stealing single Gigs, and the Gig choices scripts use.
+ import type { Game } from '../engine';
+-import { randInt } from '../rng';
++import { rollDie } from '../rng';
+ import { noteTurnEvent } from './history';
+ import type { Gig, Intent, Opt, PlayerId } from '../types';
+ 
+@@ -22,7 +22,7 @@
+     });
+     gig = opts[i[0]];
+   }
+-  gig.value = 1 + randInt(game.s, gig.sides);
++  gig.value = rollDie(game.s, gig);
+   ps.fixer = ps.fixer.filter((id) => id !== gig.id);
+   gig.controller = p;
+   ps.gigs.push(gig.id);
+@@ -33,7 +33,7 @@
+ /** Re-roll an existing gig in place (used by Kerry). */
+ export function reroll(game: Game, gid: number) {
+   const g = game.s.gigs[gid];
+-  g.value = 1 + randInt(game.s, g.sides);
++  g.value = rollDie(game.s, g);
+ }
+ 
+ export function setGigValue(game: Game, gid: number, value: number, by: PlayerId, kind: 'adjust' | 'set' = 'adjust'): boolean {
+diff -ru copy/src/engine/game/zones.ts v2/src/engine/game/zones.ts
+--- copy/src/engine/game/zones.ts	2026-12-01 04:28:12.000000000 -0500
++++ v2/src/engine/game/zones.ts	2026-12-01 04:54:34.444198200 -0500
+@@ -2,7 +2,7 @@
+ // spending and readying, equipping, defeat.
+ import { other } from './common';
+ import type { Game } from '../engine';
+-import { shuffleInPlace } from '../rng';
++import { shuffleFor } from '../rng';
+ import { noteTurnEvent } from './history';
+ import type { CardInst, DefeatInfo, EventMap, PlayerId, Zone } from '../types';
+ 
+@@ -123,7 +123,7 @@
+       const mine = deck.filter((u) => group.has(u));
+       if (mine.length < 2) continue;
+       const rest = deck.filter((u) => !group.has(u));
+-      shuffleInPlace(game.s, mine);
++      shuffleFor(game.s, p, 'order', mine);
+       deck.splice(0, deck.length, ...rest, ...mine);
+     }
+   }
+diff -ru copy/src/engine/rng.ts v2/src/engine/rng.ts
+--- copy/src/engine/rng.ts	2026-12-01 04:28:12.000000000 -0500
++++ v2/src/engine/rng.ts	2026-12-01 04:54:34.436184200 -0500
+@@ -17,3 +17,43 @@
+   }
+   return arr;
+ }
++
++/** A 32-bit hash of whole numbers (murmur3's mixing): the key of a random stream from a seed and what it is for. */
++export function mix32(...xs: number[]): number {
++  let h = 0x9747b28c;
++  for (const x of xs) {
++    let k = Math.imul(x | 0, 0xcc9e2d51);
++    k = Math.imul((k << 15) | (k >>> 17), 0x1b873593);
++    h ^= k;
++    h = (Math.imul((h << 13) | (h >>> 19), 5) + 0xe6546b64) | 0;
++  }
++  h ^= xs.length;
++  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
++  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
++  return (h ^ (h >>> 16)) | 0;
++}
++
++const DICE = 0x0d1ce;
++const DECK = 0x0deca;
++const COPY = 0xc09;
++/** The streams of a new game: each player's shuffles (rngS) and each player's dice (rngD); `rng` is left for who goes first and the copies' worlds. */
++export const newStreams = (seed: number) => ({ rngS: [mix32(seed, DECK, 0), mix32(seed, DECK, 1)] as [number, number], rngD: [mix32(seed, DICE, 0), mix32(seed, DICE, 1)] as [number, number] });
++type Streams = { rng: number; rngS: [number, number]; rngD: [number, number] };
++/** A lookahead copy's streams (hideInfo): nothing of the real game's next numbers is left in them. `turn`: another world each turn. */
++export function copyStreams(s: Streams & { turn: number }): void {
++  s.rng = mix32(s.rng, COPY, s.turn);
++  Object.assign(s, newStreams(s.rng));
++}
++export function rollDie(s: Streams, gig: { id: number; owner: number; sides: number }): number {
++  const st = { rng: s.rngD[gig.owner] };
++  const v = 1 + randInt(st, gig.sides);
++  s.rngD[gig.owner] = st.rng;
++  return v;
++}
++export type ShuffleKind = 'deck' | 'legends' | 'mulligan' | 'order';
++export function shuffleFor<T>(s: Streams, p: number, _kind: ShuffleKind, arr: T[]): T[] {
++  const st = { rng: s.rngS[p] };
++  shuffleInPlace(st, arr);
++  s.rngS[p] = st.rng;
++  return arr;
++}
+diff -ru copy/src/engine/scripts/blue.ts v2/src/engine/scripts/blue.ts
+--- copy/src/engine/scripts/blue.ts	2026-12-01 04:28:12.000000000 -0500
++++ v2/src/engine/scripts/blue.ts	2026-12-01 04:54:34.447226500 -0500
+@@ -1,6 +1,6 @@
+ // Blue card scripts. Rulings follow data/raw/sim_notes.txt and the Comprehensive Rules (sections 9–11).
+ import type { Game } from '../engine';
+-import { shuffleInPlace } from '../rng';
++import { shuffleFor } from '../rng';
+ import type { CardInst, CardScript, CardType, PlayerId } from '../types';
+ import { countMinGigs, friendlyUnits, hasMinGig, noEffect, pick, rival, rivalDiscards, rivalUnits, untilMyNextTurn } from './helpers';
+ 
+@@ -258,7 +258,7 @@
+         g.log(p, `adds ${g.name(u)} to hand`);
+       }
+       const rest = top.filter((u) => !picked.includes(u));
+-      shuffleInPlace(g.s, rest);
++      shuffleFor(g.s, p, 'order', rest);
+       for (const u of rest) g.move(u, 'deck', { position: 'bottom' });
+     },
+   },
+diff -ru copy/src/engine/scripts/helpers.ts v2/src/engine/scripts/helpers.ts
+--- copy/src/engine/scripts/helpers.ts	2026-12-01 04:28:12.000000000 -0500
++++ v2/src/engine/scripts/helpers.ts	2026-12-01 04:54:34.445713400 -0500
+@@ -1,7 +1,7 @@
+ // Shared building blocks for card scripts.
+ import { other, type Game } from '../engine';
+ import type { CardInst, CardType, Intent, PlayerId } from '../types';
+-import { shuffleInPlace } from '../rng';
++import { shuffleFor } from '../rng';
+ 
+ export const rival = (self: CardInst): PlayerId => other(self.controller);
+ 
+@@ -99,7 +99,7 @@
+   }
+   const rest = top.filter((u) => !picked.includes(u));
+   if (opts.rest === 'bottom') {
+-    const shuffled = shuffleInPlace(g.s, [...rest]);
++    const shuffled = shuffleFor(g.s, p, 'order', [...rest]);
+     for (const u of shuffled) g.move(u, 'deck', { position: 'bottom' });
+   } else if (opts.rest === 'trash') {
+     for (const u of rest) g.move(u, 'trash');
+diff -ru copy/src/engine/types.ts v2/src/engine/types.ts
+--- copy/src/engine/types.ts	2026-12-01 04:28:12.000000000 -0500
++++ v2/src/engine/types.ts	2026-12-01 04:54:34.437190400 -0500
+@@ -182,6 +182,8 @@
+ 
+ export interface GameState {
+   rng: number;
++  rngS: [number, number];
++  rngD: [number, number];
+   turn: number; // global turn counter, starts at 1
+   active: PlayerId;
+   first: PlayerId;

@@ -406,15 +406,15 @@ Planned tickets keep their names. "New" means not in ROADMAP3.
 | 1 | Remove or floor the "Best / Worst matchup" sentence | `src/analysis/analyze.ts:234`, rebuild the decks' analysis files; also check the "Cards most associated" bar | 71 decks, wrong in most | S | Done (STAT-4) |
 | 2 | Deck tile leads with the rating and its range | `DeckIdentity.tsx`, `DeckPicker.tsx` | item 2 | S | Done (STAT-1) |
 | 3 | Replace the overlap sentence; say "the ranges overlap does not mean equal"; rank ranges (90%: 1–2, 1–4, 2–5 … 28–48) | `Ratings.tsx:55`, `glossary.ts:304`, `ratings.json` | item 4 | M | Done (STAT-2) |
-| 4 | Show the chance: how often the stronger deck loses and what titles mean. Numbers ready in 6.1 and 6.2 | deck and event pages | items 3, 9 | M | LUCK-2 |
-| 5 | Matchup Lab seeds; verdict words only past 100 games or with an interval | `Arena.tsx:102`, `Num.tsx` `Verdict` | item 8, 7.2 | S | **New** |
-| 6 | Intervals (or a "thin" mark) on "Δ when drawn" and a "clear of 0" bar instead of ±4 points | `DeckInsights.tsx`, `analyze.ts` `insights` | item 5 | S | **New** |
+| 4 | Show the chance: how often the stronger deck loses and what titles mean. Numbers ready in 6.1 and 6.2 | deck and event pages | items 3, 9 | M | Done (LUCK-2) |
+| 5 | Matchup Lab seeds; verdict words only past 100 games or with an interval | `Arena.tsx:102`, `Num.tsx` `Verdict` | item 8, 7.2 | S | Done (with LUCK-2) |
+| 6 | Intervals (or a "thin" mark) on "Δ when drawn" and a "clear of 0" bar instead of ±4 points | `DeckInsights.tsx`, `analyze.ts` `insights` | item 5 | S | Done (with LUCK-2) |
 | 7 | `expectedVs` counts both seats: at most 0.5 points (Addin' Trash); one letter moves: Ladder S1 #4, S to A (64.25 to 63.90) | `ratingModel.ts` | item 10 | S | Done (STAT-3) |
-| 8 | Pair spread in the ratings' ranges, or a sentence | `ratingModel.ts` / `ratings.ts` | 7.1 | M | **New** |
+| 8 | Pair spread in the ratings' ranges, or a sentence | `ratingModel.ts` / `ratings.ts` | 7.1 | M | The sentence is done (with LUCK-2); the maths is open |
 | 9 | Old figures marked; only held-out figures in forge history | `DeckProfile.tsx` | items 6, 7 | M | Done (STAT-4) |
 | 10 | Say "58.9% to 41.1%" for going first | `Ratings.tsx:52`, glossary | item 10 | S | Done (STAT-2) |
-| 11 | Refuse an event id of 1000 or more in the CLI (the CLI's id is its seed, and its events are rated) | `scripts/tournament.ts` | 3.4 | S | **New**, not urgent |
-| 12 | Separate streams for dice and shuffles; also hash the bots' seeds (2.2) in the same change | `rng.ts`, `heuristic.ts` | 2.1, 2.2, 6.4 | L | LUCK-3 |
+| 11 | Refuse an event id of 1000 or more in the CLI (the CLI's id is its seed, and its events are rated) | `scripts/tournament.ts` | 3.4 | S | Done (with LUCK-2) |
+| 12 | Separate streams for dice and shuffles; also hash the bots' seeds (2.2) in the same change | `rng.ts`, `heuristic.ts` | 2.1, 2.2, 6.4 | L | Measured, not adopted (LUCK-3: `reports/rng-streams-2026-12-01.md`) |
 
 LUCK-3's rule (a drop of 10% in the paired variance) can be judged on the numbers in 6.4: 0.256² (Medium), 0.295² (Hard) are today's
 per-game variances.

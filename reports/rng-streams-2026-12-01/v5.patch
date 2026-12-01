@@ -1,0 +1,45 @@
+diff -ru copy/src/ai/heuristic.ts v5/src/ai/heuristic.ts
+--- copy/src/ai/heuristic.ts	2026-12-01 04:28:12.000000000 -0500
++++ v5/src/ai/heuristic.ts	2026-12-01 04:54:34.484559400 -0500
+@@ -273,6 +273,8 @@
+   name: string;
+   opts: ResolvedOptions;
+   private rng: number;
++  private keyTurn = -1;
++  private keyN = 0;
+   /** last decision explanation (for UI "why did the bot do that") */
+   lastThought = '';
+   /** top alternatives of the last main-phase decision: value relative to passing (coach UI) */
+@@ -598,13 +600,18 @@
+     }
+     // turnPlan (BOT-5): each candidate valued by the best line of the turn starting with it (its 1-ply value or better)
+     const planned = this.opts.turnPlan > 1 ? await this.planValues(g, p, cands.filter((x) => !isUnknownCall(g, x.a))) : null;
++    if (this.keyTurn !== g.s.turn) {
++      this.keyTurn = g.s.turn;
++      this.keyN = 0;
++    }
++    const nth = this.keyN++;
+     const scored: { i: number; v: number }[] = [];
+     if (passIdx >= 0) scored.push({ i: passIdx, v: base });
+     for (const { a, i } of cands) {
+       let v = isUnknownCall(g, a) ? unknownCallV! : (planned?.get(i) ?? (await this.simulate(g, p, a)));
+       // calling with spare mana at end of turn is fine, but prefer doing it on rival's turn as a reaction
+       if (a.type === 'call') v -= 1.5;
+-      if (this.opts.noise) v += (this.rand() - 0.5) * this.opts.noise * 10;
++      if (this.opts.noise) v += (keyedNoise(this.opts.seed, g.s.turn, nth, JSON.stringify(a)) - 0.5) * this.opts.noise * 10;
+       scored.push({ i, v });
+       if (v > bestV + 0.01) {
+         bestV = v;
+@@ -1836,3 +1843,12 @@
+   permute(g.P(viewer).legends.filter((u) => !g.c(u).faceUp && !g.c(u).known));
+   permute(R.legends.filter((u) => !g.c(u).faceUp));
+ }
++
++/** noise that depends only on the bot's seed, the turn, which decision of the turn it is, and the action */
++function keyedNoise(seed: number, turn: number, nth: number, action: string): number {
++  let h = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(turn + 1, 0xc2b2ae35) ^ Math.imul(nth + 1, 0x27d4eb2f);
++  for (let i = 0; i < action.length; i++) h = Math.imul(h ^ action.charCodeAt(i), 0x01000193);
++  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
++  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
++  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
++}

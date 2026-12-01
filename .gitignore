@@ -17,6 +17,8 @@ reports/*-20*.md
 !reports/review-validity-2026-11-25.md
 # ...and the evaluation refit's rule and cost, then its results (docs/REVIEW_2026-11-24.md §10 C.3)
 !reports/eval-refit-2026-11-25.md
+# ...and LUCK-3's measurement (docs/ROADMAP3.md)
+!reports/rng-streams-2026-12-01.md
 reports-run*.log
 reports/*.out
 coverage/
