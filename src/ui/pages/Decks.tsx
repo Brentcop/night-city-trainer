@@ -1,26 +1,22 @@
 // #/decks: the deck library gallery, or (with a deck in the URL or "New") the editor workbench.
 import { useEffect, useState } from 'react';
-import { deckColors, exportChoom, exportOfficial, exportSimJson, parseDeck, validateDeck } from '../../engine/deck';
+import { deckColors, parseDeck, validateDeck } from '../../engine/deck';
 import type { DeckList } from '../../engine/types';
 import { allDecks, upsertCustom } from '../../lib/browserLibrary';
 import { shortCredit } from '../../lib/library';
-import { download } from '../../lib/download';
 import { findDeck } from '../components/DeckPicker';
 import { customSaveName, isBuiltin } from '../deckLookup';
 import { ProvenanceBlock } from '../components/Provenance';
 import { profileHref } from '../components/DeckStats';
 import { DeckEditor, VisualEditor } from '../components/DeckEditors';
 import { TierPair } from '../components/DeckIdentity';
+import { DeckExport } from '../components/DeckExport';
 import { CardBrowser } from '../components/CardBrowser';
 import { DeckGallery } from '../components/DeckGallery';
 import { useDeckActions } from '../components/DeckActions';
 import { useLibraryVersion } from '../useLibrary';
 import { loadPref, savePref } from '../prefs';
 import '../deckprofile.css';
-
-function copy(text: string) {
-  navigator.clipboard?.writeText(text).catch(() => {});
-}
 
 export function DecksPage({ initial, query }: { initial?: string; query?: string }) {
   // Gallery is the default; a deck in the URL (#/decks?d=file) opens the editor. The rest of the query is the
@@ -72,7 +68,6 @@ function DeckWorkbench({ initial, onGallery }: { initial?: string; onGallery: ()
   const [importMsg, setImportMsg] = useState(initial && !start ? `No deck matches the link “${initial}” — it may have been deleted or renamed. Started a new empty deck instead.` : '');
   const [showImport, setShowImport] = useState(false);
   const [listQ, setListQ] = useState('');
-  const [exportFmt, setExportFmt] = useState<'official' | 'choom' | 'sim'>('official');
   const dirty = deckSig(draft) !== baseline;
 
   // Unsaved edits: warn before the tab closes, and before any in-app link (top nav, Play it, View profile…) leaves the editor.
@@ -170,7 +165,6 @@ function DeckWorkbench({ initial, onGallery }: { initial?: string; onGallery: ()
   };
 
   const errs = validateDeck(draft);
-  const exportText = exportFmt === 'official' ? exportOfficial(draft) : exportFmt === 'choom' ? exportChoom(draft) : JSON.stringify(exportSimJson(draft), null, 2);
 
   return (
     <div className="sidebar-layout">
@@ -285,21 +279,7 @@ function DeckWorkbench({ initial, onGallery }: { initial?: string; onGallery: ()
           )}
         </div>
 
-        <div className="panel">
-          <div className="spread">
-            <h3 style={{ margin: 0 }}>Export</h3>
-            <div className="row">
-              <select aria-label="Export format" value={exportFmt} onChange={(e) => setExportFmt(e.target.value as any)}>
-                <option value="official">Official (cyberpunktcg.com / Sim / ChoomBattler)</option>
-                <option value="choom">choom.gg text (with sideboard)</option>
-                <option value="sim">cyberpunk-tcg-sim.online JSON</option>
-              </select>
-              <button onClick={() => copy(exportText)}>Copy</button>
-              <button onClick={() => download(`${draft.name.replace(/[^\w-]+/g, '_')}.${exportFmt === 'sim' ? 'json' : 'txt'}`, exportText)}>Download</button>
-            </div>
-          </div>
-          <pre style={{ maxHeight: 260 }}>{exportText}</pre>
-        </div>
+        <DeckExport deck={draft} />
 
         <CardBrowser deck={draft} setDeck={setDraft} />
       </div>

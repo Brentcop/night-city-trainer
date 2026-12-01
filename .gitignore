@@ -35,3 +35,6 @@ data/raw/
 __pycache__/
 # The outside-meta script's raw output (docs/DECK_IMPORT.md "The outside meta"); its tracked result is src/data/outsideMeta.json.
 /outside-meta-import.json
+
+# private preparation notes and reports (docs/ROADMAP3.md Wave 3): never committed, the repository is public
+/reports/private/

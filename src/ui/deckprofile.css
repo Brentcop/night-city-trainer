@@ -752,3 +752,9 @@
   border-radius: 4px;
   background: linear-gradient(var(--hud-b), var(--hud-b)) 100% 100% / 10px 2px no-repeat, linear-gradient(var(--hud-b), var(--hud-b)) 100% 100% / 2px 10px no-repeat, var(--mat-tile);
 }
+
+/* the deck editor's export: a deck-builder link carries a whole list (700 characters), so it wraps anywhere */
+.export-link {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
