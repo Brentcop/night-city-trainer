@@ -2,7 +2,7 @@
 // bracket; events in other formats or with pairings set by hand (src/lib/eventFormats.ts) are marked "custom" and shown
 // in their own shape (round-robin table, match list, bracket without Swiss). Titles here count standard events only.
 // An event's header offers "Run this event again" (components/RerunEvent.tsx): the runner opened with its own setup.
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import index from '../../data/tournaments.json';
 import { arrangedNote, type EventSetup, type GameRec } from '../../lib/tournament';
 import { tierLabel } from '../../ai/tiers';
@@ -17,6 +17,11 @@ import { allDecks } from '../../lib/browserLibrary';
 import type { RecordedEvent } from '../eventRerun';
 import { eventColors, twoDayFacts, type RecordedEvent as FactsEvent } from '../../lib/eventFacts';
 import { EventColorsPanel } from '../components/ColorBreakdown';
+import { useFeature } from '../useSiteConfig';
+import type { LuckEvent } from '../../lib/luck';
+
+// the luck block and the forecast engine behind it load only with an event of the current simulator (src/lib/luck.ts)
+const EventLuckPanel = lazy(() => import('../components/luck/EventLuckPanel'));
 
 interface EventLite {
   id: number;
@@ -49,6 +54,7 @@ const I = index as unknown as { updated: string; events: EventLite[] };
 
 export function TournamentsPage({ initial }: { initial?: string }) {
   const library = useMemo(() => allDecks(), []);
+  const luckOn = useFeature('luck');
   // ?e= must name a recorded event; anything else (missing, `abc`, unknown id) opens the latest one
   const [sel, setSel] = useState<number | undefined>(() => parseEventId(initial, I.events.map((e) => e.id)) ?? I.events[I.events.length - 1]?.id);
   const ev = I.events.find((e) => e.id === sel);
@@ -181,6 +187,12 @@ export function TournamentsPage({ initial }: { initial?: string }) {
             <div className="panel">
               <EventColorsPanel facts={eventColors(full)} />
             </div>
+          )}
+
+          {full && luckOn && !isHistorical(ev.simVersion) && (
+            <Suspense fallback={null}>
+              <EventLuckPanel ev={full as unknown as LuckEvent} />
+            </Suspense>
           )}
 
           <div className="grid cols-2">

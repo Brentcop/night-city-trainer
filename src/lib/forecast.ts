@@ -679,6 +679,12 @@ export interface ForecastOptions {
   seed: number;
   /** false: every draw uses the point estimate (no parameter uncertainty; tests and the "deterministic" check) */
   uncertainty?: boolean;
+  /**
+   * Called after each one-day tournament with its final standings (the model decks by place, best first; the array is
+   * reused) and the top cut's size: the luck panels count places and top cuts from it (src/lib/luck.ts). It draws nothing from the random stream, so
+   * the run's own figures are the same with and without it.
+   */
+  observe?: (standings: Int32Array, cut: number) => void;
 }
 
 export const FORECAST_DEFAULTS = { draws: 100, trials: 300, seed: 1 } as const;
@@ -818,7 +824,8 @@ interface DrawState {
 export class ForecastRun {
   readonly model: ForecastModel;
   readonly t: ForecastTournament;
-  readonly o: Required<ForecastOptions>;
+  readonly o: Required<Omit<ForecastOptions, 'observe'>>;
+  private readonly observe: ForecastOptions['observe'];
   readonly n: number;
   /** per player slot: fixed deck (entrants), or null (drawn from the weights) */
   private readonly entrants: Int32Array | null;
@@ -846,12 +853,15 @@ export class ForecastRun {
   private readonly deckOf: Int32Array;
   private readonly seen: Uint8Array;
   private readonly wins1: Int32Array;
+  private readonly places: Int32Array;
 
   constructor(model: ForecastModel, field: FieldSpec, tournament: ForecastTournament, opts: ForecastOptions) {
     this.model = model;
     this.n = model.names.length;
     const n = this.n;
-    this.o = { uncertainty: true, ...opts };
+    const { observe, ...o } = opts;
+    this.o = { uncertainty: true, ...o };
+    this.observe = observe;
     if (!(this.o.draws >= 1 && this.o.trials >= 1)) throw new Error('draws and trials must be at least 1');
     if ('entrants' in field) {
       const e = field.entrants.map((k) => {
@@ -910,6 +920,7 @@ export class ForecastRun {
     this.deckOf = new Int32Array(this.t.players);
     this.seen = new Uint8Array(n);
     this.wins1 = new Int32Array(this.t.players);
+    this.places = new Int32Array(this.observe ? this.t.players : 0);
   }
 
   get total() {
@@ -1096,8 +1107,12 @@ export class ForecastRun {
         for (let round = 0; round < day2.rounds; round++) playRound(true);
       }
     }
-    const places = day2 && P >= TOP64_PLAYERS ? Math.max(1, K, TOP64) : Math.max(1, K);
+    const places = this.observe ? P : day2 && P >= TOP64_PLAYERS ? Math.max(1, K, TOP64) : Math.max(1, K);
     const { order } = tb.standings(this.nameRank, places);
+    if (this.observe) {
+      for (let i = 0; i < P; i++) this.places[i] = deckOf[order[i]!]!;
+      this.observe(this.places, K);
+    }
     seen.fill(0);
     for (let q = 0; q < P; q++) {
       const dk = deckOf[q]!;

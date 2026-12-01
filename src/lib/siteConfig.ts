@@ -37,7 +37,7 @@ export const SITE_CONFIG_FILE = 'site-config.json';
 
 // ---------------------------------------------------------------- features
 
-export const FEATURES = ['coach', 'gameReview', 'savedGames', 'profile', 'profileSharing', 'deckLab', 'tournamentRunner', 'playedTournaments', 'yourTournamentStats', 'watchMatches', 'tunedDecks', 'cardArtToggle', 'multiplayer', 'multiDayGames', 'chat', 'search', 'forecast', 'outsideMeta'] as const;
+export const FEATURES = ['coach', 'gameReview', 'savedGames', 'profile', 'profileSharing', 'deckLab', 'tournamentRunner', 'playedTournaments', 'yourTournamentStats', 'watchMatches', 'tunedDecks', 'cardArtToggle', 'multiplayer', 'multiDayGames', 'chat', 'search', 'forecast', 'outsideMeta', 'luck'] as const;
 export type FeatureName = (typeof FEATURES)[number];
 export const FEATURE_INFO: Record<FeatureName, { label: string; help: string; default: boolean }> = {
   coach: { label: 'Coach', help: 'The coach in Play: suggested moves, warnings and the move grades.', default: true },
@@ -84,6 +84,11 @@ export const FEATURE_INFO: Record<FeatureName, { label: string; help: string; de
   outsideMeta: {
     label: 'Figures from other sites',
     help: 'cyberpunk-tcg-sim.online’s season and tournament figures beside ours: Power ratings → The outside picture, a deck page’s “What other sites say”, and the Credits line. A scheduled job (GitHub Actions, .github/workflows/outside-meta.yml) refreshes them from that site’s public report pages; unticking this hides them and makes the job stop reading that site at its next run. choom.gg’s own tier stays. On by default.',
+    default: true,
+  },
+  luck: {
+    label: 'How much is luck',
+    help: 'The luck panels: on a deck’s page how often the stronger deck loses and its finishes against chance, on a recorded event how surprising its results were, and a line on Power ratings. Worked out in the visitor’s browser from the recorded events and the power ratings. On by default.',
     default: true,
   },
 };

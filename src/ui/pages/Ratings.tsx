@@ -1,5 +1,5 @@
 // Power ratings from all tournament games (Bradley–Terry), shown as expected win rate with 90% intervals.
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, lazy, Suspense, useMemo, useState } from 'react';
 import { Wr } from '../components/Num';
 import { RATINGS } from '../../data/index';
 import { allDecks, BUILTIN } from '../../lib/browserLibrary';
@@ -13,6 +13,10 @@ import { bandOf, bandWords, SIM_TIER_LETTERS, SIM_TIER_MIN_GAMES, SIM_TIER_STRAD
 import { SimTierBadge } from '../components/TierBadges';
 import { YourDecks } from '../components/YourStats';
 import { OutsidePictureSection } from '../components/OutsidePicture';
+import { useFeature } from '../useSiteConfig';
+
+// worked out from the ratings while the page is open (feature `luck`); loaded on demand, with the forecast engine
+const BestDeckLine = lazy(() => import('../components/luck/BestDeckLine'));
 
 const R = RATINGS;
 const pct = (x: number | null | undefined) => (typeof x === 'number' && Number.isFinite(x) ? `${(x * 100).toFixed(1)}%` : '—');
@@ -33,6 +37,7 @@ export const RATING_GROUPS: [string, string][] = [
 export function RatingsPage() {
   const lib = useMemo(() => byName(allDecks()), []);
   const [group, setGroup] = useState('');
+  const luckOn = useFeature('luck');
   if (!R.decks.length)
     return (
       <div className="grid">
@@ -57,6 +62,11 @@ export function RatingsPage() {
         averaged), with a bar for the 90% confidence range. {OVERLAP_WORDS} {RANGE_LIMITS_WORDS} {R.ranks && <>The range beside a rank says {RANK_RANGE_MEANS}.</>} {seatEdgeWords(R.firstPlayerEdge)} {TITLES_LUCK}
         {ratingsHistorical(R) && <> These games were recorded before the current simulator (v{CURRENT_SIM_VERSION}), so the ratings are historical.</>}
       </PageHead>
+      {luckOn && !ratingsHistorical(R) && (
+        <Suspense fallback={null}>
+          <BestDeckLine />
+        </Suspense>
+      )}
       <SimTierNote />
       <div className="seg" style={{ alignSelf: 'flex-start' }}>
         {groups.map(([k, label]) => (

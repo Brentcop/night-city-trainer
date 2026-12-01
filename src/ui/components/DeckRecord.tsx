@@ -32,6 +32,7 @@ import { seasonVersions } from '../../lib/parentStrength';
 import { BOT_LABEL, type YourRecord } from '../../lib/runLedger';
 import type { Provisional } from '../../lib/yourStats';
 import { useYourStats, yourStatsFor } from '../useYourStats';
+import { useFeature } from '../useSiteConfig';
 
 const EVENTS = TOURNAMENT_INDEX.events;
 // the recorded events enter library decks: a finish of "X #2" (the deck's second entry) is X's when X is one of them
@@ -200,6 +201,7 @@ export function DeckRecordPanel({ d, headingId, h2hFile, history }: { d: Pick<Li
   const eventH2H = useMemo<MatchLine[] | undefined>(() => (needH2H && h2h !== undefined ? h2hLines(rd.deck.name, h2h) : undefined), [needH2H, h2h, rd.deck.name]);
   const rec = eventH2H ? recordFor(rd, eventH2H, h2h?.manifest?.simVersion) : base;
   const t = rec.tournament;
+  const luckOn = useFeature('luck');
   // the panel's one line: every source shown here (all of the current simulator)
   const reports = deckReports(rd.file);
   const from = mergeStamps(
@@ -323,6 +325,7 @@ export function DeckRecordPanel({ d, headingId, h2hFile, history }: { d: Pick<Li
                   : `${rec.finishes.length} event${rec.finishes.length === 1 ? '' : 's'}`}
                 {' · '}
                 <span title={TITLES_LUCK}>partly luck</span>
+                {luckOn && t && ' (see Luck below)'}
               </Tile>
             )}
           </div>

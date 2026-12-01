@@ -2,7 +2,7 @@
 // Every block of figures names its bot, simulator version and day (src/lib/dataStamp.ts, from the data's own manifest). A
 // block of the current simulator is in the open; an older one, or one that names no version, is in the collapsed History
 // block at the end (ROADMAP3 STAT-4; tests/deck-old-data.test.tsx walks the page).
-import { useId, useState } from 'react';
+import { lazy, Suspense, useId, useState } from 'react';
 import '../deckprofile.css';
 import { CARD_BY_ID, cardLabel } from '../../engine/cards';
 import { deckColors } from '../../engine/deck';
@@ -40,13 +40,16 @@ import { useLibraryVersion } from '../useLibrary';
 import { isBuiltin } from '../deckLookup';
 import { loadHidden } from '../../lib/hiddenDecks';
 import { pageOn } from '../../lib/siteConfig';
-import { useSiteConfig } from '../useSiteConfig';
+import { useFeature, useSiteConfig } from '../useSiteConfig';
 import { IfPage } from '../components/SiteChrome';
 import { CardMention, MentionText } from '../components/CardMention';
 import { DeckEvidenceSummary, evidenceStamp } from '../components/evidence/DeckEvidencePanel';
 import { useEvidenceIndex, type Loaded } from '../evidenceData';
 import type { EvidenceIndex } from '../../lib/findings';
 import { DeckOutsidePanel } from '../components/OutsidePicture';
+
+// the luck panel and the forecast engine behind it load with a deck that has a current power rating (src/lib/luck.ts)
+const DeckLuckPanel = lazy(() => import('../components/luck/DeckLuckPanel'));
 
 const S = SEASONS;
 const META_NAMES = new Set(BUILTIN.filter((d) => d.kind === 'meta').map((d) => d.deck.name));
@@ -131,6 +134,14 @@ export function DeckMissing({ file, deletedHere }: { file?: string; deletedHere?
   );
 }
 
+/** The luck panel's place while its code loads (src/ui/components/luck/DeckLuckPanel.tsx shows the same while its data does). */
+const LuckWait = () => (
+  <section className="panel luck-wait">
+    <h3 className="dp-section-title rule-head">Luck</h3>
+    <p className="small muted">Loading…</p>
+  </section>
+);
+
 /** What the page loads after its first paint (undefined: not there yet). */
 export interface ProfileData {
   telemetry: DeckReport | undefined;
@@ -157,6 +168,7 @@ const EXTREME_GAMES = 6;
 /** The page itself, its loaded data handed in (tests render it with the data in place). */
 export function ProfileView({ d, lib, actions, data }: { d: LibraryDeck; lib: readonly LibraryDeck[]; actions: Pick<ReturnType<typeof useDeckActions>, 'askDelete' | 'hide'>; data: ProfileData }) {
   const site = useSiteConfig();
+  const luckOn = useFeature('luck');
   const name = d.deck.name;
   // whose recorded results: the deck's own, or the library deck with the same list (a deck saved here)
   const rd = recordedSource(d)?.twin ?? d;
@@ -435,6 +447,12 @@ export function ProfileView({ d, lib, actions, data }: { d: LibraryDeck; lib: re
           </div>
         </div>
       </div>
+
+      {luckOn && rec.tournament && (
+        <Suspense fallback={<LuckWait />}>
+          <DeckLuckPanel key={rd.file} name={rd.deck.name} events={rec.finishes.map((f) => f.id)} />
+        </Suspense>
+      )}
 
       <GamePlanPanel d={d} lib={lib} figures={!notesOld} from={notesStamp} />
 

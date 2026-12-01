@@ -189,7 +189,7 @@ S about an hour, M a few hours, L most of a night, per agent including tests. Ex
 | 4 | STAT-3 | Expected win rate counts both seats | S | | done (2026-12-01) |
 | 4 | STAT-4 | Old-simulator data marked on deck pages | M | | done (2026-12-01) |
 | 4 | LUCK-1 | Randomness audit report | M | | done (2026-12-01) |
-| 4 | LUCK-2 | Show luck on pages | M | LUCK-1 | todo |
+| 4 | LUCK-2 | Show luck on pages | M | LUCK-1 | done (2026-12-01) |
 | 4 | LUCK-3 | Measure, then maybe split dice and shuffle randomness | L | LUCK-1 | todo |
 | 5 | MOD-1 | Event format key; constructed statistics ignore other formats | M | | todo |
 | 5 | MOD-2 | Format-aware deck validation | S | | todo |
@@ -470,3 +470,10 @@ When you stop for the night, write the morning summary (section 0), update the b
   game a rating, ledger or held-out number uses (74,171 recorded games, 0 duplicates, 0 reused seeds). New defects: a
   pure-chance "best / worst matchup" sentence (removed, STAT-4), the Matchup Lab's shared seeds and verdict words, card
   lists without intervals, slightly narrow ranges for the 20 most-played decks (next: LUCK-2).
+- **LUCK-2 done:** a Luck panel on the deck page and a "how much was luck" block on event pages (feature `luck`, on): how often
+  the stronger deck loses (one game, best of three), and a deck's titles, top 8s and average place against what chance gives
+  (4,000 seeded events of the recorded field, ratings without those events), reproducible in Node and the browser. RRG
+  Dexter in events 26 to 30: 1 title (chance 0.7), 2 top 8s (2.7). Also the audit's small fixes: every Matchup Lab game has
+  its own seed and its verdict words need a range clear of 50%; "Δ when drawn" lists carry 95% intervals and list only
+  cards clear of zero (stored sentences re-derived, no game replayed); the ratings' ranges say what they leave out; an event
+  id of 1000 or more is refused; old season figures are gone from the tiles and Home.

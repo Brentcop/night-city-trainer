@@ -783,3 +783,16 @@
 .dp-history-item > ul {
   margin: 0;
 }
+
+/* ---- luck (components/luck/): tables that scroll in their own box, and the panel's place kept while it loads ---- */
+.luck-wait {
+  min-height: 300px;
+}
+.luck-finishes {
+  border-top: 1px dashed var(--border);
+  margin-top: 10px;
+  padding-top: 8px;
+}
+.luck-finishes h4 {
+  margin: 0 0 4px;
+}
