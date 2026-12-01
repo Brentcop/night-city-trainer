@@ -102,8 +102,8 @@ describe('runJobs (real game worker)', () => {
   it('counts a game that throws as an error, never a tie, and refuses to return a partial tally', async () => {
     const meta = loadLibrary().filter((d) => d.kind === 'meta');
     const good: MatchJob = { a: meta[0].deck, b: meta[1].deck, seed: 1, first: 0, bot: 'easy' };
-    // a deck with no cards cannot be played: the engine throws inside the worker
-    const broken: MatchJob = { a: { name: 'Broken', legends: [], main: [], sideboard: [] }, b: meta[1].deck, seed: 2, first: 0, bot: 'easy' };
+    // a deck with a card the engine does not know cannot be dealt: the engine throws inside the worker
+    const broken: MatchJob = { a: { name: 'Broken', legends: [], main: ['no_such_card'], sideboard: [] }, b: meta[1].deck, seed: 2, first: 0, bot: 'easy' };
     const before = process.exitCode;
     const err = console.error;
     console.error = () => {};

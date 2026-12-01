@@ -154,8 +154,8 @@ export function ownedCards(g: Game, p: PlayerId): string[] {
  * (gigPlanOf and classify count cards with whole-number sums, so the order ownedCards lists them in does not matter),
  * and that multiset is the same for a game and its copies at every moment: cards are made only by Game.create and, before
  * any decision, by the tutorial's buildPosition; no card is removed from the cards record or changes owner; and the only
- * change to a card's identity after setup, hideInfo's re-deal of face-down Legends in a lookahead copy, permutes the
- * identities among one seat's own Legends. tests/gig-plan-consistency.test.ts checks the cached values against a fresh
+ * changes to a card's identity after setup, hideInfo's re-deals of face-down Legends and of blank Eddies in a lookahead
+ * copy, permute identities among one seat's own cards. tests/gig-plan-consistency.test.ts checks the cached values against a fresh
  * computation on live games and on copies, before and after hideInfo.
  */
 const listFacts = new WeakMap<object, { plans: (GigPlan | undefined)[]; archetypes: (Archetype | undefined)[] }>();

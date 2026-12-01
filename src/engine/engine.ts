@@ -70,6 +70,13 @@ export interface GameOptions {
   maxTurns?: number;
   log?: boolean;
   trace?: boolean;
+  /**
+   * Sealed play with fewer than 3 Legends (tournament rules D.2.2 to D.2.4): each missing Legend becomes a blank Eddie, at
+   * the beginning of the player's first turn ('firstTurn': 6-Pack, Chroming Up) or before opening hands ('beforeHands':
+   * Chooms sealed). Absent in constructed, and no different from absent when both decks have 3 Legends. The cases are
+   * written out at addBlankEddies (game/zones.ts).
+   */
+  blankEddies?: 'firstTurn' | 'beforeHands';
 }
 
 export class Game {
@@ -163,10 +170,11 @@ export class Game {
       shuffleInPlace(s, s.players[p].deck);
       shuffleInPlace(s, s.players[p].legends);
     }
-    // First player spends their 2 left-most legends (7.7.4)
+    // First player spends their 2 left-most legends (7.7.4); with blank Eddies, all but the right-most (D.2.2 to D.2.4)
     const fl = s.players[s.first].legends;
-    s.cards[fl[0]].spent = true;
-    s.cards[fl[1]].spent = true;
+    for (const u of opts.blankEddies ? fl.slice(0, -1) : fl.slice(0, 2)) s.cards[u].spent = true;
+    if (opts.blankEddies === 'beforeHands') for (const p of [0, 1] as PlayerId[]) zoneRules.addBlankEddies(game, p);
+    else if (opts.blankEddies && decks.some((d) => d.legends.length < zoneRules.LEGEND_SLOTS)) s.blankEddies = opts.blankEddies;
     for (const p of [0, 1] as PlayerId[]) for (let i = 0; i < 6; i++) game.drawRaw(p);
     if (s.trace) for (const p of [0, 1] as PlayerId[]) for (const u of s.players[p].hand) game.tr('open', p, s.cards[u].defId);
     return game;
@@ -302,12 +310,16 @@ export class Game {
     if (ps.gigs.length >= 7) return this.endGame(p, 'controls 7+ Gigs at start of turn');
     s.counters.fixerEmptyAtStart = ps.fixer.length === 0 ? 1 : 0;
     this.log(p, `--- Turn ${s.turn} (${ps.name}) ---`);
+    if (s.blankEddies) {
+      zoneRules.addBlankEddies(this, p);
+      if (s.turn >= 2) delete s.blankEddies; // both players have had their first turn
+    }
     // remove "until start of your next turn" effects
     s.mods = s.mods.filter((m) => !(m.until === 'startOfTurn' && m.untilPlayer === p));
     this.emit('turnStart', { player: p });
     await this.resolvePending();
     // ready step
-    const firstTurnHold = s.turn === 1 ? new Set(ps.legends.filter((u) => s.cards[u].spent)) : new Set<number>();
+    const firstTurnHold = s.turn === 1 ? new Set([...ps.legends, ...ps.eddies].filter((u) => s.cards[u].spent)) : new Set<number>();
     for (const uid of [...ps.legends, ...ps.field, ...ps.eddies]) {
       if (firstTurnHold.has(uid)) continue;
       const c = s.cards[uid];

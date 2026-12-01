@@ -49,6 +49,7 @@ import { parseRecord, writeRecord, type DeckRef, type GameRecord } from '../src/
 import { replayRecord } from '../src/lib/gameRecord/replay';
 import { showAt } from '../src/lib/gameRecord/show';
 import type { LibraryDeck } from '../src/lib/library';
+import { isConstructedEvent } from '../src/lib/playFormat';
 import { parseReplays, type PracticeReplay } from '../src/lib/practiceReplays';
 import { checkReplayed, practiceAgents, refuseOtherVersion, replayedEnd } from '../src/sim/practiceReview';
 import { ArgError, bool, cli, Refusal, forEachGameOf, int, loadLibrary, readEvents, resolveDeck, runMain, str, TIER_BOTS, type RecordedGame } from './lib-node';
@@ -174,6 +175,7 @@ async function exportCmd() {
     if (V.game !== undefined && V.match === undefined) usage('--game goes with --match');
     const ev = readEvents().find((e) => e.id === V.event);
     if (!ev) usage(`no recorded event ${V.event} in public/tournaments`);
+    if (!isConstructedEvent(ev)) usage(`event ${V.event} was not played in constructed: game records carry constructed games only`);
     const games: RecordedGame[] = [];
     forEachGameOf([ev!], (x) => games.push(x));
     let pick: RecordedGame | undefined;

@@ -45,6 +45,7 @@ export interface CardInst {
   enteredTurn: number; // global turn number it entered its current zone
   goSolo: boolean; // a Legend played to the field with Go Solo (a Legend played by paying its cost alone has false)
   known?: boolean; // face-down legend whose identity is known to its controller via an effect
+  blank?: true; // a blank Eddie (game/zones.ts addBlankEddies): nobody has seen this card
 }
 
 export interface Gig {
@@ -204,6 +205,8 @@ export interface GameState {
   log: LogEntry[];
   stats: Stats;
   maxTurns: number;
+  /** Blank Eddies still to come at the start of each player's first turn (GameOptions.blankEddies); else absent. */
+  blankEddies?: 'firstTurn';
   /** Opt-in telemetry for analysis (GameOptions.trace). */
   trace?: TraceEvent[];
 }

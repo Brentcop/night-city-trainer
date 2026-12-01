@@ -138,7 +138,7 @@ function expectFastCopy(s: GameState, deep = true) {
 }
 
 /** A card with every field CardInst declares (Required: adding a field to CardInst fails the typecheck here until it is added). */
-const fullCard = (uid: number, defId: string): Required<CardInst> => ({ uid, defId, owner: 0, controller: 1, zone: 'legends', spent: true, faceUp: false, lag: true, gear: [uid + 1000, uid + 1001], host: null, enteredTurn: 3, goSolo: false, known: true });
+const fullCard = (uid: number, defId: string): Required<CardInst> => ({ uid, defId, owner: 0, controller: 1, zone: 'legends', spent: true, faceUp: false, lag: true, gear: [uid + 1000, uid + 1001], host: null, enteredTurn: 3, goSolo: false, known: true, blank: true });
 
 describe('copyGameState (Game.clone and Game.probeCopy)', () => {
   const lib = loadLibrary();

@@ -190,10 +190,10 @@ S about an hour, M a few hours, L most of a night, per agent including tests. Ex
 | 4 | STAT-4 | Old-simulator data marked on deck pages | M | | done (2026-12-01) |
 | 4 | LUCK-1 | Randomness audit report | M | | done (2026-12-01) |
 | 4 | LUCK-2 | Show luck on pages | M | LUCK-1 | done (2026-12-01) |
-| 4 | LUCK-3 | Measure, then maybe split dice and shuffle randomness | L | LUCK-1 | todo |
+| 4 | LUCK-3 | Measure, then maybe split dice and shuffle randomness | L | LUCK-1 | done: measured, not adopted |
 | 5 | MOD-1 | Event format key; constructed statistics ignore other formats | M | | done (2026-12-01) |
-| 5 | MOD-2 | Format-aware deck validation | S | | todo |
-| 5 | MOD-3 | Engine plays decks with fewer than 3 Legends | M | | todo |
+| 5 | MOD-2 | Format-aware deck validation | S | | done (2026-12-01) |
+| 5 | MOD-3 | Engine plays decks with fewer than 3 Legends | M | | done (2026-12-01) |
 | 5 | MOD-4 | Pack data and seeded sealed pools | M | | todo |
 | 5 | MOD-5 | Sealed deck builder bot | L | MOD-2, MOD-4 | todo |
 | 5 | MOD-6 | Sealed events (Pre-Release, 6-Pack, Chroming Up) | L | MOD-1, 3, 5 | todo |
@@ -400,6 +400,8 @@ When you stop for the night, write the morning summary (section 0), update the b
   it the job could add two decks before the nightly rating commit failed the build. Undo: `tools/size-budget.ts`.
 - **2026-12-01, CHI-2:** few recent lists exist (one top 8 in the library, one known by line-up only), so the field leans on
   the outside play rates, as the ticket says. Inside a line-up the weight is split equally among our lists of it.
+- **2026-12-01, MOD-2:** sealed decks may not hold two Legends with one name (the tournament rules' sealed section does not
+  say; the Comprehensive Rules 7.3.1 forbid it). A Chooms event with constructed decks counts as another format too.
 
 ## 11. Progress log
 
@@ -482,3 +484,13 @@ When you stop for the night, write the morning summary (section 0), update the b
   the knowledge pack skip other formats; `check:data` validates the key. Proof on a copy of the data: with an invented
   Pre-Release event, a Chooms event and a Chooms sealed event, 0 of 98 generated files differ (the control, the same event
   without the key, changes 75); today's rebuild equals the committed files.
+- **LUCK-3 done: measured, not adopted** (`reports/rng-streams-2026-12-01.md`; the rule was written before any game). The best
+  variant (every roll and shuffle indexed by its own number) lowers the paired variance of deck-change tests by 3% on Medium
+  (ratio 0.968, 95% 0.940 to 0.996, 184,800 pairs) and 5% on Hard (0.947, 0.870 to 1.035, 15,400 pairs); the bar was 10% on
+  both. Nothing in the engine changed; no simulator version bump. The ratios were recomputed independently.
+- **MOD-2 done:** `validateDeck(deck, format, pool)`: constructed unchanged; the sealed formats (30+ cards, any copies, at most 3
+  colours, RAM ignored, 3 Legends for the Pre-Release kit and 0 to 3 otherwise) and, with a pool, only opened cards.
+- **MOD-3 done:** the engine plays 0 to 2 Legends (`GameOptions.blankEddies`: blank Eddies at the first turn or before the
+  hands), with the first player's ready cards as D.2.2 says (a table of every case is in the code and the tests); nobody
+  knows a blank Eddie's card. 952 sealed games of every tier finished; the constructed game corpus replays 80 of 80, so no
+  simulator version bump.

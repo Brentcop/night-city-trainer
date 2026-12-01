@@ -189,6 +189,44 @@ export function sell(game: Game, p: PlayerId, uid: number) {
   game.log(p, `sells ${game.name(uid)} for an Eddie`);
 }
 
+/** Legends a deck has; each one missing is a blank Eddie in sealed play (GameOptions.blankEddies). */
+export const LEGEND_SLOTS = 3;
+
+/**
+ * Sealed play with fewer than 3 Legends (tournament rules D.2.2 to D.2.4): for each missing Legend, p's top card becomes a
+ * blank Eddie: face down, seen by nobody, its owner included (5.8.3.1; `blank` tells hideInfo). Called before the opening
+ * hands, or at the beginning of p's first turn (before the ready step and the draw).
+ *
+ * The player going first starts their first main phase with one source ready, as in constructed: their right-most
+ * Legend, or with no Legends their right-most Eddie. Game.create spends the Legends but the right-most one (7.7.4 for 3),
+ * the Eddies come spent, and the ready step of turn 1 readies neither (startPhase: 7.7.4 says it of the Legends). The
+ * player going second has everything ready. At the start of each player's first main phase (L: Legends, E: blank Eddies):
+ *
+ *   Legends   going first                        going second
+ *   3         L spent, spent, ready              3 L ready
+ *   2         L spent, ready; 1 E spent          2 L, 1 E ready
+ *   1         L ready; 2 E spent                 1 L, 2 E ready
+ *   0         3 E: spent, spent, ready           3 E ready
+ *
+ * The two timings differ in the rival's turn 1 (the second player can pay for a reaction with Eddies only when they came
+ * before the hands) and in which cards they are (a mulligan comes between).
+ */
+export function addBlankEddies(game: Game, p: PlayerId) {
+  const s = game.s;
+  const ps = game.P(p);
+  const legends = Object.values(s.cards).filter((c) => c.owner === p && game.isLegend(c)).length;
+  let added = 0;
+  for (; added < LEGEND_SLOTS - legends && ps.deck.length; added++) {
+    const c = s.cards[ps.deck[0]];
+    game.move(c.uid, 'eddies', { controller: p, faceUp: false });
+    c.blank = true;
+    c.spent = p === s.first;
+  }
+  if (!added) return;
+  if (!legends) s.cards[ps.eddies[ps.eddies.length - 1]].spent = false;
+  game.log(p, `adds ${added} blank Eddie${added > 1 ? 's' : ''} from the top of their deck (${legends} of ${LEGEND_SLOTS} Legends)`);
+}
+
 export function spend(game: Game, uid: number, cause: EventMap['spent']['cause'] = 'effect') {
   const c = game.s.cards[uid];
   if (c.spent) return false;

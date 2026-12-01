@@ -1800,6 +1800,9 @@ async function pickReaction(g: Game, rx: Reaction[], endIdx: number, baseV: numb
  * Since SIM_VERSION 13 (REVIEW_2026-11-25 C5) the cards both players know are in the rival's hand (`PlayerState.shown`:
  * revealed into it, or taken into it from a public zone) stay where they are, and only the other cards are re-dealt,
  * into the same places in the hand. With none known every random number is drawn as before, so the deal is the same.
+ *
+ * Blank Eddies (sealed play with fewer than 3 Legends, game/zones.ts addBlankEddies) are re-dealt with their owner's unseen
+ * cards: by identity, so the Eddies keep their uids. Only a game with blank Eddies draws random numbers for it.
  */
 export function hideInfo(g: Game, viewer: PlayerId) {
   // deck order is unknown to everyone
@@ -1822,6 +1825,15 @@ export function hideInfo(g: Game, viewer: PlayerId) {
     const dealt = R.hand;
     let k = 0;
     R.hand = hand.map((u) => (kept.includes(u) ? u : dealt[k++]));
+  }
+  // blank Eddies (sealed play): nobody has seen them, so each may be any card of its owner's the viewer has not seen
+  for (const pl of [0, 1] as PlayerId[]) {
+    const P = g.P(pl);
+    const blanks = P.eddies.filter((u) => g.c(u).blank);
+    if (!blanks.length) continue;
+    const pool = [...blanks, ...P.deck, ...(pl === r ? P.hand.filter((u) => !kept.includes(u)) : [])];
+    const ids = shuffleInPlace(g.s, pool.map((u) => g.c(u).defId).sort());
+    pool.forEach((u, k) => (g.c(u).defId = ids[k]));
   }
   // face-down Legends: the viewer knows which Legends are in each pool, not which slot holds which
   const permute = (uids: number[]) => {
