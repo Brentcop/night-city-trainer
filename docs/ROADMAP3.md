@@ -14,7 +14,7 @@ board, its logs and the morning summary here, night after night.
 
 _Night 1, 2026-12-01. Opus 5.5, extra-high effort. Everything below is pushed to `main` and deployed green._
 
-**Shipped (waves 1 to 4 complete, wave 5 started)**
+**Shipped (waves 1 to 4 complete, wave 5 to MOD-5)**
 
 - **Export:** the sim option on the Decks page gives a deck-builder link and the Official text; the JSON is gone. You can
   also paste a sim link into the editor.
@@ -28,11 +28,12 @@ _Night 1, 2026-12-01. Opus 5.5, extra-high effort. Everything below is pushed to
 - **Luck:** a plain-English audit (`docs/RANDOMNESS.md`), luck shown on deck and event pages, the Matchup Lab's seeds and
   verdicts fixed, card lists with intervals. Separate dice and shuffle streams were measured and **not** adopted (they save
   3 to 5% of the games; your bar was 10%).
-- **New modes so far:** events carry a format key no constructed statistic reads, decks can be checked for the sealed
-  formats, and the engine plays 0 to 2 Legends. Constructed play is unchanged (no simulator version bump).
+- **New modes so far:** events carry a format key no constructed statistic reads; decks can be checked for the sealed
+  formats; the engine plays 0 to 2 Legends; packs and pools are opened by seed from published contents (the rest labelled
+  as assumptions, `docs/SEALED.md`); a **sealed deck builder** beats a random legal deck by 25 to 29 points. Constructed play
+  is unchanged (no simulator version bump). Nothing of this is on a page yet: that is MOD-6 and MOD-7.
 
-**Left:** MOD-4 to MOD-7 (packs and pools, the sealed deck builder, sealed events, Chooms events). Skipped: SRC-4 (there was
-no `data/raw/sim_links.txt`).
+**Left:** MOD-6 (sealed events) and MOD-7 (Chooms events). Skipped: SRC-4 (there was no `data/raw/sim_links.txt`).
 
 **What you need to do**
 
@@ -44,7 +45,7 @@ no `data/raw/sim_links.txt`).
    limit, which is now 400 of your 450 kB), and the deck job ignores events under 16 players or over 60 days old.
 
 **Numbers worth knowing:** the weaker of two random decks wins 37% of games and 32% of best-of-threes; one Sim-tier letter
-changed (Ladder S1 #4, S to A); tests went from 3,663 to 3,948, all passing.
+changed (Ladder S1 #4, S to A); tests went from 3,663 to 3,980, all passing.
 
 ## 1. Start here (working agent)
 
@@ -228,7 +229,7 @@ S about an hour, M a few hours, L most of a night, per agent including tests. Ex
 | 5 | MOD-2 | Format-aware deck validation | S | | done (2026-12-01) |
 | 5 | MOD-3 | Engine plays decks with fewer than 3 Legends | M | | done (2026-12-01) |
 | 5 | MOD-4 | Pack data and seeded sealed pools | M | | done (2026-12-01) |
-| 5 | MOD-5 | Sealed deck builder bot | L | MOD-2, MOD-4 | todo |
+| 5 | MOD-5 | Sealed deck builder bot | L | MOD-2, MOD-4 | done (2026-12-01) |
 | 5 | MOD-6 | Sealed events (Pre-Release, 6-Pack, Chroming Up) | L | MOD-1, 3, 5 | todo |
 | 5 | MOD-7 | Chooms team events (constructed and sealed) | L | MOD-1, 5 | todo |
 
@@ -439,6 +440,10 @@ When you stop for the night, write the morning summary (section 0), update the b
   ordinary card repeats in a pack, Legends come by their own rarity (no Legend slot), an Iconic is uniform over its 31 cards,
   a kit's three Legends differ, packs are independent. The Legend one matters most: about 6% of 6-Pack pools hold fewer than
   three Legend names.
+- **2026-12-01, MOD-5:** the builder's card values come from Medium bots playing sealed decks, so a few cards rate low for the
+  bot's reasons; it always plays three Legends and 30 cards (measured). Its held-out seeds (270,000,000 and up) are spent:
+  new weights need a new block. In Chooms it maximises the team's total rather than making one strong deck first (measured:
+  21 points more matches).
 
 ## 11. Progress log
 
@@ -535,3 +540,10 @@ When you stop for the night, write the morning summary (section 0), update the b
   assumption (21 facts, 7 assumptions; `docs/SEALED.md`); `src/lib/sealedPools.ts` opens seeded pools for the Pre-Release
   kit, 6-Pack, Chroming Up (six packs, then one after rounds 1 and 2) and a Chooms team's 18 packs; `scripts/sealed-pool.ts`
   prints one. The published rarity counts match our 140 cards; the published rates are reproduced over 16 million packs.
+- **MOD-5 done:** a sealed deck builder (`src/lib/sealedBuild.ts`, half a millisecond a pool): Pre-Release, 6-Pack, Chroming Up
+  with its rebuilds, and a Chooms pool split into three decks. Its values were fitted on 200,000 Medium games of sealed
+  decks; the rule was written before the held-out run. On held-out 6-Pack pools it beats a random legal deck by 29.3 points
+  [28.0, 30.6] with Medium (2,000 pairs of pools) and 25.2 [22.5, 27.9] with Hard (500); checked again on other seeds: 25.8
+  [22.8, 28.8] and 23.3 [15.7, 31.0]. The plain "14 Units and 16 to sell" recipe is 21 points behind it with Medium. Three
+  Legends are worth 13 points over none.
+- **End of night 1:** stopped after MOD-5. Next: MOD-6.

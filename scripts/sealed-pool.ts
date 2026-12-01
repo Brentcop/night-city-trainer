@@ -1,23 +1,29 @@
 // Look at a seeded sealed pool (docs/SEALED.md): the cards by color and type, each with the packs it came from. The contents
-// of packs and kits, with their sources and assumptions, are src/content/sealed/packContents.ts. Writes nothing.
+// of packs and kits, with their sources and assumptions, are src/content/sealed/packContents.ts. With --build, the decks the
+// sealed deck builder (src/lib/sealedBuild.ts) makes of it. Writes nothing.
 //
-//   npx tsx scripts/sealed-pool.ts --format prerelease|six-pack|chroming-up|chooms-sealed --seed N [--entrant KEY] [--json]
+//   npx tsx scripts/sealed-pool.ts --format prerelease|six-pack|chroming-up|chooms-sealed --seed N [--entrant KEY] [--build] [--json]
 //
 // --format    prerelease (a kit), six-pack, chroming-up (the six packs, then the two later ones) or chooms-sealed (a team's 18)
 // --seed      the event's seed (a whole number): the same seed and entrant open the same cards
 // --entrant   the entrant's key in the event (default: none); every entrant of one event has a pool of its own
-// --json      print the pool as JSON instead (chroming-up: { base, later })
+// --build     print the deck built from it and why, instead of the pool (chroming-up: the deck and the two rebuilds with what
+//             changed; chooms-sealed: the team's three decks)
+// --json      print the pool as JSON instead (chroming-up: { base, later }); with --build, the decks
 import { bool, cli, int, oneOf, str } from './lib-node';
 import { CARD_BY_ID, cardLabel } from '../src/engine/cards';
+import { exportOfficial } from '../src/engine/deck';
 import type { Color } from '../src/engine/types';
 import { SEALED_FORMATS } from '../src/content/sealed/packContents';
 import { PLAY_FORMATS } from '../src/lib/playFormat';
+import { buildChromingUp, buildPool, splitTeam, type SealedBuild } from '../src/lib/sealedBuild';
 import { cardsOf, openChromingUp, openKit, openSixPack, openTeamPool, poolFingerprint, type ChromingUpOpening, type OpenedPack, type PoolCard, type SealedPool } from '../src/lib/sealedPools';
 
 const { values: V } = cli(import.meta.url, {
   format: oneOf(SEALED_FORMATS),
   seed: int(undefined, { min: 0, max: Number.MAX_SAFE_INTEGER }),
   entrant: str(''),
+  build: bool(),
   json: bool(),
 });
 
@@ -82,7 +88,32 @@ else if (format === 'six-pack') pool = openSixPack(seed, V.entrant);
 else if (format === 'chooms-sealed') pool = openTeamPool(seed, V.entrant);
 else pool = (up = openChromingUp(seed, V.entrant)).base;
 
-if (V.json) console.log(JSON.stringify(up ?? pool, null, 2));
+/** A built deck: its cards (the sideboard is the rest of the pool) and why. */
+const deckLines = (title: string, b: SealedBuild): string[] => [
+  title,
+  ...b.reasons.words,
+  ...b.reasons.considered.map((c) => `  ${c.colors.join(', ')}: ${c.score === null ? `too few cards (${c.cards})` : `score ${c.score} (${c.cards} cards)`}`),
+  ...b.problems.map((p) => `  problem: ${p}`),
+  '',
+  exportOfficial({ ...b.deck, sideboard: [] }),
+  '',
+];
+
+if (V.build) {
+  if (up) {
+    const builds = buildChromingUp(up);
+    if (V.json) console.log(JSON.stringify({ format, seed, entrant: V.entrant, builds }, null, 2));
+    else console.log(builds.flatMap((b) => [...(b.change ? [`After round ${b.afterRound}: ${b.change.words}`] : []), ...deckLines(b.change ? '' : 'Before round 1', b.build)]).join('\n'));
+  } else if (format === 'chooms-sealed') {
+    const team = splitTeam(pool.cards);
+    if (V.json) console.log(JSON.stringify({ format, seed, entrant: V.entrant, team }, null, 2));
+    else console.log(team.decks.flatMap((d, i) => deckLines(`Deck ${i + 1}`, d)).join('\n'));
+  } else {
+    const b = buildPool(pool);
+    if (V.json) console.log(JSON.stringify({ format, seed, entrant: V.entrant, build: b }, null, 2));
+    else console.log(deckLines(PLAY_FORMATS[format].label, b).join('\n'));
+  }
+} else if (V.json) console.log(JSON.stringify(up ?? pool, null, 2));
 else {
   const out = poolLines(pool);
   for (const l of up?.later ?? []) out.push('', `After round ${l.afterRound}:`, ...cardLines(cardsOf(l.packs), l.packs));

@@ -29,6 +29,7 @@ export const SOURCES = {
   kit: { title: 'Welcome to Night City Pre-Release kit, cyberpunktcg.com', kind: 'official', url: 'https://cyberpunktcg.com/blog/wnc-pr-kit', published: '2026-09-23', read: '2026-12-01' },
   primer: { title: 'Sealed primer, cyberpunktcg.com', kind: 'official', url: 'https://cyberpunktcg.com/blog/sealed-primer', published: '2026-08-19', read: '2026-12-01' },
   guide: { title: 'Pre-Release event guide, cyberpunktcg.com', kind: 'official', url: 'https://cyberpunktcg.com/prerelease-event-guide', read: '2026-12-01' },
+  sideEvents: { title: 'Side-event preview, cyberpunktcg.com', kind: 'official', url: 'https://cyberpunktcg.com/blog/side-event-preview', published: '2026-10-19', read: '2026-12-01' },
   rules: { title: 'Official tournament rules, sections D.2.1 to D.2.4', kind: 'official', url: 'https://api.netdeck.gg/api/cyberpunk/tournament-rules', read: '2026-12-01' },
   breakdown: { title: 'Welcome to Night City set breakdown (the publisher’s announcement as reported by choom.gg)', kind: 'reported', url: 'https://choom.gg/blog/welcome-to-night-city-set-breakdown', published: '2026-04-10', read: '2026-12-01' },
   catalogue: { title: 'Printings in the card catalogue src/data/cards.json is built from', kind: 'database', url: 'https://cyberpunk-tcg-sim.online/', read: '2026-10-19' },
@@ -149,9 +150,9 @@ export const PACK_CONTENTS: PackContents = {
   },
   boosters: {
     prerelease: { value: 6, source: 'rules', also: ['kit', 'primer', 'guide'] },
-    'six-pack': { value: 6, source: 'rules' },
-    'chroming-up': { value: 6, source: 'rules' },
-    'chooms-sealed': { value: 18, source: 'rules', note: 'One pool for the team of three; the official side-event page says the same.' },
+    'six-pack': { value: 6, source: 'rules', also: ['sideEvents'] },
+    'chroming-up': { value: 6, source: 'rules', also: ['sideEvents'] },
+    'chooms-sealed': { value: 18, source: 'rules', also: ['sideEvents'], note: 'One pool for the team of three.' },
   },
   later: {
     value: [
@@ -159,6 +160,7 @@ export const PACK_CONTENTS: PackContents = {
       { afterRound: 2, boosters: 1 },
     ],
     source: 'rules',
+    also: ['sideEvents'],
   },
   kit: {
     legends: { value: 3, source: 'rules', also: ['kit'] },
