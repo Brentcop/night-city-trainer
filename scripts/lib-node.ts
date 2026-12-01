@@ -10,6 +10,7 @@ import { parseDeck } from '../src/engine/deck';
 import type { MatchJob, MatchResult } from './worker';
 import { WorkPool, type PooledWorker, type WorkerLink } from '../src/lib/workPool';
 import { entrantBase, type EventSetup } from '../src/lib/eventFormats';
+import { isConstructedEvent } from '../src/lib/playFormat';
 import type { ListGate } from '../src/lib/ratingGames';
 import type { GameCache } from './game-cache';
 
@@ -442,6 +443,8 @@ export interface RecordedEvent {
   seeds?: string[];
   /** not a standard event (another format, or pairings/seeds set by hand): games count, titles and finishes don't */
   custom?: true;
+  /** another format than constructed (src/lib/playFormat.ts); absent on every constructed event and rating run */
+  playFormat?: unknown;
   /** how a non-plain event was arranged (src/lib/eventFormats.ts EventSetup) */
   setup?: EventSetup;
   [k: string]: unknown;
@@ -503,7 +506,8 @@ export function toRatingRun<E extends { id: number | string }>(event: E, n: numb
 export const isRun = (e: object): boolean => (e as { kind?: unknown }).kind === RATING_RUN_KIND;
 /**
  * What ratings, head-to-heads and the evidence pool: the recorded events, then the rating runs (none when `seriesDir`
- * is null, as for an experiment writing events to its own directory).
+ * is null, as for an experiment writing events to its own directory). Events of another format than constructed are
+ * still here: scripts/event-pool.ts selectEvents leaves them out, so every pool goes through it.
  */
 export function readPooled(eventsDir = EVENTS_DIR, seriesDir: string | null = SERIES_DIR): RecordedEvent[] {
   return [...readEvents(eventsDir), ...(seriesDir ? readRuns(seriesDir) : [])];
@@ -519,11 +523,11 @@ export interface RecordedGame {
   decks: [string, string];
 }
 /**
- * Visit every game of every recorded event (byes skipped), in event, round, match and game order. Pooled records
+ * Visit every game of every recorded constructed event (byes skipped), in event, round, match and game order. Pooled records
  * (head-to-heads, breeding) read `decks`, so a deck entered twice counts as itself and its mirror games are skipped there.
  */
 export function forEachRecordedGame(cb: (g: RecordedGame) => void, dir = EVENTS_DIR) {
-  forEachGameOf(readEvents(dir), cb);
+  forEachGameOf(readEvents(dir).filter(isConstructedEvent), cb);
 }
 /**
  * forEachRecordedGame over events already read (and perhaps filtered: scripts/event-pool.ts selectEvents). With a

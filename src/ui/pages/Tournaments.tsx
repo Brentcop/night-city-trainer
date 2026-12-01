@@ -1,11 +1,13 @@
 // Tournament history: every recorded event, with standings, round results and game replays. Most are Swiss Bo3 + a top-8
 // bracket; events in other formats or with pairings set by hand (src/lib/eventFormats.ts) are marked "custom" and shown
 // in their own shape (round-robin table, match list, bracket without Swiss). Titles here count standard events only.
+// An event of another format than constructed (src/lib/playFormat.ts) carries its format's chip and counts in no figure.
 // An event's header offers "Run this event again" (components/RerunEvent.tsx): the runner opened with its own setup.
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import index from '../../data/tournaments.json';
 import { arrangedNote, type EventSetup, type GameRec } from '../../lib/tournament';
 import { tierLabel } from '../../ai/tiers';
+import { isConstructedEvent, playFormatLabel, playFormatNote } from '../../lib/playFormat';
 import { parseEventId } from '../runParams';
 import { PageHead } from '../components/PageHead';
 import { CURRENT_SIM_VERSION, isHistorical } from '../../lib/playedRecord';
@@ -33,6 +35,8 @@ interface EventLite {
   custom?: boolean;
   /** the format of a non-Swiss event */
   kind?: string;
+  /** another format than constructed: in no figure of this page but its own */
+  playFormat?: string;
   champion: string | null;
   entrants: number;
   games: number;
@@ -51,6 +55,18 @@ interface EventFull extends RecordedEvent {
 }
 
 const I = index as unknown as { updated: string; events: EventLite[] };
+// the page's own figures (events, games, titles) are over the constructed events
+const CONSTRUCTED = I.events.filter(isConstructedEvent);
+
+/** The chip of an event played in another format (nothing on a constructed event). */
+function FormatChip({ ev }: { ev: EventLite }) {
+  const label = playFormatLabel(ev);
+  return label ? (
+    <span className="tag ev-set" title={playFormatNote(ev) ?? undefined}>
+      {label}
+    </span>
+  ) : null;
+}
 
 export function TournamentsPage({ initial }: { initial?: string }) {
   const library = useMemo(() => allDecks(), []);
@@ -58,6 +74,7 @@ export function TournamentsPage({ initial }: { initial?: string }) {
   // ?e= must name a recorded event; anything else (missing, `abc`, unknown id) opens the latest one
   const [sel, setSel] = useState<number | undefined>(() => parseEventId(initial, I.events.map((e) => e.id)) ?? I.events[I.events.length - 1]?.id);
   const ev = I.events.find((e) => e.id === sel);
+  const counted = isConstructedEvent(ev);
   // round details for the selected event; tagged with its id so a slow load for event A never shows under B
   const [loaded, setLoaded] = useState<{ id: number; full: EventFull | null; error?: string } | null>(null);
   const full = loaded && loaded.id === sel ? loaded.full : null;
@@ -106,12 +123,13 @@ export function TournamentsPage({ initial }: { initial?: string }) {
   // a two-day event: who made day 2, from the event file's own matches
   const days = full ? twoDayFacts(full as unknown as FactsEvent) : null;
   const madeDay2 = days?.qualified ? new Set(days.qualified.map((r) => r.deck)) : null;
-  const historical = I.events.filter((e) => isHistorical(e.simVersion)).length;
+  const historical = CONSTRUCTED.filter((e) => isHistorical(e.simVersion)).length;
   // titles count standard events only: a custom event's winner played a format or pairings set by hand
   const titles = new Map<string, number>();
   // a title won by a copy ("X #2") is X's title
-  for (const e of I.events) if (!e.custom && e.champion) titles.set(lib.base(e.champion), (titles.get(lib.base(e.champion)) ?? 0) + 1);
-  const customCount = I.events.filter((e) => e.custom).length;
+  for (const e of CONSTRUCTED) if (!e.custom && e.champion) titles.set(lib.base(e.champion), (titles.get(lib.base(e.champion)) ?? 0) + 1);
+  const otherFormats = I.events.length - CONSTRUCTED.length;
+  const customCount = CONSTRUCTED.filter((e) => e.custom).length;
   const openMatch = (m: MatchView) => {
     if (!full) return;
     for (const part of [...full.bracket, ...full.rounds]) {
@@ -122,7 +140,7 @@ export function TournamentsPage({ initial }: { initial?: string }) {
   return (
     <div className="grid">
       <PageHead kicker="Tournaments" title="Tournament history" actions={runLink}>
-        {I.events.length} events · {I.events.reduce((a, e) => a + e.games, 0).toLocaleString()} games · every deck in the library. A standard event is Swiss
+        {CONSTRUCTED.length} events · {CONSTRUCTED.reduce((a, e) => a + e.games, 0).toLocaleString()} games · every deck in the library. A standard event is Swiss
         rounds of best-of-3 matches (the loser of a game goes first next game), then a top-8 single-elimination bracket. Click a match to watch its games.
         {customCount > 0 && (
           <>
@@ -131,11 +149,17 @@ export function TournamentsPage({ initial }: { initial?: string }) {
             head-to-heads, but not for titles, top 8s or Swiss records.
           </>
         )}
-        <RecordedAt iso={I.events[I.events.length - 1]?.date} prefix=" The latest was recorded " suffix="." />
+        {otherFormats > 0 && (
+          <>
+            {' '}
+            {otherFormats} more {otherFormats === 1 ? 'is' : 'are'} in another format (sealed or team play), marked with it: {otherFormats === 1 ? 'its' : 'their'} games count for nothing here.
+          </>
+        )}
+        <RecordedAt iso={CONSTRUCTED[CONSTRUCTED.length - 1]?.date} prefix=" The latest was recorded " suffix="." />
         {historical > 0 && (
           <>
             {' '}
-            {historical === I.events.length ? 'All' : historical} of these events were recorded before the current simulator (v{CURRENT_SIM_VERSION}): their games no longer replay
+            {historical === CONSTRUCTED.length ? 'All' : historical} of these events were recorded before the current simulator (v{CURRENT_SIM_VERSION}): their games no longer replay
             exactly.
           </>
         )}
@@ -147,6 +171,7 @@ export function TournamentsPage({ initial }: { initial?: string }) {
             <b>
               #{e.id}
               {e.custom && <span className="tag ev-set">custom</span>}
+              <FormatChip ev={e} />
             </b>
             <span>{e.champion ? short(e.champion, 22) : 'no champion'}</span>
             <RecordedAt iso={e.date} className="muted" />
@@ -159,7 +184,7 @@ export function TournamentsPage({ initial }: { initial?: string }) {
           <div className="panel flair">
             <div className="spread">
               <h2 style={{ margin: 0 }}>
-                Event #{ev.id} {ev.custom && <span className="tag ev-set">custom</span>}
+                Event #{ev.id} {ev.custom && <span className="tag ev-set">custom</span>} <FormatChip ev={ev} />
               </h2>
               <span className="muted small">
                 {ev.format} · {ev.entrants} decks · {ev.games} games · {tierLabel(ev.bot)} bots
@@ -168,13 +193,14 @@ export function TournamentsPage({ initial }: { initial?: string }) {
             </div>
             {full && <RerunEvent event={full} lib={library} />}
             <TwoDayLine setup={full?.setup} facts={days} />
-            {days && <p className="small muted">Its games count for ratings; it is not counted for titles or top 8s.</p>}
-            {full?.setup && arrangedNote(full.setup) && <p className="small muted">{arrangedNote(full.setup)} Its games count for ratings; it is not counted for titles or top 8s.</p>}
+            {playFormatNote(ev) && <p className="small muted">{playFormatNote(ev)}</p>}
+            {days && counted && <p className="small muted">Its games count for ratings; it is not counted for titles or top 8s.</p>}
+            {full?.setup && arrangedNote(full.setup) && <p className="small muted">{arrangedNote(full.setup)}{counted && ' Its games count for ratings; it is not counted for titles or top 8s.'}</p>}
             {ev.champion && (
               <Champion
                 name={ev.champion}
                 lib={lib}
-                note={ev.custom ? 'custom event: not counted as a title' : `${titles.get(lib.base(ev.champion)) ?? 1} title${(titles.get(lib.base(ev.champion)) ?? 1) > 1 ? 's' : ''} across standard events (titles are partly luck)`}
+                note={!counted ? `${playFormatLabel(ev)}: not counted as a title` : ev.custom ? 'custom event: not counted as a title' : `${titles.get(lib.base(ev.champion)) ?? 1} title${(titles.get(lib.base(ev.champion)) ?? 1) > 1 ? 's' : ''} across standard events (titles are partly luck)`}
                 list={full?.decks[ev.champion]}
               />
             )}
@@ -189,7 +215,7 @@ export function TournamentsPage({ initial }: { initial?: string }) {
             </div>
           )}
 
-          {full && luckOn && !isHistorical(ev.simVersion) && (
+          {full && luckOn && counted && !isHistorical(ev.simVersion) && (
             <Suspense fallback={null}>
               <EventLuckPanel ev={full as unknown as LuckEvent} />
             </Suspense>

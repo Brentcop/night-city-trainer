@@ -55,7 +55,7 @@ import { cutSize, formatLabel, runTournament, type BestOf, type BotLevel, type E
 import type { MatchJob, MatchResult } from './worker';
 import { buildH2H } from './build-h2h';
 import { rebuildEvidence } from './build-evidence';
-import { buildEvent, eventIdProblem, fieldPool, pickField, PRESET_KEYS, type BuiltEvent } from './tournament-setup';
+import { buildEvent, eventIdProblem, eventIndexRow, fieldPool, pickField, PRESET_KEYS, type BuiltEvent } from './tournament-setup';
 import { REGIONAL_PRESETS, SCALED_NOTE, TWO_DAY_NOT_MODELLED, twoDayWords } from '../src/lib/twoDay';
 import { leftOutLine } from '../src/lib/distinctLists';
 
@@ -202,26 +202,9 @@ function writeEvent(ev: TourneyEvent) {
   fs.writeFileSync(`${EV_DIR}/event-${ev.id}.json`, JSON.stringify(ev));
 }
 function writeIndex() {
-  const count = (parts: { matches: { games: unknown[] }[] }[]) => parts.reduce((a, r) => a + r.matches.reduce((b, m) => b + m.games.length, 0), 0);
   const events = readEvents(EV_DIR)
     .sort((a, b) => (a.id as number) - (b.id as number))
-    .map((e: any) => ({
-      id: e.id,
-      date: e.date,
-      // the site labels an event historical from this (src/lib/playedRecord.ts isHistorical); absent on pre-version events
-      ...(typeof e.simVersion === 'number' ? { simVersion: e.simVersion } : {}),
-      bot: e.bot,
-      format: e.format,
-      // custom events (another format, or pairings set by hand) are marked; standard events carry neither field
-      ...(e.custom ? { custom: true } : {}),
-      ...(e.setup && e.setup.format !== 'swiss' ? { kind: e.setup.format } : {}),
-      champion: e.champion,
-      entrants: Object.keys(e.decks).length,
-      games: count(e.rounds) + count(e.bracket),
-      top8: e.standings.slice(0, e.seeds?.length ?? 8).map((s: any) => ({ deck: s.deck, mp: s.mp, record: `${s.mw}-${s.ml}`, omw: s.omw })),
-      bracket: e.bracket.map((r: any) => ({ name: r.name, matches: r.matches.map((m: any) => ({ a: m.a, b: m.b, score: m.score, winner: m.winner })) })),
-      standings: e.standings.map((s: any) => ({ deck: s.deck, mp: s.mp, record: `${s.mw}-${s.ml}`, games: `${s.gw}-${s.gl}`, omw: +s.omw.toFixed(3) })),
-    }));
+    .map(eventIndexRow);
   writeJsonStamped(OUT ? path.join(OUT, 'tournaments.json') : 'src/data/tournaments.json', { updated: '', events });
   // keep the Deck Lab's head-to-head data (counter breeding) and the evidence files (docs/EVIDENCE.md) in step with the events
   if (OUT) {

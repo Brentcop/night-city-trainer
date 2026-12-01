@@ -7,6 +7,7 @@
 import { CURRENT_SIM_VERSION, isHistorical, parseWL, ratingsHistorical, type RatingsFile } from './playedRecord';
 import { staleLeaderRow } from './parentStrength';
 import { entrantDeckName } from './entrants';
+import { isConstructedEvent } from './playFormat';
 export * from './playedRecord';
 
 export interface EventLite {
@@ -18,6 +19,8 @@ export interface EventLite {
   custom?: boolean;
   /** the format of a non-Swiss event (absent for Swiss) */
   kind?: string;
+  /** another format than constructed (src/lib/playFormat.ts): nothing of it is a deck's finish */
+  playFormat?: string;
   top8: { deck: string }[];
   standings: { deck: string; record: string; games: string }[];
 }
@@ -123,7 +126,8 @@ const ok = (x: unknown): x is number => typeof x === 'number' && Number.isFinite
 
 
 /**
- * Every standard recorded event the deck entered, newest first (custom events are not finishes: see EventLite.custom).
+ * Every standard recorded event the deck entered, newest first (custom events and other formats than constructed are not
+ * finishes: see EventLite).
  * With `isDeck` (whether a name is a library deck's), an entry "X #2" of the deck counts as the deck too (the narrow
  * rule of src/lib/entrants.ts `entrantDeckName`: the events index keeps no setup); its best entry is its finish.
  */
@@ -131,7 +135,7 @@ export function eventFinishes(name: string, events: EventLite[], isDeck?: (name:
   const out: Finish[] = [];
   const plays = (entrant: string | null) => entrant !== null && (entrant === name || (!!isDeck && entrantDeckName(null, entrant, isDeck) === name));
   for (const e of events) {
-    if (e.custom) continue;
+    if (e.custom || !isConstructedEvent(e)) continue;
     const i = e.standings.findIndex((s) => plays(s.deck));
     const s = e.standings[i];
     if (!s) continue;

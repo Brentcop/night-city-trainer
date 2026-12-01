@@ -12,6 +12,7 @@ import { roundMovement, roundSummary, standingsAfter, type RatingsInput, type Re
 import { earlierEvents, eventUpsets, judgeMatches, MIN_EARLIER_GAMES, UPSET_MAX_CHANCE, upsetCalibration, upsetYardstick, type UpsetRun } from '../src/lib/eventUpsets';
 import { ratedGamesOf } from '../src/lib/ratingGames';
 import { fitRatings } from '../src/lib/ratingModel';
+import { isConstructedEvent } from '../src/lib/playFormat';
 import type { GameRec, MatchRec } from '../src/lib/tournament';
 import { currentListGate, poolEvents, selectEvents, type PoolEvent } from '../scripts/event-pool';
 import { isRun, loadLibrary, readRuns, SERIES_DIR } from '../scripts/lib-node';
@@ -22,6 +23,7 @@ const EVENTS = fs
   .readdirSync(path.join(ROOT, 'public/tournaments'))
   .filter((f) => /^event-\d+\.json$/.test(f))
   .map((f) => json<RecordedEvent>(`public/tournaments/${f}`))
+  .filter(isConstructedEvent)
   .sort((a, b) => Number(a.id) - Number(b.id));
 const RATINGS = json<RatingsInput & { games: number; runs?: number }>('src/data/ratings.json');
 // the rating runs (docs/SERIES.md) the ratings pool beside the events, whatever is recorded

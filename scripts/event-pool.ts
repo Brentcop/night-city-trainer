@@ -6,12 +6,15 @@
 //     src/lib/ratingGames.ts, which the upset yardstick (src/lib/eventUpsets.ts) also reads.
 //   - Results: an event flagged `custom` (another format, or pairings or seeds set by hand) is skipped, so titles, top-8
 //     counts, finishes and Swiss records come only from standard Swiss events.
+//   - Formats: only constructed events are pooled (`isConstructedEvent`, src/lib/playFormat.ts). Any other is not seen at
+//     all: neither pooled nor listed as left out, and never "the newest event".
 //   - Rating runs (data/series/run-N.json, docs/SERIES.md) are pooled beside the events: their games count, they have
 //     no results. With runs in the pool, "the newest" (whose sim version and bot are pooled) is the newest by date.
 //   - Pooled by list (`currentListGate`): a game counts only when both seats played the library's current list of their
 //     deck (or a deck no longer in the library), so an edited list starts unrated.
 import { entrantBase, type EventSetup } from '../src/lib/eventFormats';
 import { eventRatedGames, type ListGate, type StoredList } from '../src/lib/ratingGames';
+import { isConstructedEvent } from '../src/lib/playFormat';
 import { listFingerprint } from '../src/engine/deck';
 
 /** The parts of a recorded event the pool reads. */
@@ -21,6 +24,8 @@ export interface PoolEvent {
   decks?: Readonly<Record<string, StoredList>>;
   champion: string | null;
   custom?: boolean;
+  /** another format than constructed (src/lib/playFormat.ts): not pooled */
+  playFormat?: unknown;
   setup?: Pick<EventSetup, 'entrants'>;
   standings: { deck: string; mw: number; ml: number; gw: number; gl: number }[];
   rounds: { matches: { a: string; b: string | null; games: { first: 0 | 1; winner: 0 | 1 | 'tie' }[] }[] }[];
@@ -54,6 +59,7 @@ export interface PoolKeyEvent {
   /** read only when the pool holds a rating run (`kind`): the newest is then the newest by date */
   date?: string;
   kind?: unknown;
+  playFormat?: unknown;
 }
 /** Which events to pool: a sim version and a bot, each 'latest' (the newest event's), 'all', or a value. */
 export interface PoolFilter {
@@ -84,9 +90,10 @@ const groupName = (v: number | null, bot: string) => `sim v${v ?? '?'} ${bot}`;
 /**
  * Pick the events whose games may be pooled (ratings, head-to-heads). The default pools only the sim version and bot of
  * the newest recorded event, so a re-recorded field never mixes silently with older games; 'all' pools them anyway,
- * with a warning line. Events keep their order.
+ * with a warning line. Events keep their order; those of another format than constructed are not seen at all.
  */
-export function selectEvents<E extends PoolKeyEvent>(events: readonly E[], f: PoolFilter = {}): PoolSelection<E> {
+export function selectEvents<E extends PoolKeyEvent>(recorded: readonly E[], f: PoolFilter = {}): PoolSelection<E> {
+  const events = recorded.filter(isConstructedEvent);
   const runs = events.some((e) => e.kind === RUN_KIND);
   const order = runs ? byDate : byId;
   const newest = [...events].sort(order).at(-1);
@@ -140,6 +147,7 @@ export function poolEvents(events: readonly PoolEvent[], gate?: ListGate): { gam
   let customEvents = 0;
   let runs = 0;
   for (const e of events) {
+    if (!isConstructedEvent(e)) continue;
     const n = e.standings.length;
     const base = (name: string) => entrantBase(e.setup, name);
     if (e.kind === RUN_KIND) runs++;

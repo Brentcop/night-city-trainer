@@ -4,6 +4,7 @@
 // games as the record, with the reasons when it does not. Pure: the page passes the library and the current version.
 import type { LibraryDeck } from '../lib/library';
 import { runnerPool } from '../lib/eventDraft';
+import { isConstructedEvent } from '../lib/playFormat';
 import { dayTwoOf, type DayTwo } from '../lib/twoDay';
 import { runParamsQuery } from './runParams';
 
@@ -15,11 +16,14 @@ export interface RecordedEvent {
   manifest?: { decks?: { file?: string; name: string }[] };
   /** set for an event in another format or arranged by hand */
   setup?: unknown;
+  /** another format than constructed (src/lib/playFormat.ts) */
+  playFormat?: unknown;
 }
 
 /** Why an event cannot be opened as a setup link. */
 export type RerunClosed =
   | 'no-config' // recorded before events kept their settings
+  | 'format' // sealed or team play: a setup link carries no pools, teams or format
   | 'arranged' // another format, pairings or seeds set by hand, or series rules: the link carries none of them
   | 'missing-deck' // a recorded deck is no longer in the runner's library under its file
   | 'bot' // a bot the runner does not offer
@@ -69,6 +73,7 @@ const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.
 export function eventRerun(ev: RecordedEvent, lib: readonly LibraryDeck[], o: { bots: readonly string[]; simVersion: number }): Rerun {
   const cfg = ev.config;
   if (!cfg) return { open: false, why: 'no-config' };
+  if (!isConstructedEvent(ev)) return { open: false, why: 'format' };
   // a two-day event is the one arranged event the link carries whole
   const two = ev.setup ? linkedTwoDay(ev.setup) : null;
   if (ev.setup && !two) return { open: false, why: 'arranged' };

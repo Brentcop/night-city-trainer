@@ -54,6 +54,7 @@
 //     are) in the current data. Because the shrinkage is now fitted, a thin deck's chance sits nearer even and rarely
 //     reaches 30%, so the minimum matters less than it did; changing it is the owner's call.
 import { fitRatings, predictPair, type RatingFit } from './ratingModel';
+import { isConstructedEvent } from './playFormat';
 import { eventRatedGames, type GamesEvent, type ListGate } from './ratingGames';
 import { entrantBase, isPlayedSetup } from './eventFormats';
 
@@ -72,6 +73,9 @@ export interface UpsetPool {
   /** a game counts only when both seats' stored lists pass it (scripts/event-pool.ts currentListGate) */
   gate?: ListGate;
 }
+
+/** Why no match of an event of another format (src/lib/playFormat.ts) is judged. Its games are not in any yardstick either. */
+export const FORMAT_NOT_JUDGED = 'another format than constructed: the ratings say nothing about its decks';
 
 /** Why no match of a played event (src/lib/playedEvent.ts) is judged. Its games are not in any yardstick either (ratingGames.ts). */
 export const PLAYED_NOT_JUDGED = 'a played event: people ran some entrants, so its results say nothing about the bots’ predictions';
@@ -162,14 +166,14 @@ const versionOf = (e: { simVersion?: number }) => (typeof e.simVersion === 'numb
 /** Recorded order: numeric ids by number, others by code units (no locale). */
 const recordedOrder = (a: { id: number | string }, b: { id: number | string }) => (typeof a.id === 'number' && typeof b.id === 'number' ? a.id - b.id : byStr(String(a.id), String(b.id)));
 
-/** The events before `ev` in recorded order with its sim version and bot; played events (no rated games) left out. */
+/** The events before `ev` in recorded order with its sim version and bot; played events and other formats (no rated games) left out. */
 export function earlierEvents<E extends UpsetEvent>(events: readonly E[], ev: UpsetEvent): E[] {
-  return [...events].sort(recordedOrder).filter((e) => recordedOrder(e, ev) < 0 && versionOf(e) === versionOf(ev) && e.bot === ev.bot && !isPlayedSetup(e.setup));
+  return [...events].sort(recordedOrder).filter((e) => recordedOrder(e, ev) < 0 && versionOf(e) === versionOf(ev) && e.bot === ev.bot && !isPlayedSetup(e.setup) && isConstructedEvent(e));
 }
 
 /** The rating runs dated before `ev` with its sim version and bot, oldest first. */
 export function earlierRuns<R extends UpsetRun>(runs: readonly R[], ev: UpsetEvent): R[] {
-  return [...runs].filter((r) => r.date < ev.date && versionOf(r) === versionOf(ev) && r.bot === ev.bot).sort((a, b) => byStr(a.date, b.date) || recordedOrder(a, b));
+  return [...runs].filter((r) => isConstructedEvent(r) && r.date < ev.date && versionOf(r) === versionOf(ev) && r.bot === ev.bot).sort((a, b) => byStr(a.date, b.date) || recordedOrder(a, b));
 }
 
 /** The ratings fitted on the games recorded before the event (the same games the ratings take: `UpsetPool`). */
@@ -198,6 +202,7 @@ export function judgeMatches(ev: UpsetEvent, y: Yardstick): JudgedMatch[] {
   const noEarlier = `no earlier recorded event on sim version ${y.simVersion ?? 'none'} with the ${y.bot} bot`;
   // a played event (people ran some entrants) is never judged: its games say nothing about the bots' predictions
   const played = isPlayedSetup(ev.setup);
+  const other = !isConstructedEvent(ev);
   const out: JudgedMatch[] = [];
   const parts = [...ev.rounds.map((r) => ({ stage: 'rounds' as const, name: `Round ${r.round}`, key: String(r.round), matches: r.matches })), ...ev.bracket.map((b) => ({ stage: 'bracket' as const, name: b.name, key: roundKeyOf(b.name), matches: b.matches }))];
   for (const p of parts)
@@ -211,6 +216,8 @@ export function judgeMatches(ev: UpsetEvent, y: Yardstick): JudgedMatch[] {
       const few = [[winner, earlierGames.winner], [loser, earlierGames.loser]].filter(([, g]) => (g as number) < MIN_EARLIER_GAMES);
       const reason = played
         ? PLAYED_NOT_JUDGED
+        : other
+        ? FORMAT_NOT_JUDGED
         : !fit
         ? noEarlier
         : w === l

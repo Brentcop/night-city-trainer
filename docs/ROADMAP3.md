@@ -191,7 +191,7 @@ S about an hour, M a few hours, L most of a night, per agent including tests. Ex
 | 4 | LUCK-1 | Randomness audit report | M | | done (2026-12-01) |
 | 4 | LUCK-2 | Show luck on pages | M | LUCK-1 | done (2026-12-01) |
 | 4 | LUCK-3 | Measure, then maybe split dice and shuffle randomness | L | LUCK-1 | todo |
-| 5 | MOD-1 | Event format key; constructed statistics ignore other formats | M | | todo |
+| 5 | MOD-1 | Event format key; constructed statistics ignore other formats | M | | done (2026-12-01) |
 | 5 | MOD-2 | Format-aware deck validation | S | | todo |
 | 5 | MOD-3 | Engine plays decks with fewer than 3 Legends | M | | todo |
 | 5 | MOD-4 | Pack data and seeded sealed pools | M | | todo |
@@ -477,3 +477,8 @@ When you stop for the night, write the morning summary (section 0), update the b
   its own seed and its verdict words need a range clear of 50%; "Δ when drawn" lists carry 95% intervals and list only
   cards clear of zero (stored sentences re-derived, no game replayed); the ratings' ranges say what they leave out; an event
   id of 1000 or more is refused; old season figures are gone from the tiles and Home.
+- **MOD-1 done:** events carry a format key (`playFormat`, absent = constructed; `src/lib/playFormat.ts`), and every reader of
+  events asks one helper: ratings, head-to-heads, evidence, series, upsets, forecast, luck, deck pages, "Your tournaments" and
+  the knowledge pack skip other formats; `check:data` validates the key. Proof on a copy of the data: with an invented
+  Pre-Release event, a Chooms event and a Chooms sealed event, 0 of 98 generated files differ (the control, the same event
+  without the key, changes 75); today's rebuild equals the committed files.

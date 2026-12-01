@@ -25,6 +25,7 @@ import {
 } from '../src/lib/forecast';
 import { computeStandings, pairingRng, swissPairings, type StandingRow } from '../src/lib/tournament';
 import { ratedGamesOf } from '../src/lib/ratingGames';
+import { isConstructedEvent } from '../src/lib/playFormat';
 import { seededRandom } from '../src/lib/ratingModel';
 import { currentListGate } from '../scripts/event-pool';
 import { loadLibrary, SERIES_DIR } from '../scripts/lib-node';
@@ -39,7 +40,7 @@ const EVENT_IDS = fs
   .sort((a, b) => a - b)
   .filter((id) => {
     const e = JSON.parse(fs.readFileSync(path.join(ROOT, `public/tournaments/event-${id}.json`), 'utf8'));
-    return !e.custom && !e.setup && !!e.config;
+    return isConstructedEvent(e) && !e.custom && !e.setup && !!e.config;
   });
 type Ev = {
   id: number;

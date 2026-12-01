@@ -7,6 +7,7 @@ import path from 'node:path';
 import { ArgError, bool, int, isRun, loadLibrary, maxRunId, parseArgs, readPooled, runFiles, str, usageOf, EVENTS_DIR, RATING_RUN_KIND, SERIES_DIR, type RecordedEvent } from './lib-node';
 import { fieldPool } from './tournament-setup';
 import { currentListGate, selectEvents } from './event-pool';
+import { isConstructedEvent } from '../src/lib/playFormat';
 import { distinctLists } from '../src/lib/distinctLists';
 import { ratedGamesOf } from '../src/lib/ratingGames';
 import type { RatedGame } from '../src/lib/ratingModel';
@@ -390,7 +391,7 @@ export function runsWithImpact(io: Pick<SeriesIO, 'read'>, dir: string): RunWith
   const out: RunWithImpact[] = [];
   for (const f of runFiles(dir)) {
     const run = JSON.parse(io.read(path.join(dir, f)) ?? 'null') as { id?: unknown; simVersion?: unknown; bot?: unknown; manifest?: { runId?: unknown }; impact?: unknown } | null;
-    if (!run || run.impact === undefined) continue;
+    if (!run || run.impact === undefined || !isConstructedEvent(run)) continue;
     const r = readRunImpact(run.impact);
     if (!r.impact) throw new Error(`${path.join(dir, f)}: its card impact ${r.problem}`);
     if (typeof run.id !== 'string' || typeof run.simVersion !== 'number' || typeof run.bot !== 'string' || typeof run.manifest?.runId !== 'string') throw new Error(`${path.join(dir, f)}: a run that carries card impact needs its id, simulator version, bot and manifest run id`);

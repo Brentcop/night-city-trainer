@@ -30,6 +30,7 @@ import { byPooledGain, outOfReach, pooledFigure, shortlistGeneration, shortlistO
 import type { LibraryDeck } from './library';
 import { h2hFileLookup, type H2HFileLike, type H2HRecord } from './h2hModel';
 import { finalVsOriginal, manifestTune, tunedRecord, vsOriginalVerdict, type TunedDeckRecord, type VsOriginal } from './tuneRecord';
+import { isConstructedEvent } from './playFormat';
 import type { RunManifest } from './runManifest';
 import type { GatePlay } from './breedGate';
 
@@ -957,13 +958,13 @@ export interface H2HInfo {
   shrunk: boolean;
 }
 /**
- * How many events are recorded (the length of src/data/tournaments.json's index), for telling whether h2h.json is
+ * How many constructed events are recorded (from src/data/tournaments.json's index), for telling whether h2h.json is
  * stale. Loaded on demand: the index is ~130 KB and the lab needs only its length. Null if it could not be loaded.
  */
 export async function recordedEventCount(): Promise<number | null> {
   try {
     const { TOURNAMENT_INDEX } = await import('../data/tournamentIndex');
-    return TOURNAMENT_INDEX.events.length;
+    return TOURNAMENT_INDEX.events.filter(isConstructedEvent).length;
   } catch {
     return null;
   }

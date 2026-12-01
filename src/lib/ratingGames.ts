@@ -8,11 +8,13 @@
 //   - Events in the order given, then rounds, then the bracket, then matches and games as stored.
 //   - A played event (some entrant run by a person: `setup.seats`, src/lib/playedEvent.ts) gives no games at all, its
 //     bot-against-bot matches included: people's games say nothing about the bots or the lists under them.
+//   - An event of another format than constructed (`playFormat`, src/lib/playFormat.ts) gives none either.
 //   - With a gate (`ListGate`; the pools pass scripts/event-pool.ts `currentListGate`), a game counts only when both
 //     seats' stored lists pass it: for a library deck, the list the event or rating run recorded must be its current
 //     list, so a deck whose list was edited is unrated until it plays again; a deck no longer in the library keeps
 //     its games. Without a gate every game counts, as before.
 import { entrantBase, isPlayedSetup, type EventSetup } from './eventFormats';
+import { isConstructedEvent } from './playFormat';
 import type { RatedGame } from './ratingModel';
 
 interface GamesMatch {
@@ -31,6 +33,8 @@ export type ListGate = (deck: string, list: StoredList | undefined) => boolean;
 
 /** The parts of a recorded event the games are read from. */
 export interface GamesEvent {
+  /** another format than constructed (src/lib/playFormat.ts): no rated games */
+  playFormat?: unknown;
   /** the lists the event stored, by entrant name (read only with a gate) */
   decks?: Readonly<Record<string, StoredList>>;
   /** a recorded setup always lists its entrants; read here for the copies ("X #2") and who played (`seats`) */
@@ -42,7 +46,7 @@ export interface GamesEvent {
 /** The rated games of one event's matches (`ratedGamesOf` for several events). */
 export function eventRatedGames(e: GamesEvent, gate?: ListGate): RatedGame[] {
   const out: RatedGame[] = [];
-  if (isPlayedSetup(e.setup)) return out;
+  if (isPlayedSetup(e.setup) || !isConstructedEvent(e)) return out;
   const entrants = e.setup?.entrants;
   const base = (name: string) => entrantBase(entrants ? { entrants } : null, name);
   for (const part of [...e.rounds, ...e.bracket])

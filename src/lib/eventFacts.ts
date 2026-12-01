@@ -14,7 +14,9 @@
 //   - "Top 8" has two meanings (decision D6): `topCutAppearances` counts events where the deck made the event's real
 //     top cut (4 in a 7-deck field); `swissTopEight` is the ratings file's count of Swiss finishes in the first eight
 //     places, whatever the cut. Nothing here returns a bare "top 8".
-//   - Titles and finishes come from standard events only (a custom event's games count for ratings, never for titles).
+//   - Titles and finishes come from standard events only (a custom event's games count for ratings, never for titles), and
+//     from constructed ones (src/lib/playFormat.ts): the facts of one event stand for any format, the ones pooled over
+//     events leave every other format out.
 //   - A rate always comes with its sample: wins with the games they are out of.
 //   - Movement (`roundMovement`) is about the event's own top-cut places, Swiss rounds of standard events only: who
 //     moved into or out of them in a round, the biggest climb and drop in places, and after the last Swiss round who
@@ -53,6 +55,8 @@ export interface RecordedEvent {
   champion: string | null;
   simVersion?: number;
   custom?: boolean;
+  /** another format than constructed (src/lib/playFormat.ts) */
+  playFormat?: string;
   setup?: { format?: string; bestOf?: number; entrants?: EventSetup['entrants']; rounds?: number; day2?: EventSetup['day2'] };
   /** a run in the browser: 'done' on every recorded event */
   phase?: string;

@@ -3,6 +3,8 @@
 //   npm run check:data
 //
 // Checks:
+//   - an event's format key (playFormat, src/lib/playFormat.ts) is one the code knows, in its one home, the same in the
+//     index, and on no constructed event or rating run; the pools' checks read the constructed events only
 //   - src/data/tournaments.json lists exactly the events in public/tournaments/event-N.json (same ids, no orphans either
 //     way; each file's id matches its name; champion and game count match the file)
 //   - public/data/h2h.json covers the recorded events: its event and game counts match them (the Deck Lab calls it
@@ -62,6 +64,7 @@ import path from 'node:path';
 import { cli, EVENTS_DIR, eventFiles, loadLibrary, RATING_RUN_KIND, runFiles, SERIES_DIR } from './lib-node';
 import { currentListGate, type GateDeck } from './event-pool';
 import type { ListGate } from '../src/lib/ratingGames';
+import { isConstructedEvent, playFormatLabel, playFormatProblems } from '../src/lib/playFormat';
 import { KNOWN_MANIFEST_SCHEMAS, storedDeckId, type RecordedEventInput, type RunManifest } from '../src/lib/runManifest';
 import { deckFingerprint, listFingerprint } from '../src/engine/deck';
 import { LIBRARY_DIRS } from '../src/lib/library';
@@ -102,6 +105,8 @@ export interface CheckEvent {
   /** how a non-plain event was arranged; absent on plain Swiss events */
   setup?: EventSetup;
   custom?: boolean;
+  /** another format than constructed (src/lib/playFormat.ts; absent on constructed events and rating runs) */
+  playFormat?: unknown;
   /** a rating run's kind and schema (absent on events) */
   kind?: unknown;
   schema?: unknown;
@@ -110,7 +115,7 @@ export interface CheckEvent {
 }
 export interface CheckInput {
   /** src/data/tournaments.json (null when missing) */
-  index: { events: { id: number | string; champion?: string | null; games?: number; custom?: boolean }[] } | null;
+  index: { events: { id: number | string; champion?: string | null; games?: number; custom?: boolean; playFormat?: unknown }[] } | null;
   /** public/tournaments/event-N.json, parsed, with their file names */
   events: { file: string; event: CheckEvent }[];
   /** public/data/h2h.json (null when missing) */
@@ -438,6 +443,8 @@ export function runFileProblems(runs: readonly { file: string; event: CheckEvent
     if (e.kind !== RATING_RUN_KIND) failures.push(`${where}: kind ${JSON.stringify(e.kind)}, a rating run's is "${RATING_RUN_KIND}"`);
     if (e.schema !== 1) failures.push(`${where}: schema ${JSON.stringify(e.schema)} is not one this code reads (1)`);
     if (typeof e.bot !== 'string' || !e.bot) failures.push(`${where}: no bot`);
+    failures.push(...playFormatProblems(e).map((p) => `${where}: ${p}`));
+    if (!isConstructedEvent(e)) failures.push(`${where}: a rating run plays constructed games only (it carries a playFormat)`);
     const m = recordedManifestProblems(where, e);
     failures.push(...m.failures);
     if (m.manifest) manifests++;
@@ -492,6 +499,11 @@ export function checkData(input: CheckInput): CheckResult {
     const n = file.match(EVENT_FILE_RE)?.[1];
     if (n !== undefined && String(event.id) !== n) failures.push(`${file}: its id is ${JSON.stringify(event.id)}`);
   }
+  // the format key: one the code knows, on the event itself, and on no constructed event
+  const formatProblems = input.events.flatMap(({ file, event }) => playFormatProblems(event).map((p) => `${file}: ${p}`));
+  failures.push(...formatProblems);
+  const others = events.filter((e) => !isConstructedEvent(e));
+  if (others.length && !formatProblems.length) passed.push(`event format keys (${events.length - others.length} constructed event(s); of other formats, in no constructed statistic: ${others.map((e) => `event ${e.id} ${playFormatLabel(e)}`).join(', ')})`);
   const fileIds = input.events.map((x) => String(x.event.id));
   const dupFiles = fileIds.filter((id, i) => fileIds.indexOf(id) !== i);
   if (dupFiles.length) failures.push(`event id(s) recorded in more than one file: ${[...new Set(dupFiles)].join(', ')}`);
@@ -512,6 +524,7 @@ export function checkData(input: CheckInput): CheckResult {
       if (row.champion !== undefined && row.champion !== e.champion) (failures.push(`tournaments.json event ${row.id}: champion ${JSON.stringify(row.champion)}, the file says ${JSON.stringify(e.champion)}`), mismatched++);
       if (row.games !== undefined && row.games !== gamesOf(e)) (failures.push(`tournaments.json event ${row.id}: ${row.games} games, the file has ${gamesOf(e)}`), mismatched++);
       if (!!row.custom !== !!e.custom) (failures.push(`tournaments.json event ${row.id}: ${row.custom ? 'flagged' : 'not flagged'} custom, the file ${e.custom ? 'is' : "isn't"}`), mismatched++);
+      if (row.playFormat !== e.playFormat) (failures.push(`tournaments.json event ${row.id}: playFormat ${JSON.stringify(row.playFormat) ?? 'absent'}, the file says ${JSON.stringify(e.playFormat) ?? 'absent'}`), mismatched++);
     }
     if (!noFile.length && !notIndexed.length && !dupIndex.length && !mismatched) passed.push(`index matches the event files (${indexIds.length} events)`);
   }
@@ -525,10 +538,11 @@ export function checkData(input: CheckInput): CheckResult {
     manifestsChecked += r.manifests;
     if (!r.failures.length) passed.push(`${SERIES_DIR}/ reads (${input.runs.length} rating run(s), ${runs.reduce((a, e) => a + gamesOf(e), 0)} games)`);
   }
-  const sources = [...events, ...runs];
-  const dups = duplicateGames(sources);
+  const dups = duplicateGames([...events, ...runs]);
+  // what the pools may read: the constructed events and the runs (src/lib/playFormat.ts)
+  const sources = [...events, ...runs].filter(isConstructedEvent);
   failures.push(...dups);
-  if (!dups.length) passed.push(`no game is recorded twice (${sources.length} event(s) and run(s): same lists in seat order, seed and first player)`);
+  if (!dups.length) passed.push(`no game is recorded twice (${events.length + runs.length} event(s) and run(s): same lists in seat order, seed and first player)`);
   const gate = input.library ? currentListGate(input.library) : null;
 
   // ---- head-to-heads cover the recorded events and rating runs

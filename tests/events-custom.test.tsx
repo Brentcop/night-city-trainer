@@ -1,6 +1,7 @@
 // The Events page (#/tournaments) with custom events recorded (another format, or pairings set by hand): marked
 // "custom", no title counted, the right table for the format, a bracket only when there is one. Deck finishes skip
-// custom events. The recorded index is replaced by a small fixture here.
+// custom events. An event of another format than constructed (src/lib/playFormat.ts) carries its chip and counts in no
+// figure. The recorded index is replaced by a small fixture here.
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { eventFinishes, type EventLite } from '../src/lib/deckRecord';
@@ -53,6 +54,20 @@ vi.mock('../src/data/tournaments.json', () => ({
         bracket: [],
         standings: [row('Bravo', 6), row('Alpha', 0)],
       },
+      {
+        id: 4,
+        date: '2026-11-12T03:00:00Z',
+        simVersion: 5,
+        bot: 'hard',
+        format: 'Swiss 3 rounds (Bo3)',
+        playFormat: 'prerelease',
+        champion: 'Alpha',
+        entrants: 2,
+        games: 1000,
+        top8: [],
+        bracket: [],
+        standings: [row('Alpha', 9), row('Bravo', 0)],
+      },
     ],
   },
 }));
@@ -79,6 +94,22 @@ describe('Events page with custom events', async () => {
     expect(html).toContain('1 title across standard events');
     expect(html).toContain('Swiss standings');
     expect(html).toContain('class="bracket"');
+  });
+});
+
+describe('an event of another format', async () => {
+  const { TournamentsPage } = await import('../src/ui/pages/Tournaments');
+  it('carries its chip, and the page counts none of it', () => {
+    const std = renderToStaticMarkup(<TournamentsPage initial="1" />);
+    expect(std).toContain('1 title across standard events');
+    expect(std).toContain('3 events · 17 games');
+    expect(std).toContain('1 more is in another format (sealed or team play), marked with it: its games count for nothing here.');
+    expect(std.split('>Pre-Release</span>').length - 1).toBe(1); // its chip in the strip
+    const html = renderToStaticMarkup(<TournamentsPage initial="4" />);
+    expect(html.split('>Pre-Release</span>').length - 1).toBe(2); // and in its header
+    expect(html).toContain('Pre-Release: not counted as a title');
+    expect(html).toContain('Its games and results count for no rating, head-to-head, title or other constructed statistic.');
+    expect(html).not.toContain('Its games count for ratings;');
   });
 });
 

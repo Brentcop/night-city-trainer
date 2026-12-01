@@ -346,7 +346,7 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
         o.decks.map((d) => ({ name: d.name, legends: d.legends, main: d.main, sideboard: d.sideboard ?? [], file: d.file })),
         o.cfg,
         play,
-        { onUpdate: show, shouldStop: () => stopRef.current, id: o.id, setup: o.setup, beforeRound },
+        { onUpdate: show, shouldStop: () => stopRef.current, id: o.id, setup: o.setup, playFormat: o.saved?.playFormat, beforeRound },
       );
       cancelAnimationFrame(frame.current);
       // a finished played event keeps its coach setting; your game in progress is gone with the event's end

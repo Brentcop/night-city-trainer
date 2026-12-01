@@ -73,6 +73,7 @@ import {
 import { claimOf } from '../src/lib/findingWords';
 import type { RemeasureFile } from '../src/lib/remeasure';
 import { currentListGate, selectEvents } from './event-pool';
+import { isConstructedEvent } from '../src/lib/playFormat';
 import { forEachGameOf, isRun, type RecordedEvent } from './lib-node';
 
 // ---------------------------------------------------------------- inputs
@@ -614,6 +615,7 @@ export interface MatchupCheck {
 
 /** One event's matches, each as its rated games (eventRatedGames over the one match: copies play as their deck). */
 export function eventMatches(e: GamesEvent, gate?: ListGate): RatedGame[][] {
+  if (!isConstructedEvent(e)) return [];
   return [...e.rounds, ...e.bracket].flatMap((part) => part.matches.map((m) => eventRatedGames({ ...(e.setup ? { setup: e.setup } : {}), ...(e.decks ? { decks: e.decks } : {}), rounds: [{ matches: [m] }], bracket: [] }, gate))).filter((gs) => gs.length > 0);
 }
 

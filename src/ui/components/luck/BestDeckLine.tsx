@@ -5,6 +5,7 @@ import { TOURNAMENT_INDEX } from '../../../data/tournamentIndex';
 import { modelFromH2HFile } from '../../../lib/forecast';
 import { byRating } from '../../../lib/luck';
 import { bestDeckWords, plainFormat } from '../../../lib/luckWords';
+import { isConstructedEvent } from '../../../lib/playFormat';
 import { CURRENT_SIM_VERSION } from '../../../lib/playedRecord';
 import { chancesOf, loadLuckFile } from '../../luckData';
 
@@ -12,8 +13,8 @@ export default function BestDeckLine() {
   const [text, setText] = useState('');
   useEffect(() => {
     let live = true;
-    // the newest plain event of the current simulator gives the format; the field is every rated deck once
-    const last = [...TOURNAMENT_INDEX.events].reverse().find((e) => !e.custom && !e.kind && e.simVersion === CURRENT_SIM_VERSION) as { format?: string } | undefined;
+    // the newest plain constructed event of the current simulator gives the format; the field is every rated deck once
+    const last = [...TOURNAMENT_INDEX.events].reverse().find((e) => isConstructedEvent(e) && !e.custom && !e.kind && e.simVersion === CURRENT_SIM_VERSION) as { format?: string } | undefined;
     const label = last?.format;
     const format = label ? plainFormat(label) : null;
     if (label && format)

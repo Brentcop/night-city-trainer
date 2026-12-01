@@ -33,6 +33,7 @@ import {
   type TurnTally,
 } from '../../eventFacts';
 import { eventUpsets, judgeMatches, upsetYardstick, type JudgedMatch, type UpsetPool, type UpsetsFact } from '../../eventUpsets';
+import { isConstructedEvent } from '../../playFormat';
 import { CURRENT_SIM_VERSION } from '../../playedRecord';
 import { byString, type KbFieldValue, type KbLink, type KbRecord } from '../types';
 import { deckStem } from './decks';
@@ -512,6 +513,7 @@ function matchupRecord(file: string, h2h: H2HInput, a: string, b: string, o: { f
  * Event, round, rating and matchup records. `deckId(file)` gives the pack id of a library deck (undefined when the deck
  * is not in the library: the link is left out and counted in `skipped`). `archived`: the sources are archived events
  * (data/events/archive, RAG_PLAN D9): their event and round records carry the field `archived: true`, text unchanged.
+ * Events of another format than constructed (src/lib/playFormat.ts) get no record, and no fact here reads them.
  */
 export function buildCompetitive(src: CompetitiveSources, o: { deckId: (file: string) => string | undefined; skipped: Record<string, number>; archived?: boolean }): KbRecord[] {
   const archived = o.archived === true;
@@ -519,7 +521,8 @@ export function buildCompetitive(src: CompetitiveSources, o: { deckId: (file: st
   // deck name → file: the ratings rows, then each event's own list
   const fileOf = new Map<string, string>();
   for (const r of src.ratings?.data.decks ?? []) fileOf.set(r.name, r.file);
-  for (const { event } of src.events) for (const [name, d] of Object.entries(event.decks)) if (d.file && !fileOf.has(name)) fileOf.set(name, d.file);
+  const constructed = src.events.filter((e) => isConstructedEvent(e.event));
+  for (const { event } of constructed) for (const [name, d] of Object.entries(event.decks)) if (d.file && !fileOf.has(name)) fileOf.set(name, d.file);
   const deckLink = (name: string | null | undefined): KbLink[] => {
     const f = name ? fileOf.get(name) : undefined;
     const id = f ? o.deckId(f) : undefined;
@@ -527,8 +530,8 @@ export function buildCompetitive(src: CompetitiveSources, o: { deckId: (file: st
     return id ? [{ rel: 'deck', to: id }] : [];
   };
   const out: KbRecord[] = [];
-  const all = src.events.map((e) => e.event);
-  for (const { file, event } of src.events) {
+  const all = constructed.map((e) => e.event);
+  for (const { file, event } of constructed) {
     const up = eventUpsetFacts(all, event, src.upsetPool);
     out.push(eventRecord(file, event, deckLink, up.event, archived));
     for (let k = 1; k <= event.rounds.length; k++) out.push(roundRecord(file, event, k, up.round(k), archived));

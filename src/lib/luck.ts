@@ -19,6 +19,7 @@
 // shrunk head-to-heads, or how people play.
 import { ForecastRun, matchOutcomes, seatSplit, tournamentOf, type ForecastModel, type H2HForecastFile } from './forecast';
 import { invertSpd, seatAverage, type RatedGame } from './ratingModel';
+import { isConstructedEvent } from './playFormat';
 import { eventRatedGames, type GamesEvent, type StoredList } from './ratingGames';
 import { entrantBase, isPlayedSetup, type EventSetup } from './eventFormats';
 
@@ -247,6 +248,7 @@ export const fieldKey = (f: EventField): string => `${f.rounds}:${f.bestOf}:${f.
 export function fieldProblem(ev: LuckEvent, file: H2HForecastFile, sameList: (deck: string, list: StoredList) => boolean): string | null {
   if ((ev.simVersion ?? null) !== (file.manifest?.simVersion ?? null)) return 'it was played on another simulator version than the ratings';
   if (file.manifest?.bot?.level && ev.bot !== file.manifest.bot.level) return 'it was played by other bots than the ratings';
+  if (!isConstructedEvent(ev)) return 'it was played in another format than constructed';
   if (ev.custom || ev.kind || ev.setup) return 'it is not a plain Swiss event (another format, two days, or pairings set by hand)';
   if (!ev.config || !(ev.config.rounds > 0) || !(ev.config.top >= 2)) return 'it had no top cut';
   const names = new Set(file.decks);
@@ -510,10 +512,11 @@ export interface MatchLuck {
 
 /**
  * Over an event's matches (Swiss and bracket; byes are none): how often the deck the ratings put ahead lost, and how often
- * it should have (each match's own chance, at the best-of it was played to). None for a played event.
+ * it should have (each match's own chance, at the best-of it was played to). None for a played event, or
+ * one of another format than constructed.
  */
-export function matchLuck(ev: Pick<LuckEvent, 'rounds' | 'bracket' | 'setup'>, fit: LuckFit): MatchLuck | null {
-  if (isPlayedSetup(ev.setup)) return null;
+export function matchLuck(ev: Pick<LuckEvent, 'rounds' | 'bracket' | 'setup' | 'playFormat'>, fit: LuckFit): MatchLuck | null {
+  if (isPlayedSetup(ev.setup) || !isConstructedEvent(ev)) return null;
   const idx = new Map(fit.names.map((x, i) => [x, i]));
   const entrants = ev.setup?.entrants;
   const base = (name: string) => entrantBase(entrants ? { entrants } : null, name);

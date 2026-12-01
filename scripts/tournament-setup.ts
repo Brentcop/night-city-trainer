@@ -4,7 +4,7 @@
 // Bad input throws ArgError: the CLI prints it and exits 2 before anything is played or written.
 // A field holds each list once (src/lib/distinctLists.ts): an automatic field leaves out a deck whose list is already in
 // it and says so, and decks named by hand that are the same list under two names are refused, unless allowSameLists.
-import { ArgError } from './lib-node';
+import { ArgError, type RecordedEvent } from './lib-node';
 import type { LibraryDeck } from '../src/lib/library';
 import type { DeckList } from '../src/engine/types';
 import { distinctLists, type SameList } from '../src/lib/distinctLists';
@@ -70,6 +70,30 @@ export interface SetupFlags {
   /** --allow-same-lists: enter decks whose lists are the same (otherwise a field holds each list once) */
   allowSameLists?: boolean;
 }
+/** An event's row in the index (src/data/tournaments.json), from its recorded file. */
+export function eventIndexRow(e: RecordedEvent) {
+  const count = (parts: readonly { matches: readonly { games: readonly unknown[] }[] }[]) => parts.reduce((a, r) => a + r.matches.reduce((b, m) => b + m.games.length, 0), 0);
+  return {
+    id: e.id,
+    date: e.date,
+    // the site labels an event historical from this (src/lib/playedRecord.ts isHistorical); absent on pre-version events
+    ...(typeof e.simVersion === 'number' ? { simVersion: e.simVersion } : {}),
+    bot: e.bot,
+    format: e.format,
+    // the format it was played in when that is not constructed (src/lib/playFormat.ts); constructed events carry no key
+    ...(e.playFormat !== undefined ? { playFormat: e.playFormat } : {}),
+    // custom events (another format, or pairings set by hand) are marked; standard events carry neither field
+    ...(e.custom ? { custom: true } : {}),
+    ...(e.setup && e.setup.format !== 'swiss' ? { kind: e.setup.format } : {}),
+    champion: e.champion,
+    entrants: Object.keys(e.decks).length,
+    games: count(e.rounds) + count(e.bracket),
+    top8: e.standings.slice(0, e.seeds?.length ?? 8).map((s) => ({ deck: s.deck, mp: s.mp, record: `${s.mw}-${s.ml}`, omw: s.omw })),
+    bracket: e.bracket.map((r) => ({ name: r.name, matches: r.matches.map((m) => ({ a: m.a, b: m.b, score: m.score, winner: m.winner })) })),
+    standings: e.standings.map((s) => ({ deck: s.deck, mp: s.mp, record: `${s.mw}-${s.ml}`, games: `${s.gw}-${s.gl}`, omw: +s.omw.toFixed(3) })),
+  };
+}
+
 export interface BuiltEvent {
   decks: (DeckList & { file?: string })[];
   /** decks the automatic field left out because their list was already in it (empty with allowSameLists) */

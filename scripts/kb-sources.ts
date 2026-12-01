@@ -16,6 +16,7 @@ import path from 'node:path';
 import { LIBRARY_DIRS, libraryDeck } from '../src/lib/library';
 import { h2hOf } from './build-h2h';
 import { currentListGate, selectEvents, type GateDeck } from './event-pool';
+import { isConstructedEvent } from '../src/lib/playFormat';
 import { ARCHIVED_EVENTS_DIR, runFiles, SERIES_DIR, type RecordedEvent } from './lib-node';
 import type { UpsetRun } from '../src/lib/eventUpsets';
 import { buildCards, cardDataVersion, type CardInput } from '../src/lib/kb/build/cards';
@@ -131,6 +132,7 @@ const byEventId = (a: { event: { id: unknown } }, b: { event: { id: unknown } })
 export function loadArchived(root: string): CompetitiveSources {
   const events = archivedEventFiles(root)
     .map((file) => ({ file, event: JSON.parse(fs.readFileSync(path.join(root, file), 'utf8')) as CompetitiveSources['events'][number]['event'] }))
+    .filter((x) => isConstructedEvent(x.event))
     .sort(byEventId);
   const h2h = events.length ? h2hOf(selectEvents(events.map((e) => e.event as unknown as RecordedEvent))) : null;
   return {
@@ -157,16 +159,19 @@ function libraryGateDecks(root: string): GateDeck[] {
 /**
  * Read the recorded tournaments and the files pooled from them (missing pooled files are null). The upset yardstick
  * pools as the ratings do (`upsetPool`): the rating runs dated before an event, and games on the library's current lists.
+ * Events of another format than constructed (src/lib/playFormat.ts) are left out: the pack has no record of them.
  */
 export function loadCompetitive(root: string): CompetitiveSources {
   const json = <T,>(f: string): T => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8')) as T;
   const maybe = <T,>(f: string): { file: string; data: T } | null => (fs.existsSync(path.join(root, f)) ? { file: f, data: json<T>(f) } : null);
   const events = eventFiles(root)
     .map((file) => ({ file, event: json<CompetitiveSources['events'][number]['event']>(file) }))
+    .filter((x) => isConstructedEvent(x.event))
     .sort(byEventId);
+  const index = maybe<CompetitiveSources['index']['data']>(INDEX_FILE) ?? { file: INDEX_FILE, data: { events: [] } };
   return {
     events,
-    index: maybe<CompetitiveSources['index']['data']>(INDEX_FILE) ?? { file: INDEX_FILE, data: { events: [] } },
+    index: { ...index, data: { ...index.data, events: index.data.events.filter(isConstructedEvent) } },
     ratings: maybe(RATINGS_FILE),
     h2h: maybe(H2H_FILE),
     upsetPool: { runs: seriesFiles(root).map((f) => json<UpsetRun>(f)), gate: currentListGate(libraryGateDecks(root)) },

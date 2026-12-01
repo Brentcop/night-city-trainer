@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { BUILTIN } from '../src/lib/browserLibrary';
 import type { LibraryDeck } from '../src/lib/library';
+import { isConstructedEvent } from '../src/lib/playFormat';
 import { CURRENT_SIM_VERSION } from '../src/lib/playedRecord';
 import { TOURNEY_BOTS } from '../src/ai/tiers';
 import { parseRunParams } from '../src/ui/runParams';
@@ -33,7 +34,7 @@ describe('each recorded event opens with its own setup', () => {
     it(f, () => {
       const ev = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/tournaments', f), 'utf8')) as RecordedEvent & { manifest: { decks: { file: string }[] }; config: NonNullable<RecordedEvent['config']>; setup?: unknown };
       const r = eventRerun(ev, BUILTIN, NOW);
-      if (ev.setup) {
+      if (ev.setup || !isConstructedEvent(ev)) {
         expect(r.open).toBe(false);
         return;
       }

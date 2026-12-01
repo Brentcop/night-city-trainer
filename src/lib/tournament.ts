@@ -10,6 +10,7 @@ import { makeTierBot, type BotChoice } from '../ai/tiers';
 import { deckFingerprint } from '../engine/deck';
 import type { DeckList } from '../engine/types';
 import { createRunManifest, type RunManifest } from './runManifest';
+import type { PlayFormat } from './playFormat';
 import { RULES_VERSIONS } from './rulesVersions';
 import {
   avgGames,
@@ -222,6 +223,11 @@ export interface TourneyEvent {
    * records skip it.
    */
   custom?: true;
+  /**
+   * The format it is played in when that is not constructed (src/lib/playFormat.ts: sealed or team play): here, on the
+   * event, whatever its setup. Absent on every constructed event. No constructed statistic reads an event that carries it.
+   */
+  playFormat?: PlayFormat;
   /** round-robin groups (format round-robin with groups) */
   groups?: { name: string; decks: string[] }[];
   /**
@@ -288,6 +294,8 @@ export interface RunOptions {
   id?: number | string;
   /** how the event is arranged; absent = a plain Swiss event from the config */
   setup?: EventSetup;
+  /** the event's format when it is not constructed (TourneyEvent.playFormat); absent = constructed */
+  playFormat?: PlayFormat;
   /** called before every round and before the top cut is seeded (round-by-round runs wait here for the owner) */
   beforeRound?: (step: RoundStep) => Promise<RoundInput | void> | RoundInput | void;
 }
@@ -345,6 +353,7 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
     bot: cfg.bot,
     format: plain ? `Swiss ${swissRounds} round${swissRounds > 1 ? 's' : ''} (Bo${bestOf})${cut ? ` + top ${cut}` : ''}` : formatLabel(setup, decks.length),
     config,
+    ...(opts.playFormat !== undefined ? { playFormat: opts.playFormat } : {}),
     // the sideboard is kept (when there is one) so the stored list reproduces the deck id; games never use it
     decks: Object.fromEntries(
       decks.map((d) => [d.name, { id: deckFingerprint(d), file: d.file, legends: [...d.legends], main: [...d.main], ...(d.sideboard?.length ? { sideboard: [...d.sideboard] } : {}) }]),

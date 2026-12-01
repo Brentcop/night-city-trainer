@@ -22,6 +22,7 @@ import {
   type RecordedEvent,
 } from '../src/lib/eventFacts';
 import { simTier } from '../src/lib/simTier';
+import { isConstructedEvent } from '../src/lib/playFormat';
 import type { GameRec, MatchRec } from '../src/lib/tournament';
 
 const ROOT = path.resolve(__dirname, '..');
@@ -30,7 +31,8 @@ const EVENT_FILES = fs
   .readdirSync(path.join(ROOT, 'public/tournaments'))
   .filter((f) => /^event-.+\.json$/.test(f))
   .sort();
-const EVENTS = EVENT_FILES.map((f) => json<RecordedEvent>(`public/tournaments/${f}`));
+// another format's events get their own checks with the tickets that record them (docs/ROADMAP3.md MOD-6, MOD-7)
+const EVENTS = EVENT_FILES.map((f) => json<RecordedEvent>(`public/tournaments/${f}`)).filter(isConstructedEvent);
 const INDEX = json<EventIndex>('src/data/tournaments.json');
 const RATINGS = json<RatingsInput>('src/data/ratings.json');
 const H2H = json<H2HInput>('public/data/h2h.json');
