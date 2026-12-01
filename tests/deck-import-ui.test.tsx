@@ -31,14 +31,14 @@ const unmatched: RawDeck = { ...good, name: 'Broken', main: [...good.main, { ref
 
 describe('the Import decks section', () => {
   it('sorts the pasted links, each with its reason, and gives the command for the ones that need the script', () => {
-    const links = [OWNER_COMPACT, 'https://choom.gg/decks', 'https://example.com/x', 'https://choom.gg/api/decks'].join('\n');
+    const links = [OWNER_COMPACT, 'https://choom.gg/events/tournaments', 'https://example.com/x', 'https://choom.gg/api/decks'].join('\n');
     const html = renderToStaticMarkup(<AdminDeckImport initialLinks={links} library={LIB} />);
     expect(html).toContain('runs on your own machine');
     expect(html).toContain('a few at a time');
     for (const chip of ['Read here', 'Needs the script', 'Refused']) expect(html).toContain(chip);
     expect(html).toContain('This tool reads only choom.gg and cyberpunk-tcg-sim.online.');
     expect(html).toContain('stay out of /api/ and /admin');
-    expect(html).toContain('python tools/import_decks.py &quot;https://choom.gg/decks&quot;');
+    expect(html).toContain('python tools/import_decks.py &quot;https://choom.gg/events/tournaments&quot;');
     expect(html).toContain('Copy the command');
     expect(html).toContain('deck-import.json');
     // the compact link is read at once: one deck to look over, named after its Legends

@@ -43,10 +43,11 @@ export async function readPaste(text: string): Promise<Pasted> {
   return readLink(links[0]!, reader);
 }
 
-function readLink(link: string, { buildDeck, creditLine, decodeDeckBuilder, IMPORT_LIMITS, SITES_WORDS, sortLink }: typeof import('./deckImport')): Pasted {
+function readLink(link: string, { buildDeck, CHOOM_BUILT_WORDS, creditLine, decodeDeckBuilder, IMPORT_LIMITS, SITES_WORDS, sortLink }: typeof import('./deckImport')): Pasted {
   // the reader cuts a longer link, and half a list must not look like a whole one
   if (link.length > IMPORT_LIMITS.link) return { ok: false, why: `This link is too long to be read (over ${IMPORT_LIMITS.link.toLocaleString('en')} characters). Paste the list itself instead.` };
   const s = sortLink(link);
+  if (s.why.startsWith(CHOOM_BUILT_WORDS)) return { ok: false, why: `${CHOOM_BUILT_WORDS} Open the deck there, copy its list and paste that here.` };
   if (s.kind === 'refused') return { ok: false, why: s.why.replace(SITES_WORDS, READS) };
   if (s.kind === 'script') {
     const u = new URL(s.link);

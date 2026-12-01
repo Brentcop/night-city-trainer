@@ -104,8 +104,9 @@ describe('a link this box cannot read is refused with the reason', () => {
   it('another site, or a page of the two sites, which needs the admin page', async () => {
     for (const link of ['https://example.com/decks/1', 'example.com/decks/1', 'https://cyberpunk-tcg-sim.online.example.com/deck-builder/?deck=cb-x:1'])
       expect(await why(link), link).toMatch(/^This box reads a pasted deck list, or one cyberpunk-tcg-sim\.online deck-builder link that has the list in it\. It opens no pages\. This link is on [a-z.-]*example\.com\.$/);
-    for (const link of ['https://choom.gg/decks/d9688e23-eb69-4bc0-b52e-bc9e728d9d15', 'choom.gg/decks', 'https://cyberpunk-tcg-sim.online/meta/season-1'])
+    for (const link of ['https://choom.gg/decks/d9688e23-eb69-4bc0-b52e-bc9e728d9d15', 'choom.gg/events/tournaments/made-up-cup/decklists/d9688e23-eb69-4bc0-b52e-bc9e728d9d15', 'https://cyberpunk-tcg-sim.online/meta/season-1'])
       expect(await why(link), link).toMatch(/^This box reads .*“Import decks” on the admin page \(#\/admin\); or copy the list/);
+    expect(await why('choom.gg/decks')).toBe('choom.gg builds this page in the browser from its private data, so no list is on the page. Open the deck there, copy its list and paste that here.');
     expect(await why('https://choom.gg/api/decks')).toMatch(/stay out of/);
     // the section has that name there
     expect(fs.readFileSync(path.join(ROOT, 'src/ui/pages/Admin.tsx'), 'utf8')).toContain('<legend>Import decks</legend>');

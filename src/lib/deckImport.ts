@@ -22,7 +22,7 @@ export const IMPORT_FILE = 'deck-import.json';
 export const SCRIPT = 'tools/import_decks.py';
 
 /** The most an import document may hold; more is cut off (and said), a larger file is refused. */
-export const IMPORT_LIMITS = { chars: 2_000_000, decks: 200, links: 200, refs: 60, refText: 120, name: 80, author: 60, title: 160, link: 2000, placement: 40, note: 200, notes: 8, count: 50 } as const;
+export const IMPORT_LIMITS = { chars: 2_000_000, decks: 200, links: 200, refs: 60, refText: 120, name: 80, author: 60, title: 160, link: 2000, placement: 40, note: 200, notes: 8, count: 50, players: 100_000 } as const;
 
 export const SITES = { 'choom.gg': 'choom.gg', 'www.choom.gg': 'choom.gg', 'cyberpunk-tcg-sim.online': 'cyberpunk-tcg-sim.online', 'www.cyberpunk-tcg-sim.online': 'cyberpunk-tcg-sim.online' } as const;
 export type Site = (typeof SITES)[keyof typeof SITES];
@@ -39,15 +39,18 @@ export interface CardRef {
 
 export interface DeckSourceInfo {
   site: Site | '';
-  /** the deck's own link (a choom.gg deck page or a deck-builder link) */
+  /** the deck's own link (a choom.gg deck page, one player's list on a choom.gg tournament, or a deck-builder link) */
   link: string;
   /** the title of the page the deck was found on, and its address */
   page: string;
   pageLink: string;
   /** a tournament placement, as the site wrote it ("1st", "Season-1 #2") */
   placement: string;
-  /** the page's publication date, when it gave one */
+  /** the page's publication date, or the day its tournament started, when it gave one */
   date: string;
+  /** the final rank in the tournament as a number, and how many players finished with one (choom.gg tournaments) */
+  rank?: number;
+  players?: number;
 }
 
 /** One deck as a site wrote it. */
@@ -96,7 +99,14 @@ export function safeLink(v: unknown): string {
   }
 }
 
-const DECK_PAGE = /^\/decks\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/?$/;
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const DECK_PAGE = new RegExp(`^/decks/${UUID}/?$`);
+/** choom.gg's tournament list, one tournament (or, for the last two names, a page that is not one), and one player's list in it. */
+const TOURNAMENT_LIST = /^\/events\/tournaments\/?$/;
+const TOURNAMENT = /^\/events\/tournaments\/(?!(?:leaderboard|organizer)\/?$)[a-z0-9][a-z0-9-]{0,119}\/?$/;
+const DECKLIST = new RegExp(`^/events/tournaments/[a-z0-9][a-z0-9-]{0,119}/decklists/${UUID}/?$`);
+/** choom.gg pages whose decks its browser code fetches from /api/, so the page itself holds none (checked 2026-12-01). */
+const BUILT_IN_BROWSER = /^\/(?:decks|meta)\/?$/;
 /** A compact card code: the set's first letter, the print number in base 36, and the number's letter ("w5-a" is 005a). */
 const CODE = /^([a-z])([0-9a-z]{1,4})(?:-([a-z]{1,2}))?$/;
 const PLACEMENT = /\(([^()]{1,40})\)\s*$/;
@@ -191,6 +201,7 @@ export type SortedLink =
   | { link: string; kind: 'script'; why: string }
   | { link: string; kind: 'refused'; why: string };
 
+export const CHOOM_BUILT_WORDS = 'choom.gg builds this page in the browser from its private data, so no list is on the page.';
 export const SITES_WORDS = 'This tool reads only choom.gg and cyberpunk-tcg-sim.online.';
 
 /**
@@ -242,6 +253,10 @@ export function sortLink(text: string): SortedLink {
     return { link: u.href, kind: 'decoded', deck: r.deck, why: 'The list is in the link itself: read here, nothing fetched.' };
   }
   if (site === 'choom.gg' && DECK_PAGE.test(path)) return { link: u.href, kind: 'script', why: 'A choom.gg deck page: the list is on the page, so the script reads it.' };
+  if (site === 'choom.gg' && DECKLIST.test(path)) return { link: u.href, kind: 'script', why: 'A player’s list on a choom.gg tournament: the list is on the page, so the script reads it.' };
+  if (site === 'choom.gg' && TOURNAMENT.test(path)) return { link: u.href, kind: 'script', why: 'A choom.gg tournament: once it is finished, the script reads its best placed lists (up to its limit).' };
+  if (site === 'choom.gg' && TOURNAMENT_LIST.test(path)) return { link: u.href, kind: 'script', why: 'choom.gg’s tournament list: the script reads its finished tournaments and the best placed lists of each (up to its limits).' };
+  if (site === 'choom.gg' && BUILT_IN_BROWSER.test(path)) return { link: u.href, kind: 'refused', why: `${CHOOM_BUILT_WORDS} Paste a deck’s or a tournament’s own link instead.` };
   return { link: u.href, kind: 'script', why: `A page on ${site}: the script reads it and every deck linked from it (up to its limit).` };
 }
 
@@ -272,13 +287,14 @@ export type ReadResult = { ok: true; doc: ImportDoc; warnings: string[] } | { ok
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const text = (v: unknown, max: number) => cleanText(v, max);
+const wholeFrom1 = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= max;
 
 function readRef(v: unknown, notes: string[]): CardRef | null {
   if (!isObj(v)) return null;
   const ref = text(v.ref, IMPORT_LIMITS.refText);
   const count = v.count;
   if (!ref) return null;
-  if (typeof count !== 'number' || !Number.isInteger(count) || count < 1 || count > IMPORT_LIMITS.count) {
+  if (!wholeFrom1(count, IMPORT_LIMITS.count)) {
     notes.push(`left out ${ref}: its count is not a whole number from 1 to ${IMPORT_LIMITS.count}`);
     return null;
   }
@@ -320,6 +336,8 @@ export function readRawDeck(v: unknown): RawDeck | null {
       pageLink: safeLink(s.pageLink),
       placement: text(s.placement, IMPORT_LIMITS.placement),
       date: typeof s.date === 'string' && s.date.length <= 40 && !Number.isNaN(Date.parse(s.date)) ? s.date : '',
+      ...(wholeFrom1(s.rank, IMPORT_LIMITS.players) ? { rank: s.rank } : {}),
+      ...(wholeFrom1(s.players, IMPORT_LIMITS.players) ? { players: s.players } : {}),
     },
     legends: readRefs(v.legends, notes, 'Legends'),
     main: readRefs(v.main, notes, 'main deck'),
@@ -556,6 +574,9 @@ export function holderWords(h: Holder, names: readonly string[] = []): string {
   return `Same list as deck ${h.index + 1} of this import${names[h.index] ? ` (${names[h.index]})` : ''}.`;
 }
 
+/** A deck's placement as a site wrote it, with how many players the tournament had when that is known ("2nd of 4 players"). */
+export const placementWords = (s: Pick<DeckSourceInfo, 'placement' | 'players'>): string => (s.placement && s.players ? `${s.placement} of ${s.players} player${s.players === 1 ? '' : 's'}` : s.placement);
+
 /** One line crediting where a deck saved in this browser came from (kept in the saved deck's notes). */
 export function creditLine(raw: RawDeck): string {
   const s = raw.source;
@@ -587,7 +608,7 @@ export const importOrigin = (raw: RawDeck) => `${IMPORT_ORIGIN}${raw.source.site
  * The deck as a library file: the provenance header scripts/tag-provenance.ts writes (Origin, Author, Source, Via,
  * Added), crediting the author and the source link, then the list in choom.gg text format. `date` is the day it was
  * collected (YYYY-MM-DD, see collectedDay) and is the deck's Added date (the day it joined the library: the gallery's "newest" sorts by
- * it); the page's own publication date, when it gave one, is said in the Via line.
+ * it); the page's own publication date (for a choom.gg tournament, the day it started), when it gave one, is said in the Via line.
  */
 export function deckFileText(d: Pick<ImportedDeck, 'raw' | 'deck'>, date: string): string {
   const s = d.raw.source;

@@ -11,20 +11,25 @@ output, checks every deck and adds the ones you choose.
    once, with its reason:
    - **Read here**: a cyberpunk-tcg-sim.online deck-builder link carries its whole list in the address, so the page reads
      it on the spot and nothing is fetched. The deck appears in the preview below.
-   - **Needs the script**: any other page on the two sites (a choom.gg deck page, the choom.gg deck list, a tournament or
-     season report). The page shows the exact command, with a Copy button.
-   - **Refused**: another site, a path choom.gg asks automated readers to keep out of (`/api/`, `/admin`), or a
-     deck-builder link that only names a deck saved in someone's browser.
+   - **Needs the script**: any other page on the two sites (a choom.gg deck page, choom.gg's tournament list, one
+     tournament or one player's list in it, a tournament or season report). The page shows the exact command, with a Copy
+     button.
+   - **Refused**: another site, a path choom.gg asks automated readers to keep out of (`/api/`, `/admin`), choom.gg's
+     `/decks` and `/meta` (no list is on those pages, see below), or a deck-builder link that only names a deck saved in
+     someone's browser.
 2. **Run.** In a terminal in the repository folder (Python 3.9 or later; nothing to install; on Windows `py` works in
    place of `python`):
 
    ```
-   python tools/import_decks.py "https://choom.gg/decks" "https://cyberpunk-tcg-sim.online/meta/season-1"
+   python tools/import_decks.py "https://choom.gg/events/tournaments" "https://cyberpunk-tcg-sim.online/meta/season-1"
    ```
 
    It writes `deck-import.json` there (ignored by git) and prints a short summary. `--out FILE` writes elsewhere,
    `--force` replaces an existing file, `--from-file links.txt` reads one link per line, `--limit N` (default 20, at most
-   60) caps the decks read from one page, `--delay S` (default 2, at least 1) sets the pause between requests, and
+   60) caps the decks read from one page, `--per-event N` (default 8, never more than `--limit`) the lists read from one
+   choom.gg tournament, `--events N` (default 6, at most 20) the tournaments read from its tournament list in one run,
+   `--list` prints the deck links it would read (with the event, placement and player where known) and reads no deck page
+   and writes nothing, `--delay S` (default 2, at least 1) sets the pause between requests, and
    `--help` prints all of it.
 3. **Load.** Back on `#/admin`, **Load the script's output** and pick the file. Every deck is previewed: its name
    (editable), author and source, the three Legends, the card counts, whether the list is legal (with the reasons when it
@@ -54,10 +59,21 @@ reason.
 | `cyberpunk-tcg-sim.online/deck-builder/?deck=saved-…&d=l.….d.….s.…` | from the address | Legends (`l.`), main deck (`d.`) and sideboard (`s.`) as short codes: the set's first letter and the print number in base 36, with the number's letter after a dash (`w5-a` is card 005a, V: Streetkid). No name, so the deck is named after its Legends. Parts not understood are kept as notes. |
 | a cyberpunk-tcg-sim.online page with decks (a tournament or season report) | fetched once | Every "Open in deck builder" link on it, read from its address, with the page's title and date. |
 | `choom.gg/decks/<id>` | fetched | The deck record in the page's data: name, Legends, main deck and sideboard by card id, with the card names beside them; the author from the page's description. Without that record, the list the page shows (no sideboard). |
-| `choom.gg/decks` or another choom.gg page | fetched, then each deck page | The `/decks/<id>` links on it, in page order, then each deck as above. |
+| `choom.gg/events/tournaments` (also with `?status=…`) | fetched, then each tournament | Its tournaments in page order (only one was listed when checked, so that the newest come first is an assumption), up to `--events` a run; a card marked live, upcoming or cancelled is not asked for. `leaderboard` and `organizer` are not tournaments. |
+| `choom.gg/events/tournaments/<name>` | fetched, then each list | The players' public lists, best placed first, up to `--per-event`. Only a finished tournament in the constructed format, and only players with a final rank and a link to their list on the page; anything else is skipped with a note. |
+| `choom.gg/events/tournaments/<name>/decklists/<player>` | fetched | One player's list: the deck record in the page's data, the deck's name, the player, the placement and the event. A card without an external id (an alternate printing) is matched by its name. Reached through its tournament it also carries the tournament's start day, and `source.rank` and `source.players` (how many players finished with a rank), so a reader can tell a small event from a large one. |
+| another choom.gg page (a blog post, a guide) | fetched, then each deck page | The `/decks/<id>` links in its markup, in page order, then each deck as above. |
+| `choom.gg/decks`, `choom.gg/meta` | fetched | Nothing: see below. |
 
-Not confirmed: how a choom.gg deck with a sideboard looks (the examples had none; the script reads a `sideboard` list
-shaped like the main deck's), and the sim's codes for cards whose print number carries a letter other than V's `005a`.
+**What choom.gg's public pages give (checked 2026-12-01).** Tournament lists come from `/events/tournaments` and the pages
+under it, which the server renders whole; that day it listed one finished tournament, with four players. Decks shared in
+blog posts and guides come from the links in those pages. `/decks` (the community decks) and `/meta` are filled in by the
+browser from `/api/`, which choom.gg asks automated readers to stay out of: their HTML holds no deck link, so the script
+says so and the admin page refuses them. `/meta` sums up lists from paper events, and those lists are on no public page,
+so they cannot be collected. A single deck's own link always works.
+
+Not confirmed: the sim's codes for cards whose print number carries a letter other than V's `005a`; how a choom.gg
+tournament in another format, or one with a top cut, looks (the one seen was constructed Swiss).
 
 ## The rules the script keeps
 
@@ -131,7 +147,7 @@ npx tsx scripts/import-links.ts deck-import.json --write      # writes them
 
 With `--write` it writes `data/decks/import-<name>.txt` (`--dir`, `--prefix`) with the header the other decks carry
 (`Origin: Imported from <site>`, `Author`, `Source` (the deck's link), `Via` (the page it was found on, with the page's
-own date when it gave one: "(published 2026-11-15, collected 2026-11-16)"), `Added` (the day it was collected,
+own date, or the day its tournament started, when it gave one: "(published 2026-11-15, collected 2026-11-16)"), `Added` (the day it was collected,
 which the gallery's "newest" sorts by: `--date`, else the day of the file's `ran` stamp in UTC, else today when the
 stamp is missing, unreadable or after today; the step prints which, and the admin page's "Download deck files" uses the
 same rule, `collectedDay`, with today for a deck read from a pasted link)), and adds a `needs-owner` placeholder note

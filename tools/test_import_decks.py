@@ -22,8 +22,8 @@ CHOOM_DECK = "https://choom.gg/decks/" + DECK_ID
 
 
 def push(text):
-    """One Next.js data script, as a choom.gg page streams them."""
-    return "<script>self.__next_f.push(" + json.dumps([1, text]) + ")</script>"
+    """One Next.js data script, as a choom.gg page streams them ("<" is written as an escape)."""
+    return "<script>self.__next_f.push(" + json.dumps([1, text]).replace("<", chr(92) + "u003c") + ")</script>"
 
 
 def card(ext, name, sub=None):
@@ -58,7 +58,7 @@ CHOOM_VISIBLE = (
 )
 
 CHOOM_LIST = (
-    "<html><head><title>Community decks</title></head><body>"
+    "<html><head><title>Community decks</title></head><body><a href=\"http://[bad\">x</a>"
     '<a href="/decks">All</a><a href="/decks/' + DECK_ID + '">A</a><a href="/decks/' + DECK_ID + '">A again</a>'
     '<a href="https://choom.gg/decks/' + OTHER_ID + '">B</a><a href="https://elsewhere.example/decks/' + OTHER_ID + '">off site</a>'
     '<a href="/api/decks/' + OTHER_ID + '">api</a></body></html>'
@@ -478,6 +478,324 @@ class RobotsGate(unittest.TestCase):
         self.assertEqual([x["status"] for x in doc["links"]], ["stopped", "not read"])
 
 
+# ---- choom.gg tournaments: invented pages with the shapes of the real ones (their text is never copied)
+
+EVENTS = "https://choom.gg/events/tournaments"
+CUP = "made-up-cup-20260102-1200"
+CUP_LINK = EVENTS + "/" + CUP
+
+
+def pid(n):
+    """The nth invented player's id."""
+    return "%08x-0000-4000-8000-000000000000" % n
+
+
+def list_link(n, slug=CUP):
+    return EVENTS + "/" + slug + "/decklists/" + pid(n)
+
+
+def player(n, rank, **over):
+    return dict({"id": pid(n), "name": "Player " + str(n), "seed": n, "status": "active", "deckName": "Deck " + str(n), "finalRank": rank, "legendIds": ["X-1"], "dropReason": None, "hasDecklist": True, "droppedRound": None}, **over)
+
+
+def tournament_page(players, slug=CUP, linked=None, extra_rows="", **over):
+    """A tournament page: the record of the tournament, then its players, in the streamed data; a link per public list."""
+    info = dict({"id": "t", "slug": slug, "title": "Made Up Cup", "format": "constructed", "status": "completed", "startsAt": "2026-01-02T12:00:00+00:00", "startedAt": "2026-01-02T12:01:00+00:00", "description": "No lists here."}, **over)
+    linked = [p["id"] for p in players if p.get("hasDecklist") and p.get("finalRank")] if linked is None else linked
+    links = '<a href="http://[bad">x</a>' + "".join('<a class="x" href="/events/tournaments/' + slug + "/decklists/" + i + '">A list</a>' for i in linked)
+    return (
+        "<html><head><title>Made Up Cup</title></head><body><h1>Made Up Cup</h1>" + links + links
+        + push('0:["$","x",null,{"status":"completed","round":3}]\n' + extra_rows)
+        + push('4d:["$","$L50",null,' + json.dumps({"t": info}) + ']\n4f:["$","$L53",null,' + json.dumps({"initial": {"rounds": [], "matches": [], "players": players, "tourney": "$4d:props:t"}}) + "]\n")
+        + "</body></html>"
+    )
+
+
+def alternate(name, sub, french):
+    """An alternate printing: no external id, and a translated copy of the card inside it."""
+    return {"id": "ALT-1", "name": name, "subname": sub, "external_id": None, "art_of": "X-1", "localized": {"fr": {"name": french, "subname": "Autre", "external_id": "cb-wrong-" + french.lower()}}}
+
+
+def deck_row(legends=None, cards=None, name="Player 2: Made Up Cup"):
+    record = {
+        "legends": legends or [alternate("Alpha", "One", "Alphe"), card("cb-beta-two", "Beta", "Two"), card("cb-gamma", "Gamma")],
+        "cards": cards or [{"card": alternate("Delta", None, "Delte"), "quantity": 3}, {"card": card("cb-epsilon-e", "Epsilon", "E"), "quantity": 2}],
+        "sideboard": [],
+        "deckName": name,
+    }
+    return '1d:["$","div",null,{"children":[["$","$L42",null,' + json.dumps(record) + "],null]}]\n"
+
+
+def decklist_page(name="Deck 2", player_name="Player 2", finished=" · finished 2nd", fmt="constructed", row=None, slug=CUP):
+    esc = imp.html.escape
+    return (
+        "<html><head><title>" + esc(name) + " (" + esc(player_name) + ") · Made Up Cup</title></head><body>"
+        '<a class="b" href="/events/tournaments/' + slug + '#decklists"><svg></svg>Made Up Cup</a>'
+        '<header class="h"><h1 class="t">' + esc(name) + '</h1><p class="s">' + esc(player_name) + "<!-- -->" + esc(finished) + "</p>"
+        '<div><span class="chip">40 cards</span><span class="chip">' + fmt + "</span></div></header><ul><li><span>Sealed</span></li></ul>"
+        + push(deck_row() if row is None else row)
+        + "</body></html>"
+    )
+
+
+def events_page(*slugs, label="Finished"):
+    cards = "".join('<a class="c" href="/events/tournaments/' + s + '"><p>T</p><span class="chip">' + (label if isinstance(label, str) else label[s]) + '</span><h3>T</h3><span class="chip">Constructed</span></a>' for s in slugs)
+    return (
+        '<html><head><title>Tournaments</title></head><body><a href="/events">Events</a><a href="/events/tournaments/organizer">O</a><a href="/events/tournaments/leaderboard">L</a>'
+        '<a href="/events/tournaments">All</a><a href="http://[bad">x</a><a href="/events/tournaments?status=live">Live</a><a href="https://elsewhere.example/events/tournaments/not-ours">x</a>' + cards + cards + "</body></html>"
+    )
+
+
+# the whole of a small event: four ranked players, one without a list
+FOUR = [player(2, 2), player(1, 1), player(3, 3, hasDecklist=False, deckName=None), player(4, 4, status="dropped", droppedRound=2)]
+SMALL = {
+    EVENTS: events_page(CUP),
+    CUP_LINK: tournament_page(FOUR),
+    list_link(1): decklist_page("Deck 1", "Player 1", " · finished 1st"),
+    list_link(2): decklist_page(),
+    list_link(4): decklist_page("Deck 4", "Player 4", " · finished 4th"),
+}
+
+
+class Tournaments(unittest.TestCase):
+    def read(self, links, pages=SMALL, limit=20, **kw):
+        f, web, _ = fetcher_for(pages, max_pages=kw.pop("max_pages", imp.MAX_PAGES))
+        doc, stopped = imp.read_links(links, f, limit, "t", **kw)
+        return doc, stopped, [u for u, _ in web.requests]
+
+    def test_the_list_page_just_works_best_placed_first(self):
+        doc, stopped, asked = self.read([EVENTS])
+        self.assertIsNone(stopped)
+        self.assertEqual(asked, [EVENTS, CUP_LINK, list_link(1), list_link(2), list_link(4)])
+        self.assertEqual([d["name"] for d in doc["decks"]], ["Deck 1", "Deck 2", "Deck 4"])
+        self.assertEqual(doc["links"][0]["status"], "fetched")
+        self.assertEqual(doc["links"][0]["note"], "1 tournament on the page; " + CUP + ": 4 players, 3 public lists, 1 without one")
+        d = doc["decks"][1]
+        self.assertEqual(d["author"], "Player 2")
+        self.assertEqual(d["source"], {"site": "choom.gg", "link": list_link(2), "page": "Made Up Cup", "pageLink": CUP_LINK, "placement": "2nd", "date": "2026-01-02", "rank": 2, "players": 4})
+        self.assertEqual(d["notes"], [])
+
+    def test_a_null_external_id_is_matched_by_name_and_translations_are_not_read(self):
+        d = imp.choom_decklist_from_page(decklist_page(), list_link(2))
+        self.assertEqual(d["legends"], [
+            {"ref": "Alpha — One", "by": "name", "count": 1},
+            {"ref": "cb-beta-two", "by": "id", "name": "Beta — Two", "count": 1},
+            {"ref": "cb-gamma", "by": "id", "name": "Gamma", "count": 1},
+        ])
+        self.assertEqual(d["main"], [{"ref": "Delta", "by": "name", "count": 3}, {"ref": "cb-epsilon-e", "by": "id", "name": "Epsilon — E", "count": 2}])
+        self.assertNotIn("wrong", json.dumps(d))
+
+    def test_a_decklist_page_by_itself(self):
+        doc, _, asked = self.read(["https://www.choom.gg/events/tournaments/" + CUP + "/decklists/" + pid(2) + "/?x=1#top"])
+        self.assertEqual(asked, [list_link(2)])
+        d = doc["decks"][0]
+        self.assertEqual((d["name"], d["author"]), ("Deck 2", "Player 2"))
+        # the page names no day, and neither the rank nor the players as numbers
+        self.assertEqual(d["source"], {"site": "choom.gg", "link": list_link(2), "page": "Made Up Cup", "pageLink": CUP_LINK, "placement": "2nd", "date": ""})
+
+    def test_a_decklist_page_without_a_heading_falls_back(self):
+        page = "<html><head><title>T</title></head><body>" + push(deck_row()) + "</body></html>"
+        self.assertEqual(imp.choom_decklist_from_page(page, list_link(2))["name"], "Player 2: Made Up Cup")
+        d = imp.choom_decklist_from_page(page, list_link(2), {"name": "Known", "player": "P", "placement": "2nd", "rank": 2, "players": 9, "page": "E", "date": "2026-01-02"})
+        self.assertEqual((d["name"], d["author"], d["source"]["placement"], d["source"]["players"]), ("Known", "P", "2nd", 9))
+        # an event still running: no placement
+        d = imp.choom_decklist_from_page(decklist_page(finished=" · 2-1"), list_link(2))
+        self.assertEqual((d["author"], d["source"]["placement"]), ("Player 2", ""))
+
+    def test_a_broken_or_missing_record_is_one_note(self):
+        whole = deck_row()
+        for row in (whole[: len(whole) // 2] + "\n", "", '1d:["$","x",null,{"legends":[],"cards":[],"deckName":"Empty"}]\n', '1d:["$","x",null,{"legends":"$1","cards":{},"deckName":"x"}]\n', "1d:" + "[" * 100000 + "\n"):
+            doc, stopped, _ = self.read([CUP_LINK], dict(SMALL, **{list_link(1): decklist_page(row=row)}))
+            self.assertIsNone(stopped)
+            self.assertEqual([d["name"] for d in doc["decks"]], ["Deck 2", "Deck 4"])
+            self.assertIn(list_link(1) + ": no deck list found on this page", doc["links"][0]["note"])
+
+    def test_broken_entries_inside_a_record(self):
+        cards = [{"card": card("cb-delta", "Delta"), "quantity": q} for q in (3, 0, 51, "3", True, None)] + ["x", None]
+        d = imp.choom_decklist_from_page(decklist_page(row=deck_row(cards=cards)), list_link(2))
+        self.assertEqual(refs(d["main"]), [("cb-delta", 3)])
+        self.assertEqual(len(d["notes"]), 5)
+        d = imp.choom_decklist_from_page(decklist_page(row=deck_row(cards=[{"card": card("cb-delta", "Delta"), "quantity": 1}] * 5000)), list_link(2))
+        self.assertEqual(len(d["main"]), imp.MAX_REFS)
+        self.assertIn("5000 entries", d["notes"][0])
+
+    def test_skipped_tournaments_say_why(self):
+        for over, why in [
+            ({"status": "running"}, "skipped, not finished (running)"),
+            ({"status": "cancelled"}, "skipped, not finished (cancelled)"),
+            ({"format": "sealed"}, "skipped, not constructed (sealed)"),
+            ({"format": None}, "skipped, not constructed (no format)"),
+            ({"slug": "another-cup"}, "no tournament the script understands"),
+        ]:
+            doc, _, asked = self.read([EVENTS], {EVENTS: events_page(CUP), CUP_LINK: tournament_page(FOUR, **over)})
+            self.assertEqual(doc["decks"], [], over)
+            self.assertIn(CUP + ": ", doc["links"][0]["note"])
+            self.assertIn(why, doc["links"][0]["note"])
+            self.assertEqual(asked, [EVENTS, CUP_LINK])
+        doc, _, _ = self.read([CUP_LINK], {CUP_LINK: tournament_page([player(1, None), player(2, None)])})
+        self.assertIn("no final standings", doc["links"][0]["note"])
+        doc, _, _ = self.read([CUP_LINK], {CUP_LINK: "<html><body>" + "x" * 50 + "</body></html>"})
+        self.assertIn("no tournament the script understands", doc["links"][0]["note"])
+        # a card on the list that says it is not finished is not even asked for
+        doc, _, asked = self.read([EVENTS], dict(SMALL, **{EVENTS: events_page("next-cup", "live-cup", CUP, label={"next-cup": "Upcoming", "live-cup": "Live", CUP: "Finished"})}))
+        self.assertEqual(asked[:2], [EVENTS, CUP_LINK])
+        self.assertIn("3 tournaments on the page; 2 not finished", doc["links"][0]["note"])
+        # a sealed list linked by itself
+        doc, _, _ = self.read([list_link(2)], {list_link(2): decklist_page(fmt="sealed")})
+        self.assertEqual(doc["links"][0]["status"], "failed")
+        self.assertIn("a sealed list", doc["links"][0]["note"])
+
+    def test_only_lists_with_a_final_rank_and_a_link_on_the_page(self):
+        players = [
+            player(1, 1), player(2, True), player(3, "3"), player(4, 0), player(5, 5, id="../../../api/x"), player(6, 6, id=7),
+            player(7, 7), player(8, 8, hasDecklist="yes"), player(9, 9), "x", None,
+        ]
+        page = tournament_page(players, linked=[pid(1), pid(8), pid(9)])
+        # a link to a list of another event, and one off the site, are not this event's
+        page = page.replace("</body>", '<a href="/events/tournaments/other/decklists/' + pid(7) + '">x</a><a href="https://elsewhere.example/events/tournaments/' + CUP + "/decklists/" + pid(7) + '">x</a></body>')
+        found, note = imp.choom_tournament(page, CUP, 8)
+        self.assertEqual([f["link"] for f in found], [list_link(1), list_link(9)])
+        self.assertEqual(found[0]["players"], 6)
+        self.assertIn("6 players, 2 public lists, 4 without one", note)
+
+    def test_a_huge_event_gives_its_best_eight(self):
+        players = [player(n, 301 - n) for n in range(1, 301)]
+        found, note = imp.choom_tournament(tournament_page(players), CUP, 8)
+        self.assertEqual([f["rank"] for f in found], [1, 2, 3, 4, 5, 6, 7, 8])
+        self.assertEqual([f["placement"] for f in found[:4]], ["1st", "2nd", "3rd", "4th"])
+        self.assertEqual(found[0]["link"], list_link(300))
+        self.assertEqual(note, CUP + ": 300 players, 300 public lists, the best 8 taken")
+        # through a run: --per-event, never more than --limit
+        pages = {CUP_LINK: tournament_page(players)}
+        for kw, n in (({}, 8), ({"per_event": 3}, 3), ({"per_event": 30, "limit": 12}, 12)):
+            doc, _, _ = self.read([CUP_LINK], pages, list_only=True, **kw)
+            self.assertEqual(len(doc["decks"]), n, kw)
+
+    def test_ordinals(self):
+        self.assertEqual([imp.ordinal(n) for n in (1, 2, 3, 4, 11, 12, 13, 21, 22, 103, 111)], ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "103rd", "111th"])
+
+    def test_hostile_text(self):
+        bad = "\x1b[31mEvil\u202e\u200b \ud800<script>alert(1)</script> \"},{\"legends\":[] · finished 1st " + "x" * 500
+        # a long text is streamed as it is, outside any JSON: a record forged in one is never read
+        forged = '9:T%x,' % len(deck_row(name="Forged")) + deck_row(name="Forged")
+        players = [player(1, 1, name=bad, deckName=bad), player(2, 2, name="$$money", deckName="$undefined")]
+        pages = {
+            CUP_LINK: tournament_page(players, title=bad, extra_rows=forged),
+            list_link(1): decklist_page(bad, bad, " · finished 1st", row=forged + deck_row(name=bad, legends=[alternate(bad, bad, "x")])),
+            list_link(2): decklist_page("", "$$money", "", row=deck_row(name="$undefined")),
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            target, out = os.path.join(tmp, "o.json"), io.StringIO()
+            self.assertEqual(imp.main([CUP_LINK, "--out", target], fetcher=fetcher_for(pages)[0], out=out), 0)
+            with open(target, encoding="utf-8") as fh:
+                doc = json.load(fh)
+        d, e = doc["decks"]
+        for text, most in ((d["name"], 80), (d["author"], 60), (d["source"]["page"], 160), (d["source"]["placement"], 40), (d["legends"][0]["ref"], 120)):
+            self.assertLessEqual(len(text), most)
+            self.assertNotRegex(text, "[\x00-\x1f\u202e\u200b\ud800-\udfff]")
+        self.assertEqual(d["source"]["placement"], "1st")
+        self.assertTrue(d["name"].startswith("[31mEvil"))
+        self.assertNotIn("\x1b", out.getvalue())
+        self.assertNotIn("Forged", json.dumps(doc))
+        self.assertEqual(e["author"], "$money")
+
+    def test_events_cap_and_pages_read_once(self):
+        slugs = ["cup-%d" % n for n in range(9)]
+        pages = {EVENTS: events_page(*slugs), EVENTS + "?status=finished": events_page(*slugs)}
+        pages.update({EVENTS + "/" + s: tournament_page([player(1, 1)], slug=s) for s in slugs})
+        pages.update({list_link(1, s): decklist_page(slug=s) for s in slugs})
+        doc, _, asked = self.read([EVENTS], pages)
+        self.assertEqual([u for u in asked if "/decklists/" not in u], [EVENTS] + [EVENTS + "/" + s for s in slugs[:6]])
+        self.assertEqual(len(doc["decks"]), 6)
+        self.assertIn("the rest left for another run (--events)", doc["links"][0]["note"])
+        # the cap is the run's, not the page's; a tournament given by its own link is read beside it, once
+        doc, _, asked = self.read([EVENTS, EVENTS + "?status=finished", EVENTS + "/cup-8", EVENTS + "/cup-0"], pages, events=2)
+        self.assertEqual([u for u in asked if "/decklists/" not in u], [EVENTS, EVENTS + "/cup-0", EVENTS + "/cup-1", EVENTS + "?status=finished", EVENTS + "/cup-8"])
+        self.assertEqual([r["decks"] for r in doc["links"]], [2, 0, 1, 0])
+        self.assertIn("cup-0: read already", doc["links"][3]["note"])
+
+    def test_page_cap_inside_an_event_and_inside_a_list(self):
+        doc, stopped, asked = self.read([EVENTS], max_pages=3)
+        self.assertIsNone(stopped)
+        self.assertEqual(len(asked), 3)
+        self.assertEqual(len(doc["decks"]), 1)
+        self.assertEqual(doc["links"][0]["note"].count("the most one run reads"), 1)
+        doc, _, asked = self.read([EVENTS], max_pages=1)
+        self.assertEqual((asked, doc["decks"]), ([EVENTS], []))
+        self.assertEqual(doc["links"][0]["note"].count("the most one run reads"), 1)
+
+    def test_the_defaults_fit_in_one_run(self):
+        self.assertLessEqual(1 + imp.DEFAULT_EVENTS * (1 + imp.DEFAULT_PER_EVENT), imp.MAX_PAGES)
+
+    def test_a_missing_page_is_noted_and_a_429_stops_the_run(self):
+        pages = dict(SMALL)
+        del pages[list_link(1)]
+        doc, _, _ = self.read([EVENTS], pages)
+        self.assertEqual([d["name"] for d in doc["decks"]], ["Deck 2", "Deck 4"])
+        self.assertIn(list_link(1) + ": the site answered 404", doc["links"][0]["note"])
+        f, web, _ = fetcher_for(SMALL, errors={list_link(2): 429})
+        doc, stopped = imp.read_links([EVENTS, CUP_LINK], f, 20, "t")
+        self.assertIn("429", stopped)
+        self.assertEqual([r["status"] for r in doc["links"]], ["stopped", "not read"])
+        self.assertEqual(len(doc["decks"]), 1)
+        self.assertEqual(web.requests[-1][0], list_link(2))
+
+    def test_robots_refusing_events(self):
+        robots = "User-agent: *\nAllow: /\nDisallow: /events\n"
+        doc, stopped, asked = self.read([EVENTS, CUP_LINK, list_link(1)], dict(SMALL, **{"https://choom.gg/robots.txt": robots}))
+        self.assertIsNone(stopped)
+        self.assertEqual(asked, [])
+        self.assertEqual([r["status"] for r in doc["links"]], ["refused"] * 3)
+        self.assertIn("robots rules keep deck-import-script out of /events/tournaments", doc["links"][0]["note"])
+        # the decklists alone: each refused without a request
+        robots = "User-agent: *\nDisallow: /events/tournaments/*/decklists/\n"
+        doc, _, asked = self.read([EVENTS], dict(SMALL, **{"https://choom.gg/robots.txt": robots}))
+        self.assertEqual(asked, [EVENTS, CUP_LINK])
+        self.assertEqual(doc["decks"], [])
+
+    def test_requests_are_paced(self):
+        f, web, _ = fetcher_for(SMALL, delay=2)
+        imp.read_links([EVENTS], f, 20, "t")
+        times = [t for _, t in web.all]
+        self.assertEqual(len(times), 6)
+        for a, b in zip(times, times[1:]):
+            self.assertGreaterEqual(round(b - a, 6), 2)
+
+    def test_pages_without_a_list_say_why(self):
+        empty = "<html><head><title>T</title></head><body><a href='/x'>x</a></body></html>"
+        pages = {"https://choom.gg/decks": empty, "https://choom.gg/meta?window=w1": empty, "https://choom.gg/blog/x": empty, EVENTS: events_page(), EVENTS + "/leaderboard": empty}
+        doc, _, _ = self.read(list(pages), pages)
+        notes = [r["note"] for r in doc["links"]]
+        for n in notes[:2]:
+            self.assertEqual(n, "choom.gg builds this page in the browser from its private data, so no list is on the page; paste a deck link instead")
+        self.assertEqual(notes[2:], ["no deck link is on the page", "no tournament on the page", "no deck link is on the page"])
+
+    def test_list_only_reads_no_deck_page_and_writes_nothing(self):
+        pages = dict(SMALL, **{"https://choom.gg/blog/x": CHOOM_LIST})
+        with tempfile.TemporaryDirectory() as tmp:
+            target = os.path.join(tmp, "o.json")
+            f, web, _ = fetcher_for(pages)
+            out = io.StringIO()
+            code = imp.main(["--list", EVENTS, "https://choom.gg/blog/x", CHOOM_DECK, list_link(1), COMPACT, "https://example.com/x", "--out", target], fetcher=f, out=out)
+            self.assertEqual(code, 0)
+            self.assertEqual(os.listdir(tmp), [])
+            # an output file already there is neither a refusal nor touched
+            with open(target, "w", encoding="utf-8") as fh:
+                fh.write("mine")
+            self.assertEqual(imp.main(["--list", COMPACT, "--out", target], fetcher=fetcher_for({})[0], out=io.StringIO()), 0)
+            with open(target, encoding="utf-8") as fh:
+                self.assertEqual(fh.read(), "mine")
+            self.assertEqual(imp.main(["--list", "https://example.com/x"], fetcher=fetcher_for({})[0], out=io.StringIO()), 1)
+        self.assertEqual([u for u, _ in web.requests], [EVENTS, CUP_LINK, "https://choom.gg/blog/x"])
+        text = out.getvalue()
+        self.assertIn("    " + list_link(1) + "  (Made Up Cup, 1st of 4, Player 1)\n", text)
+        self.assertIn("    https://choom.gg/decks/" + OTHER_ID + "  (Community decks)\n", text)
+        self.assertIn("    " + COMPACT + "\n", text)
+        self.assertEqual(text.count(CHOOM_DECK + "  ("), 1)
+        self.assertIn("Found 6 deck links (3 pages requested). Nothing was written.", text)
+        self.assertNotIn("Next:", text)
+
+
 class CommandLine(unittest.TestCase):
     def test_writes_the_file_and_refuses_to_replace_it(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -507,7 +825,7 @@ class CommandLine(unittest.TestCase):
                 self.assertEqual(len(json.load(fh)["decks"]), 2)
 
     def test_bad_arguments_exit_2(self):
-        for argv in [[], ["--limit", "0", COMPACT], ["--limit", "61", COMPACT], ["--delay", "0.5", COMPACT], ["--nope", COMPACT], ["--limit", "x", COMPACT]]:
+        for argv in [[], ["--limit", "0", COMPACT], ["--limit", "61", COMPACT], ["--delay", "0.5", COMPACT], ["--nope", COMPACT], ["--limit", "x", COMPACT], ["--per-event", "0", COMPACT], ["--per-event", "61", COMPACT], ["--events", "0", COMPACT], ["--events", "21", COMPACT]]:
             with self.assertRaises(SystemExit) as e, redirect_stderr():
                 imp.main(argv, fetcher=fetcher_for({})[0], out=io.StringIO())
             self.assertEqual(e.exception.code, 2, argv)

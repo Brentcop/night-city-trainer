@@ -177,7 +177,7 @@ S about an hour, M a few hours, L most of a night, per agent including tests. Ex
 | 2 | SRC-0 | Check the 11-30 outside-meta run | S | | done (2026-12-01) |
 | 2 | SRC-3 | Imported decks dated by the import run | S | | done (2026-12-01) |
 | 2 | SRC-4 | Import the owner's sim deck-builder links and rate them | S | optional links file | skipped (no links file) |
-| 2 | SRC-1 | choom.gg discovery works on real pages | M | | todo |
+| 2 | SRC-1 | choom.gg discovery works on real pages | M | | done (2026-12-01) |
 | 2 | SRC-2 | Weekly deck-finding job | L | SRC-1 | todo |
 | 3 | CHI-1 | Regional two-day format in runner, command line and forecast | M | | todo |
 | 3 | CHI-2 | Chicago field from recent events, newest decks rated | S | wave 2 imports | todo |
@@ -383,6 +383,10 @@ When you stop for the night, write the morning summary (section 0), update the b
   so and the owner tests it. A link's deck name is cut at 60 characters, as in the recorded links.
 - **2026-12-01, SRC-0:** the job's own summary text needs a GitHub sign-in, so the reason is read from the run's steps.
 - **2026-12-01, SRC-4:** skipped, because `data/raw/sim_links.txt` does not exist.
+- **2026-12-01, SRC-1:** no deck was imported from the 4-player choom.gg tournament (a "top 8" of 4 players is everyone);
+  the weekly job will need a minimum event size (SRC-2).
+- **2026-12-01, CHI-2:** choom.gg's weekly "Monday Meta" posts give paper Showdown play rates (read from its public posts
+  and boards, as a trusted source; melee.gg itself was never opened). They are used for the private Chicago field only.
 
 ## 11. Progress log
 
@@ -403,3 +407,8 @@ When you stop for the night, write the morning summary (section 0), update the b
   reason and the box stays open. `src/lib/pasteDeck.ts`.
 - **SRC-3 done:** an imported deck is dated by the day its import ran (`collectedDay`), on the command line and the admin
   page alike, and the output says which day was used.
+- **SRC-1 done:** choom.gg publishes its own tournaments' lists on ordinary pages (`/events/tournaments`, one page per
+  tournament, one per list), and the script now reads them: finished constructed tournaments, best placed first, at most 8
+  a tournament and 6 tournaments a run; `--list` only prints the links. A live run on 12-01 found the one finished
+  tournament there (4 players): 4 lists, every card matched, every list legal. The lists behind choom.gg's `/decks` and
+  `/meta` come from `/api/` only, so those pages are refused with a plain reason and paste-a-link stays for single decks.

@@ -87,10 +87,11 @@ describe('scripts/import-links.ts', () => {
   });
 
   it('only prints without --write: each deck, its checks and the file it would write', () => {
-    const s = setup('dry', [good, second, unmatched, illegal, raw(OWNER_COMPACT)]);
+    const s = setup('dry', [good, { ...second, source: { ...second.source, rank: 2, players: 40 } }, unmatched, illegal, raw(OWNER_COMPACT)]);
     const r = cmd([s.file, '--dir', s.decksDir, '--notes', s.notes]);
     expect(r.code).toBe(0);
     expect(r.out).toContain('1. Player One - Made Up Cup (1st) by Player One (cyberpunk-tcg-sim.online, 1st)');
+    expect(r.out).toContain('by Player Two (cyberpunk-tcg-sim.online, 2nd of 40 players)');
     expect(r.out).toContain(`would write ${path.join(s.decksDir, 'import-player-one-made-up-cup-1st.txt')}`);
     expect(r.out).toContain(`would write ${path.join(s.decksDir, 'import-player-two-made-up-cup-2nd.txt')}`);
     expect(r.out).toMatch(/not matched: cb-not-a-card is not a card this trainer knows\.\n {3}skipped: a card not matched/);

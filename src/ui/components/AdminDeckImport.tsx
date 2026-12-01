@@ -16,6 +16,7 @@ import {
   holderWords,
   IMPORT_FILE,
   importDocument,
+  placementWords,
   readImport,
   sameListHolders,
   scriptCommand,
@@ -180,7 +181,7 @@ function DeckCard({ p, index, chosen, onChoose, name, onName, names }: { p: Prev
       <div className="small">
         {raw.author ? <>By {raw.author}. </> : <span className="muted">No author named. </span>}
         {s.site || 'Unknown site'}
-        {s.placement && <>, placed {s.placement}</>}
+        {s.placement && <>, placed {placementWords(s)}</>}
         {s.page && <>, from “{s.page}”</>}
         {s.date && <> ({s.date.slice(0, 10)})</>}
         {s.link && (
@@ -283,7 +284,7 @@ export function AdminDeckImport({ initialLinks = '', initialFile, library: given
     <div className="grid deck-import">
       <p className="small">
         Import decks other players shared on choom.gg or cyberpunk-tcg-sim.online. A deck-builder link of cyberpunk-tcg-sim.online carries its whole list, so it is read here at once. Any other page
-        (a choom.gg deck page, the choom.gg deck list, a tournament or season report) is read by a small script that runs on your own machine: it reads those public pages on the two sites, a few at a
+        (a choom.gg deck page or tournament, a tournament or season report) is read by a small script that runs on your own machine: it reads those public pages on the two sites, a few at a
         time, with a pause between requests, and writes one file you load below. Nothing here changes the site config.
       </p>
 

@@ -11,6 +11,7 @@ import { importedPlaceholder } from '../src/content/deckObjectives/imported';
 import {
   buildDeck,
   collectedDay,
+  creditLine,
   deckFileName,
   deckFileProblem,
   deckFileText,
@@ -22,6 +23,7 @@ import {
   legendsName,
   nameKey,
   placeholderNote,
+  placementWords,
   readImport,
   readImportValue,
   resolveRef,
@@ -168,13 +170,22 @@ describe('sorting pasted links', () => {
   it('reads here, needs the script, or refuses, each with a reason', () => {
     const kinds = (t: string) => sortLinks(t).map((s) => [s.kind, s.link]);
     expect(kinds(`${OWNER_COMPACT}\n${byIdLink()}`).map(([k]) => k)).toEqual(['decoded', 'decoded']);
-    expect(kinds('https://choom.gg/decks/d9688e23-eb69-4bc0-b52e-bc9e728d9d15 https://choom.gg/decks https://cyberpunk-tcg-sim.online/meta/discord-5k-celebration-tournament')).toEqual([
+    expect(kinds('https://choom.gg/decks/d9688e23-eb69-4bc0-b52e-bc9e728d9d15 https://choom.gg/blog/a-made-up-report https://cyberpunk-tcg-sim.online/meta/discord-5k-celebration-tournament')).toEqual([
       ['script', 'https://choom.gg/decks/d9688e23-eb69-4bc0-b52e-bc9e728d9d15'],
-      ['script', 'https://choom.gg/decks'],
+      ['script', 'https://choom.gg/blog/a-made-up-report'],
       ['script', 'https://cyberpunk-tcg-sim.online/meta/discord-5k-celebration-tournament'],
     ]);
-    expect(sortLink('choom.gg/decks')).toMatchObject({ kind: 'script', link: 'https://choom.gg/decks' });
+    expect(sortLink('choom.gg/guides')).toMatchObject({ kind: 'script', link: 'https://choom.gg/guides' });
     expect(sortLink('https://www.choom.gg/decks/d9688e23-eb69-4bc0-b52e-bc9e728d9d15').why).toMatch(/choom.gg deck page/);
+    for (const [link, why] of [
+      ['https://choom.gg/events/tournaments', /tournament list: the script reads its finished tournaments/],
+      ['https://choom.gg/events/tournaments/?status=finished', /tournament list/],
+      ['https://choom.gg/events/tournaments/made-up-cup-20261007-1230', /^A choom.gg tournament: once it is finished/],
+      ['https://choom.gg/events/tournaments/made-up-cup/decklists/d9688e23-eb69-4bc0-b52e-bc9e728d9d15', /^A player’s list on a choom.gg tournament/],
+      ['https://choom.gg/events/tournaments/leaderboard', /^A page on choom.gg/],
+      ['https://choom.gg/meta/made-up-archetype', /^A page on choom.gg/],
+    ] as const)
+      expect(sortLink(link), link).toMatchObject({ kind: 'script', why: expect.stringMatching(why) });
     for (const [link, why] of [
       ['https://example.com/decks', /reads only choom.gg and cyberpunk-tcg-sim.online/],
       ['https://choom.gg.example.com/decks', /reads only/],
@@ -190,6 +201,9 @@ describe('sorting pasted links', () => {
       ['https://cyberpunk-tcg-sim.online/api/decks', /stay out of \/api\/, \/dashboard and \/metrics/],
       ['https://cyberpunk-tcg-sim.online/%44ashboard', /stay out of/],
       ['https://cyberpunk-tcg-sim.online/meta/../metrics', /stay out of/],
+      // built in the browser from /api/: no list on the page
+      ['choom.gg/decks', /builds this page in the browser .* Paste a deck’s or a tournament’s own link instead\.$/],
+      ['https://choom.gg/meta/?window=w48', /builds this page in the browser/],
       ['ftp://choom.gg/decks', /not a web link/],
       ['javascript:alert(1)', /not a web link/],
       ['https://cyberpunk-tcg-sim.online/deck-builder/?deck=saved-1', /carries no list/],
@@ -223,6 +237,23 @@ describe('reading an import file (untrusted)', () => {
     // what the admin page downloads reads back the same
     const again = readImport(JSON.stringify(importDocument(r.doc.decks, r.doc.ran)));
     expect(again.ok && again.doc.decks).toEqual(r.doc.decks);
+  });
+
+  it('carries a tournament’s rank and player count when they are whole numbers, and reads a file without them as before', () => {
+    const at = (over: Record<string, unknown>) => {
+      const raw = rawJson();
+      const r = readImportValue(doc([{ ...raw, source: { ...raw.source, ...over } }]));
+      return r.ok ? r.doc.decks[0]!.source : null;
+    };
+    expect(at({ rank: 2, players: 4 })).toMatchObject({ rank: 2, players: 4 });
+    for (const bad of [0, -1, 2.5, '2', null, IMPORT_LIMITS.players + 1, NaN, true]) {
+      const s = at({ rank: bad, players: bad })!;
+      expect('rank' in s || 'players' in s, String(bad)).toBe(false);
+    }
+    expect(Object.keys(at({})!)).toEqual(['site', 'link', 'page', 'pageLink', 'placement', 'date']);
+    expect(placementWords({ placement: '2nd', players: 4 })).toBe('2nd of 4 players');
+    expect(placementWords({ placement: '2nd' })).toBe('2nd');
+    expect(placementWords({ placement: '', players: 4 })).toBe('');
   });
 
   it('refuses the wrong kind, a newer schema, a file that is not JSON or is too large, each in a sentence', () => {
@@ -360,6 +391,27 @@ describe('library deck files', () => {
     expect(lines).toContain('// Via: Made Up Cup Results https://cyberpunk-tcg-sim.online/meta/made-up-cup (published 2026-08-01, collected 2026-11-16)');
     expect(lines).toContain('// Added: 2026-11-16');
     expect(libraryDeck('import-x.txt', lines.join('\n'))!.prov.added).toBe('2026-11-16');
+  });
+  it('credits a list from a choom.gg tournament: its player, placement, page, event and day', () => {
+    const link = 'https://choom.gg/events/tournaments/made-up-cup-20261007-1230/decklists/d9688e23-eb69-4bc0-b52e-bc9e728d9d15';
+    const pageLink = 'https://choom.gg/events/tournaments/made-up-cup-20261007-1230';
+    const r = readImportValue(doc([rawJson({ name: 'oddname1', author: 'Player Two', source: { site: 'choom.gg', link, page: 'Made Up Cup', pageLink, placement: '2nd', date: '2026-10-07', rank: 2, players: 4 } })]));
+    if (!r.ok) throw new Error(r.why);
+    const deck = buildDeck(r.doc.decks[0]!);
+    const text = deckFileText(deck, '2026-12-01');
+    expect(text.split('\n').slice(0, 6)).toEqual([
+      '// oddname1',
+      '// Origin: Imported from choom.gg (placed 2nd)',
+      '// Author: Player Two',
+      `// Source: ${link}`,
+      `// Via: Made Up Cup ${pageLink} (published 2026-10-07, collected 2026-12-01)`,
+      '// Added: 2026-12-01',
+    ]);
+    const back = libraryDeck('import-oddname1.txt', text)!;
+    expect(deckFileProblem('import-oddname1.txt', text, deck)).toBe('');
+    expect(back.kind).toBe('shared');
+    expect(shortCredit(back)).toBe('choom.gg · Player Two');
+    expect(creditLine(deck.raw)).toBe('Imported from choom.gg, by Player Two, placed 2nd, on “Made Up Cup”.');
   });
   it('gives the kind by the Origin, not the file name: any prefix, never in custom/, never over a Trainer original', () => {
     const text = deckFileText(d, '2026-11-16');

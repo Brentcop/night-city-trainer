@@ -17,6 +17,7 @@ import {
   holderWords,
   NOTE_MARKER,
   placeholderNote,
+  placementWords,
   readImport,
   sameListHolders,
   type ImportedDeck,
@@ -110,7 +111,7 @@ function run(argv: string[], io: ImportLinksIO): number {
   plan.forEach(({ d, file, skip }, i) => {
     const s = d.raw.source;
     io.out('');
-    io.out(`${i + 1}. ${d.deck.name}${d.raw.author ? ` by ${d.raw.author}` : ''} (${s.site || 'unknown site'}${s.placement ? `, ${s.placement}` : ''})`);
+    io.out(`${i + 1}. ${d.deck.name}${d.raw.author ? ` by ${d.raw.author}` : ''} (${s.site || 'unknown site'}${s.placement ? `, ${placementWords(s)}` : ''})`);
     if (s.link) io.out(`   source: ${s.link}`);
     if (s.pageLink && s.pageLink !== s.link) io.out(`   found on: ${s.page ? `${s.page}, ` : ''}${s.pageLink}`);
     io.out(`   Legends: ${d.deck.legends.map((id) => cardLabel(CARD_BY_ID[id]!)).join(' / ') || 'none matched'}; main deck ${d.deck.main.length}, sideboard ${d.deck.sideboard.length}`);
