@@ -13,6 +13,7 @@ import type { DeckList } from '../engine/types';
 import { createRunManifest, type RunManifest } from './runManifest';
 import type { PlayFormat } from './playFormat';
 import type { SealedBlock } from './sealedRecord';
+import type { TeamBlock } from './teamRecord';
 import { RULES_VERSIONS } from './rulesVersions';
 import {
   avgGames,
@@ -168,6 +169,14 @@ export interface MatchRec {
   set?: true;
   /** best-of of this match when it differs from the event's (a Bo5 final, a Bo5 line of a match list) */
   bestOf?: number;
+  /** a team match: how its players were paired (game k is the k-th pair); absent on every other match */
+  pick?: TeamPick;
+}
+/** A team match's pairings (src/lib/teamRecord.ts): the side that picked first, and the pairs in the order picked. */
+export interface TeamPick {
+  first: 0 | 1;
+  /** [player of side A, player of side B] by their places in the teams; the first two picked, the third left over */
+  pairs: [number, number][];
 }
 export interface StandingRow {
   deck: string;
@@ -232,6 +241,8 @@ export interface TourneyEvent {
   playFormat?: PlayFormat;
   /** A sealed event's pools and earlier decks (src/lib/sealedRecord.ts); absent on every other event. */
   sealed?: SealedBlock;
+  /** A team event's teams and the captains' estimates (src/lib/teamRecord.ts); absent on every other event. */
+  teams?: TeamBlock;
   /** round-robin groups (format round-robin with groups) */
   groups?: { name: string; decks: string[] }[];
   /**
@@ -296,6 +307,22 @@ export interface RoundInput {
   seeds?: string[];
 }
 
+/**
+ * An event whose entrants are teams (src/lib/teamRecord.ts): `decks` are the players', the standings, pairings and bracket
+ * are of the teams, and a match is a fixed number of games between players, all of them played.
+ */
+export interface TeamRun {
+  /** kept on the event as it is */
+  block: TeamBlock;
+  /** the entrants */
+  names: readonly string[];
+  /** games in a match, and what a match is in words */
+  games: number;
+  label: string;
+  /** who plays whom in a match, and who goes first in each game, by deck name */
+  plan: (a: string, b: string, seedBase: number) => { pick: TeamPick; games: { a: string; b: string; first: 0 | 1 }[] };
+}
+
 export interface RunOptions {
   onUpdate?: (ev: TourneyEvent) => void;
   shouldStop?: () => boolean;
@@ -313,6 +340,8 @@ export interface RunOptions {
    * given, in every round. `round` is 1 and up within the stage. `TourneyEvent.decks` keeps the decks given.
    */
   deckFor?: (name: string, stage: 'swiss' | 'rounds' | 'bracket', round: number) => Pick<DeckList, 'legends' | 'main'>;
+  /** the entrants are teams (a plain Swiss event: no setup); absent = every deck is an entrant */
+  teams?: TeamRun;
   /** called before every round and before the top cut is seeded (round-by-round runs wait here for the owner) */
   beforeRound?: (step: RoundStep) => Promise<RoundInput | void> | RoundInput | void;
 }
@@ -325,11 +354,15 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
  * src/lib/eventFormats.ts for the other formats and the seed scheme.
  */
 export async function runTournament(decks: (DeckList & { file?: string })[], cfg: TourneyConfig, play: PlayGame, opts: RunOptions = {}): Promise<TourneyEvent> {
+  const team = opts.teams;
+  if (team && opts.setup) throw new Error('a team event is plain Swiss: it takes no setup');
   // the working setup: the given one (cloned: hand-set pairings may be added during the run) or a plain Swiss event
   const setup: EventSetup = opts.setup
     ? clone(opts.setup)
-    : { format: 'swiss', entrants: decks.map((d) => ({ name: d.name, ...(d.file ? { file: d.file } : {}) })), bestOf: cfg.bestOf, rounds: cfg.rounds, top: cfg.top };
-  const names = decks.map((d) => d.name);
+    : { format: 'swiss', entrants: team ? team.names.map((name) => ({ name })) : decks.map((d) => ({ name: d.name, ...(d.file ? { file: d.file } : {}) })), bestOf: cfg.bestOf, rounds: cfg.rounds, top: cfg.top };
+  /** who is paired: the decks, or the teams */
+  const names = team ? [...team.names] : decks.map((d) => d.name);
+  const n = names.length;
   if (opts.setup) {
     const want = setup.entrants.map((e) => e.name).sort();
     if (want.join('\u0000') !== [...names].sort().join('\u0000')) throw new Error('the setup names different entrants from the decks given');
@@ -346,32 +379,34 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
   const r = pairingRng(cfg.seed);
   const byName = new Map(decks.map((d) => [d.name, gameDeck(d)]));
   const st = new Map<string, StandingRow>(
-    decks.map((d) => [d.name, { deck: d.name, mp: 0, mw: 0, ml: 0, gw: 0, gl: 0, opps: [], omw: 0, gwp: 0, turns: 0, games: 0, playW: 0, playG: 0, drawW: 0, drawG: 0 }]),
+    names.map((name) => [name, { deck: name, mp: 0, mw: 0, ml: 0, gw: 0, gl: 0, opps: [], omw: 0, gwp: 0, turns: 0, games: 0, playW: 0, playG: 0, drawW: 0, drawG: 0 }]),
   );
   const swissRounds = fmt === 'swiss' ? (setup.rounds ?? cfg.rounds) : 0;
-  const planned = fmt === 'swiss' ? (setup.cutSeeds?.length || cutSize(setup.top ?? cfg.top, decks.length)) : 0;
+  const planned = fmt === 'swiss' ? (setup.cutSeeds?.length || cutSize(setup.top ?? cfg.top, n)) : 0;
   /** the top cut's size: a two-day event's is settled when day 2's players are known */
-  let cut = day2 ? bracketPlan(setup, decks.length).decks : planned;
+  let cut = day2 ? bracketPlan(setup, n).decks : planned;
   const bestOf = setup.bestOf;
   const need = winsNeeded(bestOf);
-  const avg = avgGames(bestOf);
+  const avg = team ? team.games : avgGames(bestOf);
+  const most = team ? team.games : bestOf;
   // a plain event keeps the numbers events have always recorded
-  const estimate = plain ? Math.round(swissRounds * Math.floor(decks.length / 2) * avg + Math.max(0, cut - 1) * avg) : estimateGames(setup, decks.length).estimate;
-  const maxGames = plain ? swissRounds * Math.floor(decks.length / 2) * bestOf + Math.max(0, cut - 1) * bestOf : estimateGames(setup, decks.length).max;
+  const estimate = plain ? Math.round(swissRounds * Math.floor(n / 2) * avg + Math.max(0, cut - 1) * avg) : estimateGames(setup, n).estimate;
+  const maxGames = plain ? swissRounds * Math.floor(n / 2) * most + Math.max(0, cut - 1) * most : estimateGames(setup, n).max;
   const date = new Date().toISOString();
   const manifestDecks = decks.map((d) => ({ id: deckFingerprint(d), name: d.name, file: d.file }));
   const config: TourneyConfig = plain
     ? cfg
-    : { ...cfg, rounds: fmt === 'swiss' ? swissRounds + (day2?.rounds ?? 0) : eventShape(setup, decks.length).rounds, top: fmt === 'swiss' ? cut : bracketPlan(setup, decks.length).decks, bestOf };
+    : { ...cfg, rounds: fmt === 'swiss' ? swissRounds + (day2?.rounds ?? 0) : eventShape(setup, n).rounds, top: fmt === 'swiss' ? cut : bracketPlan(setup, n).decks, bestOf };
   const ev: TourneyEvent = {
     id: opts.id ?? cfg.seed,
     name: cfg.name,
     date,
     bot: cfg.bot,
-    format: plain ? `Swiss ${swissRounds} round${swissRounds > 1 ? 's' : ''} (Bo${bestOf})${cut ? ` + top ${cut}` : ''}` : formatLabel(setup, decks.length),
+    format: plain ? `Swiss ${swissRounds} round${swissRounds > 1 ? 's' : ''} (${team ? team.label : `Bo${bestOf}`})${cut ? ` + top ${cut}` : ''}` : formatLabel(setup, n),
     config,
     ...(opts.playFormat !== undefined ? { playFormat: opts.playFormat } : {}),
     ...(opts.sealed ? { sealed: opts.sealed } : {}),
+    ...(team ? { teams: team.block } : {}),
     // the sideboard is kept (when there is one) so the stored list reproduces the deck id; games never use it
     decks: Object.fromEntries(
       decks.map((d) => [d.name, { id: deckFingerprint(d), file: d.file, legends: [...d.legends], main: [...d.main], ...(d.sideboard?.length ? { sideboard: [...d.sideboard] } : {}) }]),
@@ -394,7 +429,7 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
       field: { mode: fieldMode(plain ? null : setup), deckIds: manifestDecks.map((d) => d.id) },
       sample: { plannedGames: maxGames, completedGames: 0, gamesPerPair: null },
       seedBase: cfg.seed,
-      seatPolicy: (setup.next ?? 'loser') === 'alternate' ? 'alternate' : 'loser-starts',
+      seatPolicy: team ? 'seeded' : (setup.next ?? 'loser') === 'alternate' ? 'alternate' : 'loser-starts',
       trace: false,
       ...(opts.playFormat !== undefined ? { playFormat: opts.playFormat } : {}),
     }),
@@ -405,7 +440,7 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
     ev.setup = setup;
     if (!isStandardSetup(setup)) ev.custom = true;
     else delete ev.custom;
-    ev.format = formatLabel(setup, decks.length);
+    ev.format = formatLabel(setup, n);
     ev.manifest!.field.mode = fieldMode(setup);
   };
   arrange();
@@ -433,6 +468,7 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
 
   /** Play a series of a round. `alt` is the table index plus repeat number (the 'alternate' game-1 rule). */
   const playMatch = async (m: MatchRec, seedBase: number, stage: 'swiss' | 'rounds' | 'bracket', round: number, bo: number = bestOf, alt = 0) => {
+    if (team) return playTeams(team, m, seedBase);
     const [a, b] = [deckAt(m.a, stage, round), deckAt(m.b!, stage, round)];
     const win = bo === bestOf ? need : winsNeeded(bo);
     if (bo !== bestOf) m.bestOf = bo;
@@ -459,6 +495,31 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
     // a tied match (every game tied, or level after a tie) goes to a side picked by a hash of the match seed: game-1 seeds
     // are always even, so the old `seed % 2` always picked B. A different hash bit from the coin flip keeps it independent.
     m.winner = m.score[0] > m.score[1] ? m.a : m.score[1] > m.score[0] ? m.b! : hashBit(seedBase, 17) ? m.a : m.b!;
+  };
+  /** Play a team match: the picks, then its games, all of them and at the same time; they are recorded in order. */
+  const playTeams = async (t: TeamRun, m: MatchRec, seedBase: number) => {
+    if (stopped()) return;
+    const p = t.plan(m.a, m.b!, seedBase);
+    m.pick = p.pick;
+    m.live = true;
+    const games = p.games.map((g, k) => play({ a: byName.get(g.a)!, b: byName.get(g.b)!, seed: seedBase + k, first: g.first, bot: cfg.bot, ...(opts.blankEddies ? { blankEddies: opts.blankEddies } : {}) }));
+    // a game that fails or is stopped is reported by the first one awaited; the others must not go unhandled
+    for (const g of games) g.catch(() => undefined);
+    for (const playing of games) {
+      const g = await playing;
+      // stopped between games: what was recorded stands, and the rest is played when the event is carried on
+      if (stopped()) break;
+      m.games.push(g);
+      ev.manifest!.sample.completedGames++;
+      if (g.winner === 0) m.score[0]++;
+      else if (g.winner === 1) m.score[1]++;
+      tally(m.a, g.first === 0, g.winner === 0, g.turns);
+      tally(m.b!, g.first === 1, g.winner === 1, g.turns);
+      ev.progress!.games++;
+      emit();
+    }
+    m.live = false;
+    if (m.games.length === games.length) m.winner = m.score[0] > m.score[1] ? m.a : m.score[1] > m.score[0] ? m.b! : hashBit(seedBase, 17) ? m.a : m.b!;
   };
   /** Match points, records and opponents from finished matches; a bye is a win only in Swiss. */
   const record = (matches: MatchRec[], byeWins: boolean) => {
@@ -492,7 +553,7 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
     let alive = slots;
     let ri = 0;
     const of = bracketRounds(slots.length);
-    const boShift = bracketBoShift(setup, decks.length, of);
+    const boShift = bracketBoShift(setup, n, of);
     while (alive.length > 1 && !stopped()) {
       if (ri > 0 || o.pauseFirst) {
         await pause({ stage: 'bracket', round: ri + 1, of });
@@ -651,12 +712,21 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
 
 /**
  * Resume a stopped event: a PlayGame that hands back the games the saved run already played (matched by decks, seed and
- * seat) and plays the rest. Re-running the same setup with it rebuilds the event exactly and carries on from there.
+ * seat) and plays the rest; `sides` says which decks met in a match's k-th game, when they are not the match's own (team
+ * events). Re-running the same setup with it rebuilds the event exactly and carries on from there.
  */
-export function resumePlay(play: PlayGame, saved: Pick<TourneyEvent, 'rounds' | 'bracket'> | null | undefined): PlayGame & { reused: () => number } {
+export function resumePlay(
+  play: PlayGame,
+  saved: Pick<TourneyEvent, 'rounds' | 'bracket'> | null | undefined,
+  sides: (m: MatchRec, k: number) => readonly [string, string] | null = (m) => (m.b ? [m.a, m.b] : null),
+): PlayGame & { reused: () => number } {
   const done = new Map<string, GameRec>();
   const key = (a: string, b: string, seed: number, first: number) => `${a}\u0000${b}\u0000${seed}\u0000${first}`;
-  for (const part of [...(saved?.rounds ?? []), ...(saved?.bracket ?? [])]) for (const m of part.matches) if (m.b) for (const g of m.games) done.set(key(m.a, m.b, g.seed, g.first), g);
+  for (const part of [...(saved?.rounds ?? []), ...(saved?.bracket ?? [])]) for (const m of part.matches)
+      m.games.forEach((g, k) => {
+        const s = m.b ? sides(m, k) : null;
+        if (s) done.set(key(s[0], s[1], g.seed, g.first), g);
+      });
   let reused = 0;
   const fn = ((job: GameJob) => {
     const g = done.get(key(job.a.name, job.b.name, job.seed, job.first));

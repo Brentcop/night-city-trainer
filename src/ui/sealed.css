@@ -29,3 +29,23 @@
 .sealed-packs li {
   margin-bottom: 4px;
 }
+/* the constructed Chooms form's teams and seats */
+.team-list {
+  margin: 0;
+  padding-left: 18px;
+}
+.team-seats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.team-seats > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.team-seats select {
+  width: 100%;
+  min-width: 0;
+}

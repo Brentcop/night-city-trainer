@@ -9,7 +9,7 @@
 //   - Same options, same code: the same event, game for game.
 import { CARD_BY_ID } from '../engine/cards';
 import { counts, validateDeck } from '../engine/deck';
-import type { CardType, Color, DeckList } from '../engine/types';
+import type { DeckList } from '../engine/types';
 import { PACK_CONTENTS } from '../content/sealed/packContents';
 import { cutSize } from './eventFormats';
 import { buildPool, buildVersion } from './sealedBuild';
@@ -18,6 +18,7 @@ import { blankEddiesFor, decksOf, playerName, readSealed, sealedEventName, seale
 import { runTournament, type BotLevel, type PlayGame, type RunOptions, type TourneyConfig, type TourneyEvent } from './tournament';
 
 export * from './sealedRecord';
+export { listFacts, type ListFacts } from './listFacts';
 
 // ---------------------------------------------------------------- packs and decks
 
@@ -87,32 +88,6 @@ export function runSealed(s: Parameters<typeof prepareSealed>[0], play: PlayGame
 }
 
 // ---------------------------------------------------------------- reading one back
-
-/** A list in short: colors of the main deck, counts by type, average cost. */
-export interface ListFacts {
-  colors: Color[];
-  cards: number;
-  units: number;
-  gear: number;
-  programs: number;
-  averageCost: number;
-  legends: string[];
-}
-const COLORS: readonly Color[] = ['Red', 'Blue', 'Green', 'Yellow'];
-
-export function listFacts(list: Pick<DeckList, 'legends' | 'main'>): ListFacts {
-  const main = list.main.flatMap((id) => (Object.hasOwn(CARD_BY_ID, id) ? [CARD_BY_ID[id]!] : []));
-  const type = (t: CardType) => main.filter((c) => c.type === t).length;
-  return {
-    colors: COLORS.filter((k) => main.some((c) => c.color === k)),
-    cards: list.main.length,
-    units: type('Unit'),
-    gear: type('Gear'),
-    programs: type('Program'),
-    averageCost: main.length ? Math.round((10 * main.reduce((a, c) => a + (c.cost ?? 0), 0)) / main.length) / 10 : 0,
-    legends: list.legends,
-  };
-}
 
 /** The parts of a sealed event (recorded, saved or running) its packs are opened again from. */
 type SealedEventLike = { decks: Record<string, StoredList>; config?: { seed?: unknown; rounds?: unknown } };

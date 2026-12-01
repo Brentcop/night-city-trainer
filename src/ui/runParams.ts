@@ -3,6 +3,7 @@
 import { isEventFormat, type DayTwo, type EventFormat, type TourneyEvent } from '../lib/tournament';
 import { entrantKey, entrantsToList, type EventDraft } from '../lib/eventDraft';
 import { seatFor, seatsFromLink, seatsToLink, type DraftSeats, type EntrantSeat } from '../lib/playedEvent';
+import { isTeamFormat, TEAM_LIMITS, TEAM_PLAYERS, TEAM_TOPS, teamDraft, type TeamDraft } from '../lib/teamRecord';
 import { isSealedEventFormat, SEALED_LIMITS, SEALED_TOPS, sealedDefaults, type SealedSetup } from '../lib/sealedRecord';
 
 const RUN_FIELDS = ['meta', 'ladder', 'top16', 'original', 'guide', 'shared', 'all', 'custom'] as const;
@@ -34,6 +35,8 @@ export interface RunParams {
   coach?: true;
   /** a sealed event (`play=six-pack&players=8`): the link is of one, and the constructed parts are the defaults */
   sealed?: SealedSetup;
+  /** a team event (`play=chooms&teams=8&d=…`, the seats as deck files in order), likewise */
+  team?: TeamDraft;
 }
 
 const int = (s: string | null, min: number, max: number): number | null => {
@@ -64,13 +67,33 @@ function sealedParams(q: URLSearchParams): SealedSetup | null {
   };
 }
 
+/** A link's team event, each option its default when missing or out of range; null for any other link. */
+function teamParams(q: URLSearchParams): TeamDraft | null {
+  const format = q.get('play');
+  if (!isTeamFormat(format)) return null;
+  const d = teamDraft(format);
+  const top = int(q.get('t'), 0, TEAM_LIMITS.maxTeams);
+  // the seats are whole teams of constructed decks; their number is the number of teams
+  const files = format === 'chooms' ? (q.get('d') ?? '').split(',').map((x) => x.trim()) : [];
+  const n = files.length / TEAM_PLAYERS;
+  const seats = files.every(Boolean) && Number.isInteger(n) && n >= TEAM_LIMITS.minTeams && n <= TEAM_LIMITS.maxTeams ? files : null;
+  return {
+    ...d,
+    teams: seats ? n : (int(q.get('teams'), TEAM_LIMITS.minTeams, TEAM_LIMITS.maxTeams) ?? d.teams),
+    rounds: int(q.get('r'), 1, TEAM_LIMITS.maxRounds) ?? d.rounds,
+    top: top !== null && TEAM_TOPS.includes(top) ? top : d.top,
+    seats,
+  };
+}
+
 /** Parse the setup link. `bots` lists the valid bot keys. */
 export function parseRunParams(q: URLSearchParams, bots: readonly string[]): RunParams {
   const sealed = sealedParams(q);
-  if (sealed) {
+  const team = teamParams(q);
+  if (sealed || team) {
     // nothing else of a link means anything in a sealed event but its bot and its seed
     const common = ['bot', 's'].flatMap((k) => (q.get(k) !== null ? [[k, q.get(k)!]] : []));
-    return { ...parseRunParams(new URLSearchParams(common), bots), sealed };
+    return { ...parseRunParams(new URLSearchParams(common), bots), ...(sealed ? { sealed } : {}), ...(team ? { team } : {}) };
   }
   const f = q.get('f');
   const field: RunField = (RUN_FIELDS as readonly string[]).includes(f ?? '') ? (f as RunField) : 'meta';
@@ -102,6 +125,10 @@ export function parseRunParams(q: URLSearchParams, bots: readonly string[]): Run
  * back for any parts it can give). A part that is null or 'auto' is left out; an empty deck list is written as `d=`.
  */
 export function runParamsQuery(p: RunParams): URLSearchParams {
+  if (p.team) {
+    const { format, teams, rounds, top, seats } = p.team;
+    return new URLSearchParams({ play: format, teams: String(teams), r: String(rounds), t: String(top), ...(p.bot !== null ? { bot: p.bot } : {}), ...(p.seed !== null ? { s: String(p.seed) } : {}), ...(seats ? { d: seats.join(',') } : {}) });
+  }
   if (p.sealed) {
     const { format, players, rounds, top, bestOf } = p.sealed;
     return new URLSearchParams({ play: format, players: String(players), r: String(rounds), t: String(top), bo: String(bestOf), ...(p.bot !== null ? { bot: p.bot } : {}), ...(p.seed !== null ? { s: String(p.seed) } : {}) });
@@ -121,6 +148,9 @@ export function runParamsQuery(p: RunParams): URLSearchParams {
   if (seats && p.coach) q.set('coach', '1');
   return q;
 }
+
+/** The setup link's query of a team event; `seats` as deck files in order (constructed). */
+export const teamLinkQuery = (team: TeamDraft, bot: string, seed: number): URLSearchParams => runParamsQuery({ field: 'meta', decks: null, rounds: 'auto', top: 8, bestOf: 3, format: 'swiss', bot, seed, team });
 
 /** The setup link's query of a sealed event. */
 export const sealedLinkQuery = (sealed: SealedSetup, bot: string, seed: number): URLSearchParams => runParamsQuery({ field: 'meta', decks: null, rounds: 'auto', top: 8, bestOf: 3, format: 'swiss', bot, seed, sealed });

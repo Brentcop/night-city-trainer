@@ -4,8 +4,8 @@ Planned with the owner on 2026-11-30. This file is the roadmap **and** the hando
 board, its logs and the morning summary here, night after night.
 
 - **For:** an Opus 5.5 agent at extra-high effort, in the Claude desktop app on the owner's PC.
-- **Status:** in progress since 2026-12-01; the morning summary is §0. The owner's pre-flight steps and the kickoff prompt
-  are in §8.
+- **Status:** every ticket is done since 2026-12-01 except SRC-4 (skipped: no links file); the summary is §0. What is left is
+  with the owner (§0, §8).
 - **Updated 2026-12-01:** the meta.gg (Melee.gg) work, goal 6, is excluded for now.
 - **Older plans:** `docs/ROADMAP2.md` §11–§13 remains the backlog of earlier work. Nothing there is in scope unless a
   ticket below names it.
@@ -15,7 +15,7 @@ board, its logs and the morning summary here, night after night.
 _Night 1 and the day after, 2026-12-01. Opus 5.5, extra-high effort. Everything below is pushed to `main` and deployed
 green._
 
-**Shipped (waves 1 to 4 complete, wave 5 to MOD-6)**
+**Shipped (all five waves)**
 
 - **Export:** the sim option on the Decks page gives a deck-builder link and the Official text; the JSON is gone. You can
   also paste a sim link into the editor.
@@ -37,8 +37,11 @@ green._
   Chroming Up; on the command line, `npm run tournament -- --sealed <format>`. Every player's packs, deck and changes are
   shown, every game replays, and nothing counts for constructed. Switch in `#/admin`: "Sealed events". None is recorded
   on the site.
+- **Chooms (MOD-7, your "Yes"):** teams of three, constructed or sealed, in the runner and as `npm run tournament -- --chooms
+  constructed|sealed`: coin flip, captains' picks, three games a match, team standings and top cut (`docs/CHOOMS.md`). Switch:
+  "Team events (Chooms)". None is recorded on the site.
 
-**Left:** MOD-7 (Chooms events). Skipped: SRC-4 (there was no `data/raw/sim_links.txt`).
+**Left:** nothing on the board. Skipped: SRC-4 (there was no `data/raw/sim_links.txt`).
 
 **What you need to do**
 
@@ -48,9 +51,10 @@ green._
    you like). No agent has seen the sim's pages, so look at its first summary.
 4. Two things you may overturn (§10): the **worker size budgets** went up by 11 kB each (you had allowed only the site-search
    limit, which is now 400 of your 450 kB), and the deck job ignores events under 16 players or over 60 days old.
+5. If the deck job adds lists, ask for the private report to be run again once they are rated.
 
 **Numbers worth knowing:** the weaker of two random decks wins 37% of games and 32% of best-of-threes; one Sim-tier letter
-changed (Ladder S1 #4, S to A); tests went from 3,663 to 4,020, all passing.
+changed (Ladder S1 #4, S to A); tests went from 3,663 to 4,070, all passing.
 
 ## 1. Start here (working agent)
 
@@ -236,7 +240,7 @@ S about an hour, M a few hours, L most of a night, per agent including tests. Ex
 | 5 | MOD-4 | Pack data and seeded sealed pools | M | | done (2026-12-01) |
 | 5 | MOD-5 | Sealed deck builder bot | L | MOD-2, MOD-4 | done (2026-12-01) |
 | 5 | MOD-6 | Sealed events (Pre-Release, 6-Pack, Chroming Up) | L | MOD-1, 3, 5 | done (2026-12-01) |
-| 5 | MOD-7 | Chooms team events (constructed and sealed) | L | MOD-1, 5 | todo |
+| 5 | MOD-7 | Chooms team events (constructed and sealed) | L | MOD-1, 5 | done (2026-12-01) |
 
 ### Wave 1: export
 
@@ -452,6 +456,10 @@ When you stop for the night, write the morning summary (section 0), update the b
 - **2026-12-01, MOD-6:** players are numbered ("Player 1"), not named after decks; no sealed event is recorded on the site (the
   runner plays any of them; the owner may record some with `npm run tournament -- --sealed …`); best of 5 is not offered; a
   later Chroming Up pack is opened only when another Swiss round follows; the top cut plays the last deck; no sideboarding.
+- **2026-12-01, MOD-7:** "take turns picking who plays whom" is read as: the first captain picks one pairing of the nine, the other
+  one of the four left, the last follows. A constructed captain is taken to know a rival's deck by its Legends; a deck without
+  a rating counts as average. Each list plays once in an event; teammates may share cards (the rules name no limit). All three
+  games are always played. Teams are made evenly by power rating unless random or set by hand. No pre-sideboarding.
 
 ## 11. Progress log
 
@@ -568,3 +576,18 @@ When you stop for the night, write the morning summary (section 0), update the b
   Blue's Units rate lowest. Against the best deck with Blue of the same pool the builder's choice wins 4.2 ± 1.9 points more
   with Medium (1,650 decks), as its weights say, and 1.8 ± 1.8 with Hard (2,378 decks). So the lean is clear with Medium,
   and about half as large and at the edge of chance with Hard; it says nothing about people.
+- **MOD-7 done (2026-12-01):** Chooms team events, constructed and sealed, bots only: `npm run tournament -- --chooms
+  constructed|sealed` and the runner's "What is played" (feature `teamEvents`, on by default; `docs/CHOOMS.md`). Teams of three;
+  a coin flip says which captain picks first, the captains pick who plays whom (constructed from our head-to-heads, sealed from
+  their own decks and the rival's Legends only), all three games are played; team standings, byes, top cut. The estimates are
+  stored in the event, so replays and Resume never depend on later ratings. Checked again by hand: six events, 426 of 426 games
+  replayed straight through the engine (9 with a blank Eddie), every pick equals a separately written brute-force picker's,
+  every deck legal and no list or opened card used twice; "Run this event again" in the browser equals the recorded command-line
+  event game for game, for both kinds, also after Stop and Resume; four other kinds of event are byte for byte the committed
+  code's. No simulator version bump, no budget raised, nothing recorded on the site.
+- **What the captains' picks are worth** (by the head-to-head tables alone, 3,000 random pairs of teams, no games): picking first
+  rather than second 1.5 points of match chance; either is within 0.8 of a random pairing.
+- **Side finding:** the game-1 coin of a best-of series alternates from table to table (each table and each round half and half,
+  but not independent). It favours nobody; changing it would change every recorded event, so it stays. Chooms games use
+  their own well-mixed coins.
+- **The board is finished:** every ticket is done except SRC-4 (no links file).

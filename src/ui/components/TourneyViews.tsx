@@ -8,7 +8,8 @@ import { LegendStrip, OriginBadge } from './DeckIdentity';
 import { gameDeck, type BlankEddies, type GameRec, type StandingRow } from '../../lib/tournament';
 import { errorText } from '../../sim/pool';
 import { useReplayWorker } from '../useReplayWorker';
-import { byName, eventLib, PLAYERS_LIB, type EventLib } from '../deckLookup';
+import { byName, eventLib, PLAYERS_LIB, TEAMS_LIB, type EventLib } from '../deckLookup';
+import type { TeamGame } from '../../lib/teamRecord';
 import type { EntrantName } from '../../lib/entrants';
 import { byDeck, recordText, type ByDeckEvent, type BestFinish } from '../../lib/eventByDeck';
 import { ordinal } from '../../lib/playedRecord';
@@ -31,11 +32,11 @@ export type Lib = EventLib;
  * An event's decks for its views: entrant name → the deck it plays (a built-in deck wins over a saved deck with the same
  * name). `setup` is the event's recorded setup when it has one (its copies decide); without it only the narrow
  * "X #k" fallback applies (src/lib/entrants.ts `entrantDeckName`). `players`: the event's entrants are players with decks
- * of their own (src/lib/sealedRecord.ts hasPlayers), and no name is looked up at all.
+ * of their own (src/lib/sealedRecord.ts hasPlayers), and no name is looked up at all; `'teams'`: they are teams.
  */
-export function useEventLib(setup?: { entrants?: readonly EntrantName[] } | null, players = false): Lib {
+export function useEventLib(setup?: { entrants?: readonly EntrantName[] } | null, players: boolean | 'teams' = false): Lib {
   const names = useMemo(() => byName(allDecks()), []);
-  return useMemo(() => (players ? PLAYERS_LIB : eventLib(names, setup)), [names, setup, players]);
+  return useMemo(() => (players === 'teams' ? TEAMS_LIB : players ? PLAYERS_LIB : eventLib(names, setup)), [names, setup, players]);
 }
 /** What a hover title says about an entrant: its full name, and for a copy which entry of which deck it is. */
 export function entrantTitle(lib: Lib, name: string): string {
@@ -109,7 +110,7 @@ function DeckName({ name, lib, label }: { name: string; lib: Lib; label?: string
 }
 
 /** The event's champion. `list` is the list it played (from the event file), shown with card images on request. */
-export function Champion({ name, lib, note, list }: { name: string; lib: Lib; note?: string; list?: { legends: string[]; main: string[] } }) {
+export function Champion({ name, lib, note, list, team }: { name: string; lib: Lib; note?: string; list?: { legends: string[]; main: string[] }; /** a team's players with their lists, and their decks' pages */ team?: { player: string; list: { legends: string[]; main: string[] }; href?: string }[] }) {
   const d = lib.deck(name);
   return (
     <div className="champion">
@@ -127,7 +128,18 @@ export function Champion({ name, lib, note, list }: { name: string; lib: Lib; no
           {d && <OriginBadge deck={d} full />}
           {note && <span className="muted">{note}</span>}
         </div>
-        {list && (
+        {team?.map((p) => (
+          <details key={p.player} className="champion-list">
+            <summary className="small">{p.player}</summary>
+            {p.href && (
+              <p className="small" style={{ margin: '4px 0' }}>
+                <a href={p.href}>Deck page</a>
+              </p>
+            )}
+            <DeckListCompact deck={p.list} />
+          </details>
+        ))}
+        {list && !lib.teams && (
           <details className="champion-list">
             <summary className="small">Winning decklist</summary>
             <DeckListCompact deck={list} />
@@ -233,7 +245,7 @@ export function StandingsTable({ rows, cut, lib, full, tiers, day2 }: { rows: (S
       <thead>
         <tr>
           <th>#</th>
-          <th>{lib.players ? 'Player' : 'Deck'}</th>
+          <th>{lib.teams ? 'Team' : lib.players ? 'Player' : 'Deck'}</th>
           <th>Pts</th>
           <th>Matches</th>
           <th>Games</th>
@@ -444,6 +456,8 @@ export function MatchModal({
   person,
   blankEddies,
   refused,
+  games,
+  deckLink,
 }: {
   m: MatchView & { games: GameRec[] };
   /** the lists this match was played with, by name (src/lib/sealedRecord.ts matchPlay) */
@@ -460,21 +474,30 @@ export function MatchModal({
   blankEddies?: BlankEddies;
   /** why the games of this event cannot be played again: shown instead of Watch, Replay, Review and the lists */
   refused?: string;
+  /** a team match: who played each game, and where a player's deck is (its page, when it has one) */
+  games?: TeamGame[];
+  deckLink?: (player: string) => string | undefined;
 }) {
   // "Watch": the match (or one game of it) as a spectator, played again in a worker and shown move by move
   const [watch, setWatch] = useState<WatchTarget | null>(null);
   // Watch plays an event game again with the event's bots, so it is never offered for a match a person decides
   const personMatch = !!person || m.games.some((g) => g.by);
+  /** the two decks of a game, by name: the match's own sides, or the two players of a team match */
+  const side = (i: number): [string, string] => (games?.[i] ? [games[i].a, games[i].b] : [m.a, m.b!]);
+  const all = games ? games.flatMap((_, i) => side(i)) : m.b ? [m.a, m.b] : [m.a];
+  const listed = !refused && !!m.b && all.every((n) => !!decks[n]);
   const watchTarget = (only?: number): WatchTarget | null =>
-    !refused && !personMatch && m.b && decks[m.a] && decks[m.b]
+    listed && !personMatch && m.b
       ? {
           kind: 'match',
           names: [m.a, m.b],
-          lists: [decks[m.a]!, decks[m.b]!],
+          lists: [decks[side(0)[0]]!, decks[side(0)[1]]!],
+          ...(games ? { sides: (i: number) => (games[i] ? { names: side(i), lists: [decks[side(i)[0]]!, decks[side(i)[1]]!] } : null) } : {}),
           bot,
           ...(blankEddies ? { blankEddies } : {}),
           ...(simVersion !== undefined ? { simVersion } : {}),
-          ...((m.bestOf ?? bestOf) ? { bestOf: m.bestOf ?? bestOf } : {}),
+          // a team match has no early end: all its games are played
+          ...(!games && (m.bestOf ?? bestOf) ? { bestOf: m.bestOf ?? bestOf } : {}),
           recorded: () => m.games,
           complete: () => !m.live && !!m.winner,
           live: () => !!m.live,
@@ -485,18 +508,20 @@ export function MatchModal({
   const [review, setReview] = useState<{ i: number; req: ReviewRequest } | null>(null);
   const reviewGameAt = (i: number) => {
     const gm = m.games[i];
+    const [a, b] = side(i);
     replayer.cancel();
     setReplay(null);
-    setReview({ i, req: { kind: 'bots', decks: [gameDeck({ name: m.a, ...decks[m.a] }), gameDeck({ name: m.b!, ...decks[m.b!] })], seed: gm.seed, first: gm.first, bot, ...(blankEddies ? { blankEddies } : {}), rollouts: 8, withCoach: false } });
+    setReview({ i, req: { kind: 'bots', decks: [gameDeck({ name: a, ...decks[a]! }), gameDeck({ name: b, ...decks[b]! })], seed: gm.seed, first: gm.first, bot, ...(blankEddies ? { blankEddies } : {}), rollouts: 8, withCoach: false } });
   };
   // The re-simulation runs in a worker: Close/Escape stay responsive, and closing the modal terminates it
   // (a cancelled run resolves to null and is ignored).
   const replayer = useReplayWorker();
   const play = async (i: number) => {
     const gm = m.games[i];
+    const [a, b] = side(i);
     setReplay({ i, busy: true });
     try {
-      const data = await replayer.start({ a: gameDeck({ name: m.a, ...decks[m.a] }), b: gameDeck({ name: m.b!, ...decks[m.b!] }), seed: gm.seed, seedB: gm.seed + 7777, first: gm.first, bot, ...(blankEddies ? { blankEddies } : {}) });
+      const data = await replayer.start({ a: gameDeck({ name: a, ...decks[a]! }), b: gameDeck({ name: b, ...decks[b]! }), seed: gm.seed, seedB: gm.seed + 7777, first: gm.first, bot, ...(blankEddies ? { blankEddies } : {}) });
       if (data) setReplay({ i, data });
     } catch (e) {
       setReplay({ i, error: errorText(e) });
@@ -515,6 +540,7 @@ export function MatchModal({
         {m.score[0]} – {m.score[1]}
         {m.winner ? ` · ${m.winner} wins` : ' · in progress'}
       </div>
+      {games && <PickWords a={m.a} b={m.b!} games={games} />}
       {m.b && lib.base(m.a) === lib.base(m.b) && (
         <p className="small muted" style={{ margin: '4px 0 0' }}>
           A mirror match: both entries play {lib.base(m.a)}, so its games say nothing about the deck’s strength. Records and ratings by deck leave them out.
@@ -526,6 +552,7 @@ export function MatchModal({
         <thead>
           <tr>
             <th>Game</th>
+            {games && <th>Players</th>}
             <th>On the play</th>
             <th>Winner</th>
             <th>Turns</th>
@@ -537,6 +564,11 @@ export function MatchModal({
           {m.games.map((g, i) => (
             <tr key={g.seed}>
               <td>{i + 1}</td>
+              {games && (
+                <td>
+                  <PlayerName name={side(i)[0]} href={deckLink?.(side(i)[0])} /> <span className="muted">vs</span> <PlayerName name={side(i)[1]} href={deckLink?.(side(i)[1])} />
+                </td>
+              )}
               <td>{g.first === 0 ? m.a : m.b}</td>
               <td>
                 <b>{g.winner === 'tie' ? 'Draw' : g.winner === 0 ? m.a : m.b}</b>
@@ -563,13 +595,16 @@ export function MatchModal({
           ))}
         </tbody>
       </table>
-      {!refused && decks[m.a] && m.b && decks[m.b] && (
+      {listed && (
         <details className="match-lists">
           <summary className="small">Decklists</summary>
           <div className="grid cols-2">
-            {[m.a, m.b].map((n) => (
+            {all.map((n, i) => (
               <div key={n}>
-                <h3 className="dp-section-title rule-head">{n}</h3>
+                <h3 className="dp-section-title rule-head">
+                  {games && <span className="muted">{i % 2 ? m.b : m.a}: </span>}
+                  {n}
+                </h3>
                 <DeckListCompact deck={decks[n]} noDialog />
               </div>
             ))}
@@ -590,12 +625,26 @@ export function MatchModal({
             <span className="muted small">({same ? 'replay matches the recorded result' : 'replay differs from the record: bot settings changed since'}) · click any line of the log to see the board at that moment</span>
           </h3>
           <Suspense fallback={<p className="muted small">Loading the board…</p>}>
-            <ReplayBoard data={replay.data} names={[m.a, m.b!]} />
+            <ReplayBoard data={replay.data} names={side(replay.i)} />
           </Suspense>
         </>
       )}
       {watch && <WatchHost target={watch} onClose={() => setWatch(null)} />}
     </Modal>
+  );
+}
+
+const PlayerName = ({ name, href }: { name: string; href?: string }) => (href ? <a href={href}>{name}</a> : <>{name}</>);
+
+/** A team match's coin flip and picks, in words. */
+function PickWords({ a, b, games }: { a: string; b: string; games: TeamGame[] }) {
+  const team = (by: 0 | 1) => (by === 0 ? a : b);
+  const first = games[0]!.by!;
+  const pair = (g: TeamGame, by: 0 | 1) => (by === 0 ? `${g.a} against ${g.b}` : `${g.b} against ${g.a}`);
+  return (
+    <p className="small muted" style={{ margin: '4px 0 0' }}>
+      The coin flip let {team(first)} pick first: {pair(games[0]!, first)}. {team((1 - first) as 0 | 1)} then picked {pair(games[1]!, (1 - first) as 0 | 1)}. {games[2]!.a} and {games[2]!.b} were left over. All three games are played.
+    </p>
   );
 }
 

@@ -263,7 +263,7 @@ describe('the record', () => {
     // a constructed event with a block is still constructed; a format nobody knows is not replayed
     expect(replayRefusal({ decks: {}, sealed: ev.sealed })).toBeNull();
     expect(replayRefusal({ playFormat: 'draft' })).toContain('does not know');
-    expect([hasPlayers(ev), hasPlayers({ playFormat: 'draft' }), hasPlayers({ playFormat: 'chooms' }), hasPlayers({ playFormat: 'chooms-sealed' }), hasPlayers(null)]).toEqual([true, true, false, true, false]);
+    expect([hasPlayers(ev), hasPlayers({ playFormat: 'draft' }), hasPlayers({ playFormat: 'chooms' }), hasPlayers({ playFormat: 'chooms-sealed' }), hasPlayers(null)]).toEqual([true, true, true, true, false]);
   });
   it('finds a match’s round: the very match, else the same players with the same first game', async () => {
     const ev = await run('chroming-up', { players: 2, rounds: 3, top: 2 });

@@ -7,7 +7,8 @@ import { runnerPool } from '../lib/eventDraft';
 import { isConstructedEvent } from '../lib/playFormat';
 import { dayTwoOf, type DayTwo } from '../lib/twoDay';
 import { playerName, readSealed, sealedFormatOf, SEALED_TOPS, sealedProblems, type SealedSetup } from '../lib/sealedRecord';
-import { runParamsQuery, sealedLinkQuery } from './runParams';
+import { playersOf, readTeams, teamDraft, teamFormatOf, teamName, TEAM_TOPS, teamProblems, type TeamSetup } from '../lib/teamRecord';
+import { runParamsQuery, sealedLinkQuery, teamLinkQuery } from './runParams';
 
 /** The parts of a recorded event file (public/tournaments/event-N.json) a re-run reads. */
 export interface RecordedEvent {
@@ -21,6 +22,8 @@ export interface RecordedEvent {
   playFormat?: unknown;
   /** a sealed event's record (src/lib/sealedRecord.ts) */
   sealed?: unknown;
+  /** a team event's record (src/lib/teamRecord.ts) */
+  teams?: unknown;
 }
 
 /** Why an event cannot be opened as a setup link. */
@@ -46,6 +49,8 @@ export type Rerun =
       changed: number;
       /** a sealed event: what its packs and decks come from now and did not then (empty when both are the same) */
       sealed?: ('contents' | 'builder')[];
+      /** a team event: the captains' estimates here are not the stored ones */
+      estimates?: 'same' | 'changed';
     };
 
 /**
@@ -89,6 +94,44 @@ export function sealedRerun(ev: RecordedEvent, o: { bots: readonly string[]; sim
   const sealed: ('contents' | 'builder')[] = [...(block.contents === o.now.contents ? [] : ['contents' as const]), ...(block.builder === o.now.builder ? [] : ['builder' as const])];
   const otherVersion = ev.simVersion === o.simVersion ? false : (ev.simVersion ?? null);
   return { open: true, query: sealedLinkQuery(s, cfg.bot, cfg.seed).toString(), same: otherVersion === false && !sealed.length, otherVersion, changed: 0, sealed };
+}
+
+/** What a team event would be played with here: the pair estimates now (constructed), or the sealed code's versions. */
+export type TeamNow = { pairs: number[] } | { contents: number; builder: string; main: number };
+
+/** A Chooms event in the runner: the same options and seed, and for constructed the same seats (deck files in team order). */
+export function teamRerun(ev: RecordedEvent, lib: readonly LibraryDeck[], o: { bots: readonly string[]; simVersion: number; now: TeamNow }): Rerun {
+  const cfg = ev.config;
+  if (!cfg) return { open: false, why: 'no-config' };
+  const format = teamFormatOf(ev);
+  const b = readTeams(ev);
+  if (!format || !b) return { open: false, why: 'format' };
+  if (!o.bots.includes(cfg.bot)) return { open: false, why: 'bot' };
+  const teams = Object.keys(b.teams);
+  const s: TeamSetup = { format, teams: teams.length, rounds: cfg.rounds, top: cfg.top };
+  if (teamProblems(s).length || !TEAM_TOPS.includes(s.top) || teams.some((t, i) => t !== teamName(i)) || !Number.isInteger(cfg.seed) || cfg.seed < 1 || cfg.seed > SEED_MAX) return { open: false, why: 'settings' };
+  const otherVersion = ev.simVersion === o.simVersion ? (false as const) : (ev.simVersion ?? null);
+  const base = { open: true as const, otherVersion, changed: 0 };
+  if (format === 'chooms-sealed') {
+    const now = o.now;
+    if (!b.sealed || !('main' in now) || !('main' in b.estimates)) return { open: false, why: 'format' };
+    const sealed: ('contents' | 'builder')[] = [...(b.sealed.contents === now.contents ? [] : ['contents' as const]), ...(b.sealed.builder === now.builder ? [] : ['builder' as const])];
+    const estimates = b.estimates.main === now.main ? 'same' : 'changed';
+    return { ...base, query: teamLinkQuery({ ...teamDraft(format), ...s }, cfg.bot, cfg.seed).toString(), same: otherVersion === false && !sealed.length && estimates === 'same', sealed, estimates };
+  }
+  const pool = new Map(runnerPool(lib).map((d) => [d.file, d]));
+  const seats: string[] = [];
+  let changed = 0;
+  for (const name of playersOf(b)) {
+    const rec = ev.decks[name]!;
+    const d = rec.file ? pool.get(rec.file) : undefined;
+    if (!rec.file || !d) return { open: false, why: 'missing-deck' };
+    if (rec.file.includes(',')) return { open: false, why: 'settings' };
+    seats.push(rec.file);
+    if (d.deck.name !== name || !sameList(d.deck.legends, rec.legends) || !sameList(d.deck.main, rec.main)) changed++;
+  }
+  const estimates = 'pairs' in o.now && 'pairs' in b.estimates && o.now.pairs.join() === b.estimates.pairs.join() ? 'same' : 'changed';
+  return { ...base, changed, query: teamLinkQuery({ ...teamDraft(format), ...s, seats }, cfg.bot, cfg.seed).toString(), same: otherVersion === false && changed === 0 && estimates === 'same', estimates };
 }
 
 /**
@@ -137,6 +180,7 @@ export function rerunNote(r: Extract<Rerun, { open: true }>, simVersion: number)
     why.push(r.otherVersion === null ? 'the event was recorded before events noted their simulator version' : `the event was recorded on simulator v${r.otherVersion}, and this site runs v${simVersion}`);
   if (r.sealed?.includes('contents')) why.push('the site’s list of what packs hold has changed since, so other cards are opened');
   if (r.sealed?.includes('builder')) why.push('the deck builder has changed since');
+  if (r.estimates === 'changed') why.push('the estimates its captains pick by have changed since');
   if (r.changed > 0) why.push(`${r.changed} of its ${r.changed === 1 ? 'decks has' : 'decks have'} changed since`);
   return `${opens}. The run stays in this browser and changes nothing recorded, but its games will differ from these: ${why.join('; ')}.`;
 }

@@ -26,6 +26,7 @@ import {
 } from '../src/lib/eventFormats';
 import { REGIONAL_PRESETS, scaledTwoDay, type TwoDayFormat } from '../src/lib/twoDay';
 import { sealedDefaults, sealedProblems, type SealedEventFormat, type SealedSetup } from '../src/lib/sealedRecord';
+import { entrantCount, makeTeams, seatProblems, TEAM_LIMITS, TEAM_PLAYERS, teamDefaults, teamField, teamProblems, type Strength, type TeamBy, type TeamSetup } from '../src/lib/teamEvent';
 
 /** The highest event id: an id is also the event's seed (× 1,000,000), and the rating series' seeds start at 1,000,000,000. */
 export const MAX_EVENT_ID = 999;
@@ -51,6 +52,49 @@ export function sealedFromFlags(f: { format: SealedEventFormat; players?: number
   const problems = sealedProblems(s);
   if (problems.length) throw new ArgError(problems.join(' '));
   return s;
+}
+
+/** The flags of a Chooms event's own decks: the sealed kind takes none of them. */
+export const TEAM_DECK_FLAGS = ['field', 'entrants', 'team-by'] as const;
+
+/** The options of --chooms (--teams, --rounds, --top). Throws ArgError for what it does not take. */
+export function choomsFromFlags(f: { kind: 'constructed' | 'sealed'; teams?: number; rounds: string; top?: number; argv: readonly string[] }): TeamSetup {
+  const decks = TEAM_DECK_FLAGS as readonly string[];
+  const refused = ['sealed', 'players', 'bo', ...CONSTRUCTED_FLAGS.filter((x) => !decks.includes(x)), ...(f.kind === 'sealed' ? decks : [])];
+  const not = flagsGiven(f.argv).filter((x) => refused.includes(x));
+  if (not.length) throw new ArgError(`--chooms ${f.kind} takes no --${not.join(' or --')}: ${f.kind === 'sealed' ? 'its teams build their decks from the packs they open, and ' : ''}it is plain Swiss with three best-of-one games a match`);
+  const d = teamDefaults(f.kind === 'sealed' ? 'chooms-sealed' : 'chooms');
+  const s: TeamSetup = { ...d, teams: f.teams ?? d.teams, rounds: f.rounds === 'auto' ? d.rounds : Number(f.rounds), top: f.top ?? d.top };
+  const problems = teamProblems(s);
+  if (problems.length) throw new ArgError(problems.join(' '));
+  return s;
+}
+
+export interface ChoomsTeams {
+  setup: TeamSetup;
+  /** the teams of an event (random teams are drawn from its seed) */
+  teams: (seed: number) => LibraryDeck[][];
+  /** decks left out: over the number needed, or with a list already in the field */
+  out: LibraryDeck[];
+  sameList: SameList<LibraryDeck>[];
+}
+
+/**
+ * The teams of a constructed Chooms event: --entrants in order (three in a row are a team), else a field's best-rated decks
+ * made into teams by --team-by. Without --teams, as many of the default as the decks allow.
+ */
+export function choomsTeams(f: { setup: TeamSetup; teamsGiven: boolean; entrants?: LibraryDeck[]; field: () => LibraryDeck[]; by: TeamBy; strength: Strength }): ChoomsTeams {
+  const listed = f.entrants;
+  const decks = listed ?? f.field();
+  const most = Math.floor((listed ? decks.length : distinctLists(decks).kept.length) / TEAM_PLAYERS);
+  const teams = f.teamsGiven ? f.setup.teams : Math.min(listed ? TEAM_LIMITS.maxTeams : f.setup.teams, most);
+  if (teams < TEAM_LIMITS.minTeams || teams > most) throw new ArgError(`${Math.max(teams, TEAM_LIMITS.minTeams)} teams need ${Math.max(teams, TEAM_LIMITS.minTeams) * TEAM_PLAYERS} decks with different lists; there are ${listed ? decks.length : distinctLists(decks).kept.length}`);
+  const needed = teams * TEAM_PLAYERS;
+  const picked = listed ? { decks: decks.slice(0, needed), out: decks.slice(needed), sameList: [] } : teamField(decks, needed, f.strength);
+  const of = (seed: number) => makeTeams(picked.decks, teams, listed ? 'order' : f.by, seed, f.strength);
+  const problems = seatProblems(of(1));
+  if (problems.length) throw new ArgError(problems.join(' '));
+  return { setup: { ...f.setup, teams }, teams: of, out: picked.out, sameList: picked.sameList };
 }
 
 export interface SetupFlags {
@@ -104,7 +148,8 @@ export function eventIndexRow(e: RecordedEvent) {
     ...(e.custom ? { custom: true } : {}),
     ...(e.setup && e.setup.format !== 'swiss' ? { kind: e.setup.format } : {}),
     champion: e.champion,
-    entrants: Object.keys(e.decks).length,
+    // teams in a team event (src/lib/teamRecord.ts), else decks
+    entrants: entrantCount(e),
     games: count(e.rounds) + count(e.bracket),
     top8: e.standings.slice(0, e.seeds?.length ?? 8).map((s) => ({ deck: s.deck, mp: s.mp, record: `${s.mw}-${s.ml}`, omw: s.omw })),
     bracket: e.bracket.map((r) => ({ name: r.name, matches: r.matches.map((m) => ({ a: m.a, b: m.b, score: m.score, winner: m.winner })) })),

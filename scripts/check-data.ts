@@ -8,6 +8,9 @@
 //   - a sealed event (src/lib/sealedRecord.ts) carries its sealed block and no other event does; its players, config, pools
 //     (opened again when the pack contents are the current ones), the deck of every stage (legal, from the cards opened, and
 //     the builder's own when that is the current one) and its blank-Eddie rule are right; a manifest names the event's format
+//   - a Chooms event (src/lib/teamRecord.ts) carries its teams block and no other event does; three different players a team,
+//     decks legal (sealed: from the team's own pool, opened again, and the builder's own), three games a match with the
+//     seeds and first players the match's seed gives, and the captains' picks from the stored estimates
 //   - src/data/tournaments.json lists exactly the events in public/tournaments/event-N.json (same ids, no orphans either
 //     way; each file's id matches its name; champion and game count match the file)
 //   - public/data/h2h.json covers the recorded events: its event and game counts match them (the Deck Lab calls it
@@ -92,6 +95,7 @@ import { ANALYSIS_FILE, buildImpactData, CARD_IMPACT_FILE, DECK_IMPACT_FILE, IMP
 import { outsideMetaProblems } from '../src/lib/outsideMeta';
 import { contentsProblems } from '../src/lib/sealedPools';
 import { sealedEventProblems } from '../src/lib/sealedEvent';
+import { teamEventProblems } from '../src/lib/teamCheck';
 import { factsOf } from '../src/content/sealed/packContents';
 import { CARD_BY_ID } from '../src/engine/cards';
 
@@ -118,6 +122,8 @@ export interface CheckEvent {
   playFormat?: unknown;
   /** a sealed event's pools and earlier decks (src/lib/sealedRecord.ts; absent on every other event) */
   sealed?: unknown;
+  /** a team event's teams and estimates (src/lib/teamRecord.ts; absent on every other event) */
+  teams?: unknown;
   /** a rating run's kind and schema (absent on events) */
   kind?: unknown;
   schema?: unknown;
@@ -521,6 +527,11 @@ export function checkData(input: CheckInput): CheckResult {
   failures.push(...sealedProblems);
   const sealedCount = events.filter((e) => e.sealed !== undefined).length;
   if (sealedCount && !sealedProblems.length) passed.push(`sealed events (${sealedCount}: pools, decks of every stage and blank Eddies)`);
+  // the same for team events: teams, decks, packs, and every match's picks from the stored estimates
+  const teamProblems = [...input.events, ...(input.runs ?? [])].flatMap(({ file, event }) => teamEventProblems(event).map((p) => `${file}: ${p}`));
+  failures.push(...teamProblems);
+  const teamCount = events.filter((e) => e.teams !== undefined).length;
+  if (teamCount && !teamProblems.length) passed.push(`team events (${teamCount}: teams, decks, packs, picks, seeds and results)`);
   if (others.length && !formatProblems.length) passed.push(`event format keys (${events.length - others.length} constructed event(s); of other formats, in no constructed statistic: ${others.map((e) => `event ${e.id} ${playFormatLabel(e)}`).join(', ')})`);
   const fileIds = input.events.map((x) => String(x.event.id));
   const dupFiles = fileIds.filter((id, i) => fileIds.indexOf(id) !== i);

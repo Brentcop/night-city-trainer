@@ -57,9 +57,11 @@ const run = async (format: SealedEventFormat, o: Partial<SealedSetup> = {}, opts
   JSON.parse(JSON.stringify(await runSealed({ ...sealedDefaults(format), players: 6, ...o, seed: 900, bot: 'easy' }, fake, { id: 'run-x', ...opts }))) as TourneyEvent;
 const none = () => undefined;
 const page = (q = '') => renderToStaticMarkup(<TournamentRunnerPage q={new URLSearchParams(q)} />);
+/** Both of the runner's other kinds of event: on or off (one alone: tests/team-event-ui.test.tsx). */
 const withFeature = (on: boolean, f: () => void) => {
   const c = defaultSiteConfig();
   c.features.sealedEvents = on;
+  c.features.teamEvents = on;
   previewDraft(siteConfigText(c));
   try {
     f();
@@ -98,7 +100,7 @@ describe('the runner', () => {
       expect(html).toContain('1 · Entrants');
       expect(html).not.toContain('What is played');
     });
-    expect(page('play=chooms')).toContain('This setup link is for a format this page does not know.');
+    expect(page('play=draft')).toContain('This setup link is for a format this page does not know.');
     expect(page('play=constructed')).not.toContain('This setup link is for');
   });
   it('the switch is on by default, in the owner’s editor, and the committed file does not name it', () => {

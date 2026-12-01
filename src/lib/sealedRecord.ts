@@ -3,13 +3,16 @@
 // purpose (no card data, no pools, no deck builder): the tournament pages and the runner import it. Opening the packs,
 // building the decks and running the event are src/lib/sealedEvent.ts.
 //
+// `matchPlay`, `replayRefusal` and `resumeOptions` answer for every event, team events (src/lib/teamRecord.ts) included.
+//
 // A player's `decks` entry is the last deck, its sideboard the rest of the pool. Chroming Up's earlier decks are in the
 // record. Event files, saved runs and opened files are untrusted: `readSealed` never throws, and null means that this
 // code cannot say how the event's games were played.
 import type { DeckList } from '../engine/types';
 import { cutSize } from './eventFormats';
 import { eventFormat, isConstructedEvent, PLAY_FORMATS, type PlayFormat } from './playFormat';
-import type { BlankEddies, RunOptions, TourneyEvent } from './tournament';
+import { isTeamFormat, readTeams, teamFormatOf, teamGames, teamRun, type TeamGame } from './teamRecord';
+import type { BlankEddies, MatchRec, RunOptions, TourneyEvent } from './tournament';
 
 /** The formats one player plays alone with packs of their own. */
 export type SealedEventFormat = Extract<PlayFormat, 'prerelease' | 'six-pack' | 'chroming-up'>;
@@ -123,7 +126,7 @@ export function sealedFormatOf(ev: unknown): SealedEventFormat | null {
 export function hasPlayers(ev: unknown): boolean {
   if (!ev || isConstructedEvent(ev)) return false;
   const f = eventFormat(ev);
-  return f === 'constructed' || f === 'unknown' || PLAY_FORMATS[f].sealed;
+  return f === 'constructed' || f === 'unknown' || PLAY_FORMATS[f].sealed || isTeamFormat(f);
 }
 
 /**
@@ -187,6 +190,7 @@ interface MatchLike {
   a: string;
   b: string | null;
   games?: readonly { seed: number }[];
+  pick?: unknown;
 }
 /** The parts of an event (recorded, saved or running) a match is looked up in. */
 export interface EventLike {
@@ -205,20 +209,24 @@ export function whereOf(ev: Pick<EventLike, 'rounds' | 'bracket'>, m: MatchLike)
 
 /** What a match's games are played again with. */
 export interface MatchPlay {
-  /** the two players' lists, by name */
+  /** the lists that met, by name: the two players', and in a team match all six players' */
   decks: Record<string, StoredList>;
+  /** a team match: who played each game, in order (absent: every game is between the match's own two sides) */
+  games?: TeamGame[];
   blankEddies?: BlankEddies;
   /** why its games cannot be played again, in a sentence (absent: they can) */
   refused?: string;
 }
 
 export const SEALED_UNREADABLE = 'This event’s record of its packs and decks can’t be read, so its games can’t be played again.';
+export const TEAMS_UNREADABLE = 'This event’s record of its teams can’t be read, so its games can’t be played again.';
 export const FORMAT_UNREADABLE = 'This version of the site does not know how this format’s games were played, so they can’t be played again.';
 
 /** Why an event's games cannot be played again (or a stopped run carried on), or null. */
 export function replayRefusal(ev: unknown): string | null {
   const f = eventFormat(ev);
-  if (f === 'constructed' || f === 'chooms') return null;
+  if (f === 'constructed') return null;
+  if (isTeamFormat(f)) return readTeams(ev) ? null : TEAMS_UNREADABLE;
   if (isSealedEventFormat(f)) return readSealed(ev) ? null : SEALED_UNREADABLE;
   return FORMAT_UNREADABLE;
 }
@@ -230,6 +238,13 @@ export function replayRefusal(ev: unknown): string | null {
 export function matchPlay(ev: EventLike, m: MatchLike): MatchPlay {
   const refused = replayRefusal(ev);
   if (refused) return { decks: ev.decks, refused };
+  if (teamFormatOf(ev)) {
+    const t = readTeams(ev);
+    const games = teamGames(t, m);
+    if (!t || !games) return { decks: ev.decks, refused: TEAMS_UNREADABLE };
+    const names = games.flatMap((g) => [g.a, g.b]);
+    return { decks: Object.fromEntries(names.map((n) => [n, ev.decks[n]!])), games, ...(t.sealed ? { blankEddies: t.sealed.blankEddies } : {}) };
+  }
   const b = readSealed(ev);
   if (!b) return { decks: ev.decks };
   const at = whereOf(ev, m);
@@ -244,7 +259,7 @@ export function matchPlay(ev: EventLike, m: MatchLike): MatchPlay {
 }
 
 /** What a run is played with beside its decks and config. */
-export type SealedRun = Pick<RunOptions, 'playFormat' | 'sealed' | 'blankEddies' | 'deckFor'>;
+export type SealedRun = Pick<RunOptions, 'playFormat' | 'sealed' | 'blankEddies' | 'deckFor' | 'teams'>;
 
 /** The run options of a sealed event with this record: the same for a new event and a saved one carried on. */
 export function sealedRun(playFormat: SealedEventFormat, sealed: SealedBlock, decks: Record<string, StoredList>): SealedRun {
@@ -261,7 +276,20 @@ export function sealedRun(playFormat: SealedEventFormat, sealed: SealedBlock, de
 /** The options a saved run is carried on with (none for a constructed one). Ask `replayRefusal` first. */
 export function resumeOptions(saved: TourneyEvent | undefined): SealedRun {
   if (!saved) return {};
+  const teamFormat = teamFormatOf(saved);
+  const teams = readTeams(saved);
+  if (teamFormat && teams) return teamRun(teamFormat, teams);
   const format = sealedFormatOf(saved);
   const block = readSealed(saved);
   return format && block ? sealedRun(format, block, saved.decks) : saved.playFormat !== undefined ? { playFormat: saved.playFormat } : {};
+}
+
+/** Which decks met in a match's k-th game, for `resumePlay`: a team event's players, else the match's own sides. */
+export function sidesOf(saved: TourneyEvent | undefined): (m: MatchRec, k: number) => readonly [string, string] | null {
+  const teams = readTeams(saved);
+  return (m, k) => {
+    if (!teams) return m.b === null ? null : [m.a, m.b];
+    const g = teamGames(teams, m)?.[k];
+    return g ? [g.a, g.b] : null;
+  };
 }

@@ -31,10 +31,14 @@ export interface EventLib {
   readonly hasCopies: boolean;
   /** the entrants are players with decks of their own (a sealed event), so no name is ever a library or saved deck's */
   readonly players?: true;
+  /** the entrants are teams (with `players`) */
+  readonly teams?: true;
 }
 
 /** The resolver of an event of players (src/lib/sealedRecord.ts hasPlayers): "Player 1" is nobody's deck, whatever is saved here. */
 export const PLAYERS_LIB: EventLib = { deck: () => undefined, base: (name) => name, copyText: () => null, hasCopies: false, players: true };
+/** The resolver of a Chooms event: its entrants are teams (a player's own deck is looked up by its file, not here). */
+export const TEAMS_LIB: EventLib = { ...PLAYERS_LIB, teams: true };
 
 /**
  * The one resolver every event view uses. `names` is the library by name (`byName`), `setup` the event's recorded
@@ -52,6 +56,16 @@ export function eventLib(names: ReadonlyMap<string, LibraryDeck>, setup?: { entr
     },
     hasCopies: !!setup?.entrants?.some((e) => e.copyOf),
   };
+}
+
+/**
+ * A player's deck page in a constructed team event: the deck of its file, while it still has the player's name (the deck
+ * as it is here; the event shows the list it played). Nothing for a sealed player.
+ */
+export function playerDeckLink(ev: { decks?: Record<string, { file?: string }> } | null | undefined, player: string, byFile: (file: string) => LibraryDeck | undefined): string | undefined {
+  const file = ev?.decks && Object.hasOwn(ev.decks, player) ? ev.decks[player]?.file : undefined;
+  const d = typeof file === 'string' ? byFile(file) : undefined;
+  return d && d.deck.name === player ? `#/deck?d=${encodeURIComponent(d.file)}` : undefined;
 }
 
 /** Exact lookup by library file (what every `?d=` link carries). No fuzzy fallback: a stale link finds nothing. */

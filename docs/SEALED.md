@@ -1,8 +1,8 @@
 # Sealed play: packs, pools and the deck builder
 
 What a sealed player opens, where each fact comes from, what is assumed, how pools are seeded (ROADMAP3 MOD-4, 2026-12-01),
-how a deck is built from a pool (MOD-5), and the events played with them (MOD-6, all the same day). Bots only; team events
-come with MOD-7.
+how a deck is built from a pool (MOD-5), and the events played with them (MOD-6, all the same day). Bots only. Team events
+(Chooms, MOD-7) are in [CHOOMS.md](CHOOMS.md).
 
 - The contents: `src/content/sealed/packContents.ts` (`PACK_CONTENTS`, `SOURCES`). The one place to edit.
 - Opening packs: `src/lib/sealedPools.ts` (pure, seeded, Node and browser).

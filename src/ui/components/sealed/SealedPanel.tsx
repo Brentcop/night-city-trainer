@@ -3,16 +3,14 @@
 // result and the Tournaments page, and loaded by them only for a sealed event (it brings the packs and the deck builder).
 // The event is untrusted (a saved run, an opened file): a record that cannot be read shows one sentence.
 import { useMemo, useState } from 'react';
-import { CARD_BY_ID, cardLabel } from '../../../engine/cards';
-import { counts } from '../../../engine/deck';
-import { PACK_CONTENTS, SOURCES, type SourceKey } from '../../../content/sealed/packContents';
-import { groupDeck } from '../../../lib/deckCards';
 import { deckChange } from '../../../lib/sealedBuild';
-import { decksOf, listFacts, readSealed, reopen, sealedFormatOf, storedCards, type SealedEventFormat, type SealedPlayer, type StoredList } from '../../../lib/sealedEvent';
-import { poolIds, type OpenedPack, type Printing } from '../../../lib/sealedPools';
+import { decksOf, listFacts, readSealed, reopen, sealedFormatOf, storedCards, type SealedPlayer, type StoredList } from '../../../lib/sealedEvent';
+import { poolIds } from '../../../lib/sealedPools';
 import type { DeckList } from '../../../engine/types';
 import { CardMention } from '../CardMention';
 import { DeckListCompact } from '../DeckCards';
+import { Cards, cardName, Colors, known, plural, Unused } from './parts';
+import { ContentsLine, Pack } from './Packs';
 import '../../sealed.css';
 
 /** The parts of a sealed event (recorded, saved or running) the panel reads. */
@@ -24,10 +22,6 @@ export interface SealedPanelEvent {
   config?: { seed?: unknown; rounds?: unknown };
 }
 type Standing = { deck?: unknown; mw?: unknown; ml?: unknown };
-
-const known = (ids: readonly string[]) => ids.filter((id) => Object.hasOwn(CARD_BY_ID, id));
-const name = (id: string) => cardLabel(CARD_BY_ID[id]!);
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export default function SealedPanel({ ev }: { ev: SealedPanelEvent }) {
   const format = sealedFormatOf(ev);
@@ -59,38 +53,6 @@ function ranked(ev: SealedPanelEvent): { player: string; record: string | null }
   return [...seen].map(([player, record]) => ({ player, record }));
 }
 
-/** What is published about the packs and what is assumed, once, with the sources. */
-function ContentsLine({ format }: { format: SealedEventFormat }) {
-  const { slots, cards } = PACK_CONTENTS.booster;
-  const of = (f: object) => ('source' in f ? [(f as { source: SourceKey }).source, ...((f as { also?: readonly SourceKey[] }).also ?? [])] : []);
-  const keys = [...new Set([...of(PACK_CONTENTS.boosters[format]), ...(format === 'prerelease' ? of(PACK_CONTENTS.kit.legendPool) : []), ...of(slots)])];
-  return (
-    <p className="small muted" style={{ marginTop: 0 }}>
-      A deck builder (a bot) built every deck. Published: the packs a player gets, what a pack of {cards.value} holds ({slots.value.Common} Commons, {slots.value.Uncommon} Uncommons, {slots.value.rarePlus} Rares or better) and
-      roughly how often the best Rares come. Our assumption: how those better cards are drawn, that a Legend comes like any card of its rarity, and that packs do not depend on each other. Sources:{' '}
-      {keys.map((k, i) => (
-        <span key={k}>
-          {i > 0 && '; '}
-          <a href={SOURCES[k].url} target="_blank" rel="noreferrer">
-            {SOURCES[k].title}
-          </a>
-        </span>
-      ))}
-      .
-    </p>
-  );
-}
-
-const Colors = ({ colors }: { colors: readonly string[] }) => (
-  <>
-    {colors.map((c) => (
-      <span key={c} className="color-name">
-        <span className={`dot ${c}`} aria-hidden="true" /> {c}{' '}
-      </span>
-    ))}
-  </>
-);
-
 function Player({ who, record, ev, p, blanks }: { who: string; record: string | null; ev: SealedPanelEvent; p: SealedPlayer; blanks: boolean }) {
   const [open, setOpen] = useState(false);
   // while the event runs, only the decks it has come to: round 3 is not given away in round 1
@@ -108,7 +70,7 @@ function Player({ who, record, ev, p, blanks }: { who: string; record: string | 
           <span key={id}>
             {i > 0 && ' / '}
             <CardMention id={id} passive>
-              {name(id)}
+              {cardName(id)}
             </CardMention>
           </span>
         ))}
@@ -188,70 +150,5 @@ function PlayerCards({ who, ev, p, decks, over }: { who: string; ev: SealedPanel
         )
       )}
     </div>
-  );
-}
-
-/** "2 Card · Card": mentions with their copies (card names have commas of their own). */
-function Cards({ cards }: { cards: readonly { id: string; n: number }[] }) {
-  const list = cards.filter((c) => Object.hasOwn(CARD_BY_ID, c.id));
-  if (!list.length) return <>nothing</>;
-  return (
-    <>
-      {list.map((c, i) => (
-        <span key={c.id}>
-          {i > 0 && ' · '}
-          {c.n > 1 && `${c.n} `}
-          <CardMention id={c.id}>{name(c.id)}</CardMention>
-        </span>
-      ))}
-    </>
-  );
-}
-
-/** The cards opened and not in the deck, by type. */
-function Unused({ opened, played }: { opened: string[]; played: string[] }) {
-  const left = counts(opened);
-  for (const [id, n] of counts(played)) left.set(id, (left.get(id) ?? 0) - n);
-  const rest = [...left].flatMap(([id, n]) => (n > 0 ? Array<string>(n).fill(id) : []));
-  const legends = rest.filter((id) => CARD_BY_ID[id]!.type === 'Legend');
-  const groups = groupDeck({ legends: [], main: rest.filter((id) => CARD_BY_ID[id]!.type !== 'Legend') }).filter((g) => g.total > 0);
-  return (
-    <section aria-label="Cards not played">
-      <h4 className="dp-section-title">Not played ({rest.length})</h4>
-      <ul className="small">
-        {legends.length > 0 && (
-          <li>
-            Legends: <Cards cards={[...counts(legends)].map(([id, n]) => ({ id, n }))} />
-          </li>
-        )}
-        {groups.map((g) => (
-          <li key={g.key}>
-            {g.label}: <Cards cards={g.cards} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-/** The printings worth a word: everything but a Common and an Uncommon. */
-const PRINTED: Readonly<Partial<Record<Printing, string>>> = { Rare: 'Rare', Epic: 'Epic Rare', Secret: 'Secret Rare', Iconic: 'Iconic Rare', 'Kit Legend': 'kit Legend', Promo: 'promo' };
-
-function Pack({ pack }: { pack: OpenedPack }) {
-  const title = pack.kind === 'booster' ? `Pack ${pack.n}${pack.afterRound ? ` (after round ${pack.afterRound})` : ''}` : pack.kind === 'promo' ? 'Promo' : 'Kit Legends';
-  return (
-    <li>
-      <b>{title}:</b>{' '}
-      {pack.cards.map((c, i) => {
-        const as = PRINTED[c.as];
-        return (
-          <span key={i}>
-            {i > 0 && ' · '}
-            <CardMention id={c.id}>{name(c.id)}</CardMention>
-            {as && pack.kind === 'booster' && <span className="muted"> ({as})</span>}
-          </span>
-        );
-      })}
-    </li>
   );
 }

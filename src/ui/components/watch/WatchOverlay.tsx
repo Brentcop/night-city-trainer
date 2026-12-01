@@ -82,6 +82,9 @@ export function WatchView({
 }) {
   const titleId = useId();
   const names = target.names;
+  // a team match: the board shows the two players of the game on the table, the score is the teams'
+  const shownAt = st.entries[st.shown]?.index;
+  const seats = (target.kind === 'match' && shownAt !== undefined && target.sides?.(shownAt)?.names) || names;
   const single = target.kind === 'record' || target.only !== undefined;
   const cur = st.entries[st.shown];
   const frames = cur?.game?.frames ?? [];
@@ -91,7 +94,7 @@ export function WatchView({
   const sub =
     target.kind === 'record'
       ? 'Your game, replayed from its record'
-      : `${target.only !== undefined ? `${gameNo(target.only)} of the match` : target.bestOf ? `Best of ${target.bestOf}` : 'Match'} · ${botWords(target.bot)}`;
+      : `${target.only !== undefined ? `${gameNo(target.only)} of the match` : target.bestOf ? `Best of ${target.bestOf}` : target.sides ? 'Team match, three games' : 'Match'} · ${botWords(target.bot)}`;
   return (
     <Modal labelledBy={titleId} onClose={onClose} className="watch-modal" backdropClassName="watch-backdrop">
       <div className="watch" ref={rootRef}>
@@ -101,6 +104,11 @@ export function WatchView({
           </h2>
           <div className="small muted">{sub} · spectator view: both hands face up, face-down Legends shown</div>
         </header>
+        {seats !== names && (
+          <p className="small muted" style={{ margin: 0 }}>
+            {names[0]}: {seats[0]} · {names[1]}: {seats[1]}
+          </p>
+        )}
         <Scoreline st={st} names={names} single={single} turn={frame?.state.turn ?? null} />
         <Controls st={st} act={act} single={single} onClose={onClose} />
         <Status st={st} act={act} names={names} single={single} />
@@ -108,9 +116,9 @@ export function WatchView({
           <div className="watch-layout">
             <div className="watch-board">
               <LastMove prev={frames[fi - 1]?.state} state={frame.state} />
-              <FrameBoard state={frame.state} line={frame.line} names={names} narrow={narrow} at={fi} spectator />
+              <FrameBoard state={frame.state} line={frame.line} names={seats} narrow={narrow} at={fi} spectator />
             </div>
-            <WatchLog lines={frames.slice(0, fi + 1).map((f) => f.line)} names={names} />
+            <WatchLog lines={frames.slice(0, fi + 1).map((f) => f.line)} names={seats} />
           </div>
         )}
       </div>

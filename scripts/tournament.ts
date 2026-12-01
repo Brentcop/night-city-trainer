@@ -2,6 +2,7 @@
 // so events recorded here replay exactly on the site while the code is at the same SIM_VERSION.
 //
 //   npx tsx scripts/tournament.ts [--events 12] [--start N] [--field all] [--rounds auto] [--top 8] [--bo 3] [--bot hard] [--threads N] [--force]
+//   npx tsx scripts/tournament.ts --chooms constructed|sealed [--teams 8] [--rounds 3] [--top 0] [--bot hard] [--events 1] …
 //   npx tsx scripts/tournament.ts --sealed prerelease|six-pack|chroming-up [--players 8] [--rounds 3] [--bo 3] [--top 0] [--bot hard] [--events 1] …
 //
 //   --start   id of the first event (default: one past the highest event recorded or archived in data/events/archive/,
@@ -25,6 +26,17 @@
 //   --events   default 1
 // It takes none of the flags about fields, formats, two days, pairings, brackets, matches or groups. A sealed event
 // counts for no rating, head-to-head, title or other constructed statistic.
+//
+// Chooms (teams of three, bots only; docs/CHOOMS.md, src/lib/teamEvent.ts): a match is three best-of-one games, all of them
+// played; the captains pick who plays whom. Plain Swiss between the teams, with a top cut if asked.
+//   --chooms   constructed (library decks) or sealed (each team opens 18 packs and splits them into three decks)
+//   --teams    2 to 32 (default 8; constructed: fewer when the field has fewer decks)   --rounds default 3   --top default 0
+//   --field / --entrants   constructed only. --entrants: an ordered list, three in a row are a team, the first the captain.
+//              Else the best-rated decks of --field (default: of all), each list once
+//   --team-by  even (a snake draft by power rating, the default) | random (from the event id) | order (the field's order)
+//   --events   default 1
+// It takes none of the flags about best-of, formats, two days, pairings, brackets, matches or groups. Like a sealed event it
+// counts for no constructed statistic.
 //
 // Two days (the regional format, src/lib/twoDay.ts): --rounds Swiss rounds on day 1, then the players with enough match
 // points (3 a win) play more Swiss rounds on day 2 among themselves, then the top cut from the standings.
@@ -64,10 +76,13 @@ import { cutSize, formatLabel, runTournament, type BestOf, type BotLevel, type E
 import type { MatchJob, MatchResult } from './worker';
 import { buildH2H } from './build-h2h';
 import { rebuildEvidence } from './build-evidence';
-import { buildEvent, eventIdProblem, eventIndexRow, fieldPool, flagsGiven, pickField, PRESET_KEYS, sealedFromFlags, type BuiltEvent } from './tournament-setup';
+import { buildEvent, eventIdProblem, eventIndexRow, fieldPool, choomsFromFlags, choomsTeams, flagsGiven, pickField, PRESET_KEYS, sealedFromFlags, type BuiltEvent, type ChoomsTeams } from './tournament-setup';
 import { REGIONAL_PRESETS, SCALED_NOTE, TWO_DAY_NOT_MODELLED, twoDayWords } from '../src/lib/twoDay';
 import { leftOutLine } from '../src/lib/distinctLists';
+import type { LibraryDeck } from '../src/lib/library';
 import { decksOf, listFacts, prepareSealed, SEALED_EVENT_FORMATS, sealedNotes, type PreparedSealed, type SealedSetup } from '../src/lib/sealedEvent';
+import { MATCH_WORDS, prepareChooms, type EstimateFile, type PreparedTeams, type Strength, type TeamBy, type TeamSetup } from '../src/lib/teamEvent';
+import { prepareChoomsSealed } from '../src/lib/teamSealed';
 import { cardLabel, CARD_BY_ID } from '../src/engine/cards';
 import { PLAY_FORMATS } from '../src/lib/playFormat';
 
@@ -75,6 +90,9 @@ const { values: V } = cli(import.meta.url, {
   events: int(undefined, { min: 1 }),
   sealed: oneOf(SEALED_EVENT_FORMATS),
   players: int(undefined, { min: 2 }),
+  chooms: oneOf(['constructed', 'sealed']),
+  teams: int(undefined, { min: 2 }),
+  'team-by': oneOf(['even', 'random', 'order'], 'even'),
   start: int(undefined, { min: 1 }),
   top: int(undefined, { min: 0 }),
   bo: oneOf(['1', '3', '5']),
@@ -106,7 +124,8 @@ const { values: V } = cli(import.meta.url, {
 const OUT = V.out;
 const EV_DIR = OUT ?? EVENTS_DIR;
 const SEALED = V.sealed as SealedSetup['format'] | undefined;
-const EVENTS = V.events ?? (SEALED ? 1 : 12);
+const CHOOMS = V.chooms as 'constructed' | 'sealed' | undefined;
+const EVENTS = V.events ?? (SEALED || CHOOMS ? 1 : 12);
 const START = V.start ?? Math.max(maxEventId(EVENTS_DIR, ARCHIVED_EVENTS_DIR), OUT ? maxEventId(OUT) : 0) + 1;
 const given = { ...(V.top !== undefined ? { top: V.top } : {}), ...(V.bo ? { bo: Number(V.bo) as BestOf } : {}) };
 const BOT = V.bot as BotLevel;
@@ -121,17 +140,20 @@ if (idProblem) {
   process.exit(2);
 }
 
-// ---------------------------------------------------------------- a sealed event's options
+// ---------------------------------------------------------------- a sealed or a team event's options
 const usage = (e: unknown): never => {
   if (!(e instanceof ArgError)) throw e;
   console.error(`error: ${e.message}\nRun with --help for usage.`);
   process.exit(2);
 };
 let sealed: SealedSetup | null = null;
+let chooms: TeamSetup | null = null;
 try {
   const argv = process.argv.slice(2);
   if (!SEALED && flagsGiven(argv).includes('players')) throw new ArgError('--players is for a --sealed event');
-  if (SEALED) sealed = sealedFromFlags({ format: SEALED, players: V.players, rounds: V.rounds, bo: given.bo, top: V.top, argv });
+  for (const x of ['teams', 'team-by']) if (!CHOOMS && flagsGiven(argv).includes(x)) throw new ArgError(`--${x} is for a --chooms event`);
+  if (CHOOMS) chooms = choomsFromFlags({ kind: CHOOMS, teams: V.teams, rounds: V.rounds, top: V.top, argv });
+  else if (SEALED) sealed = sealedFromFlags({ format: SEALED, players: V.players, rounds: V.rounds, bo: given.bo, top: V.top, argv });
 } catch (e) {
   usage(e);
 }
@@ -161,9 +183,39 @@ const readJson = (flag: string, file: string | undefined) => {
     throw new ArgError(`--${flag}: can't read ${file} as JSON (${(e as Error).message})`);
   }
 };
+/** a deck's strength for choosing and drafting teams: its expected win rate against the library */
+const strengthOf = (): Strength => {
+  const rows = new Map((rated() as { name: string; wrField?: number }[]).map((r) => [r.name, r.wrField]));
+  return (d) => rows.get(d.deck.name);
+};
+let team: ChoomsTeams | null = null;
+try {
+  if (chooms && CHOOMS === 'constructed') {
+    const strength = strengthOf();
+    const given = (flag: string, f: () => LibraryDeck[]) => {
+      try {
+        return f();
+      } catch (e) {
+        throw new ArgError(`--${flag}: ${(e as Error).message}`);
+      }
+    };
+    team = choomsTeams({
+      setup: chooms,
+      teamsGiven: V.teams !== undefined,
+      entrants: V.entrants ? given('entrants', () => V.entrants!.split(',').map((x) => x.trim()).filter(Boolean).map(find)) : undefined,
+      field: () => given('field', () => pickField(FIELD, ALL, find, FIELD === 'top16' ? rated() : [])),
+      by: V['team-by'] as TeamBy,
+      strength,
+    });
+    chooms = team.setup;
+  }
+} catch (e) {
+  usage(e);
+}
+
 let built: BuiltEvent = { decks: [], sameList: [], setup: undefined, rounds: 0, top: 0, bestOf: 3 };
 try {
-  if (!sealed) built = buildEvent(
+  if (!sealed && !chooms) built = buildEvent(
     {
       format: V.format as EventFormat | undefined,
       bo: given.bo ?? 3,
@@ -199,7 +251,7 @@ try {
 } catch (e) {
   usage(e);
 }
-if (!sealed && built.decks.length < 2) {
+if (!sealed && !chooms && built.decks.length < 2) {
   console.error(`error: --field ${FIELD} gives ${built.decks.length} deck(s); a tournament needs at least 2`);
   process.exit(2);
 }
@@ -260,12 +312,25 @@ function printPlayers(p: PreparedSealed) {
     );
   }
 }
+/** A team event's teams and their decks in short. */
+function printTeams(p: PreparedTeams) {
+  const decks = new Map(p.decks.map((d) => [d.name, d]));
+  for (const [name, players] of Object.entries(p.run.teams!.block.teams)) {
+    console.log(`  ${name}`);
+    players.forEach((x, k) => {
+      const f = listFacts(decks.get(x)!);
+      const legends = f.legends.map((id) => cardLabel(CARD_BY_ID[id]!)).join(' / ') || 'no Legend';
+      console.log(`    ${k ? '' : '(captain) '}${x}: ${legends}${f.legends.length < 3 ? ` (${3 - f.legends.length} blank Eddie${f.legends.length === 2 ? '' : 's'})` : ''}; ${f.colors.join('/')}, ${f.units} Units, ${f.gear} Gear, ${f.programs} Programs`);
+    });
+  }
+}
 function printStandings(ev: TourneyEvent) {
   ev.standings.forEach((s, i) => console.log(`  ${String(i + 1).padStart(2)}. ${s.deck.padEnd(10)} ${s.mp} points, matches ${s.mw}-${s.ml}, games ${s.gw}-${s.gl}`));
 }
 
 async function main() {
   if (sealed) return mainSealed(sealed);
+  if (chooms) return mainChooms(chooms);
   const s = built.setup;
   const shape = s ? `${s.day2 ? formatLabel(s, built.decks.length) : s.format}${s.pairings ? ', round-1 pairings set by hand' : ''}` : `Swiss ${ROUNDS} rounds Bo${BO}${cutSize(TOP, built.decks.length) ? ` + top ${cutSize(TOP, built.decks.length)}` : ''}`;
   console.log(`Tournament series: ${EVENTS} events × ${built.decks.length} decks (${V.entrants ? 'ordered list' : V.matches || V.bracket ? 'from the file' : FIELD}), ${shape} (${BOT} bot, ${THREADS} threads)`);
@@ -286,6 +351,42 @@ async function main() {
     }
     process.stderr.write('\n');
     console.log(`Event ${n} (${ev.format}): ${ev.champion ? `champion ${ev.champion}` : 'no champion (match list)'}${ev.seeds?.length ? `; bracket seeds: ${ev.seeds.join(' | ')}` : ''}`);
+    if (RECORD) {
+      writeEvent(ev);
+      writeIndex();
+    }
+  }
+  await pool.close();
+}
+
+async function mainChooms(s: TeamSetup) {
+  const cut = cutSize(s.top, s.teams);
+  console.log(`${PLAY_FORMATS[s.format].label}: ${EVENTS} event${EVENTS === 1 ? '' : 's'} × ${s.teams} teams, Swiss ${s.rounds} round${s.rounds === 1 ? '' : 's'} (${MATCH_WORDS})${cut ? ` + top ${cut}` : ''} (${BOT} bot, ${THREADS} threads)`);
+  console.log(`Event ids (= seeds): ${planned[0]}${planned.length > 1 ? `–${planned[planned.length - 1]}` : ''}${RECORD ? (OUT ? ` → ${OUT}` : '') : ' (not recorded)'}`);
+  if (team?.sameList.length) console.log(leftOutLine(team.sameList));
+  if (team?.out.length) console.log(`Left out (${s.teams} teams need ${s.teams * 3} decks): ${team.out.map((d) => d.deck.name).join(', ')}.`);
+  let h2h: EstimateFile | null = null;
+  if (team) {
+    if (fs.existsSync('public/data/h2h.json')) h2h = JSON.parse(fs.readFileSync('public/data/h2h.json', 'utf8')) as EstimateFile;
+    else console.log('No head-to-head file (public/data/h2h.json): the captains take every game to be even.');
+  }
+  const pool = nodePool(THREADS);
+  for (const n of planned) {
+    const o = { bot: BOT, seed: n, name: `Event #${n}` };
+    const p = team ? prepareChooms(s, team.teams(n), { ...o, h2h }) : prepareChoomsSealed(s, o);
+    printTeams(p);
+    const e = p.run.teams!.block.estimates;
+    if ('pairs' in e && e.unknown?.length) console.log(`Without a rating, taken as average by the captains: ${e.unknown.join(', ')}.`);
+    let ev: TourneyEvent;
+    try {
+      ev = await runTournament(p.decks, p.cfg, pool.play, { id: n, ...p.run });
+    } catch (err) {
+      console.error(`\nerror: event ${n} aborted, nothing recorded for it. ${err instanceof GameError ? err.message : String((err as Error)?.stack ?? err)}`);
+      process.exit(1);
+    }
+    process.stderr.write('\n');
+    console.log(`Event ${n} (${PLAY_FORMATS[s.format].label}, ${ev.format}): champion ${ev.champion}${ev.seeds?.length ? `; top cut: ${ev.seeds.join(' | ')}` : ''}`);
+    printStandings(ev);
     if (RECORD) {
       writeEvent(ev);
       writeIndex();

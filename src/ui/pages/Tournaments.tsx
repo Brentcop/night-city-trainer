@@ -2,7 +2,8 @@
 // bracket; events in other formats or with pairings set by hand (src/lib/eventFormats.ts) are marked "custom" and shown
 // in their own shape (round-robin table, match list, bracket without Swiss). Titles here count standard events only.
 // An event of another format than constructed (src/lib/playFormat.ts) carries its format's chip and counts in no figure; a
-// sealed event's entrants are players with decks of their own (src/lib/sealedRecord.ts hasPlayers), never library decks.
+// sealed event's entrants are players with decks of their own (src/lib/sealedRecord.ts hasPlayers), never library decks, and
+// a team event's are teams (src/lib/teamRecord.ts).
 // An event's header offers "Run this event again" (components/RerunEvent.tsx): the runner opened with its own setup.
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import index from '../../data/tournaments.json';
@@ -10,6 +11,8 @@ import { arrangedNote, type EventSetup, type GameRec } from '../../lib/tournamen
 import { tierLabel } from '../../ai/tiers';
 import { isConstructedEvent, playFormatLabel, playFormatNote } from '../../lib/playFormat';
 import { hasPlayers, matchPlay, sealedFormatOf } from '../../lib/sealedRecord';
+import { readTeams, teamFormatOf } from '../../lib/teamRecord';
+import { playerDeckLink } from '../deckLookup';
 import { parseEventId } from '../runParams';
 import { PageHead } from '../components/PageHead';
 import { CURRENT_SIM_VERSION, isHistorical } from '../../lib/playedRecord';
@@ -29,6 +32,9 @@ const EventLuckPanel = lazy(() => import('../components/luck/EventLuckPanel'));
 // a sealed event's packs and decks, and its re-run, bring the packs and the deck builder
 const SealedPanel = lazy(() => import('../components/sealed/SealedPanel'));
 const SealedRerun = lazy(() => import('../components/sealed/SealedRerun'));
+// a team event's teams and its re-run
+const TeamPanel = lazy(() => import('../components/teams/TeamPanel'));
+const TeamRerun = lazy(() => import('../components/teams/TeamRerun'));
 
 interface EventLite {
   id: number;
@@ -77,6 +83,7 @@ export function TournamentsPage({ initial }: { initial?: string }) {
   const library = useMemo(() => allDecks(), []);
   const luckOn = useFeature('luck');
   const sealedOn = useFeature('sealedEvents');
+  const teamsOn = useFeature('teamEvents');
   // ?e= must name a recorded event; anything else (missing, `abc`, unknown id) opens the latest constructed one
   const [sel, setSel] = useState<number | undefined>(() => parseEventId(initial, I.events.map((e) => e.id)) ?? (CONSTRUCTED[CONSTRUCTED.length - 1] ?? I.events[I.events.length - 1])?.id);
   const ev = I.events.find((e) => e.id === sel);
@@ -86,7 +93,9 @@ export function TournamentsPage({ initial }: { initial?: string }) {
   const full = loaded && loaded.id === sel ? loaded.full : null;
   const loadError = loaded && loaded.id === sel ? loaded.error : undefined;
   // the event's decks: its setup (once loaded) says which entrants are copies of a deck ("X #2" plays X)
-  const lib = useEventLib(full?.setup, hasPlayers(ev));
+  const lib = useEventLib(full?.setup, teamFormatOf(ev) ? 'teams' : hasPlayers(ev));
+  /** a constructed player's deck page in a team event */
+  const deckLink = (player: string) => playerDeckLink(full, player, (file) => library.find((d) => d.file === file));
   const [match, setMatch] = useState<(MatchView & { games: GameRec[] }) | null>(null);
   useEffect(() => {
     setMatch(null);
@@ -194,11 +203,16 @@ export function TournamentsPage({ initial }: { initial?: string }) {
                 Event #{ev.id} {ev.custom && <span className="tag ev-set">custom</span>} <FormatChip ev={ev} />
               </h2>
               <span className="muted small">
-                {ev.format} · {ev.entrants} {lib.players ? 'players' : 'decks'} · {ev.games} games · {tierLabel(ev.bot)} bots
+                {ev.format} · {ev.entrants} {lib.teams ? 'teams' : lib.players ? 'players' : 'decks'} · {ev.games} games · {tierLabel(ev.bot)} bots
                 <RecordedAt iso={ev.date} prefix=" · recorded " />
               </span>
             </div>
-            {full && !sealedFormatOf(full) && <RerunEvent event={full} lib={library} />}
+            {full && !sealedFormatOf(full) && !teamFormatOf(full) && <RerunEvent event={full} lib={library} />}
+            {full && teamFormatOf(full) && teamsOn && (
+              <Suspense fallback={null}>
+                <TeamRerun event={full} lib={library} />
+              </Suspense>
+            )}
             {full && sealedFormatOf(full) && sealedOn && (
               <Suspense fallback={null}>
                 <SealedRerun event={full} />
@@ -214,6 +228,7 @@ export function TournamentsPage({ initial }: { initial?: string }) {
                 lib={lib}
                 note={!counted ? `${playFormatLabel(ev)}: not counted as a title` : ev.custom ? 'custom event: not counted as a title' : `${titles.get(lib.base(ev.champion)) ?? 1} title${(titles.get(lib.base(ev.champion)) ?? 1) > 1 ? 's' : ''} across standard events (titles are partly luck)`}
                 list={full?.decks[ev.champion]}
+                team={full ? readTeams(full)?.teams[ev.champion]?.map((p) => ({ player: p, list: full.decks[p]!, href: deckLink(p) })) : undefined}
               />
             )}
             {ev.bracket.length > 0 && (
@@ -224,6 +239,11 @@ export function TournamentsPage({ initial }: { initial?: string }) {
           {full && sealedFormatOf(full) && (
             <Suspense fallback={null}>
               <SealedPanel ev={full} />
+            </Suspense>
+          )}
+          {full && teamFormatOf(full) && (
+            <Suspense fallback={null}>
+              <TeamPanel ev={full} deckLink={deckLink} />
             </Suspense>
           )}
           {full && !lib.players && (
@@ -267,7 +287,7 @@ export function TournamentsPage({ initial }: { initial?: string }) {
           </div>
         </>
       )}
-      {match && full && opened && <MatchModal m={match} decks={opened.decks} blankEddies={opened.blankEddies} refused={opened.refused} bot={full.bot} lib={lib} onClose={() => setMatch(null)} simVersion={full.simVersion} bestOf={full.config?.bestOf} />}
+      {match && full && opened && <MatchModal m={match} decks={opened.decks} blankEddies={opened.blankEddies} refused={opened.refused} games={opened.games} deckLink={deckLink} bot={full.bot} lib={lib} onClose={() => setMatch(null)} simVersion={full.simVersion} bestOf={full.config?.bestOf} />}
     </div>
   );
 }

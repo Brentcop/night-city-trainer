@@ -69,6 +69,11 @@ export interface WatchMatch {
   dealt?: (i: number) => { seed: number; first: PlayerId } | null;
   /** the event is still running (a game not dealt yet may still come) */
   live?: () => boolean;
+  /**
+   * A team match: who plays a game (its names and lists), in place of the match's own two sides; null while its players are
+   * not paired. Absent on every other match.
+   */
+  sides?: (i: number) => { names: [string, string]; lists: [Pick<DeckList, 'legends' | 'main'>, Pick<DeckList, 'legends' | 'main'>] } | null;
   /** watch only this game of the match (0-based) */
   only?: number;
 }
@@ -102,8 +107,9 @@ export function nextGame(m: WatchMatch, seen: readonly WatchOutcome[]): NextGame
   }
   const recorded = m.recorded();
   const rec = recorded[i];
+  const who = m.sides ? m.sides(i) : m;
   const job = rec ?? m.dealt?.(i) ?? null;
-  if (!job) {
+  if (!job || !who) {
     if (m.only === undefined && m.complete() && i >= recorded.length) return { kind: 'over' };
     return m.live?.() ? { kind: 'wait', index: i } : { kind: 'stopped', index: i };
   }
@@ -112,7 +118,7 @@ export function nextGame(m: WatchMatch, seen: readonly WatchOutcome[]): NextGame
     index: i,
     source: {
       kind: 'event',
-      decks: [deckOf(m.names[0], m.lists[0]), deckOf(m.names[1], m.lists[1])],
+      decks: [deckOf(who.names[0], who.lists[0]), deckOf(who.names[1], who.lists[1])],
       seed: job.seed,
       first: job.first,
       bot: m.bot,
