@@ -173,9 +173,9 @@ S about an hour, M a few hours, L most of a night, per agent including tests. Ex
 | Wave | ID | Ticket | Size | Needs | Status |
 |---|---|---|---|---|---|
 | 1 | EXP-1 | Sim export as deck-builder link + text; JSON removed | S | | done (2026-12-01) |
-| 1 | EXP-2 | Decks editor accepts a pasted sim deck-builder link | S | | todo |
+| 1 | EXP-2 | Decks editor accepts a pasted sim deck-builder link | S | | done (2026-12-01) |
 | 2 | SRC-0 | Check the 11-30 outside-meta run | S | | done (2026-12-01) |
-| 2 | SRC-3 | Imported decks dated by the import run | S | | todo |
+| 2 | SRC-3 | Imported decks dated by the import run | S | | done (2026-12-01) |
 | 2 | SRC-4 | Import the owner's sim deck-builder links and rate them | S | optional links file | skipped (no links file) |
 | 2 | SRC-1 | choom.gg discovery works on real pages | M | | todo |
 | 2 | SRC-2 | Weekly deck-finding job | L | SRC-1 | todo |
@@ -398,3 +398,8 @@ When you stop for the night, write the morning summary (section 0), update the b
 - **SRC-0 done:** the 11-30 run worked: it read the site's robots file and reports in 15 s, every check passed, and the
   data file came out unchanged, so it uploaded nothing and skipped the commit. That is the designed "week with nothing
   new", now seen on GitHub for the first time. No fix needed.
+- **EXP-2 done:** the Decks editor's import box reads one pasted sim deck-builder link from its own text (no request);
+  pasting any of the 18 recorded links gives back its deck. A link with no list, another site, or a page gets a plain
+  reason and the box stays open. `src/lib/pasteDeck.ts`.
+- **SRC-3 done:** an imported deck is dated by the day its import ran (`collectedDay`), on the command line and the admin
+  page alike, and the output says which day was used.

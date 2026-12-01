@@ -1,9 +1,10 @@
 // #/decks: the deck library gallery, or (with a deck in the URL or "New") the editor workbench.
-import { useEffect, useState } from 'react';
-import { deckColors, parseDeck, validateDeck } from '../../engine/deck';
+import { useEffect, useRef, useState } from 'react';
+import { deckColors, validateDeck } from '../../engine/deck';
 import type { DeckList } from '../../engine/types';
 import { allDecks, upsertCustom } from '../../lib/browserLibrary';
 import { shortCredit } from '../../lib/library';
+import { readPaste } from '../../lib/pasteDeck';
 import { findDeck } from '../components/DeckPicker';
 import { customSaveName, isBuiltin } from '../deckLookup';
 import { ProvenanceBlock } from '../components/Provenance';
@@ -67,8 +68,12 @@ function DeckWorkbench({ initial, onGallery }: { initial?: string; onGallery: ()
   const [importText, setImportText] = useState('');
   const [importMsg, setImportMsg] = useState(initial && !start ? `No deck matches the link “${initial}” — it may have been deleted or renamed. Started a new empty deck instead.` : '');
   const [showImport, setShowImport] = useState(false);
+  const [reading, setReading] = useState(false);
   const [listQ, setListQ] = useState('');
   const dirty = deckSig(draft) !== baseline;
+  // read after an await too (a pasted link loads its reader first), so it must be the draft's state then
+  const dirtyNow = useRef(dirty);
+  dirtyNow.current = dirty;
 
   // Unsaved edits: warn before the tab closes, and before any in-app link (top nav, Play it, View profile…) leaves the editor.
   useEffect(() => {
@@ -95,7 +100,7 @@ function DeckWorkbench({ initial, onGallery }: { initial?: string; onGallery: ()
   }, [dirty]);
   useEffect(() => syncUrl(sel), [sel]);
 
-  const discardOk = () => !dirty || window.confirm('You have unsaved changes to this deck. Discard them?');
+  const discardOk = () => !dirtyNow.current || window.confirm('You have unsaved changes to this deck. Discard them?');
   // the draft came from an import (recorded with the saved deck, for the profile's "My decks")
   const [imported, setImported] = useState(false);
   const load = (file: string, deck: DeckList) => {
@@ -113,14 +118,21 @@ function DeckWorkbench({ initial, onGallery }: { initial?: string; onGallery: ()
     setImportMsg('');
   };
 
-  const doImport = () => {
+  const doImport = async () => {
+    if (reading) return;
+    setReading(true);
+    const pasted = await readPaste(importText);
+    setReading(false);
+    if (!pasted.ok) {
+      setImportMsg(pasted.why); // the panel stays open, so the paste can be put right
+      return;
+    }
     if (!discardOk()) return;
-    const { deck, errors } = parseDeck(importText, 'Imported deck');
-    setDraft(deck);
+    setDraft(pasted.deck);
     setImported(true);
     setSel('');
     setBaseline(deckSig(EMPTY_DECK())); // an import is unsaved work until it is saved
-    setImportMsg(errors.length ? `Imported with ${errors.length} unrecognized line(s): ${errors.slice(0, 5).join(' | ')}` : `Imported "${deck.name}".`);
+    setImportMsg(pasted.said);
     setShowImport(false);
   };
 
@@ -213,18 +225,23 @@ function DeckWorkbench({ initial, onGallery }: { initial?: string; onGallery: ()
             <h3>Import a deck list</h3>
             <p className="small muted">
               Paste from choom.gg (Export &amp; Share → Copy list, either "choom.gg" or "Official" format), the official deck builder, ChoomBattler,
-              cyberpunk-tcg-sim.online (text or deck JSON), or a plain list like <code>3 Psycho Squad</code> / <code>3x Towerfall</code>. Legends are
-              detected automatically.
+              cyberpunk-tcg-sim.online (text, deck JSON, or a deck-builder link that has the list in it), or a plain list like{' '}
+              <code>3 Psycho Squad</code> / <code>3x Towerfall</code>. Legends are detected automatically. A link is read from its own text: no page is
+              opened.
             </p>
             <textarea aria-label="Deck list to import" rows={12} value={importText} onChange={(e) => setImportText(e.target.value)} placeholder={'# My deck\n// Legends (3)\n1 Dexter DeShawn: Off the Grid\n...'} />
             <div className="row" style={{ marginTop: 8 }}>
-              <button className="primary" onClick={doImport} disabled={!importText.trim()}>
+              <button className="primary" onClick={() => void doImport()} disabled={!importText.trim()} aria-busy={reading || undefined}>
                 Parse deck
               </button>
             </div>
           </div>
         )}
-        {importMsg && <div className="panel small">{importMsg}</div>}
+        {importMsg && (
+          <div className="panel small" role="status" style={{ overflowWrap: 'anywhere' }}>
+            {importMsg}
+          </div>
+        )}
 
         <div className="panel">
           <div className="spread">
