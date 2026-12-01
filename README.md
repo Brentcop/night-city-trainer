@@ -82,6 +82,8 @@ Visual replays show a game on the real board; click a log line to rewind to it.
 | `npm run build-h2h` | Rebuilds `public/data/h2h.json` (head-to-heads for the Deck Lab) from the recorded events. |
 | `npm run bundle-reports` | Bundles per-deck report data from `reports/` into `src/data/deckReports.json` for the deck profile page. |
 | `npm run refresh` | `bundle-reports`, then `scripts/plan.ts`, then `build-h2h`. |
+| `npm run clips -- [flags]` | Takes in the pages saved by the browser extension in `tools/clipper/` and says what they hold; everything stays in the gitignored `data/raw/clips/` ([docs/CLIPS.md](docs/CLIPS.md)). |
+| `npm run video -- <command>` | Captions, stills and judgement notes of one video a person names; everything stays in the gitignored `data/raw/video/` ([docs/VIDEO.md](docs/VIDEO.md)). |
 | `npm run check:data` | Read-only consistency check of the recorded data: the event index matches `public/tournaments/`, `h2h.json` covers every event, every event records its `simVersion` and a run manifest, and every manifest has a known schema and deck ids that match the stored lists. Exits 1 on a problem. |
 
 ## Matchup scripts

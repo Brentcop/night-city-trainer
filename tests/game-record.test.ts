@@ -261,7 +261,7 @@ describe('export and replay', () => {
     expect(pr.errors).toEqual([]);
     expect(pr.unknownLines).toEqual([a.line]);
     const r = await replayRecord(pr.record!, { seed: 1, resolveDeck });
-    expect(r.stop).toEqual({ line: a.line, message: `Line ${a.line} says “p2 hand: ?, ?, ?, ?, ?, ?”, which holds a hidden card or value (?); this replay needs every card and every die, and records with hidden information can't be replayed yet.` });
+    expect(r.stop).toEqual({ line: a.line, message: `Line ${a.line} says “p2 hand: ?, ?, ?, ?, ?, ?”, which holds a hidden card or value (?); this replay needs every card and every die (records with hidden cards are sampled: “npm run record -- check” and “compare”).` });
     const b = parsed(ex.text);
     b.header.decks[1] = { kind: 'unknown' };
     expect((await replayRecord(b, { seed: 1, resolveDeck })).stop!.message).toBe('The header does not say p2\'s deck (“p2 deck: ?”); this replay needs both deck lists.');

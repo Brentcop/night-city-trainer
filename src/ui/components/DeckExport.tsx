@@ -67,7 +67,7 @@ function SimLinkBlock({ deck }: { deck: DeckList }) {
         </div>
       </div>
       <pre className="export-link">{made.link}</pre>
-      <p className="small muted">We have not checked that the sim opens this link. If it does not, use the text below.</p>
+      <p className="small muted">The sim opened a link like this with the deck filled in when it was tried by hand (1 December 2026). If yours does not open, use the text below.</p>
     </>
   );
 }

@@ -20,6 +20,7 @@ export function canonicalState(s: GameState): Json {
     if (!c) return `missing ${u}`;
     const v: { [k: string]: Json } = { id: c.defId, owner: c.owner, controller: c.controller, spent: c.spent, lag: c.lag, faceUp: c.faceUp, known: !!c.known, goSolo: c.goSolo };
     if (c.zone === 'field') v.enteredTurn = c.enteredTurn;
+    if (c.blank) v.blank = true;
     if (c.gear.length) v.gear = c.gear.map((g) => name.get(g) ?? `?${g}`);
     if (c.host !== null) v.host = name.get(c.host) ?? `?${c.host}`;
     return v;

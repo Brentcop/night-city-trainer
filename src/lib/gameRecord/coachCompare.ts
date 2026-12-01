@@ -12,6 +12,8 @@
 // The coach's grades carry noise that the replay seed draws (its play-outs re-deal unseen cards from the replay's random
 // state and deck order), so a record is compared under several replay seeds (compareSeeds) and the runs are lined up
 // decision by decision (aggregateSeeds): a move is a settled Mistake only under four fifths of the seeds (settledCount).
+// A record with hidden cards is compared over samples of it (compareSamples, ./sample.ts): each sample is one more report,
+// lined up by the record's lines, and a decision whose player's own hand was partly dealt by the sampler says so.
 import { adviseRequest, COACH_WORLDS, coachAdvises, coachRequest, coachWorthAsking, gradeFully, scorable, type Advice, type CoachRequest, type MoveGrade } from '../../ai/coach';
 import type { SeatLift } from '../../ai/packageLift';
 import { Game } from '../../engine/engine';
@@ -24,6 +26,7 @@ import { isRollIn, seatName } from './describe';
 import { reasonCode } from './exporter';
 import { eventText, hasUnknown, type GameRecord } from './notation';
 import { replayRecord, type ReplayOptions, type ReplayResult, type ReplayStop } from './replay';
+import { sampleRecords, type Assumption, type OwnHand, type Sample, type SampleOptions } from './sample';
 
 /** The bot tiers a comparison can ask (makeBot names). */
 export const COMPARE_BOTS = ['easy', 'medium', 'hard'] as const;
@@ -44,6 +47,8 @@ export interface CompareOptions {
   lift?(g: Game, seat: PlayerId): SeatLift | undefined;
   /** called after each compared or skipped decision (progress, timing); never changes the report */
   onStep?(x: { n: number; compared: boolean; ms: { coach: number; bots: Record<string, number> } }): void;
+  /** a sample of a record with hidden cards: what was known of the deciding player's hand, per decision (Sample.own) */
+  own?: readonly OwnHand[];
 }
 
 export interface BotPick {
@@ -84,6 +89,10 @@ export interface ComparedDecision {
     agrees: boolean;
   };
   bots: BotPick[];
+  /** in a sample: the place of this decision in the written record, the same in every sample */
+  key?: string;
+  /** in a sample: what was known of the deciding player's own hand */
+  own?: OwnHand;
 }
 
 export type SkipReason = 'forced' | 'not-advised' | 'declined';
@@ -121,6 +130,8 @@ export interface CompareReport {
   skipped: SkippedDecision[];
   /** decisions of seats not compared */
   otherSeats: number;
+  /** the record stops in mid-game (a record of part of a game) */
+  partial?: true;
   /** how the replayed game ended (null when it stopped) */
   result: { winner: PlayerId | 'tie' | null; turn: number; reason: string } | null;
 }
@@ -189,7 +200,7 @@ export const botSeedFor = (base: number, n: number, bot: CompareBot) => (base + 
  */
 export function hiddenRefusal(rec: GameRecord, seats: readonly PlayerId[]): string | null {
   const who = seats.map(seatName).join(' and ');
-  const need = `compare needs a full-information record for the seat${seats.length > 1 ? 's' : ''} it compares (every card in hand, every draw, every Legend and every die), and records with hidden cards can't be compared yet`;
+  const need = `compare needs a full-information record for the seat${seats.length > 1 ? 's' : ''} it compares (every card in hand, every draw, every Legend and every die); a record with hidden cards is compared over samples of it`;
   for (const p of seats) if (rec.header.decks[p].kind === 'unknown') return `The header does not say ${seatName(p)}'s deck (“${seatName(p)} deck: ?”), and ${seatName(p)} is compared: ${need}.`;
   if (rec.header.first === null) return `The header does not say who went first (“first: ?”): ${need}.`;
   for (const l of rec.lines) {
@@ -224,8 +235,13 @@ export async function compareRecord(rec: GameRecord, o: CompareOptions): Promise
   if (refused) return { ...base, refused, replay: null };
 
   let n = 0;
+  let m = 0; // decisions other than payments and effect order, as a sample counts them
+  const keys = new Map<string, number>();
   const onDecision: ReplayOptions['onDecision'] = async ({ game: g, decision: d, line, answer }) => {
     n++;
+    const own = d.kind !== 'pay' && d.kind !== 'order' ? o.own?.[m++] : undefined;
+    const at = `${line?.line ?? 0}${line?.implied ? `+${seatName(d.player)} ${d.kind}` : ''}`;
+    keys.set(at, (keys.get(at) ?? 0) + 1);
     const turn = g.s.turn;
     if (!seats.includes(d.player)) {
       base.otherSeats++;
@@ -268,9 +284,11 @@ export async function compareRecord(rec: GameRecord, o: CompareOptions): Promise
       turn,
       seat: d.player,
       kind: decisionKind(d),
-      recorded: line ? eventText(line.ev) : null,
+      recorded: line ? `${eventText(line.ev)}${line.implied ? ' (not written)' : ''}` : null,
       played: optionName(d, answer),
       playedIndex: answer,
+      ...(o.own ? { key: `${at}#${keys.get(at)}` } : {}),
+      ...(own ? { own } : {}),
       coach: { index: advice.index, pick: optionName(d, advice.index), why: advice.why, grade, rating: verdictName(grade.verdict, grade.gap), words: gradeWords(grade, !scorable(d)), agrees: sameMove(d, answer, advice.index) },
       bots: picks,
     });
@@ -279,6 +297,7 @@ export async function compareRecord(rec: GameRecord, o: CompareOptions): Promise
   const r = await replayRecord(rec, { seed: o.seed, resolveDeck: o.resolveDeck, onDecision });
   base.decisions = n;
   if (r.state) base.decks = [r.state.players[0].name, r.state.players[1].name];
+  if (!r.ok && o.own && r.stop?.ranOut) return { ...base, ok: true, partial: true, replay: r };
   if (!r.ok) return { ...base, ...(r.stop ? { stop: r.stop } : {}), replay: r };
   const s = r.state!;
   return { ...base, ok: true, result: { winner: s.winner, turn: s.turn, reason: reasonCode(s.winReason) ?? s.winReason }, replay: r };
@@ -436,6 +455,8 @@ export interface SeedDecision {
   /** the median of the gaps the coach measured (Gigs), null when none */
   medianGap: number | null;
   bots: { bot: CompareBot; picks: Tally[]; agrees: number }[];
+  /** samples: the deciding player's own hand (the most cards dealt by the sampler, over the samples) */
+  own?: OwnHand;
 }
 
 const median = (xs: number[]): number | null => {
@@ -447,12 +468,22 @@ const median = (xs: number[]): number | null => {
 
 /** Every compared decision of the per-seed reports (one report per replay seed), lined up by its place in the game. Pure. */
 export function aggregateSeeds(reports: readonly CompareReport[]): SeedDecision[] {
-  const byN = new Map<number, ComparedDecision[]>();
-  for (const r of reports) for (const c of r.compared) byN.set(c.n, [...(byN.get(c.n) ?? []), c]);
-  return [...byN.entries()]
-    .sort(([a], [b]) => a - b)
-    .map(([, cs]) => {
+  const byN = new Map<string, ComparedDecision[]>();
+  for (const r of reports)
+    for (const c of r.compared) {
+      const k = c.key ?? String(c.n);
+      byN.set(k, [...(byN.get(k) ?? []), c]);
+    }
+  // samples do not all ask the same questions, so their decisions are in the order of the record's lines
+  const order = (c: ComparedDecision) => (c.key === undefined ? c.n : (c.line ?? 0));
+  return [...byN.values()]
+    .sort((a, b) => order(a[0]!) - order(b[0]!) || a[0]!.n - b[0]!.n)
+    .map((cs) => {
       const c = cs[0]!;
+      // a hidden card (a sale nobody saw) is another card in each sample: the move is named without it
+      const varies = cs.some((x) => x.played !== c.played);
+      const played = varies ? `${c.played.split(' ')[0]!} a hidden card (another in each sample)` : c.played;
+      const pickName = (x: ComparedDecision, pick: string) => (varies && pick === x.played ? played : pick);
       const gaps = cs.flatMap((x) => (x.coach.grade.gap !== null && verdictRating(x.coach.grade.verdict, x.coach.grade.gap) !== null ? [x.coach.grade.gap] : []));
       const bots = c.bots.map((b) => {
         const ps = cs.flatMap((x) => x.bots.filter((y) => y.bot === b.bot));
@@ -466,15 +497,16 @@ export function aggregateSeeds(reports: readonly CompareReport[]): SeedDecision[
         seat: c.seat,
         kind: c.kind,
         recorded: c.recorded,
-        played: c.played,
+        played,
         seeds: cs.length,
-        picks: tally(cs.map((x) => x.coach.pick)),
+        picks: tally(cs.map((x) => pickName(x, x.coach.pick))),
         ratings: tally(cs.map((x) => x.coach.rating ?? 'not measured')),
         agrees: cs.filter((x) => x.coach.agrees).length,
         mistakes: cs.filter((x) => x.coach.grade.verdict === 'mistake').length,
         slips: cs.filter((x) => x.coach.grade.verdict === 'inaccuracy').length,
         medianGap: median(gaps),
         bots,
+        ...(cs.some((x) => x.own) ? { own: { hand: Math.max(...cs.map((x) => x.own?.hand ?? 0)), dealt: Math.max(...cs.map((x) => x.own?.dealt ?? 0)), later: Math.max(...cs.map((x) => x.own?.later ?? 0)) } } : {}),
       };
     });
 }
@@ -510,21 +542,36 @@ const pctOf = (a: number, b: number) => (b ? Math.round((100 * a) / b) : 0);
 const ofRange = (pairs: readonly [number, number][]) => `${range(pairs.map((p) => p[0]))} of ${range(pairs.map((p) => p[1]))} (${range(pairs.map((p) => pctOf(p[0], p[1])), (x) => `${x}%`)})`;
 const GRADE_ORDER = ['A', 'B', 'C', 'D', 'F'];
 
+/** What a report over samples says beside the figures. */
+export interface SampleWords {
+  notes: string[];
+}
+const ownText = (d: SeedDecision, n: number): string => {
+  const parts: string[] = [];
+  if (d.own && d.own.dealt + d.own.later > 0)
+    parts.push(`own hand of ${d.own.hand}: ${[d.own.dealt ? `up to ${d.own.dealt} dealt at random, so uncertain` : '', d.own.later ? `up to ${d.own.later} placed from later lines` : ''].filter(Boolean).join(', ')}`);
+  if (d.own && d.seeds < n) parts.push(`asked in ${d.seeds} of ${n} samples`);
+  return parts.length ? `  [${parts.join('; ')}]` : '';
+};
+
 /**
  * The comparison under several replay seeds as plain text. One report gives exactly compareText; with more, each
  * decision gives the coach's pick and grade as how often each came up, and the summary gives ranges over the seeds and
  * the costly moves split into settled and sometimes.
  */
-export function seedsText(reports: readonly CompareReport[], file = 'record'): string {
+export function seedsText(reports: readonly CompareReport[], file = 'record', samples?: SampleWords): string {
   const first = reports[0];
   if (!first) return '';
-  if (reports.length === 1 || first.refused) return compareText(first, file);
+  if ((reports.length === 1 && !samples) || first.refused) return compareText(first, file);
   const N = reports.length;
+  const seedsWord = samples ? 'samples' : 'replay seeds';
+  const over = samples ? 'samples' : 'seeds';
   const seeds = reports.map((r) => r.seed);
   const out: string[] = [];
   out.push(`Compare ${file}: ${first.players[0]} (p1, ${first.decks[0]}) vs ${first.players[1]} (p2, ${first.decks[1]})`);
-  out.push(`Seats compared: ${seatsWords(first.seats)}. Bots: ${first.bots.length ? first.bots.map((b) => BOT_NAME[b]).join(', ') : 'none'}. Replay seeds ${seeds.join(', ')}${first.bots.length ? `, bot seed ${first.botSeed}` : ''}.`);
-  out.push(`Each grade is how often it came up over the ${N} replay seeds ("Mistake in 5 of 5", "Best in 3 of 5, Mistake in 2"); a pick likewise when it changes.`);
+  out.push(`Seats compared: ${seatsWords(first.seats)}. Bots: ${first.bots.length ? first.bots.map((b) => BOT_NAME[b]).join(', ') : 'none'}. ${samples ? `Samples of the hidden cards, and replay seeds, ${seeds.join(', ')}` : `Replay seeds ${seeds.join(', ')}`}${first.bots.length ? `, bot seed ${first.botSeed}` : ''}.`);
+  out.push(`Each grade is how often it came up over the ${N} ${seedsWord} ("Mistake in 5 of 5", "Best in 3 of 5, Mistake in 2"); a pick likewise when it changes.`);
+  if (samples) out.push(...samples.notes);
   out.push('');
   out.push(`line ${'[time]'.padEnd(9)} turn seat kind      played  →  coach: pick; grade${first.bots.map((b) => `  ·  ${BOT_NAME[b]}`).join('')}`);
   const ds = aggregateSeeds(reports);
@@ -537,20 +584,21 @@ export function seedsText(reports: readonly CompareReport[], file = 'record'): s
     const tm = (d.time ? `[${d.time}]` : '').padEnd(9);
     const gap = d.mistakes + d.slips > 0 && d.medianGap !== null ? ` (median ${behindText(d.medianGap)})` : '';
     const bots = d.bots.map((b) => `  ·  ${BOT_NAME[b.bot]}: ${pickText(d, b.picks)}`).join('');
-    out.push(`${ln} ${tm} T${String(d.turn).padEnd(3)} ${seatName(d.seat)}   ${d.kind.padEnd(9)} ${d.played}  →  coach: ${pickText(d, d.picks)}; ${tallyText(d.ratings, d.seeds)}${gap}${bots}`);
+    out.push(`${ln} ${tm} T${String(d.turn).padEnd(3)} ${seatName(d.seat)}   ${d.kind.padEnd(9)} ${d.played}  →  coach: ${pickText(d, d.picks)}; ${tallyText(d.ratings, d.seeds)}${gap}${bots}${ownText(d, N)}`);
   }
   out.push('');
   out.push('Summary');
   const stopped = reports.find((r) => !r.ok);
   if (stopped) out.push(`  The replay stopped${stopped.stop?.line ? ` at line ${stopped.stop.line}` : ''}: ${stopped.stop?.message ?? 'unknown reason'} The figures below cover the decisions before it.`);
-  else if (first.result) out.push(`  The game replays to the end as recorded under every seed: ${first.result.winner === null || first.result.winner === 'tie' ? 'a draw' : `${seatName(first.result.winner)} wins`} at turn ${first.result.turn} (${first.result.reason}).`);
+  else if (first.partial) out.push('  The record stops in mid-game: the figures below cover the decisions in it.');
+  else if (first.result) out.push(`  The game replays to the end as recorded under every ${samples ? 'sample' : 'seed'}: ${first.result.winner === null || first.result.winner === 'tie' ? 'a draw' : `${seatName(first.result.winner)} wins`} at turn ${first.result.turn} (${first.result.reason}).`);
   const mine = first.compared.length + first.skipped.length;
   out.push(`  Decisions: ${first.decisions} in the game; ${mine} of ${seatsWords(first.seats)}${first.otherSeats ? ` (${first.otherSeats} of the other seat not compared)` : ''}: ${range(reports.map((r) => r.compared.length))} compared, ${range(reports.map((r) => r.skipped.length))} skipped.`);
   for (const k of Object.keys(SKIP_WORDS) as SkipReason[]) {
     const xs = reports.map((r) => r.skipped.filter((s) => s.reason === k).length);
     if (xs.some((x) => x > 0)) out.push(`    skipped, ${SKIP_WORDS[k]}: ${range(xs)}`);
   }
-  out.push(`  Scorecard, as the Play page counts it, the range over the ${N} seeds (moves the coach measured against its pick: main-phase moves and reactions; choices it decides by rule are not measured):`);
+  out.push(`  Scorecard, as the Play page counts it, the range over the ${N} ${over} (moves the coach measured against its pick: main-phase moves and reactions; choices it decides by rule are not measured):`);
   for (const p of first.seats) {
     const per = reports.map((r) => r.compared.filter((c) => c.seat === p).map((c) => c.coach.grade));
     const sums = per.map((gs) => coachSummary(gs));
@@ -565,7 +613,7 @@ export function seedsText(reports: readonly CompareReport[], file = 'record'): s
       `    ${seatName(p)} (${first.players[p]}): grade ${grades.length === 1 ? grades[0] : `${grades[0]} to ${grades[grades.length - 1]}`}, ${ofRange(sums.map((s) => [s?.fine ?? 0, s?.measured ?? 0]))} decisions that mattered Best or a Close call${close.some((x) => x > 0) ? `; ${range(close)} close calls counted as fine` : ''}${unmeasured.some((x) => x > 0) ? `; ${range(unmeasured)} not measured` : ''}.`,
     );
   }
-  out.push(`  Agreement with the record's moves (the same option, or another copy of the same card), the range over the ${N} seeds:`);
+  out.push(`  Agreement with the record's moves (the same option, or another copy of the same card), the range over the ${N} ${over}:`);
   const measuredOf = (r: CompareReport) => r.compared.filter((x) => verdictRating(x.coach.grade.verdict, x.coach.grade.gap) !== null);
   out.push(
     `    the coach: ${ofRange(reports.map((r) => [r.compared.filter((x) => x.coach.agrees).length, r.compared.length]))} of the compared decisions; ${ofRange(reports.map((r) => [measuredOf(r).filter((x) => x.coach.agrees).length, measuredOf(r).length]))} of the measured ones`,
@@ -583,12 +631,12 @@ export function seedsText(reports: readonly CompareReport[], file = 'record'): s
       return;
     }
     out.push(`  ${title}:`);
-    for (const d of xs) out.push(`    ${at(d)}, turn ${d.turn}, ${seatName(d.seat)}: ${d.played}  →  coach: ${pickText(d, d.picks)}; ${tallyText(d.ratings, d.seeds)}${d.medianGap !== null ? `; median ${behindText(d.medianGap)}` : ''}`);
+    for (const d of xs) out.push(`    ${at(d)}, turn ${d.turn}, ${seatName(d.seat)}: ${d.played}  →  coach: ${pickText(d, d.picks)}; ${tallyText(d.ratings, d.seeds)}${d.medianGap !== null ? `; median ${behindText(d.medianGap)}` : ''}${ownText(d, N)}`);
   };
-  listMoves(`Costliest moves, settled (a Mistake or worse under at least ${need} of the ${N} seeds), largest median gap first`, settled);
-  listMoves(`Sometimes a Mistake, NOT settled (a Mistake or worse under at least one seed but fewer than ${need}; read these as uncertain), largest median gap first`, sometimes);
+  listMoves(`Costliest moves, settled (a Mistake or worse under at least ${need} of the ${N} ${over}), largest median gap first`, settled);
+  listMoves(`Sometimes a Mistake, NOT settled (a Mistake or worse under at least one ${samples ? 'sample' : 'seed'} but fewer than ${need}; read these as uncertain), largest median gap first`, sometimes);
   const slipsOnly = ds.filter((d) => d.slips > 0 && d.mistakes === 0).length;
-  if (slipsOnly) out.push(`  ${slipsOnly} other move${slipsOnly === 1 ? ' was' : 's were'} a Slip under at least one seed (behind by more than the noise, less than a Mistake).`);
+  if (slipsOnly) out.push(`  ${slipsOnly} other move${slipsOnly === 1 ? ' was' : 's were'} a Slip under at least one ${samples ? 'sample' : 'seed'} (behind by more than the noise, less than a Mistake).`);
   out.push('');
   for (const note of reportNotes(first, seeds)) out.push(note);
   return `${out.join('\n')}\n`;
@@ -613,4 +661,45 @@ export function seedsJson(reports: readonly (CompareReport & { replay?: unknown 
     }),
     notes: reportNotes(first, seeds),
   };
+}
+
+// ------------------------------------------------------------------ samples of a record with hidden cards
+
+export interface SampledComparison {
+  reports: (CompareReport & { replay: ReplayResult | null })[];
+  samples: Sample[];
+  /** the first sample that could not be dealt, in one sentence */
+  failed: string | null;
+  words: SampleWords;
+}
+
+/** The assumptions of every sample, each once, in the order of the record. */
+export function sampleAssumptions(samples: readonly Sample[]): Assumption[] {
+  const seen = new Map<string, Assumption>();
+  for (const s of samples) for (const a of s.assumptions) if (!seen.has(`${a.line}|${a.text}`)) seen.set(`${a.line}|${a.text}`, a);
+  return [...seen.values()].sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
+}
+
+/**
+ * Compare a record with hidden cards: one report per sample, each replayed from its own seed. The rival's hidden cards only
+ * keep the replay going (the coach re-deals what the deciding player cannot see); a hidden card of the deciding player
+ * changes the position asked about, so there the picks and grades are a spread over samples, and the report says how many
+ * cards of that hand were dealt.
+ */
+export async function compareSamples(
+  rec: GameRecord,
+  o: Omit<CompareOptions, 'seed' | 'own'> & Pick<SampleOptions, 'pool' | 'loose' | 'deals'> & { onSample?(x: { k: number; of: number; sample: Sample }): void },
+  seeds: readonly number[],
+): Promise<SampledComparison> {
+  const { samples, failed } = await sampleRecords(rec, o, seeds);
+  const reports: SampledComparison['reports'] = [];
+  for (const [k, sample] of samples.entries()) {
+    o.onSample?.({ k, of: samples.length, sample });
+    reports.push(await compareRecord(sample.record, { ...o, seed: sample.seed, own: sample.own }));
+  }
+  const notes = [
+    'This record has hidden cards: every sample deals them differently, from what the deck lists leave and so that every line still happens. A card dealt at random is a guess, and a decision marked with one is as uncertain as that guess; only the rival hand being dealt changes little, because the coach never sees it.',
+    ...sampleAssumptions(samples).map((a) => `  Assumed${a.line ? ` (line ${a.line})` : ''}: ${a.text}`),
+  ];
+  return { reports, samples, failed: failed ? failed.message : null, words: { notes } };
 }

@@ -19,7 +19,7 @@ import type { Agent, Decision, DeckList, GameState, Gig, PlayerId } from '../../
 import { decisionWhat, describeDecision, fittingOptions, fullTexts, isRollIn, optionText, optionTexts, seatName, shortEvent, type DescribedDecision } from './describe';
 import { reasonCode, traceOf, traced, type DecisionTrace } from './exporter';
 import { instrument, type Instrument, type ReadKind } from './instrument';
-import { cardName, DEFAULT_MAX_TURNS, eventText, hasUnknown, type DeckRef, type GameRecord, type RecordEvent, type RecordLine } from './notation';
+import { blankRule, cardName, DEFAULT_MAX_TURNS, eventText, hasUnknown, type DeckRef, type GameRecord, type RecordEvent, type RecordLine } from './notation';
 
 export interface ReplayOptions {
   /** the seed the game is created with; any seed gives the same game, since every chance outcome comes from the record */
@@ -45,6 +45,8 @@ export interface ReplayStop {
   /** the record line it stopped at (1-based), or null when the record ran out or the header is the problem */
   line: number | null;
   message: string;
+  /** the record simply ran out while the game goes on (a record of part of a game): everything in it was replayed */
+  ranOut?: true;
 }
 
 export interface ReplayResult {
@@ -59,6 +61,7 @@ class RecordStop extends Error {
   constructor(
     readonly line: number | null,
     message: string,
+    readonly ranOut = false,
   ) {
     super(message);
   }
@@ -69,7 +72,7 @@ const saysAt = (l: RecordLine) => `Line ${l.line} says ${quote(l)}`;
 const list = (xs: string[], max = 10) => (xs.length > max ? `${xs.slice(0, max).join(', ')} and ${xs.length - max} more` : xs.join(', '));
 
 /** Which line kinds may answer a decision of this kind. */
-function answerKinds(d: Decision): RecordEvent['k'][] {
+export function answerKinds(d: Decision): RecordEvent['k'][] {
   if (d.kind === 'action') return ['pass', 'sell', 'play', 'call', 'solo', 'use', 'attack'];
   if (d.kind === 'reaction') return ['noReaction', 'call', 'block', 'play', 'use'];
   if (d.kind === 'yesno' && d.tag === 'mulligan') return ['mulligan'];
@@ -79,24 +82,56 @@ function answerKinds(d: Decision): RecordEvent['k'][] {
   return ['choose'];
 }
 
-const readWords = (kind: ReadKind, p: PlayerId, n: number) =>
+export const readWords = (kind: ReadKind, p: PlayerId, n: number) =>
   kind === 'draw' ? `draws a card for ${seatName(p)}` : kind === 'top' ? `reads the top card of ${seatName(p)}'s deck` : `looks at the top ${n === 1 ? 'card' : `${n} cards`} of ${seatName(p)}'s deck`;
 const readExample = (kind: ReadKind, p: PlayerId) => (kind === 'draw' ? `${seatName(p)} draws …` : kind === 'top' ? `${seatName(p)} reveals …” or “${seatName(p)} mills …` : `${seatName(p)} looks at …`);
 
 const resultWords = (w: PlayerId | 'tie' | null) => (w === null || w === 'tie' ? 'a draw' : `a win for ${seatName(w)}`);
 
+/** Is the engine about to lay a blank Eddie for p (the start of p's first turn, GameOptions.blankEddies 'firstTurn')? */
+export function blankRead(g: Game, p: PlayerId): boolean {
+  const s = g.s;
+  if (!s.blankEddies || s.phase !== 'start' || s.active !== p || s.turn > 2) return false;
+  const legends = Object.values(s.cards).filter((c) => c.owner === p && g.isLegend(c)).length;
+  return s.players[p].eddies.filter((u) => s.cards[u]!.blank).length < 3 - legends;
+}
+
+/** Make these cards p's blank Eddies, in the places and the orientation of the ones Game.create laid (before the hands). */
+export function layBlankEddies(g: Game, p: PlayerId, uids: readonly number[]) {
+  const s = g.s;
+  const ps = s.players[p];
+  const spent = ps.eddies.map((u) => s.cards[u]!.spent);
+  for (const u of ps.eddies) {
+    const c = s.cards[u]!;
+    delete c.blank;
+    c.spent = false;
+    c.zone = 'deck';
+  }
+  uids.forEach((u, i) => {
+    const c = s.cards[u]!;
+    c.zone = 'eddies';
+    c.faceUp = false;
+    c.blank = true;
+    c.spent = spent[i] ?? false;
+  });
+  ps.eddies = [...uids];
+}
+
 /** Replay a record. Resolves with ok, or with where and why it stopped; never throws for a record that doesn't fit. */
 export async function replayRecord(rec: GameRecord, o: ReplayOptions): Promise<ReplayResult> {
   const decisions: DecisionTrace[] = [];
   let game: Game | null = null;
-  const fail = (line: number | null, message: string): ReplayResult => ({ ok: false, stop: { line, message }, state: game?.s ?? null, decisions });
+  const fail = (line: number | null, message: string, ranOut = false): ReplayResult => ({ ok: false, stop: { line, message, ...(ranOut ? { ranOut: true as const } : {}) }, state: game?.s ?? null, decisions });
 
   // ---- what this replay can't take: hidden cards, unknown decks
-  for (const p of [0, 1] as PlayerId[])
-    if (rec.header.decks[p].kind === 'unknown') return fail(null, `The header does not say ${seatName(p)}'s deck (“${seatName(p)} deck: ?”); this replay needs both deck lists.`);
+  for (const p of [0, 1] as PlayerId[]) {
+    const d = rec.header.decks[p];
+    if (d.kind === 'unknown') return fail(null, `The header does not say ${seatName(p)}'s deck (“${seatName(p)} deck: ?”); this replay needs both deck lists.`);
+    if (d.kind === 'list' && d.unknown) return fail(null, `The header does not say all of ${seatName(p)}'s deck (“${d.unknown} ?”); this replay needs both deck lists.`);
+  }
   if (rec.header.first === null) return fail(null, 'The header does not say who goes first (“first: ?”); this replay needs it.');
   for (const l of rec.lines)
-    if (hasUnknown(l.ev)) return fail(l.line, `${saysAt(l)}, which holds a hidden card or value (?); this replay needs every card and every die, and records with hidden information can't be replayed yet.`);
+    if (hasUnknown(l.ev)) return fail(l.line, `${saysAt(l)}, which holds a hidden card or value (?); this replay needs every card and every die (records with hidden cards are sampled: “npm run record -- check” and “compare”).`);
 
   const decks: DeckList[] = [];
   for (const p of [0, 1] as PlayerId[]) {
@@ -109,12 +144,13 @@ export async function replayRecord(rec: GameRecord, o: ReplayOptions): Promise<R
   const L = rec.lines.filter((l) => l.ev.k !== 'note');
   const legends: (RecordLine | null)[] = [null, null];
   const hands: (RecordLine | null)[] = [null, null];
+  const blanks: (RecordLine | null)[] = [null, null];
   let cur = 0;
   for (; cur < L.length; cur++) {
     const l = L[cur]!;
-    if (l.ev.k !== 'legends' && l.ev.k !== 'hand') break;
-    const slot = l.ev.k === 'legends' ? legends : hands;
-    if (slot[l.ev.p]) return fail(l.line, `${saysAt(l)}, but ${seatName(l.ev.p)}'s ${l.ev.k === 'legends' ? 'Legends were' : 'opening hand was'} already given at line ${slot[l.ev.p]!.line}.`);
+    if (l.ev.k !== 'legends' && l.ev.k !== 'hand' && l.ev.k !== 'blank') break;
+    const slot = l.ev.k === 'legends' ? legends : l.ev.k === 'blank' ? blanks : hands;
+    if (slot[l.ev.p]) return fail(l.line, `${saysAt(l)}, but ${seatName(l.ev.p)}'s ${l.ev.k === 'legends' ? 'Legends were' : l.ev.k === 'blank' ? 'blank Eddies were' : 'opening hand was'} already given at line ${slot[l.ev.p]!.line}.`);
     slot[l.ev.p] = l;
   }
   for (const p of [0, 1] as PlayerId[]) {
@@ -215,7 +251,7 @@ export async function replayRecord(rec: GameRecord, o: ReplayOptions): Promise<R
               }
             }
           } else {
-            if (!l) throw new RecordStop(null, `The record ends, but the game goes on: at turn ${g.s.turn} the engine asks ${seatName(d.player)} to ${what}; the options are: ${optionsWords(dd)}.`);
+            if (!l) throw new RecordStop(null, `The record ends, but the game goes on: at turn ${g.s.turn} the engine asks ${seatName(d.player)} to ${what}; the options are: ${optionsWords(dd)}.`, true);
             if (l.ev.k === 'result') throw new RecordStop(l.line, `${saysAt(l)}, but the game is not over: at turn ${g.s.turn} the engine asks ${seatName(d.player)} to ${what}; the options are: ${optionsWords(dd)}.`);
             if (!fitsHere(l)) throw new RecordStop(l.line, `${saysAt(l)}, but here the engine asks ${seatName(d.player)} to ${what}; the options are: ${optionsWords(dd)}.`);
             const f = fittingOptions(dd, l.ev);
@@ -246,7 +282,8 @@ export async function replayRecord(rec: GameRecord, o: ReplayOptions): Promise<R
   };
 
   const h = rec.header;
-  const g = Game.create([decks[0]!, decks[1]!], [agent(0), agent(1)], { seed: o.seed, first: h.first!, maxTurns: h.maxTurns ?? DEFAULT_MAX_TURNS, trace: true });
+  const blank = blankRule(h);
+  const g = Game.create([decks[0]!, decks[1]!], [agent(0), agent(1)], { seed: o.seed, first: h.first!, maxTurns: h.maxTurns ?? DEFAULT_MAX_TURNS, ...(blank ? { blankEddies: blank } : {}), trace: true });
   game = g;
   const s = g.s;
 
@@ -264,10 +301,24 @@ export async function replayRecord(rec: GameRecord, o: ReplayOptions): Promise<R
     }
     if (pool.length) return fail(ll.line, `${saysAt(ll)}, but ${seatName(p)}'s deck list also has ${list(pool.map((u) => cardName(s.cards[u]!.defId)))}: name every Legend, left to right.`);
     ps.legends = laid;
-    laid.forEach((u, i) => (s.cards[u]!.spent = p === s.first && i < 2));
+    laid.forEach((u, i) => (s.cards[u]!.spent = p === s.first && (blank ? i < laid.length - 1 : i < 2)));
     const hl = hands[p]!;
     if (hl.ev.k !== 'hand') continue;
-    const all = [...ps.hand, ...ps.deck];
+    const down = ps.eddies.filter((u) => s.cards[u]!.blank);
+    const all = [...ps.hand, ...ps.deck, ...down];
+    const bl = blanks[p];
+    if (bl && !down.length) return fail(bl.line, `${saysAt(bl)}, but ${seatName(p)} has no blank Eddies before the game: the header's format, its “blank Eddies” line and the deck lists say when there are any.`);
+    if (down.length) {
+      if (!bl || bl.ev.k !== 'blank') return fail(hl.line, `The record must give ${seatName(p)}'s ${down.length === 1 ? 'blank Eddie' : `${down.length} blank Eddies`} (“${seatName(p)} blank Eddies: …”) before the game starts.`);
+      if (bl.ev.cards.length !== down.length) return fail(bl.line, `${saysAt(bl)}, but ${seatName(p)} has ${down.length}, one for each missing Legend.`);
+      const set: number[] = [];
+      for (const c of bl.ev.cards) {
+        const i = all.findIndex((u) => s.cards[u]!.defId === c!.id);
+        if (i < 0) return fail(bl.line, `${saysAt(bl)}, but ${seatName(p)}'s deck list has ${set.some((u) => s.cards[u]!.defId === c!.id) ? 'no more copies of' : 'no'} ${cardName(c!.id)}.`);
+        set.push(all.splice(i, 1)[0]!);
+      }
+      layBlankEddies(g, p, set);
+    }
     const hand: number[] = [];
     for (const c of hl.ev.cards) {
       const i = all.findIndex((u) => s.cards[u]!.defId === c!.id);
@@ -286,9 +337,9 @@ export async function replayRecord(rec: GameRecord, o: ReplayOptions): Promise<R
     const lines: RecordLine[] = [];
     while (ids.length < count) {
       const l = peek();
-      const ok = (ev: RecordEvent) => 'p' in ev && ev.p === p && (kind === 'draw' ? ev.k === (s.turn === 0 ? 'hand' : 'draw') : ev.k === 'mill' || ev.k === 'reveal' || ev.k === 'look');
-      if (!l) throw new RecordStop(null, `The record ends, but the game goes on: at turn ${s.turn} the engine ${readWords(kind, p, count)}.`);
-      if (!ok(l.ev) || !('cards' in l.ev)) throw new RecordStop(l.line, `${saysAt(l)}, but here the engine ${readWords(kind, p, count)}; the record should say which (“${readExample(kind, p)}”).`);
+      const ok = (ev: RecordEvent) => 'p' in ev && ev.p === p && (kind === 'draw' ? ev.k === (s.turn === 0 ? 'hand' : 'draw') : kind === 'top' && blankRead(g, p) ? ev.k === 'blank' : ev.k === 'mill' || ev.k === 'reveal' || ev.k === 'look');
+      if (!l) throw new RecordStop(null, `The record ends, but the game goes on: at turn ${s.turn} the engine ${readWords(kind, p, count)}.`, true);
+      if (!ok(l.ev) || !('cards' in l.ev)) throw new RecordStop(l.line, `${saysAt(l)}, but here the engine ${readWords(kind, p, count)}; the record should say which (“${kind === 'top' && blankRead(g, p) ? `${seatName(p)} blank Eddies: …` : readExample(kind, p)}”).`);
       const cards = l.ev.cards;
       lines.push(l);
       while (used < cards.length && ids.length < count) ids.push(cards[used++]!.id);
@@ -342,7 +393,7 @@ export async function replayRecord(rec: GameRecord, o: ReplayOptions): Promise<R
       const who = how === 'in' ? gig.owner : (gig.controller ?? gig.owner);
       const doing = `${how === 'in' ? 'rolls in' : 'rerolls'} ${seatName(who)}'s d${gig.sides}`;
       const l = peek();
-      if (!l) throw new RecordStop(null, `The record ends, but the game goes on: at turn ${s.turn} the engine ${doing}.`);
+      if (!l) throw new RecordStop(null, `The record ends, but the game goes on: at turn ${s.turn} the engine ${doing}.`, true);
       const ev = l.ev;
       if (ev.k !== 'roll' || !!ev.re !== (how === 're') || ev.p !== who || ev.sides !== gig.sides)
         throw new RecordStop(l.line, `${saysAt(l)}, but here the engine ${doing}; the record should give its result (“${seatName(who)} ${how === 'in' ? 'rolls in' : 'rerolls'} d${gig.sides}: …”).`);
@@ -355,7 +406,7 @@ export async function replayRecord(rec: GameRecord, o: ReplayOptions): Promise<R
     await g.run();
   } catch (e) {
     inst.uninstall();
-    if (e instanceof RecordStop) return fail(e.line, e.message);
+    if (e instanceof RecordStop) return fail(e.line, e.message, e.ranOut);
     if (e instanceof GameOverSignal) return fail(null, `The game ended unexpectedly: ${e.message}.`);
     return fail(L[cur]?.line ?? null, `The engine failed while replaying${L[cur] ? ` near line ${L[cur]!.line}` : ''}: ${(e as Error).message}`);
   }

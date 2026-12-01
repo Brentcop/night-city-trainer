@@ -6,7 +6,8 @@ board, its logs and the morning summary here, night after night.
 - **For:** an Opus 5.5 agent at extra-high effort, in the Claude desktop app on the owner's PC.
 - **Status:** every ticket is done since 2026-12-01 except SRC-4 (skipped: no links file); the summary is §0. What is left is
   with the owner (§0, §8).
-- **Updated 2026-12-01:** the meta.gg (Melee.gg) work, goal 6, is excluded for now.
+- **Updated 2026-12-01:** the meta.gg (Melee.gg) work, goal 6, is excluded, except (later that day, the owner's decision) pages the
+  owner opens in their own browser and saves with the page clipper (`docs/CLIPS.md`).
 - **Older plans:** `docs/ROADMAP2.md` §11–§13 remains the backlog of earlier work. Nothing there is in scope unless a
   ticket below names it.
 
@@ -45,7 +46,7 @@ green._
 
 **What you need to do**
 
-1. Paste a new sim link and its text into cyberpunk-tcg-sim.online and tell me which works.
+1. ~~Paste a new sim link into cyberpunk-tcg-sim.online~~ Done 2026-12-01: the link imports (the text was not tried).
 2. Read the private report.
 3. If you want the deck job live before tomorrow's run, press "Run workflow" on **Find new decks** (tick `dry_run` first if
    you like). No agent has seen the sim's pages, so look at its first summary.
@@ -105,7 +106,7 @@ If a night ends mid-wave, the next night resumes from the board.
 | Tickets | In this file |
 | New visible features | Live once tested, each with an admin switch |
 | Site-search size limit | May be raised only as needed, up to 450 kB; log each raise |
-| Sim export | **Deck-builder link + text; remove the JSON.** The owner is unsure which format worked and will test |
+| Sim export | **Deck-builder link + text; remove the JSON.** The owner tested the link on 2026-12-01: it imports |
 | meta.gg (goal 6) | **Excluded for now** (2026-12-01): don't build or research it. For later: it meant Melee.gg (no API access), and the idea was an offline importer for pages the owner saves by hand |
 | Finding decks | A **weekly GitHub job** finds new tournament decks on choom.gg and the sim site and adds legal new ones; the daily rating job rates them; an admin switch turns it off |
 | Per event | **Top 8** lists per tournament |
@@ -125,8 +126,9 @@ If a night ends mid-wave, the next night resumes from the board.
 - **cyberpunk-tcg-sim.online:** never fetch it from an agent session (no page, no `robots.txt`) and never run the import
   scripts against it. Only the repository's scheduled GitHub jobs read it, re-checking robots and content signals each
   run. A new job's first live run is the cron's or the owner's "Run workflow", never triggered by you.
-- **melee.gg:** out of scope for now. Never fetch it or automate a browser on it: its `robots.txt` returned HTTP 403 on
-  2026-11-30 (it refuses automated access).
+- **melee.gg:** never fetch it or automate a browser on it: its `robots.txt` returned HTTP 403 on 2026-11-30 (it refuses
+  automated access). Since 2026-12-01 pages the owner opens in their own browser and saves with the clipper may be read
+  from this computer (`docs/CLIPS.md`); nothing of them goes into a tracked file.
 - **choom.gg:** its robots rules allow assistants on public pages (never `/admin` or `/api/`). Re-read robots first and
   keep the polite fetcher's limits.
 - Other sites (such as cyberpunktcg.com for the regional page and pack contents): politely, respecting robots.
@@ -404,7 +406,7 @@ When you stop for the night, write the morning summary (section 0), update the b
 ```
 
 **In the morning**
-- Paste a new sim link and its text into cyberpunk-tcg-sim.online; say which works.
+- ~~Paste a new sim link and its text into cyberpunk-tcg-sim.online; say which works.~~ The link works (2026-12-01).
 - Read §0 and §10; open anything in `reports\private\`.
 - When the deck job exists and you want it live, press "Run workflow" on it.
 
@@ -422,8 +424,8 @@ When you stop for the night, write the morning summary (section 0), update the b
 
 ## 10. Assumptions and stopgaps (working agent adds here)
 
-- **2026-12-01, EXP-1:** whether the sim accepts the generated link (or the text) is not verified by us; the panel says
-  so and the owner tests it. A link's deck name is cut at 60 characters, as in the recorded links.
+- **2026-12-01, EXP-1:** whether the sim accepts the generated link (or the text) was not verified by us; the owner opened
+  a link there later that day and it imported (the panel says so since then; the text was not tried). A link's deck name is cut at 60 characters, as in the recorded links.
 - **2026-12-01, SRC-0:** the job's own summary text needs a GitHub sign-in, so the reason is read from the run's steps.
 - **2026-12-01, SRC-4:** skipped, because `data/raw/sim_links.txt` does not exist.
 - **2026-12-01, SRC-1:** no deck was imported from the 4-player choom.gg tournament (a "top 8" of 4 players is everyone);

@@ -1,13 +1,15 @@
 // Game records (docs/GAME_RECORD.md): write a game the engine plays as a plain-text record, and check that a record
 // replays. Nothing is written without --out.
 //
-//   npm run record -- export --decks <deck a>,<deck b> --seed N [--bot easy] [--first p1|p2] [--max-turns N]
+//   npm run record -- export --decks <deck a>,<deck b> --seed N [--bot easy] [--first p1|p2] [--max-turns N] [--format F] [--blank-eddies first-turn|before-hands]
 //   npm run record -- export --event N (--match "<deck a> vs <deck b>" [--game G] | --index K)
 //   npm run record -- export --replay <practice replay .json> [--id ID]
-//   npm run record -- check <record file> [--seed N]
+//   npm run record -- check <record file> [--seed N] [--loose] [--samples N] [--pool ...]
+//   npm run record -- read <typed file> [--seed N] [--pool ...] [--out FILE] [--force]
+//   npm run record -- draft <video id> --at mm:ss [--to mm:ss] [--format F] [--out FILE] [--force]
 //   npm run record -- roundtrip [--games N] [--bot easy] [--seed N]
-//   npm run record -- compare <record file> [--seat p1|p2|both] [--bots medium,hard|none] [--seeds N] [--seed N] [--bot-seed N] [--json] [--out FILE] [--force]
-//   npm run record -- show <record file> --line N [--seed N]
+//   npm run record -- compare <record file> [--seat p1|p2|both] [--bots medium,hard|none] [--seeds N] [--seed N] [--bot-seed N] [--loose] [--samples N] [--pool ...] [--json] [--out FILE] [--force]
+//   npm run record -- show <record file> --line N [--seed N] [--loose] [--pool ...]
 //
 // export   plays the game and prints its full-information record (or writes it to --out FILE; an existing file is
 //          replaced only with --force). A deck is named by its library file when the list and name match one, otherwise
@@ -29,10 +31,20 @@
 //          --seed, --seed + 1, …; --seed defaults to 1): each grade is given as how often it came up, the summary as
 //          ranges, and the costly moves split into settled (a Mistake or worse under at least four fifths of the seeds)
 //          and sometimes. --seeds 1 is one plain run. --json prints the report as JSON. The same record gives the same
-//          report (fixed replay, coach and bot seeds); timing goes to stderr. A record with a hidden card (?) on a
-//          compared seat is refused (exit 1).
+//          report (fixed replay, coach and bot seeds); timing goes to stderr. A record with hidden cards (?) is compared
+//          over --samples N deals of them (1 to 9, default 5; it replaces --seeds): the report says what was assumed and
+//          which decisions were made with a hand partly dealt.
+// read     reads a record as people type it (docs/GAME_RECORD.md "Records as people type them"): prints the canonical
+//          record and, on stderr, everything it had to assume, with the typed line each belongs to. Exit 1 with the line
+//          when it cannot be read. check, compare and show take --loose to read their file that way.
+// draft    prints an empty record to fill in from a video fetched with npm run video: the header, the link, and one
+//          timestamp per still frame between --at and --to (default five minutes on).
 // show     prints the table as it stands just before line --line of the record: each side's Legends, field, Gigs,
 //          Eddies, hand, and deck and trash counts.
+// Hidden cards: check says whether samples can be dealt (default 3), show draws the table of one sample. --pool says what a deck
+//          written ? may hold, and may be given per seat: library (constructed, every library list; the default), set
+//          (sealed, the booster set, commoner cards likelier; the default when the header gives a sealed format), or a deck
+//          (its list), as --pool set --pool p2=<deck>.
 // Exit 2 on a bad command line.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -52,7 +64,15 @@ import type { LibraryDeck } from '../src/lib/library';
 import { isConstructedEvent } from '../src/lib/playFormat';
 import { parseReplays, type PracticeReplay } from '../src/lib/practiceReplays';
 import { checkReplayed, practiceAgents, refuseOtherVersion, replayedEnd } from '../src/sim/practiceReview';
-import { ArgError, bool, cli, Refusal, forEachGameOf, int, loadLibrary, readEvents, resolveDeck, runMain, str, TIER_BOTS, type RecordedGame } from './lib-node';
+import { CARDS } from '../src/engine/cards';
+import { blankRule, type BlankRule } from '../src/lib/gameRecord/notation';
+import { compareSamples, sampleAssumptions } from '../src/lib/gameRecord/coachCompare';
+import { parseLoose, readLoose } from '../src/lib/gameRecord/loose';
+import { DEFAULT_SAMPLES, MAX_SAMPLES, needsSampling, sampleRecord, sampleRecords, sampleSeeds, type Assumption, type LikelyPool } from '../src/lib/gameRecord/sample';
+import { isPlayFormat, PLAY_FORMATS } from '../src/lib/playFormat';
+import { draftRecord } from '../src/lib/video/draft';
+import { framesOf, parseClock, readVideo } from './video-run';
+import { ArgError, bool, cli, many, Refusal, forEachGameOf, int, loadLibrary, readEvents, resolveDeck, runMain, str, TIER_BOTS, type RecordedGame } from './lib-node';
 
 const { values: V, positionals } = cli(
   import.meta.url,
@@ -77,6 +97,13 @@ const { values: V, positionals } = cli(
     seeds: int(undefined, { min: 1, max: MAX_COMPARE_SEEDS }),
     json: bool(),
     line: int(undefined, { min: 1 }),
+    loose: bool(),
+    samples: int(undefined, { min: 1, max: MAX_SAMPLES }),
+    pool: many(),
+    format: str(),
+    'blank-eddies': str(),
+    at: str(),
+    to: str(),
   },
   { minPositionals: 1, maxPositionals: 2 },
 );
@@ -87,17 +114,23 @@ const usage = (msg: string): never => {
 };
 
 const cmd = positionals[0]!;
-const FILE_CMDS = ['check', 'compare', 'show'];
-if (!['export', 'roundtrip', ...FILE_CMDS].includes(cmd)) usage(`unknown command "${cmd}": export, check, roundtrip, compare or show`);
+const FILE_CMDS = ['check', 'compare', 'show', 'read', 'draft'];
+if (!['export', 'roundtrip', ...FILE_CMDS].includes(cmd)) usage(`unknown command "${cmd}": export, check, read, draft, roundtrip, compare or show`);
 if (!FILE_CMDS.includes(cmd) && positionals.length > 1) usage(`${cmd} takes no file argument (use --out to write the record)`);
-if (FILE_CMDS.includes(cmd) && positionals.length !== 2) usage(`${cmd} needs the record file: npm run record -- ${cmd} <file>`);
-const used = (keys: string[]) => keys.filter((k) => (V as Record<string, unknown>)[k] !== undefined && (V as Record<string, unknown>)[k] !== false);
+if (FILE_CMDS.includes(cmd) && positionals.length !== 2) usage(cmd === 'draft' ? 'draft needs the video id: npm run record -- draft <id> --at mm:ss' : `${cmd} needs the record file: npm run record -- ${cmd} <file>`);
+const used = (keys: string[]) => keys.filter((k) => {
+  const v = (V as Record<string, unknown>)[k];
+  return v !== undefined && v !== false && !(Array.isArray(v) && !v.length);
+});
 const allow = (keys: string[]) => {
   const extra = used(Object.keys(V)).filter((k) => !keys.includes(k));
   if (extra.length) usage(`${cmd} does not take ${extra.map((k) => `--${k}`).join(', ')}`);
 };
 if (V.bot !== undefined && !(TIER_BOTS as readonly string[]).includes(V.bot)) usage(`--bot must be one of ${TIER_BOTS.join(', ')}`);
 if (V.first !== undefined && !/^p[12]$/i.test(V.first)) usage('--first must be p1 or p2');
+if (V.format !== undefined && !isPlayFormat(V.format)) usage(`--format must be one of ${Object.keys(PLAY_FORMATS).join(', ')}`);
+const BLANK_FLAG: Record<string, BlankRule> = { 'first-turn': 'firstTurn', 'before-hands': 'beforeHands' };
+if (V['blank-eddies'] !== undefined && !BLANK_FLAG[V['blank-eddies']]) usage('--blank-eddies must be first-turn or before-hands');
 
 let library: LibraryDeck[] | null = null;
 const lib = () => (library ??= loadLibrary());
@@ -122,6 +155,33 @@ function resolveRef(ref: DeckRef, seat: PlayerId): DeckList | string {
   const d = hits[0]!.deck;
   return { name: d.name, legends: [...d.legends], main: [...d.main], sideboard: [] };
 }
+
+/** What a deck that is not known may hold (--pool; see the header). */
+function poolFor(rec: GameRecord): (seat: PlayerId) => LikelyPool {
+  const own: (string | undefined)[] = [undefined, undefined];
+  for (const x of V.pool) {
+    const m = x.match(/^(p1|p2)=(.+)$/i);
+    if (m) own[m[1]!.toLowerCase() === 'p1' ? 0 : 1] = m[2]!;
+    else own.fill(x);
+  }
+  const sealed = rec.header.format !== undefined && PLAY_FORMATS[rec.header.format].sealed;
+  return (seat) => {
+    const what = own[seat] ?? (sealed ? 'set' : 'library');
+    if (what === 'library') {
+      const decks = lib().map((x) => x.deck);
+      return { name: 'the cards of the library lists', legends: decks.flatMap((d) => d.legends), main: decks.flatMap((d) => d.main) };
+    }
+    if (what === 'set') {
+      const often: Record<string, number> = { Common: 7, Uncommon: 6, Rare: 3 };
+      const pool = CARDS.filter((c) => c.set === 'welcometonightcityretail').flatMap((c) => Array<{ id: string; legend: boolean }>(often[c.rarity] ?? 1).fill({ id: c.id, legend: c.type === 'Legend' }));
+      return { name: 'the booster set, commoner cards likelier', legends: pool.filter((c) => c.legend).map((c) => c.id), main: pool.filter((c) => !c.legend).map((c) => c.id) };
+    }
+    const d = deckArg(what);
+    return { name: `the list of ${d.name}`, legends: d.legends, main: d.main };
+  };
+}
+
+const assumptionLines = (xs: readonly Assumption[]) => xs.map((a) => `  ${a.line ? `line ${a.line}: ` : ''}${a.text}`);
 
 const gameDeck = (d: Pick<DeckList, 'name' | 'legends' | 'main'>): DeckList => ({ name: d.name, legends: [...d.legends], main: [...d.main], sideboard: [] });
 
@@ -149,19 +209,22 @@ async function exportCmd() {
   if (modes !== 1) usage('export needs exactly one of --decks, --event or --replay');
   const today = new Date().toISOString().slice(0, 10);
   if (V.decks !== undefined) {
-    allow(['decks', 'seed', 'bot', 'first', 'max-turns', 'out', 'force']);
+    allow(['decks', 'seed', 'bot', 'first', 'max-turns', 'format', 'blank-eddies', 'out', 'force']);
     if (V.seed === undefined) usage('export --decks needs --seed');
     const names = V.decks.split(',');
     if (names.length !== 2 || names.some((x) => !x.trim())) usage('--decks takes two decks separated by a comma');
     const decks: [DeckList, DeckList] = [deckArg(names[0]!), deckArg(names[1]!)];
     const bot = V.bot ?? 'easy';
     const seed = V.seed!;
+    const blank = V['blank-eddies'] !== undefined ? BLANK_FLAG[V['blank-eddies']] : blankRule(V.format !== undefined && isPlayFormat(V.format) ? { format: V.format } : {});
     const ex = await exportGame({
       decks,
       agents: [makeTierBot(bot, seed), makeTierBot(bot, seed + 7777)],
       seed,
       ...(V.first ? { first: (V.first.toLowerCase() === 'p1' ? 0 : 1) as PlayerId } : {}),
       ...(V['max-turns'] !== undefined ? { maxTurns: V['max-turns'] } : {}),
+      ...(V.format !== undefined && isPlayFormat(V.format) ? { format: V.format } : {}),
+      ...(blank ? { blankEddies: blank } : {}),
       deckRefs: [deckRef(decks[0]), deckRef(decks[1])],
       players: [`${bot} bot`, `${bot} bot`],
       date: today,
@@ -245,7 +308,7 @@ function readRecordFile(): { file: string; pr: ReturnType<typeof parseRecord> & 
   } catch (e) {
     return usage(`can't read ${file}: ${(e as Error).message}`);
   }
-  const pr = parseRecord(text);
+  const pr = V.loose ? { ...parseLoose(text), unknownLines: [] } : parseRecord(text);
   if (!pr.record) {
     for (const e of pr.errors) console.log(`line ${e.line}: ${e.message}`);
     console.log(`${file} does not parse (${pr.errors.length} problem${pr.errors.length === 1 ? '' : 's'}).`);
@@ -255,7 +318,7 @@ function readRecordFile(): { file: string; pr: ReturnType<typeof parseRecord> & 
 }
 
 async function compareCmd() {
-  allow(['seat', 'bots', 'seed', 'seeds', 'bot-seed', 'json', 'out', 'force']);
+  allow(['seat', 'bots', 'seed', 'seeds', 'samples', 'pool', 'loose', 'bot-seed', 'json', 'out', 'force']);
   const seat = (V.seat ?? 'both').toLowerCase();
   if (!['p1', 'p2', 'both'].includes(seat)) usage('--seat must be p1, p2 or both');
   const seats: PlayerId[] = seat === 'p1' ? [0] : seat === 'p2' ? [1] : [0, 1];
@@ -277,20 +340,38 @@ async function compareCmd() {
   const ms = { coach: [] as number[], bots: {} as Record<string, number[]> };
   let compared = 0;
   const seeds = replaySeeds(V.seed ?? 1, V.seeds ?? DEFAULT_COMPARE_SEEDS);
-  const reports = await compareSeeds(pr.record, {
+  const sampled = !!V.loose || needsSampling(pr.record);
+  if (V.samples !== undefined && !sampled) usage('--samples is for a record with hidden cards; this one has none (use --seeds)');
+  if (V.seeds !== undefined && sampled) usage('a record with hidden cards is compared over --samples, not --seeds');
+  const options = {
     botSeed: V['bot-seed'] ?? 1,
     seats,
     bots: bots as CompareBot[],
     resolveDeck: resolveRef,
-    lift: (g, p) => seatLiftFromSlice(slice, g.P(p).listId, current),
-    onStep: (x) => {
+    lift: (g: Game, p: PlayerId) => seatLiftFromSlice(slice, g.P(p).listId, current),
+    onStep: (x: { compared: boolean; ms: { coach: number; bots: Record<string, number> } }) => {
       if (!x.compared) return;
       compared++;
       ms.coach.push(x.ms.coach);
       for (const [b, t] of Object.entries(x.ms.bots)) (ms.bots[b] ??= []).push(t);
       if (compared % 20 === 0) process.stderr.write(`  ${compared} decisions compared (${((Date.now() - t0) / 1000).toFixed(1)} s)\n`);
     },
-  }, seeds);
+  };
+  let reports: Awaited<ReturnType<typeof compareSeeds>>;
+  let words: { notes: string[] } | undefined;
+  let used = seeds;
+  if (sampled) {
+    used = sampleSeeds(V.seed ?? 1, V.samples ?? DEFAULT_SAMPLES);
+    const c = await compareSamples(pr.record, { ...options, pool: poolFor(pr.record), loose: !!V.loose }, used);
+    if (!c.reports.length) {
+      console.log(c.failed ?? 'No sample could be dealt.');
+      process.exit(1);
+    }
+    if (c.failed) c.words.notes.push(`  Only ${c.reports.length} of ${used.length} samples could be dealt: ${c.failed}`);
+    reports = c.reports;
+    words = c.words;
+    used = c.samples.map((x) => x.seed);
+  } else reports = await compareSeeds(pr.record, options, seeds);
   const r = reports[0]!;
   if (r.refused) {
     console.log(r.refused);
@@ -300,20 +381,30 @@ async function compareCmd() {
   const mean = (xs: number[]) => (xs.length ? (xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(0) : '—');
   const sum = (xs: number[]) => (xs.reduce((a, b) => a + b, 0) / 1000).toFixed(1);
   process.stderr.write(
-    `Compared ${r.compared.length} decisions under ${seeds.length} replay seed${seeds.length === 1 ? '' : 's'} (${seeds.join(', ')}) in ${total.toFixed(1)} s: coach ${sum(ms.coach)} s (${mean(ms.coach)} ms a decision)${Object.entries(ms.bots)
+    `Compared ${r.compared.length} decisions under ${used.length} ${sampled ? 'sample' : 'replay seed'}${used.length === 1 ? '' : 's'} (${used.join(', ')}) in ${total.toFixed(1)} s: coach ${sum(ms.coach)} s (${mean(ms.coach)} ms a decision)${Object.entries(ms.bots)
       .map(([b, xs]) => `, ${b} ${sum(xs)} s (${mean(xs)} ms)`)
       .join('')}.\n`,
   );
-  const text = V.json ? `${JSON.stringify(seedsJson(reports), null, 2)}\n` : seedsText(reports, path.basename(file));
+  const text = V.json ? `${JSON.stringify(words ? { ...seedsJson(reports), samples: words.notes } : seedsJson(reports), null, 2)}\n` : seedsText(reports, path.basename(file), words);
   await writeOut(text);
   if (reports.some((x) => !x.ok)) process.exit(1);
 }
 
 async function showCmd() {
-  allow(['line', 'seed']);
+  allow(['line', 'seed', 'loose', 'pool']);
   if (V.line === undefined) usage('show needs --line N');
   const { pr } = readRecordFile();
-  const r = await showAt(pr.record, V.line!, { seed: V.seed ?? 1, resolveDeck: resolveRef });
+  let rec = pr.record;
+  if (V.loose || needsSampling(rec)) {
+    const s = await sampleRecord(rec, { seed: V.seed ?? 1, resolveDeck: resolveRef, pool: poolFor(rec), loose: !!V.loose });
+    if (!s.ok) {
+      console.log(s.message);
+      process.exit(1);
+    }
+    rec = s.sample.record;
+    console.log(`One sample of the hidden cards (seed ${s.sample.seed}); another seed deals them differently.`);
+  }
+  const r = await showAt(rec, V.line!, { seed: V.seed ?? 1, resolveDeck: resolveRef });
   if (!r.ok) {
     console.log(r.message);
     process.exit(1);
@@ -322,11 +413,23 @@ async function showCmd() {
 }
 
 async function checkCmd() {
-  allow(['seed']);
+  allow(['seed', 'loose', 'samples', 'pool']);
   const { pr } = readRecordFile();
   const lines = pr.record.lines.filter((l) => l.ev.k !== 'note').length;
   if (pr.unknownLines.length) console.log(`Lines with hidden cards or values (?): ${pr.unknownLines.join(', ')}.`);
   const seed = V.seed ?? 1;
+  if (V.loose || needsSampling(pr.record)) {
+    const want = V.samples ?? 3;
+    const { samples, failed } = await sampleRecords(pr.record, { resolveDeck: resolveRef, pool: poolFor(pr.record), loose: !!V.loose }, sampleSeeds(seed, want));
+    if (failed) console.log(`${samples.length} of ${want} samples could be dealt; sample ${failed.seed}${failed.line ? ` stops at line ${failed.line}` : ' stops'}: ${failed.message}`);
+    if (samples.length) {
+      console.log(`${samples.length} of ${want} sample${want === 1 ? '' : 's'} of the hidden cards dealt and replayed${samples[0]!.partial ? ' (the record stops in mid-game)' : ''}. ${lines} lines, ${samples[0]!.own.length} decisions in the first sample.`);
+      const xs = assumptionLines(sampleAssumptions(samples));
+      if (xs.length) console.log(`Assumed:\n${xs.join('\n')}`);
+    }
+    if (failed) process.exit(1);
+    return;
+  }
   const r = await replayRecord(pr.record, { seed, resolveDeck: resolveRef });
   if (!r.ok) {
     console.log(`Stops${r.stop!.line ? ` at line ${r.stop!.line}` : ''}: ${r.stop!.message}`);
@@ -335,6 +438,37 @@ async function checkCmd() {
   const s = r.state!;
   const winner = s.winner === null || s.winner === 'tie' ? 'a draw' : `${s.winner === 0 ? 'p1' : 'p2'} (${s.players[s.winner].name}) wins`;
   console.log(`Replays to the end (seed ${seed}): ${winner} at turn ${s.turn}, ${s.winReason}. ${lines} lines, ${r.decisions.length} decisions replayed.`);
+}
+
+async function readCmd() {
+  allow(['seed', 'pool', 'out', 'force']);
+  const file = positionals[1]!;
+  let text: string;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (e) {
+    return usage(`can't read ${file}: ${(e as Error).message}`);
+  }
+  const p = parseLoose(text);
+  const r = await readLoose(text, { seed: V.seed ?? 1, resolveDeck: resolveRef, ...(p.record ? { pool: poolFor(p.record) } : {}) });
+  if (!r.ok) {
+    for (const e of r.errors) console.log(`${e.line ? `line ${e.line}: ` : ''}${e.message}`);
+    console.log(`${file} could not be read (${r.errors.length} problem${r.errors.length === 1 ? '' : 's'}).`);
+    process.exit(1);
+  }
+  await writeOut(r.text);
+  console.error(`${r.partial ? 'The record stops in mid-game. ' : ''}${r.assumptions.length ? `Assumed (line numbers of ${path.basename(file)}):\n${assumptionLines(r.assumptions).join('\n')}` : 'Nothing was assumed.'}`);
+}
+
+async function draftCmd() {
+  allow(['at', 'to', 'format', 'out', 'force']);
+  if (V.at === undefined) usage('draft needs --at mm:ss');
+  const at = parseClock(V.at!);
+  const to = V.to !== undefined ? parseClock(V.to) : at !== null ? at + 300 : null;
+  if (at === null || to === null || to <= at) return usage('--at and --to are times of the video (mm:ss or h:mm:ss), --to after --at');
+  const v = readVideo(positionals[1]!);
+  if (!v) throw new Refusal(`no video ${positionals[1]} in data/raw/video; fetch it first: npm run video -- get <link>`);
+  await writeOut(draftRecord({ meta: v.meta, frames: framesOf(v.dir), at, to, ...(V.format !== undefined && isPlayFormat(V.format) ? { format: V.format } : {}) }));
 }
 
 /** A seat that picks some moves at random and chooses its own payments, effect order and ends of turn. */
@@ -412,6 +546,8 @@ runMain(async () => {
     else if (cmd === 'check') await checkCmd();
     else if (cmd === 'compare') await compareCmd();
     else if (cmd === 'show') await showCmd();
+    else if (cmd === 'read') await readCmd();
+    else if (cmd === 'draft') await draftCmd();
     else await roundtripCmd();
   } catch (e) {
     if (e instanceof ArgError) usage(e.message);

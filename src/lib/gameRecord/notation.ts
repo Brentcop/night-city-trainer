@@ -9,6 +9,7 @@
 import { CARDS } from '../../engine/cards';
 import type { PlayerId } from '../../engine/types';
 import { buildCardIndex, foldText } from '../cardMentions';
+import { isPlayFormat, PLAY_FORMATS, type PlayFormat } from '../playFormat';
 
 export const RECORD_MAGIC = 'nct-record';
 export const RECORD_FORMAT = 1;
@@ -57,7 +58,7 @@ export type DeckReadKind = 'draw' | 'mill' | 'reveal' | 'look';
 /** What one body line says. */
 export type RecordEvent =
   | { k: 'turn'; turn: number; p?: PlayerId }
-  | { k: 'legends' | 'hand' | DeckReadKind; p: PlayerId; cards: MaybeCard[] }
+  | { k: 'legends' | 'hand' | 'blank' | DeckReadKind; p: PlayerId; cards: MaybeCard[] }
   | { k: 'roll'; p: PlayerId; sides: number; value: number | null; re?: true }
   | { k: 'mulligan'; p: PlayerId; yes: boolean }
   | { k: 'pass'; p: PlayerId }
@@ -82,13 +83,27 @@ export interface RecordLine {
   /** video timestamp as written, without brackets ("12:34" or "1:02:03") */
   time?: string;
   comment?: string;
+  /** a line the loose reader or the sampler added (./sample.ts): `line` is then the written line it follows */
+  implied?: true;
 }
 
 export type DeckRef =
   | { kind: 'file'; file: string }
   | { kind: 'name'; name: string }
-  | { kind: 'list'; name: string; legends: string[]; main: string[] }
+  /** `unknown`: main-deck cards not known (`  12 ?` in the list) */
+  | { kind: 'list'; name: string; legends: string[]; main: string[]; unknown?: number }
   | { kind: 'unknown' };
+
+/** GameOptions.blankEddies: sealed play with fewer than 3 Legends (tournament rules D.2.2 to D.2.4). */
+export type BlankRule = 'firstTurn' | 'beforeHands';
+const BLANK_TEXT: Record<BlankRule, string> = { firstTurn: 'first turn', beforeHands: 'before hands' };
+
+/** The blank-Eddie rule a record is played under: its own line, else its format's, else none (constructed, Pre-Release). */
+export function blankRule(h: Pick<RecordHeader, 'format' | 'blankEddies'>): BlankRule | undefined {
+  if (h.blankEddies) return h.blankEddies;
+  if (h.format === 'six-pack' || h.format === 'chroming-up') return 'firstTurn';
+  return h.format === 'chooms-sealed' ? 'beforeHands' : undefined;
+}
 
 export interface RecordHeader {
   players: [string | null, string | null];
@@ -96,6 +111,10 @@ export interface RecordHeader {
   /** who goes first; null when written `?` */
   first: PlayerId | null;
   maxTurns?: number;
+  /** the sealed or team format it was played in (src/lib/playFormat.ts); absent: constructed */
+  format?: PlayFormat;
+  /** when a missing Legend becomes a blank Eddie (GameOptions.blankEddies); absent: as the format says (blankRule) */
+  blankEddies?: BlankRule;
   date?: string;
   source?: string;
   /** comment-only lines in the header, kept in order */
@@ -325,13 +344,15 @@ function parseDie(text: string, verb: string): { sides: number; value: number | 
 export const RESULT_REASONS = ['7 gigs', 'overtime', 'deck out', 'turn limit', 'concession', 'time', 'abandoned'] as const;
 
 const VERBS_HELP =
-  'expected one of: hand, legends, keeps, mulligans, draws, mills, reveals, looks at, rolls in, rerolls, ends turn, sells, plays, calls, goes solo, uses, attacks, no reaction, blocks, chooses, discards, steals, pays, resolves, concedes, runs out of time';
+  'expected one of: hand, legends, keeps, mulligans, draws, mills, reveals, looks at, rolls in, rerolls, ends turn, sells, plays, calls, goes solo, uses, attacks, no reaction, blocks, chooses, discards, steals, pays, resolves, blank Eddies, concedes, runs out of time';
 
 function parsePlayerLine(p: PlayerId, rest: string): RecordEvent {
   const r = rest.trim();
   const low = r.toLowerCase();
   let m: RegExpMatchArray | null;
+  if ((m = r.match(/^legends\s*:\s*none$/i))) return { k: 'legends', p, cards: [] };
   if ((m = r.match(/^(hand|legends)\s*:\s*(.*)$/i))) return { k: m[1]!.toLowerCase() as 'hand' | 'legends', p, cards: parseCardList(m[2]!) };
+  if ((m = r.match(/^blank\s+eddies\s*:\s*(.*)$/i))) return { k: 'blank', p, cards: parseCardList(m[1]!) };
   if (low === 'keeps') return { k: 'mulligan', p, yes: false };
   if (low === 'mulligans') return { k: 'mulligan', p, yes: true };
   if (low === 'ends turn') return { k: 'pass', p };
@@ -406,11 +427,14 @@ function parseBody(body: string): RecordEvent {
   throw new LineError(`could not read "${t}": a line starts with p1 or p2, "turn N", or "result:"`);
 }
 
-/** Split a raw line into timestamp, body and comment. Card names hold no '#', so the first '#' starts a comment. */
+/**
+ * Split a raw line into timestamp, body and comment. Card names hold no '#', so the first '#' starts a comment; a deck's
+ * name may hold one ("Ladder S1 #8"), so on a header's deck line only a '#' with a space (or nothing) after it does.
+ */
 function splitLine(raw: string): { time?: string; body: string; comment?: string } {
   let s = raw;
   let comment: string | undefined;
-  const hash = s.indexOf('#');
+  const hash = /^\s*p[12]\s+deck\s*:/i.test(s) ? s.search(/#(?=\s|$)/) : s.indexOf('#');
   if (hash >= 0) {
     comment = s.slice(hash + 1).trim();
     s = s.slice(0, hash);
@@ -433,6 +457,7 @@ export const hasUnknown = (ev: RecordEvent): boolean => {
   switch (ev.k) {
     case 'legends':
     case 'hand':
+    case 'blank':
     case 'draw':
     case 'mill':
     case 'reveal':
@@ -515,7 +540,7 @@ export function parseRecord(text: string): ParseResult {
         (header.notes ??= []).push(comment);
         continue;
       }
-      const hm = body.match(/^(p1|p2)\s*:\s*(.*)$/i) ?? body.match(/^(p1\s+deck|p2\s+deck|first|date|source|max\s+turns)\s*:\s*(.*)$/i);
+      const hm = body.match(/^(p1|p2)\s*:\s*(.*)$/i) ?? body.match(/^(p1\s+deck|p2\s+deck|first|date|source|max\s+turns|format|blank\s+eddies)\s*:\s*(.*)$/i);
       if (hm && time === undefined) {
         const key = hm[1]!.toLowerCase().replace(/\s+/g, ' ');
         const val = hm[2]!.trim();
@@ -531,6 +556,7 @@ export function parseRecord(text: string): ParseResult {
               const name = val.replace(/^list\s*/i, '').trim() || `Deck ${seat + 1}`;
               const legends: string[] = [];
               const main: string[] = [];
+              let unknown = 0;
               while (i + 1 < rawLines.length && /^\s+\S/.test(rawLines[i + 1]!)) {
                 i++;
                 const cl = splitLine(rawLines[i]!).body;
@@ -540,17 +566,21 @@ export function parseRecord(text: string): ParseResult {
                 const nameText = qm ? qm[2]! : cl;
                 try {
                   const c = parseCardRef(nameText);
-                  if (!c) throw new LineError('a deck list names its cards; "?" is the whole deck unknown ("deck: ?")');
-                  const def = CARDS.find((x) => x.id === c.id)!;
                   if (qty < 1 || qty > 50) throw new LineError(`expected 1 to 50 copies, found ${qty}`);
+                  if (!c) {
+                    unknown += qty;
+                    continue;
+                  }
+                  const def = CARDS.find((x) => x.id === c.id)!;
                   for (let q = 0; q < qty; q++) (def.type === 'Legend' ? legends : main).push(c.id);
                 } catch (e) {
                   if (!(e instanceof LineError)) throw e;
                   err(i + 1, `deck list: ${e.message}`);
                 }
               }
-              if (!main.length && !legends.length) err(n, 'an inline deck list ("list <name>") needs its cards on the indented lines below it');
-              header.decks[seat] = { kind: 'list', name, legends, main };
+              if (!main.length && !legends.length && !unknown) err(n, 'an inline deck list ("list <name>") needs its cards on the indented lines below it');
+              header.decks[seat] = { kind: 'list', name, legends, main, ...(unknown ? { unknown } : {}) };
+              if (unknown) unknownLines.push(n);
             } else header.decks[seat] = ref;
             if (header.decks[seat].kind === 'unknown') unknownLines.push(n);
           } else if (key === 'first') {
@@ -560,7 +590,15 @@ export function parseRecord(text: string): ParseResult {
             } else if (SEAT.test(val)) header.first = seatOf(val);
             else throw new LineError(`expected "first: p1", "first: p2" or "first: ?", found "${val}"`);
           } else if (key === 'max turns') header.maxTurns = posInt(val, 'a turn limit');
-          else if (key === 'date') header.date = val;
+          else if (key === 'format') {
+            const f = val.toLowerCase();
+            if (isPlayFormat(f)) header.format = f;
+            else if (f !== 'constructed') throw new LineError(`expected "format: constructed" or one of ${Object.keys(PLAY_FORMATS).join(', ')}, found "${val}"`);
+          } else if (key === 'blank eddies') {
+            const rule = (Object.keys(BLANK_TEXT) as BlankRule[]).find((r) => BLANK_TEXT[r] === val.toLowerCase().replace(/\s+/g, ' '));
+            if (!rule) throw new LineError(`expected "blank Eddies: first turn" (6-Pack, Chroming Up) or "blank Eddies: before hands" (Chooms sealed), found "${val}"`);
+            header.blankEddies = rule;
+          } else if (key === 'date') header.date = val;
           else if (key === 'source') header.source = val;
         } catch (e) {
           if (!(e instanceof LineError)) throw e;
@@ -639,7 +677,9 @@ export function eventText(ev: RecordEvent): string {
       return `turn ${ev.turn}${ev.p !== undefined ? ` ${seatText(ev.p)}` : ''}`;
     case 'legends':
     case 'hand':
-      return `${seatText(ev.p)} ${ev.k}: ${listText(ev.cards)}`;
+      return `${seatText(ev.p)} ${ev.k}: ${ev.k === 'legends' && !ev.cards.length ? 'none' : listText(ev.cards)}`;
+    case 'blank':
+      return `${seatText(ev.p)} blank Eddies: ${listText(ev.cards)}`;
     case 'draw':
       return `${seatText(ev.p)} draws ${listText(ev.cards)}`;
     case 'mill':
@@ -706,6 +746,7 @@ function deckRefText(d: DeckRef, seat: PlayerId): string[] {
       const counts = new Map<string, number>();
       for (const id of [...d.legends, ...d.main]) counts.set(id, (counts.get(id) ?? 0) + 1);
       for (const [id, n] of counts) out.push(`  ${n} ${cardName(id)}`);
+      if (d.unknown) out.push(`  ${d.unknown} ?`);
       return out;
     }
   }
@@ -728,6 +769,8 @@ export function writeRecord(rec: GameRecord): string {
   }
   put('first', `first: ${h.first === null ? '?' : seatText(h.first)}`);
   if (h.maxTurns !== undefined && h.maxTurns !== DEFAULT_MAX_TURNS) put('max turns', `max turns: ${h.maxTurns}`);
+  if (h.format) put('format', `format: ${h.format}`);
+  if (h.blankEddies) put('blank eddies', `blank Eddies: ${BLANK_TEXT[h.blankEddies]}`);
   if (h.date) put('date', `date: ${h.date}`);
   if (h.source) put('source', `source: ${h.source}`);
   out.push('');

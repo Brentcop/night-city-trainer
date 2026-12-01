@@ -3,14 +3,16 @@
 A plain-text record of one game, line by line, that a person can type while watching a video of two people playing and
 that the engine can replay, stopping at each decision to compare it with what the coach and the bots would do. This is
 ROADMAP2 §2 item 1, "Replay-and-compare first": the notation, export from any game the engine plays, an exact replay,
-and the comparison on full-information records. Replaying records where the camera could not see hands and draws, and a
-looser reader for records as people type them, are still to do (see the end of this file).
+and the comparison. Since 2026-12-01 also records where the camera did not see hands and draws (sampled, see Hidden
+cards), records as people type them (see there), and sealed games.
 
 Code: `src/lib/gameRecord/` (pure: no Node APIs, so a page can load it): `notation.ts` (model, parser, writer),
 `describe.ts` (what each option of an engine decision is, in record terms), `instrument.ts` (hooks on a running game,
-from outside the engine), `exporter.ts`, `replay.ts`, `compare.ts` (the round-trip check), `coachCompare.ts` (the
-comparison with the coach and the bots), `show.ts` (the table before a line). Command line: `scripts/record.ts`
-(`npm run record`). Tests: `tests/game-record.test.ts`, `tests/game-record-compare.test.ts`.
+from outside the engine), `exporter.ts`, `replay.ts`, `compare.ts` (the round-trip check), `sample.ts` (hidden cards),
+`loose.ts` (records as people type them), `hide.ts` (a record with what a camera does not see hidden, for measuring),
+`coachCompare.ts` (the comparison with the coach and the bots), `show.ts` (the table before a line). Command line:
+`scripts/record.ts` (`npm run record`). Tests: `tests/game-record.test.ts`, `tests/game-record-compare.test.ts`,
+`tests/game-record-sample.test.ts`. Videos to type from: [VIDEO.md](VIDEO.md).
 
 ## A first look
 
@@ -60,7 +62,8 @@ A person typing along with a video may write it looser: `[12:34] p2 plays trust 
 A record is text, one statement per line; blank lines are ignored. Every line may start with a video timestamp,
 `[12:34]` or `[1:02:03]` (the brackets may be left out), and may end with a comment after `#`; a line may also be a
 comment alone. Keywords, `p1` / `p2` and card names are read without regard to case, and runs of spaces don't matter.
-No card name contains `#`, so a `#` always starts a comment.
+No card name contains `#`, so a `#` always starts a comment; only on a header's deck line, where a deck's name may hold
+one ("Ladder S1 #8"), must a space follow it.
 
 ### Header
 
@@ -71,10 +74,12 @@ The first line is the format line, `nct-record 1`. Then, one per line, until the
 | `p1: <name>`, `p2: <name>` | who sat where (optional, free text) |
 | `p1 deck: file <file>.txt` | a deck of the library (`data/decks/`, as `npm run sim -- catalog` lists them) |
 | `p1 deck: name <deck name>` | a library deck by its name |
-| `p1 deck: list <deck name>` | the list itself, on the indented lines below it: `  3 Corpo Security` |
+| `p1 deck: list <deck name>` | the list itself, on the indented lines below it: `  3 Corpo Security`; `  12 ?` for main-deck cards not known |
 | `p1 deck: ?` | not known |
 | `first: p1` / `first: p2` / `first: ?` | who took the first turn |
 | `max turns: N` | the turn limit, when it is not the engine's 60 |
+| `format: prerelease` | the sealed or team format, when it is not constructed (`prerelease`, `six-pack`, `chroming-up`, `chooms`, `chooms-sealed`) |
+| `blank Eddies: first turn` / `before hands` | when a missing Legend becomes a blank Eddie (see Sealed games); left out, the format says it |
 | `date: ...`, `source: ...` | free text: when it was played, where it was seen (a video link, an event) |
 
 Both decks and `first` are required (`?` is allowed). A seat is `p1` or `p2` throughout: `p1` is the engine's player 0,
@@ -106,8 +111,8 @@ A Gig is written by its die and value, `d8=5`, and with its owner when two dice 
 
 Anything the writer could not see is `?`: a card in a hand or a draw (`p2 draws ?`), a Legend (`p1 legends: ?, ?, ?`,
 `p2 calls ?`), a die (`p1 rolls in d8: ?`), a deck (`p1 deck: ?`), who went first. The parser accepts every one and
-lists the lines that hold one (`unknownLines`). This half's replay needs a full-information record: it refuses a record
-with any `?`, naming the first such line.
+lists the lines that hold one (`unknownLines`). The strict replay needs a full-information record and refuses one with
+any `?`, naming the first such line; `check`, `compare` and `show` sample it instead (see Hidden cards).
 
 ### The game
 
@@ -119,6 +124,8 @@ players' turns, as the engine does).
 | Line | What it records |
 |---|---|
 | `p1 legends: A, B, C` | chance: the Legend layout |
+| `p1 legends: none` | a sealed deck with no Legend |
+| `p1 blank Eddies: ?, ?` | chance: the cards laid face down for missing Legends (sealed): before the opening hands, or at the start of that player's first turn |
 | `p1 hand: A, B, C, D, E, F` | chance: an opening hand, or the hand drawn after a mulligan |
 | `p1 keeps` / `p1 mulligans` | decision: the mulligan |
 | `turn 5 p1` | the start of a turn (checked: the turn number, and whose turn it is) |
@@ -211,13 +218,15 @@ there); and, for each line, `beforeLine` when the engine first reaches the point
 ## Command line
 
 ```
-npm run record -- export --decks <deck a>,<deck b> --seed N [--bot easy] [--first p1|p2] [--max-turns N] [--out FILE] [--force]
+npm run record -- export --decks <deck a>,<deck b> --seed N [--bot easy] [--first p1|p2] [--max-turns N] [--format F] [--blank-eddies first-turn|before-hands] [--out FILE] [--force]
 npm run record -- export --event N (--match "<deck a> vs <deck b>" [--game G] | --index K) [--out FILE] [--force]
 npm run record -- export --replay <practice replay .json> [--id ID] [--out FILE] [--force]
-npm run record -- check <record file> [--seed N]
+npm run record -- check <record file> [--seed N] [--loose] [--samples N] [--pool ...]
+npm run record -- read <typed file> [--seed N] [--pool ...] [--out FILE] [--force]
+npm run record -- draft <video id> --at mm:ss [--to mm:ss] [--format F] [--out FILE] [--force]
 npm run record -- roundtrip [--games N] [--bot easy] [--seed N]
-npm run record -- compare <record file> [--seat p1|p2|both] [--bots medium,hard|none] [--seeds N] [--seed N] [--bot-seed N] [--json] [--out FILE] [--force]
-npm run record -- show <record file> --line N [--seed N]
+npm run record -- compare <record file> [--seat p1|p2|both] [--bots medium,hard|none] [--seeds N | --samples N] [--seed N] [--bot-seed N] [--loose] [--pool ...] [--json] [--out FILE] [--force]
+npm run record -- show <record file> --line N [--seed N] [--loose] [--pool ...]
 ```
 
 `export` prints the record (nothing is written without `--out`, and an existing file is replaced only with `--force`).
@@ -225,7 +234,12 @@ A deck is named by its library file when a library file holds the same list unde
 written into the header. An event game is checked against the event's recorded result, and a practice replay against its
 recorded answers and length (the Game review's checks). `check` parses a record, replays it from `--seed` (default 1) and
 says that it replays to the end, with the result, or where it stops and why (exit 1). `roundtrip` plays games of the
-library decks and measures the round trip (below); it writes nothing. `compare` and `show` are described below.
+library decks and measures the round trip (below); it writes nothing. `compare` and `show` are described below. A record
+with hidden cards is sampled: `check` deals 3 samples and says whether they replay and what was assumed, `compare` 5 (the
+report says which decisions were made with a hand partly dealt), `show` draws one. `--pool` names what a deck written `?`
+may hold: `library` (every library list, the default), `set` (the booster set, commoner cards likelier; the default when
+the header gives a sealed format) or a deck, per seat with `p1=`. `read` and `--loose` read a record as people type it.
+`draft` prints an empty record with a timestamp per still frame of a video ([VIDEO.md](VIDEO.md)).
 `--help`; exit 2 on a bad command line.
 
 ## Compare
@@ -289,9 +303,8 @@ asks the coach and the bots what they would do, beside what the record's player 
   Over the four games 25 moves were a Mistake or worse under every seed and 43 under at least one; a single run's list
   falls between those. On BBG vs RRG one run (seed 5) listed 4 Mistakes where none is settled.
 
-A record with a hidden card or value (`?`) on a compared seat's side, an unknown deck of a compared seat, or `first: ?`
-is refused with one sentence (exit 1). (A `?` on the other seat's side is still refused by the replay, which needs every
-card.)
+A record with hidden cards is compared over samples instead of seeds (see Hidden cards); `first: ?` is refused with one
+sentence (exit 1). `compareRecord` itself, and so a sample, is always a full-information record.
 
 **Time** (one thread, 2026-11-14): the coach takes 45 to 90 ms a decision (about 5 to 9 s for a game of 70 to 100
 decisions, both seats); Easy and Medium about 1 ms a decision, Hard about 10 ms. A comparison with the default bots
@@ -360,31 +373,105 @@ that have a Quick Program or a quick ability played as a reaction (the bots seld
 A full-information record of a typical game (11 to 14 turns) is 150 to 230 lines and 4 to 6 KB, of which inline deck
 lists are about 40 lines and 1 KB when the decks are not named by file.
 
+## Hidden cards
+
+A camera sees plays, attacks, Calls once flipped, and dice; not hands, draws, the top of a deck only its player looks at,
+Legends before they are called, or (often) a sold card. A record with `?` is therefore not one game but every game that
+fits what was written, and `sample.ts` deals some of them. `?` may stand for a card of a hand, a draw, a look, a sale, a
+discard or another choice, a Legend not called, a called Legend, a blank Eddie, a die's result or a deck. A card both
+players see (played, attacking, blocking, used) must be named.
+
+**How a sample is dealt.** The engine plays the game once under the record, and the result is written as a
+full-information record, which the strict replay must then accept from another seed.
+
+- Every hidden card is a slot with a name that stays the same from one try to the next ("the third card p1 drew"). A slot
+  nothing is known about is dealt at random, from what its deck list has left, leaving the copies that later lines need.
+- When a line names a card that has to be one of the hidden ones (a card played, sold or discarded from a hand that does
+  not hold it, a Legend called, a card taken from a look, a die stolen with its value), one of the slots it can have been
+  is picked at random and pinned to it, and the game starts again. This is the first pass over the record that collects
+  the later sightings; it ends when the whole record plays through. It takes about 20 starts, 0.3 s, a game.
+- Where the hidden cards make the engine ask something the record does not answer (an effect that finds a card in a hand
+  nobody saw), the cards concerned are dealt again. `no reaction` need not be written in such a record, and is ignored
+  where the sampled hand had nothing to react with; an effect that "may" is taken as not used when nothing is written.
+- A deal that cannot be repaired is thrown away and dealt again, 25 times at most; then one sentence says how many were
+  tried and where the furthest stopped. A record that is wrong whatever the hidden cards are (a Legend the list does not
+  have, a turn of the wrong player) stops at once with its line.
+- A deck that is not known is made from the cards the record shows (up to 3 copies, as often as they were played or sold)
+  and filled up from the pool named, within the Legends' RAM, differently in each deal. This is an assumption, and every
+  report says so.
+- A record of part of a game is sampled as far as it goes.
+
+The same record and seed give the same sample. Each line keeps the number and time of the line it came from, and lines
+the sampler had to add are marked as implied.
+
+**What it assumes, and what it leaves out.** Every hidden slot a later card can have come from is taken as equally likely,
+and a player's choices are not read for what they say about the hand (that a Unit was not played last turn does not make
+it less likely to have been there). A sample fits the record; it is not weighed by how likely a person would have played
+so. An effect that acts on a hidden hand by itself, with nothing asked and nothing read, can differ in a sample without
+any line being wrong. Cards put where both see them from a hidden hand (a whole hand discarded) are known only if the
+hand or draw line names them.
+
+**Measured (2026-12-01).** Games of the bots, whose every card is known, with both hands, all draws and looks, sold cards
+and uncalled Legends hidden: the samples of 139 of 140 games not used while building it (Easy and Medium, library decks,
+20 of them with blank Eddies) showed the same public facts at the start of every turn and at the end (field, Gear,
+orientation, Gigs, Street Cred, called Legends, the size of every hand, deck, trash and Eddie row, the result), and no card
+was used twice; in the other one a hand was one card larger after an effect of the kind named above. Of 260 games used
+while building it, 259 (one could not be dealt).
+
+**The comparison over samples** (`compareSamples`): each sample is one more report, lined up by the record's lines, so the
+settled and sometimes lists cover the coach's noise and the hidden cards together. A decision whose player's own hand was
+partly dealt says how many cards were, and how many were placed from later lines; one that was asked in some samples only
+says in how many. On four Medium games (96 main-phase and reaction decisions of one seat), how often the coach's pick was
+the pick it gives on the known game:
+
+| | Same pick |
+|---|---|
+| the known game under another replay seed | 92 of 96 (96%) |
+| the rival's cards hidden, a sample | 182 of 192 (95%) |
+| everything hidden, the player's own hand too, a sample | 101 of 192 (53%) |
+
+So a comparison of a seat whose hand is known is as good as one of the full record, and one of a seat whose hand was
+never seen is a spread: read only its settled lines, and none of them as a fact about that player.
+
+## Records as people type them
+
+`read` (and `--loose`) takes a record as a person types it and gives the canonical one, with `?` where cards stay hidden,
+and a list of everything it assumed, each with the line as typed (`loose.ts`). Nothing is guessed about a move: a choice
+the game needs and the record does not give stops the reading with its line and the options.
+
+- **Words.** The players' own names (from the header) for `p1` and `p2`; "draws a card", "draws 2", "rolls 5 on d8",
+  "flips X", "equips X on Y", "plays X on Y", "swings at gigs with X", "attacks X into Y" (with no target: the Gigs, and
+  that is an assumption), "sells something", "steals the d8 (5)", "passes", "doesn't block", `hand: 6`, `T3 p1`.
+- **Left out.** The format line, a deck (then not known), who goes first (the player of turn 1), Legends, opening hands,
+  keeps, `no reaction`, ends of turn, a turn's draw, what an effect looked at, a die's result or which die was rolled in.
+  Each is supplied, hidden where it is hidden, and listed. `no reaction` and an unused "may" are listed only in a record
+  without hidden cards.
+- **Order.** A draw written after the play it enabled is read before it, and a die written later in the turn when it is
+  rolled.
+- **Copies.** Where a line fits copies that differ, the first in the order of its zone (a hand in the order its cards came,
+  the field in the order its Units entered).
+- **Kept.** Every line's number, timestamp and comment; a line the reader added says "not written, assumed".
+
+A record without any `?` becomes a full-information one, which replays strictly.
+
+## Sealed games
+
+A sealed list has 30 cards or more and, in 6-Pack, Chroming Up and Chooms, 0 to 3 Legends ([SEALED.md](SEALED.md)). The
+header carries the format, and with it the blank-Eddie rule (`GameOptions.blankEddies`): `six-pack` and `chroming-up` lay
+them at the start of each player's first turn, `chooms-sealed` before the opening hands, and `prerelease` (always three
+Legends) never; a `blank Eddies:` line says it directly. A full-information record names the cards (`p1 blank Eddies: A`),
+because the rest of the game depends on where they are; a typed one writes `?` or leaves a line of the first turn out. The
+first player starts with every Legend but the right-most spent. The sealed records of the tests (both timings, 0
+to 3 Legends) round-trip exactly. A constructed record has none of this and is, character for character, what it was (checked against
+the code before: three exports with the Easy, Medium and Hard bots).
+
 ## Still to do
 
-- **Hidden cards.** A camera sees plays, attacks, Calls once flipped, and dice; not hands, draws, sold cards (a sold card
-  goes face down), the top of a deck only its player looks at, or Legends before they are called. A record with `?` is
-  no longer one game but a set of games consistent with what was seen. What it needs, from building the comparison:
-  - a pass over the whole record first, collecting for each seat every card seen later (played, discarded, revealed,
-    called), because a `?` draw must be dealt so that every later sighting is still possible: the engine needs real
-    cards in a hand to say what is legal, so a play of X from a hand that holds a `?` means X was among the `?` cards;
-  - a sampler with a fixed seed that deals each `?` (in `beforeRead`, where the replay already places recorded cards)
-    from what the deck list has left under those constraints, and a few samples per record, each replayed strictly; a
-    sample that turns out inconsistent stops like any replay and is dealt again;
-  - the comparison over the samples: the other seat's hidden cards only keep the replay going (the coach re-deals them
-    anyway, and changing them moved its picks no more than reshuffling did); a hidden card of the compared seat changes
-    the position the coach is asked about, so its pick and grade become a distribution over samples. That fits the
-    existing several-seed comparison: each sample would be one more report lined up by `aggregateSeeds`, and the settled
-    and sometimes lists would then cover both the coach's noise and the hidden cards. `hiddenRefusal` in
-    `coachCompare.ts` is where the refusal would become sampling.
-- **A looser reader** for records as people type them, kept apart from the strict replay: it would turn a typed record
-  into a canonical one plus a list of assumptions, and the strict replay and the comparison would then run on that. It
-  needs to keep each canonical line's original line number and timestamp (the report points people at the video by
-  them) and mark the lines it inserted as implied; to insert the `no reaction` lines people leave out (a reaction window
-  whose next line can't be a reaction); to pick a copy when a line fits copies that differ (today a stop: say whose,
-  where or which copy), by a stated rule; and to read a draw written after the play it enabled (look ahead within the
-  turn for the draw line when a played card is not in hand). Single-option choices, automatic payments and ends of turn
-  are already answered by the strict replay itself.
+- **Reading the picture.** Nothing reads a video by itself; a person types. What one broadcast shows, and what it took to
+  type four turns from it, is in [VIDEO.md](VIDEO.md).
+- **Likely hands.** A sample is any hand that fits. Weighing samples by how the bots would have played them would make a
+  hidden hand less of a guess; it needs a bot's play probabilities, which no bot gives.
+- **Event games.** `export --event` still takes constructed events only.
 
 ## Worked example
 
