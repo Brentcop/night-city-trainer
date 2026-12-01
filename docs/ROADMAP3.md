@@ -188,7 +188,7 @@ S about an hour, M a few hours, L most of a night, per agent including tests. Ex
 | 4 | STAT-2 | Honest ranks | M | | done (2026-12-01) |
 | 4 | STAT-3 | Expected win rate counts both seats | S | | done (2026-12-01) |
 | 4 | STAT-4 | Old-simulator data marked on deck pages | M | | done (2026-12-01) |
-| 4 | LUCK-1 | Randomness audit report | M | | todo |
+| 4 | LUCK-1 | Randomness audit report | M | | done (2026-12-01) |
 | 4 | LUCK-2 | Show luck on pages | M | LUCK-1 | todo |
 | 4 | LUCK-3 | Measure, then maybe split dice and shuffle randomness | L | LUCK-1 | todo |
 | 5 | MOD-1 | Event format key; constructed statistics ignore other formats | M | | todo |
@@ -463,3 +463,10 @@ When you stop for the night, write the morning summary (section 0), update the b
   final, forge history with held-out figures only, older event finishes); matchups come from the current head-to-heads. The
   "Best matchup … Worst …" sentence (pure chance, the audit found) is gone from the generator and all 71 stored reports.
   Left for later: Home's hero and the tiles' season rating, and Guides' table, name no version.
+- **LUCK-1 done:** `docs/RANDOMNESS.md` (plain English, one-page summary first; every claim has a file, a command or a
+  measurement) and its scripts in `reports/randomness-2026-12-01/`. Main numbers: the weaker of two random decks wins 37% of
+  single games and 32% of best-of-threes (46% and 44% in the top 16); decks explain about 10% of who wins a game between
+  random decks, 1% in the top 16; finishes in events 26 to 30 swing exactly as chance predicts. No seed collision in any
+  game a rating, ledger or held-out number uses (74,171 recorded games, 0 duplicates, 0 reused seeds). New defects: a
+  pure-chance "best / worst matchup" sentence (removed, STAT-4), the Matchup Lab's shared seeds and verdict words, card
+  lists without intervals, slightly narrow ranges for the 20 most-played decks (next: LUCK-2).
