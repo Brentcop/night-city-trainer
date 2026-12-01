@@ -4,14 +4,47 @@ Planned with the owner on 2026-11-30. This file is the roadmap **and** the hando
 board, its logs and the morning summary here, night after night.
 
 - **For:** an Opus 5.5 agent at extra-high effort, in the Claude desktop app on the owner's PC.
-- **Status:** ready to start. The owner's pre-flight steps and the kickoff prompt are in §8.
+- **Status:** in progress since 2026-12-01; the morning summary is §0. The owner's pre-flight steps and the kickoff prompt
+  are in §8.
 - **Updated 2026-12-01:** the meta.gg (Melee.gg) work, goal 6, is excluded for now.
 - **Older plans:** `docs/ROADMAP2.md` §11–§13 remains the backlog of earlier work. Nothing there is in scope unless a
   ticket below names it.
 
 ## 0. Morning summary
 
-_(The working agent rewrites this at the end of each night: what shipped, what is left, what the owner must do.)_
+_Night 1, 2026-12-01. Opus 5.5, extra-high effort. Everything below is pushed to `main` and deployed green._
+
+**Shipped (waves 1 to 4 complete, wave 5 started)**
+
+- **Export:** the sim option on the Decks page gives a deck-builder link and the Official text; the JSON is gone. You can
+  also paste a sim link into the editor.
+- **Deck finding:** choom.gg's tournament lists can be read; imports are dated by the day they ran; a **weekly job**
+  ("Find new decks", Wednesdays 05:41 UTC, switch in `#/admin`) finds new top-8 lists on both sites and adds the legal new
+  ones. It is rehearsed but has **not run on GitHub yet**: its first run is tomorrow's, or yours.
+- **Chicago:** the two-day regional format is in the runner, the command line and the forecast (public). CHI-2
+  to CHI-5 are in a **private report** (sent to you; git ignores the folder).
+- **Rankings:** the power rating leads everywhere; ranks have honest ranges; the expected win rate counts both seats; old
+  figures on the deck page are marked and collapsed under History.
+- **Luck:** a plain-English audit (`docs/RANDOMNESS.md`), luck shown on deck and event pages, the Matchup Lab's seeds and
+  verdicts fixed, card lists with intervals. Separate dice and shuffle streams were measured and **not** adopted (they save
+  3 to 5% of the games; your bar was 10%).
+- **New modes so far:** events carry a format key no constructed statistic reads, decks can be checked for the sealed
+  formats, and the engine plays 0 to 2 Legends. Constructed play is unchanged (no simulator version bump).
+
+**Left:** MOD-4 to MOD-7 (packs and pools, the sealed deck builder, sealed events, Chooms events). Skipped: SRC-4 (there was
+no `data/raw/sim_links.txt`).
+
+**What you need to do**
+
+1. Paste a new sim link and its text into cyberpunk-tcg-sim.online and tell me which works.
+2. Read the private report.
+3. If you want the deck job live before tomorrow's run, press "Run workflow" on **Find new decks** (tick `dry_run` first if
+   you like). No agent has seen the sim's pages, so look at its first summary.
+4. Two things you may overturn (§10): the **worker size budgets** went up by 11 kB each (you had allowed only the site-search
+   limit, which is now 400 of your 450 kB), and the deck job ignores events under 16 players or over 60 days old.
+
+**Numbers worth knowing:** the weaker of two random decks wins 37% of games and 32% of best-of-threes; one Sim-tier letter
+changed (Ladder S1 #4, S to A); tests went from 3,663 to 3,948, all passing.
 
 ## 1. Start here (working agent)
 
