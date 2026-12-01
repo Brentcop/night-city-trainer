@@ -2,21 +2,22 @@ import { allDecks } from '../../lib/browserLibrary';
 import { deckColors } from '../../engine/deck';
 import { shortCredit, type LibraryDeck } from '../../lib/library';
 import { deckByFile } from '../deckLookup';
-import { SMALL_SAMPLE, tileRecord } from '../../lib/playedRecord';
+import { leadShort, NOT_RATED, swissWords } from '../../lib/deckLead';
+import { tileRecord } from '../../lib/playedRecord';
 import { deckSource, SOURCES } from '../../lib/deckSource';
 import { loadHidden } from '../../lib/hiddenDecks';
 import { useLibraryVersion } from '../useLibrary';
-import { recordedRow, simTierOf, tierOptionText } from './TierBadges';
+import { leadOf, recordedRow, simTierOf, tierOptionText } from './TierBadges';
 
 /**
- * The end of a deck's option text: " [choom S] [Sim A] · 68% in 485 games" (an option can't be styled, so a small sample
- * says so). Recorded results are found as the tiles find them (recordedRow / simTierOf in TierBadges.tsx): a library deck
+ * The end of a deck's option text: " [choom S] [Sim S] · 69.8% ±1.6 · Swiss 61% in 114 games": the power rating (leadOf),
+ * then the Swiss record (an option can't be styled, so a small sample says so); a deck with no rating says so. Recorded results are found as the tiles find them (recordedRow / simTierOf in TierBadges.tsx): a library deck
  * by its own name, a deck saved in this browser through the library deck with the same list, or none.
  */
 export function deckOptionTail(d: Pick<LibraryDeck, 'file' | 'deck' | 'tier'>): string {
   const r = tileRecord(recordedRow(d));
-  const played = r ? ` · ${Math.round(r.wr * 100)}% in ${r.n} games${r.n < SMALL_SAMPLE ? ' (small sample)' : ''}` : '';
-  return `${tierOptionText(d.tier, simTierOf(d))}${played}`;
+  const lead = leadOf(d);
+  return `${tierOptionText(d.tier, simTierOf(d))} · ${lead ? leadShort(lead) : NOT_RATED.toLowerCase()}${r ? ` · ${swissWords(r)}` : ''}`;
 }
 
 /**

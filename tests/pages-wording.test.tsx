@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { defaultSiteConfig, documentTitle, nextEventPhase, parseSiteConfig, siteConfigText, type SiteConfig } from '../src/lib/siteConfig';
 import { EVENT, withLiveCountdown } from '../src/content/event';
+import { leadExpected, leadPct } from '../src/lib/deckLead';
 import { ordinal } from '../src/lib/playedRecord';
 import { BUILTIN } from '../src/lib/browserLibrary';
 import { deckReports } from '../src/data/deckReportsData';
@@ -14,6 +15,7 @@ import { RATINGS, SEASONS } from '../src/data/index';
 import { setArtEnabled } from '../src/ui/art';
 import { RecommendedHeroView } from '../src/ui/pages/Home';
 import { DeckTile } from '../src/ui/components/DeckIdentity';
+import { leadOf } from '../src/ui/components/TierBadges';
 import { IfPage } from '../src/ui/components/SiteChrome';
 import { previewDraft } from '../src/ui/useSiteConfig';
 import { shouldStoreDraft } from '../src/ui/pages/Admin';
@@ -44,6 +46,11 @@ describe('UX-8: each headline number is named for its source', () => {
     const html = renderToStaticMarkup(<RecommendedHeroView d={d} lib={BUILTIN} rep={deckReports(d.file)} />);
     expect(html).not.toContain('All-time rating');
     expect(html).toContain('Season rating');
+    // the power rating comes first (STAT-1), with its range, and the Swiss record after it
+    expect(html.indexOf('Power rating')).toBeGreaterThan(0);
+    expect(html.indexOf('Power rating')).toBeLessThan(html.indexOf('Season rating'));
+    expect(html).toContain(leadExpected(leadOf(d)!));
+    if (RATINGS.decks.find((r) => r.name === d.deck.name)?.gamesRecord) expect(html).toMatch(/\) · Swiss \d+% in \d+ games/);
     expect(html).toContain('vs the meta decks in the breeding seasons');
     expect(html).toContain(`${ordinal(leader.percentile)} percentile`);
   });
@@ -55,7 +62,10 @@ describe('UX-8: each headline number is named for its source', () => {
     // re-rating of 2026-11-25 (SIM_VERSION 13, rating runs only, the events are version 9's) no row has a Swiss record, and
     // the tile and the deck page then show none (no "Swiss win rate")
     if (RATINGS.decks.find((r) => r.name === d.deck.name)?.gamesRecord) expect(html).toContain('Swiss win rate: the raw record');
-    else expect(html).not.toContain('Swiss games');
+    else expect(html).not.toMatch(/Swiss \d+%/);
+    // the one number in bold is the power rating (STAT-1)
+    expect(html).toContain('Power rating: expected win rate against the library');
+    expect(html.slice(html.indexOf('deck-tile-stats')).match(/<b class="num[^>]*>[^<]*<\/b>/g)).toEqual([`<b class="num ">${leadPct(leadOf(d)!.v)}</b>`]);
   });
   it('ordinals: 1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st, 81st', () => {
     expect([1, 2, 3, 4, 11, 12, 13, 21, 81, 112].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '81st', '112th']);

@@ -20,7 +20,8 @@ import { DeckRecordPanel } from '../src/ui/components/DeckRecord';
 import { DeckProfilePage } from '../src/ui/pages/DeckProfile';
 import { RatingsPage } from '../src/ui/pages/Ratings';
 import { clearWords, YourStatsLine, yourStatsLineText } from '../src/ui/components/YourStats';
-import { YourTierBadge } from '../src/ui/components/TierBadges';
+import { leadPct, leadPlusMinus } from '../src/lib/deckLead';
+import { leadOf, YourTierBadge } from '../src/ui/components/TierBadges';
 import { simTier } from '../src/lib/simTier';
 import { RATINGS } from '../src/data/index';
 
@@ -81,7 +82,7 @@ const off = () => {
 describe('nothing to show', () => {
   it('a deck saved here with no games anywhere says so on its tile and page', () => {
     const d = saved(MINE);
-    expect(renderToStaticMarkup(<DeckTile d={d} />)).toContain('No recorded games');
+    expect(renderToStaticMarkup(<DeckTile d={d} />)).toContain('Not rated yet: no recorded games');
     const page = renderToStaticMarkup(<DeckRecordPanel d={d} headingId="h" />);
     expect(page).toContain('No recorded games.');
     expect(page).not.toContain('Your tournaments');
@@ -91,11 +92,14 @@ describe('nothing to show', () => {
 });
 
 describe('a record only (no Hard-bot games)', () => {
-  it('the tile shows your record in place of "No recorded games"; the page says no provisional rating yet', () => {
+  it('the tile shows your record in place of "no recorded games", after "Not rated yet"; the page says no provisional rating yet', () => {
     const d = saved(MINE);
     storeRun(MINE, { bot: 'medium', per: 3 });
     const tile = renderToStaticMarkup(<DeckTile d={d} />);
-    expect(tile).not.toContain('No recorded games');
+    expect(tile).not.toContain('no recorded games');
+    // your own record never stands in the place of the recorded rating (STAT-1)
+    expect(tile.indexOf('Not rated yet')).toBeGreaterThan(0);
+    expect(tile.indexOf('Not rated yet')).toBeLessThan(tile.indexOf('of your tournaments'));
     // 12 games: 8 wins, 4 losses
     expect(tile).toMatch(/67%<\/b> in 12 games of your tournaments \(small sample\) · won 1 of 1/);
     expect(tile).toContain('Kept apart from the recorded results');
@@ -104,7 +108,7 @@ describe('a record only (no Hard-bot games)', () => {
     expect(page).toContain('>Your tournaments</h2>');
     expect(page).not.toContain('Recorded results');
     expect(page).not.toContain('No recorded games');
-    expect(page).toContain('From the tournaments you ran in this browser only, kept apart from the recorded results.');
+    expect(page).toContain('Not rated yet in the recorded results. From the tournaments you ran in this browser only, kept apart from the recorded results.');
     expect(page).toContain('in 1 of your tournaments, won 1 · All Medium 8–4');
     expect(page).toContain('8–4 (wins–losses) (small sample)');
     expect(page).toContain('Only tournaments run with All Hard bots give a provisional rating, and this list has none of those games yet.');
@@ -122,7 +126,7 @@ describe('a record only (no Hard-bot games)', () => {
     const line = renderToStaticMarkup(<YourStatsLine />);
     expect(line).toContain('1 older tournament ran on an earlier simulator and is left out.');
     expect(line).toContain('Clear your tournament stats');
-    expect(renderToStaticMarkup(<DeckTile d={loadCustom()[0]!} />)).toContain('No recorded games');
+    expect(renderToStaticMarkup(<DeckTile d={loadCustom()[0]!} />)).toContain('Not rated yet: no recorded games');
   });
 });
 
@@ -202,8 +206,10 @@ describe('a copy of a library list', () => {
     // the ratings' pool has Swiss games only when it holds a recorded event of the current simulator version; on the
     // re-rating of 2026-11-25 (SIM_VERSION 13, rating runs only, the events are version 9's) no row has a Swiss record, and
     // the tile and the deck page then show none (no "Swiss win rate")
-    if (RATINGS.decks.find((r) => r.name === RATED.deck.name)?.gamesRecord) expect(tile).toMatch(/\d+%<\/b> in [\d,]+ Swiss games/);
-    else expect(tile).not.toContain('Swiss games');
+    if (RATINGS.decks.find((r) => r.name === RATED.deck.name)?.gamesRecord) expect(tile).toMatch(/Swiss \d+% in [\d,]+ games/);
+    else expect(tile).not.toMatch(/Swiss \d+%/);
+    // the library deck's own rating leads (STAT-1)
+    expect(tile).toContain(`>${leadPct(leadOf(RATED)!.v)}</b> ${leadPlusMinus(leadOf(RATED)!)} expected vs the library`);
     expect(tile).toContain(`Same list as ${RATED.deck.name}`);
     expect(tile).toContain('tierb tierb-sim');
     // the same recorded Sim tier as the library deck (choom.gg's editorial tier belongs to the library entry, not the list)
@@ -223,9 +229,8 @@ describe('a copy of a library list', () => {
     const lib = renderToStaticMarkup(<DeckRecordPanel d={RATED} headingId="h" />);
     expect(lib).toContain('<h3 class="rec-sub">Your tournaments</h3>');
     expect(lib).not.toContain('Same list as');
-    // the tile leads with the Swiss record when there is one, and falls back to your tournaments' record when there is not
-    // (no Swiss record in the ratings' pool since the re-rating of 2026-11-25, see above)
-    expect(renderToStaticMarkup(<DeckTile d={RATED} />).includes('of your tournaments')).toBe(!RATINGS.decks.find((r) => r.name === RATED.deck.name)?.gamesRecord);
+    // a rated deck's tile leads with its rating (STAT-1), Swiss record or not: your tournaments' record is for unrated lists
+    expect(renderToStaticMarkup(<DeckTile d={RATED} />)).not.toContain('of your tournaments');
     // the whole page renders for the copy
     expect(renderToStaticMarkup(<DeckProfilePage file={copy.file} />)).toContain('Same list as');
   });
@@ -237,7 +242,7 @@ describe('the feature off', () => {
     storeRun(MINE, { bot: 'hard', per: 6 });
     await loadYourStatsRuntime();
     off();
-    expect(renderToStaticMarkup(<DeckTile d={d} />)).toContain('No recorded games');
+    expect(renderToStaticMarkup(<DeckTile d={d} />)).toContain('Not rated yet: no recorded games');
     expect(renderToStaticMarkup(<DeckTile d={d} />)).not.toContain('tierb-yours');
     const page = renderToStaticMarkup(<DeckRecordPanel d={d} headingId="h" />);
     expect(page).toContain('No recorded games.');

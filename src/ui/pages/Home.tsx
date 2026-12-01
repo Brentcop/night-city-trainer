@@ -11,8 +11,10 @@ import { useSiteConfig } from '../useSiteConfig';
 import { allDecks } from '../../lib/browserLibrary';
 import type { LibraryDeck } from '../../lib/library';
 import { bredInfo, deckStats, pct } from '../../lib/deckStats';
-import { finalsGamesWords, ordinal } from '../../lib/playedRecord';
+import { leadExpected, leadPct, NOT_RATED, swissWords } from '../../lib/deckLead';
+import { finalsGamesWords, ordinal, tileRecord } from '../../lib/playedRecord';
 import { DeckTile, LegendStrip, OriginBadge, ColorPips } from '../components/DeckIdentity';
+import { leadOf, recordedRow } from '../components/TierBadges';
 import { Markdown } from '../components/Markdown';
 import { ok, profileHref, StatTile, WrBar } from '../components/DeckStats';
 
@@ -83,6 +85,8 @@ export function RecommendedHeroView({ d, backup, lib, rep, own }: { d: LibraryDe
   const slug = d.file.replace(/\.txt$/, '');
   const build = lib.find((x) => x.file === `${slug}-eor.txt`);
   const loading = rep === undefined;
+  const lead = leadOf(d);
+  const played = tileRecord(recordedRow(d));
   const finals = rep?.finals?.overall ?? st.leader?.finals;
   const tips = own
     ? '' // the recommendation's seat advice belongs to the recommended deck
@@ -110,6 +114,11 @@ export function RecommendedHeroView({ d, backup, lib, rep, own }: { d: LibraryDe
           </div>
         )}
         <div className="dp-tiles">
+          <StatTile
+            value={lead ? leadPct(lead.v) : '—'}
+            label="Power rating"
+            caption={`${lead ? leadExpected(lead) : NOT_RATED}${played ? ` · ${swissWords(played)}` : ''}`}
+          />
           {loading ? (
             <div className="dp-tile is-loading" aria-hidden="true">
               <div className="dp-tile-val">&nbsp;</div>

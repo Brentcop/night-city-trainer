@@ -11,7 +11,8 @@ import { listOf } from '../../lib/listTwin';
 import { TypeSplitBar } from './TypeSplit';
 import { deckColorSplit } from '../../lib/colorSplit';
 import { DeckColorLine } from './ColorBreakdown';
-import { ChoomTierBadge, recordedRow, recordedSource, SimTierBadge, simTierOf, YourTierBadge } from './TierBadges';
+import { leadMark, leadPct, leadPlusMinus, leadTitle, NOT_RATED, swissWords } from '../../lib/deckLead';
+import { ChoomTierBadge, leadOf, RATED_FIELD, recordedRow, recordedSource, SimTierBadge, simTierOf, YourTierBadge } from './TierBadges';
 import { useYourStats, yourStatsFor } from '../useYourStats';
 
 export type OriginKind = 'choom-meta' | 'sim-ladder' | 'choom-guide' | 'shared' | 'nc-original' | 'nc-bred' | 'nc-variant' | 'nc-build' | 'mine' | 'other';
@@ -106,14 +107,18 @@ export function TierPair({ d, showUnrated = true }: { d: Pick<LibraryDeck, 'tier
   );
 }
 
-/** Gallery tile for a deck: legends art, name, origin, key stats. With `href` the whole tile is a link; without, it is static. */
+/**
+ * Gallery tile for a deck: legends art, name, origin, its power rating (the gallery's sort key), then its other recorded
+ * figures. With `href` the whole tile is a link; without, it is static.
+ */
 export function DeckTile({ d, selected, href }: { d: LibraryDeck; selected?: boolean; href?: string }) {
   // a deck saved here with a library deck's list shows that deck's recorded results
   const src = recordedSource(d);
   const st = deckStats(src?.file ?? d.file);
+  const lead = leadOf(d);
   const played = tileRecord(recordedRow(d));
   const yours = useYourStats();
-  const mine = played ? undefined : yourStatsFor(yours, listOf(d.deck)).rec;
+  const mine = lead ? undefined : yourStatsFor(yours, listOf(d.deck)).rec;
   const body = (
     <>
       <LegendStrip legends={d.deck.legends} />
@@ -129,30 +134,38 @@ export function DeckTile({ d, selected, href }: { d: LibraryDeck; selected?: boo
         </div>
         <div className="small muted deck-tile-by">{shortCredit(d)}</div>
         <div className="deck-tile-stats">
-          {played ? (
+          {lead ? (
+            <span className="deck-tile-lead" title={leadTitle(lead, RATED_FIELD)}>
+              <b className={`num ${lead.small ? 'thin' : ''}`}>{leadPct(lead.v)}</b> {leadPlusMinus(lead)} expected vs the library{leadMark(lead)}
+            </span>
+          ) : (
+            <span className="deck-tile-lead">
+              {NOT_RATED}
+              {!mine && !st.leader && !st.review ? ': no recorded games' : ''}
+            </span>
+          )}
+          {played && (
             <span className="deck-tile-played" title="Swiss win rate: the raw record in the Swiss rounds of recorded tournament events">
-              <b className={`num ${played.n < SMALL_SAMPLE ? 'thin' : ''}`}>{pct(played.wr)}</b> in {played.n.toLocaleString()} Swiss games
-              {played.n < SMALL_SAMPLE ? ' (small sample)' : ''}
+              {swissWords(played)}
               {played.titles > 0 ? ` · ${played.titles} title${played.titles === 1 ? '' : 's'}` : played.top8 > 0 ? ` · top 8 ×${played.top8}` : ''}
             </span>
-          ) : mine ? (
+          )}
+          {mine && (
             <span className="deck-tile-played deck-tile-yours" title="Your tournaments: the games this list played in tournaments you ran in this browser, ties counting half. Kept apart from the recorded results.">
               <b className={`num ${mine.games < SMALL_SAMPLE ? 'thin' : ''}`}>{pct(mine.wr)}</b> in {mine.games.toLocaleString()} game{mine.games === 1 ? '' : 's'} of your tournaments
               {mine.games < SMALL_SAMPLE ? ' (small sample)' : ''}
               {mine.won > 0 ? ` · won ${mine.won} of ${mine.runs}` : ''}
             </span>
-          ) : (
-            !st.leader && !st.review && <span>No recorded games</span>
           )}
           {src?.twin && <span className="deck-tile-twin">Same list as {src.twin.deck.name}</span>}
           {st.leader && (
             <span title="Season rating: win rate vs the meta decks across the breeding seasons, adjusted for sample size (the Seasons leaderboard)">
-              <b>{pct(st.leader.rating)}</b> season rating · {ordinal(st.leader.percentile)} percentile
+              {pct(st.leader.rating)} season rating · {ordinal(st.leader.percentile)} percentile
             </span>
           )}
           {!st.leader && st.review && (
             <span title="Win rate in the bot round robin of the top decks (every deck against every other)">
-              <b>{pct(st.review.winRate)}</b> round robin
+              {pct(st.review.winRate)} round robin
             </span>
           )}
         </div>

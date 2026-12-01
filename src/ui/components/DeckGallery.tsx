@@ -36,7 +36,8 @@ import { TypeLegend } from './TypeSplit';
 import { loadPref, savePref } from '../prefs';
 import { PageHead } from './PageHead';
 import { CURRENT_SIM_VERSION, ratingsHistorical } from '../../lib/playedRecord';
-import { RATED_FIELD, recordedRow, simTierOf } from './TierBadges';
+import { leadPct } from '../../lib/deckLead';
+import { leadOf, RATED_FIELD, simTierOf } from './TierBadges';
 import { isBuiltin } from '../deckLookup';
 import { useLibraryVersion } from '../useLibrary';
 import { useDeckActions } from './DeckActions';
@@ -76,7 +77,7 @@ export function deckFacts(decks: readonly LibraryDeck[], hidden: ReadonlySet<str
     const colors = new Set(d.deck.legends.map((id) => CARD_BY_ID[id]?.color).filter((c): c is NonNullable<typeof c> => !!c));
     const costs = d.deck.main.map((id) => CARD_BY_ID[id]?.cost ?? 0);
     // recorded results only (a deck saved here with a library deck's list reads that deck's), never your own tournaments
-    const row = recordedRow(d);
+    const lead = leadOf(d);
     return {
       file: d.file,
       name: d.deck.name,
@@ -86,8 +87,8 @@ export function deckFacts(decks: readonly LibraryDeck[], hidden: ReadonlySet<str
       legends: d.deck.legends,
       text: [d.deck.name, d.prov.author ?? '', ...d.deck.legends.map((id) => CARD_BY_ID[id]?.displayName ?? '')].join(' ').toLowerCase(),
       cards: [...new Set(d.deck.main.map((id) => (CARD_BY_ID[id]?.displayName ?? id).toLowerCase()))],
-      power: row ? row.wrField : null,
-      games: row?.games ?? 0,
+      power: lead ? lead.v : null,
+      games: lead?.games ?? 0,
       ...(d.tier ? { choom: d.tier } : {}),
       sim: simTierOf(d).letter,
       meta: typeof meta === 'number' && Number.isFinite(meta) ? meta : null,
@@ -218,7 +219,7 @@ export function DeckGallery({ onNew, query = '' }: { onNew: () => void; query?: 
         }
       >
         Every deck in one list: filter it by source, colour or tier, or group it by source. Click a tile to edit or export it; “Profile” opens every stat and its lineage. Tiles lead with
-        each deck’s recorded tournament games; the <b>Sim</b> letter is our tier from those results, the <b>choom</b> letter is choom.gg’s editorial tier.
+        each deck’s power rating: its expected win rate against the library, ± its 90% range (the number the list is sorted by), with its Swiss record under it. The <b>Sim</b> letter is our tier from that rating, the <b>choom</b> letter is choom.gg’s editorial tier.
         {ratingsHistorical(RATINGS) && <> Those results were recorded before the current simulator (v{CURRENT_SIM_VERSION}), so they are historical.</>}
       </PageHead>
       <div className={`panel gal-panel ${filtersOpen ? 'is-open' : ''}`}>
@@ -429,7 +430,7 @@ export function DeckGallery({ onNew, query = '' }: { onNew: () => void; query?: 
           >
             <summary className="gal-group-title">
               {s.icon} {s.label} <span className="small muted">({list.length})</span>
-              {best.length > 0 && <span className="small muted">best power {Math.round(Math.max(...best) * 100)}%</span>}
+              {best.length > 0 && <span className="small muted">best power rating {leadPct(Math.max(...best))}</span>}
               <span className="small muted gal-group-help" style={{ fontFamily: 'var(--font)', fontWeight: 400 }}>
                 {s.help}
               </span>

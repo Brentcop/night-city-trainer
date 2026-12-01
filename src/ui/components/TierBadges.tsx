@@ -8,6 +8,7 @@
 // list, through the library deck with the same list (src/lib/listTwin.ts), so a renamed copy shows the original's record.
 import { RATINGS } from '../../data/index';
 import { BUILTIN } from '../../lib/browserLibrary';
+import { deckLead, type DeckLead } from '../../lib/deckLead';
 import type { LibraryDeck } from '../../lib/library';
 import { libraryTwin, isSavedHere } from '../../lib/listTwin';
 import { provisionalTierText, simTier, simTierShort, simTierText, simTierVersionNote, type SimTier } from '../../lib/simTier';
@@ -40,6 +41,12 @@ export const recordedRow = (d: Pick<LibraryDeck, 'file' | 'deck'>) => {
 
 /** The Sim tier of a deck: recorded results only (its own, or its library twin's). */
 export const simTierOf = (d: Pick<LibraryDeck, 'file' | 'deck'>): SimTier => simTier(recordedRow(d));
+
+/**
+ * The deck's lead number (src/lib/deckLead.ts), or null when it is not rated yet: recorded results only (its own, or its
+ * library twin's), never your own tournaments. Tiles, pickers, the deck page, Home and the gallery's sort all read this.
+ */
+export const leadOf = (d: Pick<LibraryDeck, 'file' | 'deck'>): DeckLead | null => deckLead(recordedRow(d), RATINGS);
 
 export const CHOOM_TIER_TEXT = "choom.gg tier: the choom.gg editors' hand rating of this archetype (Night City Meta page), not our results";
 

@@ -10,7 +10,7 @@ export type Color = (typeof COLORS)[number];
 export const SORTS = ['rating', 'name', 'newest', 'games', 'choom', 'meta', 'cost'] as const;
 export type GallerySort = (typeof SORTS)[number];
 export const SORT_LABEL: Record<GallerySort, string> = {
-  rating: 'our rating (tournaments)',
+  rating: 'power rating',
   name: 'name',
   newest: 'newest',
   games: 'games played',
@@ -146,9 +146,9 @@ export interface DeckFacts {
   text: string;
   /** lower-case main-deck card names */
   cards: readonly string[];
-  /** expected win rate vs the field (tournament power rating), or null */
+  /** the number the deck's tile leads with (src/lib/deckLead.ts: expected win rate vs the library), or null: not rated */
   power: number | null;
-  /** tournament games behind it */
+  /** rated games behind it */
   games: number;
   /** choom.gg editorial tier, if any */
   choom?: string;
@@ -190,7 +190,7 @@ export function matchesView(f: DeckFacts, v: GalleryView, o: { ignoreSources?: b
 const CHOOM_RANK = (t?: string) => (t ? 'SABCD'.indexOf(t) : 9);
 const SIM_RANK = (t: SimTierLetter | null) => (t ? SIM_TIER_LETTERS.indexOf(t) : SIM_TIER_LETTERS.length);
 
-/** The comparator for a sort; ties go by name. "Our rating" falls back to the season rating for decks never rated in a tournament. */
+/** The comparator for a sort; ties go by name. "Power rating" sorts by the number the tile leads with and nothing else; decks not rated yet come last, by name. */
 export function compareFacts(sort: GallerySort): (a: DeckFacts, b: DeckFacts) => number {
   const byName = (a: DeckFacts, b: DeckFacts) => a.name.localeCompare(b.name);
   switch (sort) {
@@ -207,7 +207,7 @@ export function compareFacts(sort: GallerySort): (a: DeckFacts, b: DeckFacts) =>
     case 'cost':
       return (a, b) => a.avgCost - b.avgCost || byName(a, b);
     default:
-      return (a, b) => (b.power === null ? 0 : 1) - (a.power === null ? 0 : 1) || (b.power ?? b.meta ?? -1) - (a.power ?? a.meta ?? -1) || byName(a, b);
+      return (a, b) => (b.power ?? -1) - (a.power ?? -1) || byName(a, b);
   }
 }
 

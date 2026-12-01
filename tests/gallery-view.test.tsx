@@ -116,8 +116,11 @@ describe('gallery filters and sorts', () => {
     expect(names({ recorded: true })).toEqual(['Alpha', 'Bravo']);
     expect(names({ q: 'psycho alpha' })).toEqual(['Alpha']);
   });
-  it('sorts by our rating (unrated after, by season rating), name, games and choom tier', () => {
+  it('sorts by power rating (unrated last, by name: never by another figure), name, games and choom tier', () => {
     expect(names({ sort: 'rating' })).toEqual(['Alpha', 'Bravo', 'Charlie']);
+    // a season rating is not a power rating: unrated decks stay in name order
+    const unrated = [facts({ name: 'Echo', meta: 0.95 }), facts({ name: 'Delta', meta: 0.2 }), facts({ name: 'Foxtrot', power: 0.1 })];
+    expect(applyView(unrated, DEFAULT_VIEW).map((f) => f.name)).toEqual(['Foxtrot', 'Delta', 'Echo']);
     expect(names({ sort: 'name' })).toEqual(['Alpha', 'Bravo', 'Charlie']);
     expect(names({ sort: 'games' })).toEqual(['Alpha', 'Bravo', 'Charlie']);
     expect([...list].sort(compareFacts('choom'))[0]!.name).toBe('Alpha');

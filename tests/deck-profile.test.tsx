@@ -6,6 +6,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { DeckProfilePage } from '../src/ui/pages/DeckProfile';
 import { DeckTile } from '../src/ui/components/DeckIdentity';
 import { colorCountText, deckColorSplit } from '../src/lib/colorSplit';
+import { leadOf } from '../src/ui/components/TierBadges';
+import { leadExpected, leadPct } from '../src/lib/deckLead';
 import { needsEventH2H } from '../src/ui/components/DeckRecord';
 import type { DeckRecord } from '../src/lib/deckRecord';
 import { BUILTIN, loadCustom, upsertCustom } from '../src/lib/browserLibrary';
@@ -67,9 +69,15 @@ describe('deck profile: recorded results first', () => {
     for (const label of ['Games played', 'Going first / second', 'Power rank', 'Event finishes', ...(swiss ? ['Swiss win rate'] : [])]) expect(html).toContain(label);
     expect(html).toMatch(/Finals vs the meta|Seasons vs the meta/);
     if (swiss) {
-      expect(html).toMatch(/the raw record in \d+ games of Swiss rounds/);
-      expect(html).toMatch(/its power rating expects \d+% vs the whole field/);
+      expect(html).toMatch(/the raw record \(\d+–\d+\) in \d+ games of Swiss rounds/);
     } else expect(html).not.toContain('Swiss win rate');
+    // the first figure is the power rating (STAT-1): the number and range its tile shows, the Swiss rate after it
+    const lead = leadOf(BUILTIN.find((d) => d.file === RECORDED)!)!;
+    const tiles = html.slice(html.indexOf('class="rec-tiles"'));
+    expect(tiles.match(/rec-tile-label">([^<]*)</)![1]).toBe('Power rating');
+    expect(tiles.match(/rec-tile-val"><span class="num[^"]*">([^<]*)</)![1]).toBe(leadPct(lead.v));
+    expect(tiles).toContain(leadExpected(lead));
+    if (swiss) expect(tiles.indexOf('Swiss win rate')).toBeGreaterThan(tiles.indexOf('Sim tier'));
     // a wrong ordinal ("1th", "22th"); 11th, 12th and 13th are right (a deck finished 12th of 47 in event 8)
     expect(html).not.toMatch(/\d+th pct|(?<!1)[123]th\b/);
     for (const [s, wrong] of [['1th', true], ['2th', true], ['23th', true], ['11th', false], ['12th of 47', false], ['113th', false], ['4th', false]] as const)
@@ -111,7 +119,7 @@ describe('deck profile: recorded results first', () => {
     saveUnrecorded();
     const html = renderToStaticMarkup(<DeckProfilePage file={UNRECORDED} />);
     expect(html).toContain('Recorded results');
-    expect(html).toContain('No recorded games.');
+    expect(html).toContain('Not rated yet. No recorded games.');
     expect(html).not.toContain('Historical:');
     expect(html).not.toContain('Games played');
   });
@@ -126,8 +134,9 @@ describe('deck profile: recorded results first', () => {
     expect(html).toContain('Recorded results');
     expect(html).not.toContain('No recorded games');
     // its Swiss tile only while the ratings' pool holds a recorded event of the current simulator version (see above)
-    if (RATINGS.decks.find((r) => r.name === d.deck.name)?.gamesRecord) expect(html).toMatch(/its power rating expects \d+% vs the whole field/);
-    else expect(html).toContain('Power rank');
+    expect(html.includes('Swiss win rate')).toBe(!!RATINGS.decks.find((r) => r.name === d.deck.name)?.gamesRecord);
+    expect(html).toContain(leadExpected(leadOf(d)!));
+    expect(html).toContain('Power rank');
     // it was never in a season: its record is historical only when its ratings are from an older simulator (version 9's
     // from SIM_VERSION 10 until the re-rating of 2026-11-25). Its event finishes (events 20 to 24, version 9's until an
     // event is recorded on the current version) say their own age where they are listed, and never mark the record.
@@ -148,16 +157,16 @@ describe('deck profile: recorded results first', () => {
     expect(plan).not.toContain('Placeholder read off the list');
   });
 
-  it('gallery tiles lead with the tournament record, or say there is none', () => {
+  it('gallery tiles lead with the power rating, then the tournament record, or say there is none', () => {
     const rated = renderToStaticMarkup(<DeckTile d={BUILTIN.find((d) => d.file === RATED)!} />);
     // the ratings' pool has Swiss games only when it holds a recorded event of the current simulator version; on the
     // re-rating of 2026-11-25 (SIM_VERSION 13, rating runs only, the events are version 9's) no row has a Swiss record, and
     // the tile and the deck page then show none (no "Swiss win rate")
-    if (RATINGS.decks.find((r) => r.file === RATED)?.gamesRecord) expect(rated).toMatch(/\d+%<\/b> in [\d,]+ Swiss games/);
-    else expect(rated).not.toContain('Swiss games');
+    if (RATINGS.decks.find((r) => r.file === RATED)?.gamesRecord) expect(rated).toMatch(/expected vs the library<\/span><span class="deck-tile-played"[^>]*>Swiss \d+% in [\d,]+ games/);
+    else expect(rated).not.toMatch(/Swiss \d+%/);
     saveUnrecorded();
     const none = renderToStaticMarkup(<DeckTile d={loadCustom().find((d) => d.file === UNRECORDED)!} />);
-    expect(none).toContain('No recorded games');
+    expect(none).toContain('Not rated yet: no recorded games');
   });
 
   it('the deck page and its tile give the deck’s own split by colour, Legends and cards, in words', () => {

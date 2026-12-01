@@ -6,10 +6,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { BUILTIN, loadCustom, saveCustom } from '../src/lib/browserLibrary';
 import { RATINGS } from '../src/data/index';
 import { SIM_TIER_MIN_GAMES, simTierShort } from '../src/lib/simTier';
+import { leadShort } from '../src/lib/deckLead';
 import { libraryTwin } from '../src/lib/listTwin';
 import { deckOptionTail, DeckPicker } from '../src/ui/components/DeckPicker';
 import { EntrantPicker } from '../src/ui/components/EventSetup';
-import { simTierFor } from '../src/ui/components/TierBadges';
+import { leadOf, simTierFor } from '../src/ui/components/TierBadges';
 
 function memoryStorage() {
   const m = new Map<string, string>();
@@ -34,12 +35,15 @@ describe('deck pickers resolve recorded results by list, as tiles do', () => {
     // the ratings' pool has Swiss games only when it holds a recorded event of the current simulator version; on the
     // re-rating of 2026-11-25 (SIM_VERSION 13, rating runs only, the events are version 9's) no row has a Swiss record, and
     // the tile and the deck page then show none (no "Swiss win rate")
-    if (RATED.get(lib.deck.name)?.gamesRecord) expect(own).toMatch(/% in \d+ games/);
+    if (RATED.get(lib.deck.name)?.gamesRecord) expect(own).toMatch(/ · Swiss \d+% in \d+ games/);
     else expect(own).not.toMatch(/% in \d+ games/);
+    // the power rating comes before the Swiss record (STAT-1)
+    expect(own.startsWith(` [Sim ${tier}] · ${leadShort(leadOf(lib)!)}`)).toBe(true);
+    expect(leadShort(leadOf(lib)!)).toMatch(/^\d+\.\d% ±\d+\.\d/);
     expect(deckOptionTail(copy)).toBe(own);
   });
   it('a saved deck with a changed list gets none', () => {
-    expect(deckOptionTail(changed)).toBe('');
+    expect(deckOptionTail(changed)).toBe(' · not rated yet');
   });
   it('a library deck still resolves by its own name', () => {
     expect(deckOptionTail(lib)).toContain(`[Sim ${simTierShort(simTierFor(lib.deck.name))}]`);

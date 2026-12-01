@@ -1,7 +1,8 @@
-// A deck's recorded results, shown first on its profile: tournament games and win rate, seat split, record against
-// the meta, best and worst matchups, event finishes and power rank, each with its sample size. Small samples are
-// marked the `.num.thin` way and say so; a deck with nothing recorded says that plainly; numbers recorded before the
-// current simulator get a one-line note. The summary itself is src/lib/deckRecord.ts.
+// A deck's recorded results, shown first on its profile: its power rating (src/lib/deckLead.ts: the number its tile leads
+// with), rank and Sim tier, then its Swiss record and games, seat split, record against the meta, best and worst matchups
+// and event finishes, each with its sample size. Small samples are marked the `.num.thin` way and say so; a deck with
+// nothing recorded says that plainly; numbers recorded before the current simulator get a one-line note. The summary
+// itself is src/lib/deckRecord.ts.
 //
 // A deck saved in this browser with a library deck's list shows that deck's recorded results, with a line naming it
 // (src/lib/listTwin.ts). Below them, "Your tournaments": this list's record in the tournaments the visitor ran in this
@@ -18,7 +19,8 @@ import { CURRENT_SIM_VERSION, SMALL_SAMPLE, deckRecord, h2hFor, isHistorical, or
 import { profileHref } from './DeckStats';
 import { wrTone } from './Num';
 import { RecordedAt, formatRecorded } from './RecordedAt';
-import { RATED_FIELD, RATINGS_VERSION_NOTE, recordedSource, SimTierBadge, simTierOf, YourTierBadge } from './TierBadges';
+import { leadExpected, leadPct, leadTitle, NOT_RATED } from '../../lib/deckLead';
+import { leadOf, RATED_FIELD, RATINGS_VERSION_NOTE, recordedSource, SimTierBadge, simTierOf, YourTierBadge } from './TierBadges';
 import { bandWords, SIM_TIER_MIN_GAMES, simTierFieldWords } from '../../lib/simTier';
 import { listOf } from '../../lib/listTwin';
 import { BUILTIN } from '../../lib/browserLibrary';
@@ -157,6 +159,7 @@ export function DeckRecordPanel({ d, headingId }: { d: Pick<LibraryDeck, 'file' 
   // the ratings' pool holds events of its own (else its games are the rating runs', and the finishes come from older events)
   const rated = !!t && t.events > 0;
   const sim = simTierOf(d);
+  const lead = leadOf(d);
   const ys = yourStatsFor(useYourStats(), listOf(d.deck));
   // a provisional rating only for a list with no recorded rating
   const prov = t ? undefined : ys.prov;
@@ -182,53 +185,16 @@ export function DeckRecordPanel({ d, headingId }: { d: Pick<LibraryDeck, 'file' 
       {!rec.hasAny ? (
         yours ?? (
         <p className="rec-empty">
-          <b>No recorded games.</b> This deck has not played in a recorded event, season or report yet. Measure it in the <a href="#/arena">Matchup Lab</a> (the
+          <b>{NOT_RATED}. No recorded games.</b> This deck has not played in a recorded event, season or report yet. Measure it in the <a href="#/arena">Matchup Lab</a> (the
           results stay in your browser).
         </p>
         )
       ) : (
         <>
           <div className="rec-tiles">
-            {t && (
-              <Tile label="Games played" value={t.games.toLocaleString()}>
-                {ratedGamesWords(t.events, RATED_RUNS)}
-                {t.won + t.lost > 0 && (
-                  <>
-                    {' '}
-                    · Swiss {t.won}–{t.lost}
-                  </>
-                )}
-              </Tile>
-            )}
-            {t && t.wr !== null && (
-              <Tile label="Swiss win rate" value={<Sampled text={pct(t.wr)} n={t.won + t.lost} tone={wrTone(t.wr)} />}>
-                the raw record in {games(t.won + t.lost)} of Swiss rounds{small(t.won + t.lost)} · its power rating expects {pct(t.expected.v)} vs the whole field (90% range{' '}
-                {pct(t.expected.lo)}–{pct(t.expected.hi)})
-              </Tile>
-            )}
-            {rec.seats && (
-              <Tile
-                label="Going first / second"
-                value={
-                  <>
-                    <Sampled text={pct(rec.seats.first)} n={rec.seats.firstN} tone={wrTone(rec.seats.first)} /> <span className="rec-sep">/</span>{' '}
-                    <Sampled text={pct(rec.seats.second)} n={rec.seats.secondN} tone={wrTone(rec.seats.second)} />
-                  </>
-                }
-              >
-                {rec.seats.source === 'telemetry'
-                  ? `${games(rec.seats.games)} of telemetry across both seats${small(rec.seats.games)}`
-                  : `on the play ${games(rec.seats.firstN!)}${small(rec.seats.firstN)}, on the draw ${games(rec.seats.secondN!)}${small(rec.seats.secondN)} (${
-                      rec.seats.source === 'finals' ? 'finals vs the meta' : 'head-to-head runs'
-                    })`}
-              </Tile>
-            )}
-            {rec.vsMeta && (
-              <Tile label={rec.vsMeta.source === 'finals' ? 'Finals vs the meta' : 'Seasons vs the meta'} value={<Sampled text={pct(rec.vsMeta.wr)} n={rec.vsMeta.n} tone={wrTone(rec.vsMeta.wr)} />}>
-                raw win rate in {games(rec.vsMeta.n)}
-                {small(rec.vsMeta.n)} {rec.vsMeta.source === 'finals' ? 'of the finals vs the choom.gg meta archetypes' : 'vs the meta decks across the breeding seasons'}
-              </Tile>
-            )}
+            <Tile label="Power rating" value={lead ? <Sampled text={leadPct(lead.v)} n={lead.games} tone={wrTone(lead.v)} /> : NOT_RATED}>
+              {lead ? <span title={leadTitle(lead, RATED_FIELD)}>{leadExpected(lead)}</span> : 'no game on its current list in the power rating'}
+            </Tile>
             {(t || rec.leader) && (
               <Tile label={t ? 'Power rank' : 'Season rank'} value={t ? `#${t.rank} of ${t.of}` : `#${rec.leader!.rank} of ${rec.leader!.of}`}>
                 {t ? 'by tournament power rating (expected win rate vs the whole field)' : 'on the all-time season leaderboard'}
@@ -259,6 +225,39 @@ export function DeckRecordPanel({ d, headingId }: { d: Pick<LibraryDeck, 'file' 
                 )}
                 {' · '}
                 <a href="#/ratings">how tiers work</a>
+              </Tile>
+            )}
+            {t && t.wr !== null && (
+              <Tile label="Swiss win rate" value={<Sampled text={pct(t.wr)} n={t.won + t.lost} tone={wrTone(t.wr)} />}>
+                the raw record ({t.won}–{t.lost}) in {games(t.won + t.lost)} of Swiss rounds{small(t.won + t.lost)}
+              </Tile>
+            )}
+            {t && (
+              <Tile label="Games played" value={t.games.toLocaleString()}>
+                {ratedGamesWords(t.events, RATED_RUNS)}
+              </Tile>
+            )}
+            {rec.seats && (
+              <Tile
+                label="Going first / second"
+                value={
+                  <>
+                    <Sampled text={pct(rec.seats.first)} n={rec.seats.firstN} tone={wrTone(rec.seats.first)} /> <span className="rec-sep">/</span>{' '}
+                    <Sampled text={pct(rec.seats.second)} n={rec.seats.secondN} tone={wrTone(rec.seats.second)} />
+                  </>
+                }
+              >
+                {rec.seats.source === 'telemetry'
+                  ? `${games(rec.seats.games)} of telemetry across both seats${small(rec.seats.games)}`
+                  : `on the play ${games(rec.seats.firstN!)}${small(rec.seats.firstN)}, on the draw ${games(rec.seats.secondN!)}${small(rec.seats.secondN)} (${
+                      rec.seats.source === 'finals' ? 'finals vs the meta' : 'head-to-head runs'
+                    })`}
+              </Tile>
+            )}
+            {rec.vsMeta && (
+              <Tile label={rec.vsMeta.source === 'finals' ? 'Finals vs the meta' : 'Seasons vs the meta'} value={<Sampled text={pct(rec.vsMeta.wr)} n={rec.vsMeta.n} tone={wrTone(rec.vsMeta.wr)} />}>
+                raw win rate in {games(rec.vsMeta.n)}
+                {small(rec.vsMeta.n)} {rec.vsMeta.source === 'finals' ? 'of the finals vs the choom.gg meta archetypes' : 'vs the meta decks across the breeding seasons'}
               </Tile>
             )}
             {(rated || rec.finishes.length > 0) && (
@@ -341,7 +340,9 @@ export function YourTournaments({ rec, prov, recorded, alone }: { rec: YourRecor
   return (
     <div className={`rec-yours${alone ? ' is-alone' : ''}`}>
       {!alone && <h3 className="rec-sub">Your tournaments</h3>}
-      <p className="rec-note">From the tournaments you ran in this browser only, kept apart from the recorded results.</p>
+      <p className="rec-note">
+        {alone && !recorded ? `${NOT_RATED} in the recorded results. ` : ''}From the tournaments you ran in this browser only, kept apart from the recorded results.
+      </p>
       <div className="rec-tiles">
         <Tile label="Your games" value={rec.games.toLocaleString()}>
           in {rec.runs} of your tournaments

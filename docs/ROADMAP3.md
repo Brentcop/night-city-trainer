@@ -184,7 +184,7 @@ S about an hour, M a few hours, L most of a night, per agent including tests. Ex
 | 3 | CHI-3 | Candidate ranking and matchup tables (private) | M | CHI-1, CHI-2 | todo |
 | 3 | CHI-4 | Tested sideboard swaps (private) | M | CHI-3 | todo |
 | 3 | CHI-5 | Tested list changes (private) | M | CHI-3 | todo |
-| 4 | STAT-1 | Power rating leads everywhere | S | | todo |
+| 4 | STAT-1 | Power rating leads everywhere | S | | done (2026-12-01) |
 | 4 | STAT-2 | Honest ranks | M | | todo |
 | 4 | STAT-3 | Expected win rate counts both seats | S | | todo |
 | 4 | STAT-4 | Old-simulator data marked on deck pages | M | | todo |
@@ -440,3 +440,6 @@ When you stop for the night, write the morning summary (section 0), update the b
   without weakening what they check.
 - **Budgets raised:** site search 360 → 400 kB (345.5 used) and every worker budget by 11 kB, so a run of 16 new, rated
   decks fits.
+- **STAT-1 done:** one definition of a deck's lead number (`src/lib/deckLead.ts`: the power rating's expected win rate with
+  its 90% range) on the tiles, the pickers, the gallery's "power rating" sort (exactly the tile's number), the deck page and
+  Home; the Swiss record follows with its game count. Unrated decks say "Not rated yet" and sort last.
