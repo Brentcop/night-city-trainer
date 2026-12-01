@@ -1,6 +1,7 @@
-// The owner's switches for the rating series (docs/SERIES.md, docs/SITE_CONFIG.md): the `automation` section of the site
-// config (parsed and checked field by field, defaults when the file does not name it), the admin editor's fieldset, and
-// scripts/automation-switch.ts reading it for the workflow (features keep working exactly as before).
+// The owner's switches for the rating series and the weekly deck finder (docs/SERIES.md, docs/DECK_IMPORT.md,
+// docs/SITE_CONFIG.md): the `automation` section of the site config (parsed and checked field by field, defaults when the
+// file does not name it), the admin editor's fieldset, and scripts/automation-switch.ts reading it
+// for the workflows (features keep working exactly as before).
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -11,7 +12,7 @@ const parse = (automation: unknown) => parseSiteConfig({ kind: 'nct-site-config'
 
 describe('the automation section', () => {
   it('defaults: the series and arrivals on, width 4, at most 12,000 games a run, the matchup block on (16 decks, 100 games a pair); a file that does not name it reads them', () => {
-    expect(defaultSiteConfig().automation).toEqual({ series: true, arrivals: true, width: 4, maxGamesPerRun: 12_000, matchups: true, matchupDecks: 16, matchupGames: 100 });
+    expect(defaultSiteConfig().automation).toEqual({ series: true, arrivals: true, width: 4, maxGamesPerRun: 12_000, matchups: true, matchupDecks: 16, matchupGames: 100, deckImport: true });
     const bare = parseSiteConfig({ kind: 'nct-site-config', schema: 1 });
     expect(bare.errors).toEqual([]);
     expect(bare.config.automation).toEqual(defaultSiteConfig().automation);
@@ -20,9 +21,9 @@ describe('the automation section', () => {
     expect(Object.keys(committed.config.automation).sort()).toEqual([...AUTOMATION_KEYS].sort());
   });
   it('reads what the owner set, and round-trips through the editor\'s text', () => {
-    const p = parse({ series: false, arrivals: true, width: 5.5, maxGamesPerRun: 3000, matchups: false, matchupDecks: 12, matchupGames: 60 });
+    const p = parse({ series: false, arrivals: true, width: 5.5, maxGamesPerRun: 3000, matchups: false, matchupDecks: 12, matchupGames: 60, deckImport: false });
     expect(p.errors).toEqual([]);
-    expect(p.config.automation).toEqual({ series: false, arrivals: true, width: 5.5, maxGamesPerRun: 3000, matchups: false, matchupDecks: 12, matchupGames: 60 });
+    expect(p.config.automation).toEqual({ series: false, arrivals: true, width: 5.5, maxGamesPerRun: 3000, matchups: false, matchupDecks: 12, matchupGames: 60, deckImport: false });
     expect(parseSiteConfigText(siteConfigText(p.config)).config.automation).toEqual(p.config.automation);
   });
   it('refuses, field by field, a value out of bounds or of the wrong kind (the default is used, check:data fails)', () => {
@@ -42,6 +43,7 @@ describe('the automation section', () => {
         expect(p.config.automation[k]).toBe(defaultSiteConfig().automation[k]);
       }
     }
+    expect(parse({ deckImport: 'off' }).errors.map((e) => e.path)).toEqual(['automation.deckImport']);
     expect(parse({ matchups: 1 }).errors.map((e) => e.path)).toEqual(['automation.matchups']);
     expect(parse({ series: 'yes' }).errors.map((e) => e.path)).toEqual(['automation.series']);
     expect(parse({ unknownJob: true }).warnings.map((e) => e.path)).toEqual(['automation.unknownJob']);
@@ -52,6 +54,7 @@ describe('the automation section', () => {
     expect(AUTOMATION_INFO.series.help).toContain('next scheduled run');
     expect(AUTOMATION_INFO.series.help).toContain('free minutes');
     expect(AUTOMATION_INFO.width.help).toContain('first-search budget');
+    expect(AUTOMATION_INFO.deckImport.help).toContain('next scheduled run');
   });
 });
 
@@ -86,6 +89,11 @@ describe('scripts/automation-switch.ts reads the section', () => {
     expect(run(['automation.matchups', '--config', 'c.json'], file({ matchups: false })).out).toBe('off');
     expect(run(['automation.matchupDecks', '--config', 'c.json'], file(undefined)).out).toBe('16');
     expect(run(['automation.matchupGames', '--config', 'c.json', '--github-output', 'o'], file({ matchupGames: 50 }))).toMatchObject({ code: 0, out: '50', appended: { o: 'value=50\n' } });
+    expect(run(['automation.deckImport', '--config', 'c.json'], file(undefined)).out).toBe('on');
+    const noDecks = run(['automation.deckImport', '--config', 'c.json', '--github-output', 'o', '--summary', 's'], file({ deckImport: false }));
+    expect(noDecks).toMatchObject({ code: 0, out: 'off', appended: { o: 'on=false\n' } });
+    expect(noDecks.appended.s).toContain('Find new tournament decks: switched off');
+    expect(noDecks.appended.s).toContain('stopped before reading either site');
     expect(JSON.parse(run(['--json', '--config', 'c.json'], file({ series: false })).out)).toEqual({ ...defaultSiteConfig().automation, series: false });
   });
   it('keeps the exit codes: 1 for a missing or broken file, 2 for an unknown setting or a bad command line; features as before', () => {

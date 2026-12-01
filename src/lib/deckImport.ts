@@ -51,6 +51,9 @@ export interface DeckSourceInfo {
   /** the final rank in the tournament as a number, and how many players finished with one (choom.gg tournaments) */
   rank?: number;
   players?: number;
+  /** the event's own name and day (YYYY-MM-DD), when the finder knew them (tools/find_decks.py): `page` and `date` are the page's */
+  event?: string;
+  eventDay?: string;
 }
 
 /** One deck as a site wrote it. */
@@ -289,6 +292,9 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 const text = (v: unknown, max: number) => cleanText(v, max);
 const wholeFrom1 = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= max;
 
+/** A day that exists, written YYYY-MM-DD. */
+const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
+
 function readRef(v: unknown, notes: string[]): CardRef | null {
   if (!isObj(v)) return null;
   const ref = text(v.ref, IMPORT_LIMITS.refText);
@@ -338,6 +344,8 @@ export function readRawDeck(v: unknown): RawDeck | null {
       date: typeof s.date === 'string' && s.date.length <= 40 && !Number.isNaN(Date.parse(s.date)) ? s.date : '',
       ...(wholeFrom1(s.rank, IMPORT_LIMITS.players) ? { rank: s.rank } : {}),
       ...(wholeFrom1(s.players, IMPORT_LIMITS.players) ? { players: s.players } : {}),
+      ...(text(s.event, IMPORT_LIMITS.title) ? { event: text(s.event, IMPORT_LIMITS.title) } : {}),
+      ...(isDay(s.eventDay) ? { eventDay: s.eventDay } : {}),
     },
     legends: readRefs(v.legends, notes, 'Legends'),
     main: readRefs(v.main, notes, 'main deck'),

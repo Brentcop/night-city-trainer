@@ -673,7 +673,7 @@ export function AdminPage({ initial }: { initial?: SiteConfig } = {}) {
         <legend>Automatic jobs (GitHub Actions)</legend>
         <p className="small muted">
           Jobs that run on a schedule in the site’s GitHub repository, on GitHub’s free minutes for public repositories, and commit what they find. Each reads this file as it is committed: a change here
-          takes effect at the next scheduled run after you commit it, not from a preview. The rating series and its arrivals are described in docs/SERIES.md.
+          takes effect at the next scheduled run after you commit it, not from a preview. The rating series and its arrivals are described in docs/SERIES.md, the deck finder in docs/DECK_IMPORT.md.
         </p>
         <Check label={AUTOMATION_INFO.series.label} help={AUTOMATION_INFO.series.help} checked={draft.automation.series} onChange={(v) => up((c) => void (c.automation.series = v))} />
         <Errs issues={issues} path="automation.series" />
@@ -712,6 +712,8 @@ export function AdminPage({ initial }: { initial?: SiteConfig } = {}) {
             <Errs issues={issues} path={`automation.${k}`} />
           </div>
         ))}
+        <Check label={AUTOMATION_INFO.deckImport.label} help={AUTOMATION_INFO.deckImport.help} checked={draft.automation.deckImport} onChange={(v) => up((c) => void (c.automation.deckImport = v))} />
+        <Errs issues={issues} path="automation.deckImport" />
       </fieldset>
 
       <fieldset>

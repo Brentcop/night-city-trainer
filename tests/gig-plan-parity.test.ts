@@ -11,10 +11,12 @@ import { CRED_EVEN_PATTERN, CRED_ODD_PATTERN, GIG_PARITY_PATTERN, gigPlanOf } fr
 import { DEFAULT_WEIGHTS, evaluateTerms, planScore } from '../src/ai/eval';
 import { synergiesIn } from '../src/content/synergies';
 import { loadLibrary } from '../scripts/lib-node';
+import { steady } from './steadyLibrary';
 
 /** The pattern every card's parity was read by until SIM_VERSION 9. */
 const OLD_PARITY = /even value|odd value|even number|is an even/i;
-const lib = loadLibrary();
+// the decks these facts were stated about: a list found since may hold any of these cards together
+const lib = steady(loadLibrary());
 const ids = (d: DeckList) => [...d.legends, ...d.main];
 const gigs = (...values: number[]): Gig[] => values.map((value, id) => ({ id, value, sides: 6, owner: 0, controller: 0 }));
 type Plan = ReturnType<typeof gigPlanOf>;

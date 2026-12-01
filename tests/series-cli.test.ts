@@ -94,7 +94,9 @@ describe('status --json (the workflow\'s decision step)', () => {
   });
   it('a key the file does not name takes its default; both switches off: nothing needed', async () => {
     const bare = JSON.stringify({ kind: 'nct-site-config', schema: 1 });
-    expect((await statusOf(bare)).switches).toEqual(defaultSiteConfig().automation);
+    // the series' own settings (deckImport is the weekly deck finder's)
+    const { deckImport: _other, ...series } = defaultSiteConfig().automation;
+    expect((await statusOf(bare)).switches).toEqual(series);
     const off = await statusOf(configWith({ series: false, arrivals: false }));
     expect(off.needed).toBe(false);
     expect(off.why.join(' ')).toContain('switched off');

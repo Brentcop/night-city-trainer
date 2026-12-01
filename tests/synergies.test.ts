@@ -3,6 +3,7 @@
 // packages compute, the draw odds are exact, and one game's observation (assembled, online, partner present) is right.
 import { describe, expect, it } from 'vitest';
 import { BUILTIN } from '../src/lib/browserLibrary';
+import { steady } from './steadyLibrary';
 import { CARD_BY_ID, CARDS } from '../src/engine/cards';
 import {
   ACTIVE_SYNERGIES,
@@ -137,8 +138,8 @@ describe('synergy catalogue', () => {
     const x = synergiesIn(deck).find((y) => y.synergy.id === 'corpo-ganger-steals');
     expect(x).toBeDefined();
     expect(x!.builtAround).toBe(false);
-    // no active library deck holds it
-    for (const d of BUILTIN) expect(synergiesIn(d.deck).map((y) => y.synergy.id), d.file).not.toContain('corpo-ganger-steals');
+    // no library deck held it (a list found since may; it is then never built around, as above)
+    for (const d of steady(BUILTIN)) expect(synergiesIn(d.deck).map((y) => y.synergy.id), d.file).not.toContain('corpo-ganger-steals');
   });
 
   it('Programs as fuel: the engines define it; Programs alone, or a few engine copies among them, are not built around it', () => {

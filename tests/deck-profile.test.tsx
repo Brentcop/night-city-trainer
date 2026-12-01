@@ -17,6 +17,7 @@ import { isHistorical } from '../src/lib/playedRecord';
 import { TOURNAMENT_INDEX } from '../src/data/tournamentIndex';
 import { eventFinishes } from '../src/lib/deckRecord';
 import { seasonVersions, staleLeaderRow } from '../src/lib/parentStrength';
+import { isFirstImport } from './steadyLibrary';
 
 const RATED = 'meta-rrg-dexter-midrange.txt';
 // a deck with finals (seat samples, best and worst matchups) and tournament games: a Season 1 bred deck
@@ -117,7 +118,8 @@ describe('deck profile: recorded results first', () => {
 
   it('a player list (imported by link): its profile shows its recorded games, credits its player and shows its drafted note', () => {
     setArtEnabled(false);
-    const d = BUILTIN.find((x) => x.kind === 'shared' && x.prov.author && !x.prov.author.startsWith('anonymous'))!;
+    // one of the first imports: a list the weekly job added (scripts/deck-import-add.ts) has no games, finishes or drafted note yet
+    const d = BUILTIN.find((x) => isFirstImport(x) && x.prov.author && !x.prov.author.startsWith('anonymous'))!;
     const html = renderToStaticMarkup(<DeckProfilePage file={d.file} />);
     // the 18 imported lists have played in the recorded events since event 16 (before it: "No recorded games.")
     expect(RATINGS.decks.some((r) => r.name === d.deck.name)).toBe(true);

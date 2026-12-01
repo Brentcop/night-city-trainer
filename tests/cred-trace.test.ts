@@ -8,6 +8,7 @@ import { BEST_PROFILES } from '../src/ai/archetype';
 import { stateHash } from '../src/lib/savedGames';
 import { credGroup, emptyCredEnds, pairedRatio, traceCred } from '../scripts/cred-trace';
 import { loadLibrary } from '../scripts/lib-node';
+import { steady } from './steadyLibrary';
 
 const lib = loadLibrary();
 const deck = (file: string): DeckList => lib.find((d) => d.file.endsWith(file))!.deck;
@@ -38,7 +39,7 @@ describe('the C.1 tracer', () => {
   }, 30_000);
 
   it('groups: 11 decks built around an even Street Cred, others with a Street Cred card, Gig parity decks', () => {
-    const groups = lib.map((d) => credGroup(d.deck));
+    const groups = steady(lib).map((d) => credGroup(d.deck));
     expect(groups.filter((x) => x === 'built').length).toBe(11);
     expect(groups.filter((x) => x === 'some').length).toBeGreaterThan(0);
     expect(groups.filter((x) => x === 'gigParity').length).toBeGreaterThan(0);

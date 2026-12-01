@@ -311,3 +311,86 @@ browser. If it still allows this job (plain figures shown with attribution; not 
 `ACCEPTED` in `tools/robots.py`: the new `signals`, and `accepted` set to the day you read it; then run the Python tests
 and commit. If it does not, leave the file alone and switch the job off as above. No script changes the accepted
 values.
+
+### New tournament decks, weekly
+
+Since 2026-12-01 (ROADMAP3 SRC-2) a second scheduled workflow, `.github/workflows/deck-import.yml` ("Find new decks"),
+looks for new tournament decks and adds the legal new ones to the library. **No AI assistant takes part when it runs**, and
+none runs its finder: the rules above (robots files, content signals, pacing, stopping) hold here too. **It has not run on
+GitHub yet**: its first live run is the owner's "Run workflow", or the first Wednesday after it reaches `main`. No agent has
+seen the simulator's report pages, so how the finder reads them rests on the extraction that worked on 2026-11-16, on the
+outside meta's parser, and on invented pages (see "What is not verified").
+
+**What it does.** Every Wednesday at 05:41 UTC:
+
+1. `find` (read-only): asks the site config whether "Find new tournament decks" (`automation.deckImport`) is on; off, it
+   stops, green, before any request. Then `tools/find_decks.py` reads
+   - cyberpunk-tcg-sim.online, at most 12 pages: the reports `tools/import_outside_meta.py` reads (its two default links,
+     those in `src/data/outsideMeta.json`, those found by following links). From each **tournament** report it takes the
+     deck-builder links of the top 8, read from their addresses with no further request, with the event's name, day and
+     number of players from the report. A season (ladder) report's lists are not tournament decks and are left out.
+   - choom.gg, at most 60 pages: `/events/tournaments`, then the best 8 public lists of finished constructed tournaments
+     with at least 16 ranked players that started in the last 60 days; a list whose address is already the Source of a deck
+     file (retired ones included) is not asked for again.
+
+   What it read is kept as the artifact `deck-import-raw` (14 days), an ordinary deck-import file that the admin page and
+   `scripts/import-links.ts` also read. `scripts/deck-import-add.ts --check` then says which lists are new; none is a green
+   run and nothing else runs.
+2. `finalize` (read-only, up to three tries): on the newest `main`, `scripts/deck-import-finalize.ts` adds the decks
+   (`scripts/deck-import-add.ts`), rebuilds the evidence (every library deck has an evidence file), runs every check of the
+   deploy workflow, refuses any change outside its list (below), commits as `github-actions[bot]` ("Deck import: N new
+   tournament decks, collected <day>") and hands over a git bundle.
+3. `push` (the only job that can write; it installs nothing): `scripts/deck-import-push.mjs` checks the commit again on its
+   own (its parent is `main`, the list of paths, plain files only, the note table), pushes it, and starts the deploy.
+   `main` moved meanwhile: it is prepared again, up to three times.
+
+The rating series rates the new decks the next night (its arrivals rule).
+
+**Which lists join** (`src/lib/deckFind.ts`, all of it pure and tested): every card matched; a legal list; a top-8 place (the
+rank, else a placement written "3rd"; "Season-1 #2" is none); an event of at least 16 players (`MIN_EVENT_PLAYERS`: the top 8
+of fewer is more than half the field); at most 60 days old when the day is known (`MAX_EVENT_AGE_DAYS`); a list no deck file
+under `data/decks` holds (the library, retired and superseded lists, by `listFingerprint`) and no earlier list of the run.
+Newest events first, best placed first, at most 8 an event and 16 a run; the rest are found again the next week. A list
+whose place, or whose event's size, is not known is left out: the job never guesses. The summary says why each one was.
+
+**Names.** "<event> #<place>: <Legends> (<colours>)", as the first imports ("Discord 5k #1: Smasher / River / Reyes (RYY)"):
+the event's title cut to at most 28 plain characters without its filler words, the Legends by the names players use. A
+player's name is never part of a deck's name; the player is credited in the Author line, with the source link. An event
+keeps one short name from week to week (found by its page); another event with the same one gets its month and day, or a
+number. Names and file names are unique among every deck file, whatever the case. Each deck gets its one-line placeholder
+note.
+
+**The size limits.** The job never edits code or a budget. It adds decks best first and stops when the next one would not
+fit once the rating series has played it, because otherwise the next night's rating run could not commit: the site search's
+first download (measured with the real pack, plus 2.5 kB kept for each deck still to be rated, `RATED_DECK_KB`) and every
+worker bundle (a real build, plus a card-table row, about 0.66 kB, for each deck still to be rated). Measured 2026-12-01: four
+new decks took the search from 345.5 to 347.1 kB, and 354.8 kB once rated; the review worker grew from 333.6 to 335.8 kB,
+past its 335 kB budget. On that day's `main` the review worker leaves room for two decks in all and the search for four or
+five. When the limit binds the run says so (green if it still added some); raising a budget in `tools/size-budget.ts` is the
+owner's decision.
+
+**What the commit may hold:** new files `data/decks/import-*.txt` (at most 16, at most 20,000 bytes each); placeholder lines
+added above the marker in `src/content/deckObjectives/imported.ts`, one for each new deck and nothing else in that file (both
+scripts parse the change: fetched text reaches code only as a file name of lower-case letters, digits and dashes, a list
+fingerprint and card ids); and `public/data/evidence/*.json`, which the rebuild writes. Plain files only, nothing deleted.
+
+**Run it now.** GitHub → Actions → "Find new decks" → Run workflow. "Dry run" does everything except push.
+
+**Switch it off.** Untick "Find new tournament decks" on `#/admin` ("Automatic jobs"), download the file and commit it; the
+next run stops before reading either site. Or disable the workflow in GitHub.
+
+**When it fails.** Red, with the reason in the summary, and nothing committed: exit 3, a site's robots rules stopped the run
+(see "Accepting a changed robots file"); exit 1 from the finder, a 403, a 429 or a bot check on either site, or neither site
+could be read; a failed check. A stop on one site gives up the whole run, the other site's lists too (they are found again
+the next week). A page that merely fails, or a whole site that does, is named in the summary, with a warning on the run,
+and the other site's lists are used.
+
+**What is not verified.** That GitHub's machines are let in for a second weekly visit; that a tournament report still lists
+its top-8 deck-builder links (seen on 2026-11-16 only), and how newer reports look; that the link's `name=` still carries the
+placement. The site cuts that name at 60 characters, so with a long event title the placement is lost: the finder then reads
+it from the report's standings, only when the whole top cut was understood, there is exactly one link per place, every
+link's Legends are the trio standing at its place, and no placement that survived disagrees. How choom.gg shows a tournament
+of 16 or more players with a top cut is not known either (the one seen had four players). Tests:
+`tools/test_find_decks.py`, `tests/deck-find.test.ts`, `tests/deck-import-job.test.ts` (a local bare repository),
+`tests/deck-import-workflow.test.ts`. Because the job commits by itself, a legal new deck must never turn the suite red: a
+test that states a fact about the decks the library had takes `steady(library)` (`tests/steadyLibrary.ts`).

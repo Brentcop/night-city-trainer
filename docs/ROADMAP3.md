@@ -178,7 +178,7 @@ S about an hour, M a few hours, L most of a night, per agent including tests. Ex
 | 2 | SRC-3 | Imported decks dated by the import run | S | | done (2026-12-01) |
 | 2 | SRC-4 | Import the owner's sim deck-builder links and rate them | S | optional links file | skipped (no links file) |
 | 2 | SRC-1 | choom.gg discovery works on real pages | M | | done (2026-12-01) |
-| 2 | SRC-2 | Weekly deck-finding job | L | SRC-1 | todo |
+| 2 | SRC-2 | Weekly deck-finding job | L | SRC-1 | done (first live run pending) |
 | 3 | CHI-1 | Regional two-day format in runner, command line and forecast | M | | done (2026-12-01) |
 | 3 | CHI-2 | Chicago field from recent events, newest decks rated | S | wave 2 imports | todo |
 | 3 | CHI-3 | Candidate ranking and matchup tables (private) | M | CHI-1, CHI-2 | todo |
@@ -391,6 +391,13 @@ When you stop for the night, write the morning summary (section 0), update the b
   titles or top 8s. The "scaled" preset for small fields (rules-table rounds split 8 to 3, a 75% points line) and Warsaw's
   18 points and top 16 are assumptions, labelled as such. The "what decides it" figure is first-order and overstates a
   share change on two-day events; the output says to read the order, not the size.
+- **2026-12-01, SRC-2:** an event of fewer than 16 players, or of unknown size, adds no list; events older than 60 days
+  and season (ladder) reports are left out; a robots stop, a 403/429 or a bot check on either site ends the whole run
+  (red, nothing committed). No agent has seen the sim's pages: the extraction there is the one that worked on 11-16, and
+  its first live run is the cron's (Wed 12-02, 05:41 UTC) or the owner's "Run workflow".
+- **2026-12-01, budgets (owner may overturn):** site search's first-search limit raised from 360 to 400 kB (the owner
+  allows up to 450 as needed). The worker size budgets went up by 11 kB each: the owner had not named those, but without
+  it the job could add two decks before the nightly rating commit failed the build. Undo: `tools/size-budget.ts`.
 
 ## 11. Progress log
 
@@ -422,3 +429,14 @@ When you stop for the night, write the morning summary (section 0), update the b
   San Diego's rounds are not published, so it has no preset. Plain events and plain forecasts are unchanged (pins). A
   2,048-player Chicago forecast (100 draws × 200 tournaments) takes about 40 s on the command line and 47 s on the page.
   Not modelled, and said so: intentional draws, the round clock, the higher seed's first-turn choice, drops.
+- **SRC-2 done (not yet run on GitHub):** `.github/workflows/deck-import.yml`, "Find new decks", Wednesdays 05:41 UTC and on
+  demand with `dry_run`; switch "Find new tournament decks" (`automation.deckImport`, on). It reads the sim site's
+  tournament reports (robots and content signals first) and choom.gg's tournaments, keeps fully matched, legal, new lists
+  of the top 8 of events with 16 or more players, at most 16 a run, credited, and adds deck files and placeholder notes only
+  (both scripts parse the code file's diff). Rehearsed against a local bare repository with the real checks: 3 invented
+  new decks, 5 min 52 s, 3,814 tests passed, pushed as `github-actions[bot]` (9 files); with the old budgets it added 2 and
+  said which budget stopped it; `series.ts status` then names the new decks for the next night's run. Adding decks to a
+  scratch clone (4 decks unrated and rated, then six rounds of 16) found 11 tests that pinned the library's size; fixed
+  without weakening what they check.
+- **Budgets raised:** site search 360 → 400 kB (345.5 used) and every worker budget by 11 kB, so a run of 16 new, rated
+  decks fits.

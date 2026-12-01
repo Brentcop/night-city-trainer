@@ -12,6 +12,7 @@ import { pastedLinks, readPaste } from '../src/lib/pasteDeck';
 import { simDeckLink } from '../src/lib/simLink';
 import { byIdLink, OWNER_COMPACT } from './deckImportFixtures';
 import { importGraph, rel, ROOT } from './importGraph';
+import { isFirstImport } from './steadyLibrary';
 
 const fetched = vi.fn();
 beforeEach(() => {
@@ -32,11 +33,13 @@ const why = async (text: string) => {
   return r.ok ? `imported ${r.deck.name}` : r.why;
 };
 const tally = (ids: string[]) => Object.fromEntries([...counts(ids)].sort(([a], [b]) => (a < b ? -1 : 1)));
-const recorded = BUILTIN.filter((d) => d.prov.source?.startsWith('https://cyberpunk-tcg-sim.online/deck-builder/?'));
+// the links read on 2026-11-16, as the site wrote them that day; a list the weekly job adds later keeps its link as it is, in
+// whatever form (its cards were read from it when it was found), so it is not held to them here
+const recorded = BUILTIN.filter((d) => isFirstImport(d) && d.prov.source?.startsWith('https://cyberpunk-tcg-sim.online/deck-builder/?'));
 
 describe('a deck-builder link', () => {
   it('every recorded Source link gives its deck back, with the link and a credit line to save with it', async () => {
-    expect(recorded.length).toBeGreaterThanOrEqual(18);
+    expect(recorded).toHaveLength(18);
     for (const d of recorded) {
       const { deck, said } = await deckOf(d.prov.source!);
       expect(deck.legends, d.file).toEqual(d.deck.legends);

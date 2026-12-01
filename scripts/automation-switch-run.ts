@@ -3,7 +3,7 @@
 // src/lib/siteConfig.ts; a key the file does not name takes its default). The file system is handed in, so the tests
 // run it on invented files.
 import { ArgError, bool, parseArgs, str, usageOf } from './lib-node';
-import { AUTOMATION_INFO, AUTOMATION_KEYS, FEATURE_INFO, FEATURES, featureOn, issueLine, parseSiteConfigText, type AutomationKey, type FeatureName } from '../src/lib/siteConfig';
+import { AUTOMATION_INFO, AUTOMATION_KEYS, FEATURE_INFO, FEATURES, featureOn, issueLine, parseSiteConfigText, type AutomationKey, type FeatureName, type SiteConfig } from '../src/lib/siteConfig';
 
 export interface SwitchIO {
   out: (line: string) => void;
@@ -18,6 +18,8 @@ const FLAGS = { config: str(SITE_CONFIG_FILE), 'github-output': str(), summary: 
 
 /** What a name asks for: a feature ("outsideMeta"), or an automation setting ("automation.series"). */
 type Target = { kind: 'feature'; name: FeatureName } | { kind: 'automation'; name: AutomationKey };
+/** The automation settings that are on or off (the others are numbers). */
+type AutomationSwitch = { [K in AutomationKey]: SiteConfig['automation'][K] extends boolean ? K : never }[AutomationKey];
 const AUTOMATION_NAMES = AUTOMATION_KEYS.map((k) => `automation.${k}`);
 
 function target(name: string): Target {
@@ -30,7 +32,7 @@ function target(name: string): Target {
 }
 
 /**
- * Prints "on" or "off" for a feature or a switch of the automation section (automation.series, automation.arrivals),
+ * Prints "on" or "off" for a feature or a switch of the automation section (automation.series, automation.deckImport),
  * the value for a number (automation.width, automation.maxGamesPerRun), or with --json the whole automation section as
  * one JSON object; exits 0. With --github-output FILE it also appends `on=true` / `on=false` (a switch) or `value=N` (a
  * number) to FILE (a GitHub Actions step output), and with --summary FILE a notice when a switch is off. Exits 1 when
@@ -82,14 +84,14 @@ export function automationSwitch(argv: string[], io: SwitchIO): number {
     if (V['github-output']) io.append(V['github-output'], `value=${v}\n`);
     return 0;
   }
-  const on = t.kind === 'feature' ? featureOn(parsed.config, t.name) : auto[t.name as 'series' | 'arrivals' | 'matchups'];
+  const on = t.kind === 'feature' ? featureOn(parsed.config, t.name) : auto[t.name as AutomationSwitch];
   io.out(on ? 'on' : 'off');
   if (V['github-output']) io.append(V['github-output'], `on=${on}\n`);
   if (!on && V.summary) {
     if (t.kind === 'feature')
       io.append(V.summary, `### ${FEATURE_INFO[t.name].label}: switched off\n\n\`features.${t.name}\` is off in ${V.config}, so this run stopped before reading any other site. Tick “${FEATURE_INFO[t.name].label}” in #/admin and commit the file to turn it back on.\n\n`);
     else
-      io.append(V.summary, `### ${AUTOMATION_INFO[t.name].label}: switched off\n\n\`automation.${t.name}\` is off in ${V.config}, so this run plays nothing. Tick “${AUTOMATION_INFO[t.name].label}” in #/admin (Automatic jobs) and commit the file to turn it back on.\n\n`);
+      io.append(V.summary, `### ${AUTOMATION_INFO[t.name].label}: switched off\n\n\`automation.${t.name}\` is off in ${V.config}, so this run ${t.name === 'deckImport' ? 'stopped before reading either site' : 'plays nothing'}. Tick “${AUTOMATION_INFO[t.name].label}” in #/admin (Automatic jobs) and commit the file to turn it back on.\n\n`);
   }
   return 0;
 }

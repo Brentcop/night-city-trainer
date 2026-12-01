@@ -98,7 +98,7 @@ export const FEATURE_INFO: Record<FeatureName, { label: string; help: string; de
  * higher cap would never bind).
  */
 export const AUTOMATION_BOUNDS = { width: [3, 8], maxGamesPerRun: [300, 50_000], matchupDecks: [4, 24], matchupGames: [20, 200] } as const;
-export const AUTOMATION_KEYS = ['series', 'arrivals', 'width', 'maxGamesPerRun', 'matchups', 'matchupDecks', 'matchupGames'] as const;
+export const AUTOMATION_KEYS = ['series', 'arrivals', 'width', 'maxGamesPerRun', 'matchups', 'matchupDecks', 'matchupGames', 'deckImport'] as const;
 export type AutomationKey = (typeof AUTOMATION_KEYS)[number];
 export const AUTOMATION_INFO: Record<AutomationKey, { label: string; help: string }> = {
   series: {
@@ -128,6 +128,10 @@ export const AUTOMATION_INFO: Record<AutomationKey, { label: string; help: strin
   matchupGames: {
     label: 'Games a pair in the matchup block',
     help: 'Each pair of the block is played to this many games, the two decks going first equally often. At 100 games a pair’s own record has a standard error of 5 points, about the size of the matchup effects the review of 2026-11-24 found (4.4 to 4.8 points), so the record then counts about as much as the ratings’ prediction for the pair. 20 to 200.',
+  },
+  deckImport: {
+    label: 'Find new tournament decks',
+    help: 'A weekly scheduled job (GitHub Actions, .github/workflows/deck-import.yml) reads the public tournament reports of cyberpunk-tcg-sim.online and choom.gg’s tournament pages, and adds the new, legal top-8 lists of events with at least 16 players to the library, at most 16 a run, each credited to its player and linked to its source. The rating series then rates them. Off, the job stops before it reads either site. Takes effect at the next scheduled run after this file is committed. On by default.',
   },
 };
 
@@ -416,6 +420,8 @@ export interface SiteConfig {
     matchupDecks: number;
     /** games a pair (AUTOMATION_BOUNDS.matchupGames) */
     matchupGames: number;
+    /** the weekly job that adds new tournament decks (.github/workflows/deck-import.yml; docs/DECK_IMPORT.md) */
+    deckImport: boolean;
   };
 }
 
@@ -446,7 +452,7 @@ export function defaultSiteConfig(): SiteConfig {
     maintenance: { on: false, message: 'The site is down for maintenance. Please check back soon.', allowPlay: true },
     multiplayer: { iceServers: [...DEFAULT_ICE_SERVERS], turnTimer: 0, lockCodes: true, turnServers: [], turnCredentialsUrl: '', relayUrl: '' },
     multiDay: { minDays: 3, maxDays: 20, defaultDays: 7, maxOngoing: 8 },
-    automation: { series: true, arrivals: true, width: 4, maxGamesPerRun: 12_000, matchups: true, matchupDecks: 16, matchupGames: 100 },
+    automation: { series: true, arrivals: true, width: 4, maxGamesPerRun: 12_000, matchups: true, matchupDecks: 16, matchupGames: 100, deckImport: true },
   };
 }
 
@@ -814,6 +820,7 @@ export function parseSiteConfig(raw: unknown): ParsedSiteConfig {
     matchups: r.bool(au.matchups, 'automation.matchups', d.automation.matchups),
     matchupDecks: whole(au.matchupDecks, 'automation.matchupDecks', d.automation.matchupDecks, AUTOMATION_BOUNDS.matchupDecks[0], AUTOMATION_BOUNDS.matchupDecks[1]),
     matchupGames: whole(au.matchupGames, 'automation.matchupGames', d.automation.matchupGames, AUTOMATION_BOUNDS.matchupGames[0], AUTOMATION_BOUNDS.matchupGames[1]),
+    deckImport: r.bool(au.deckImport, 'automation.deckImport', d.automation.deckImport),
   };
 
   const config: SiteConfig = { kind: SITE_CONFIG_KIND, schema: SITE_CONFIG_SCHEMA, site: cfgSite, nav, features, banner, home, play, decks, maintenance, multiplayer, multiDay, automation };

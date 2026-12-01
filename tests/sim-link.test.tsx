@@ -14,6 +14,7 @@ import { buildDeck, decodeDeckBuilder, resolveRef } from '../src/lib/deckImport'
 import { simCardRef, simDeckLink, SIM_NAME_MAX } from '../src/lib/simLink';
 import { DeckExport } from '../src/ui/components/DeckExport';
 import { importGraph, rel, ROOT } from './importGraph';
+import { isFirstImport } from './steadyLibrary';
 
 /** Every deck file, the custom, history and archive folders included. */
 function deckFiles(dir = path.join(ROOT, 'data/decks')): string[] {
@@ -67,10 +68,12 @@ describe('the link reads back as the deck', () => {
 });
 
 describe('against the links the site wrote', () => {
-  const recorded = BUILTIN.filter((d) => d.prov.source?.startsWith('https://cyberpunk-tcg-sim.online/deck-builder/?deck='));
+  // the links read on 2026-11-16, as the site wrote them that day; a list the weekly job adds later keeps its link as it is, in
+  // whatever form (its cards were read from it when it was found), so it is not held to them here
+  const recorded = BUILTIN.filter((d) => isFirstImport(d) && d.prov.source?.startsWith('https://cyberpunk-tcg-sim.online/deck-builder/?deck='));
 
   it('every imported deck: the same card counts, each card written the same way', () => {
-    expect(recorded.length).toBeGreaterThanOrEqual(18);
+    expect(recorded).toHaveLength(18);
     for (const d of recorded) {
       const source = d.prov.source!;
       const link = linkOf(d.deck);

@@ -116,10 +116,12 @@ cyberpunk-tcg-sim.online (paste links, run `tools/import_decks.py` for the pages
 | `automation.matchups` | `true` | The matchup block (since 2026-11-24; [SERIES.md](SERIES.md) "The matchup block"): with the series on, once every range is within the width, the series goes on with the pairs among the `matchupDecks` best-rated decks until each pair has `matchupGames` games, the two decks going first equally often. The decks are chosen by rating from recorded games only. From the ratings of 2026-11-24 the first block is about 11,400 games: one run at the default cap. |
 | `automation.matchupDecks` | `16` | The block's decks: the top this many by rating (4–24; 16 decks are 120 pairs). |
 | `automation.matchupGames` | `100` | Games a pair of the block (20–200). At 100 a pair's own record has a standard error of 5 points, about the size of the matchup effects the review of 2026-11-24 measured (4.4 to 4.8 points). |
+| `automation.deckImport` | `true` | The weekly deck-finding job ([DECK_IMPORT.md](DECK_IMPORT.md) "New tournament decks, weekly"; `.github/workflows/deck-import.yml`): it reads cyberpunk-tcg-sim.online's public tournament reports and choom.gg's tournament pages, and adds the new, legal top-8 lists of events with at least 16 players to the library (at most 16 a run, each credited and linked). Off: the job stops, green, before any request to either site. Read from the committed file at its next scheduled run (a preview changes nothing). |
 
 The committed file need not name the `automation` section: a missing key takes its default. The scheduled job reads it
 with `npx tsx scripts/automation-switch.ts automation.series` (or `--json` for the whole section) and
-`npx tsx scripts/series.ts status --json`.
+`npx tsx scripts/series.ts status --json`; the deck-finding job with
+`npx tsx scripts/automation-switch.ts automation.deckImport`.
 
 `npm run check:data` also fails when `home.featuredDeck` or a `decks.hidden` entry is not a library deck, or
 `home.featuredEvent` is not a recorded event.

@@ -8,6 +8,7 @@ import { RATINGS } from '../src/data/index';
 import { setArtEnabled } from '../src/ui/art';
 import { originKind } from '../src/ui/components/DeckIdentity';
 import { RATING_GROUPS, RatingsPage } from '../src/ui/pages/Ratings';
+import { isFirstImport } from './steadyLibrary';
 
 function memoryStorage() {
   const m = new Map<string, string>();
@@ -48,14 +49,17 @@ describe('the Power ratings page', () => {
   it('rates the lists players shared, and offers them as a group', () => {
     const shared = BUILTIN.filter((d) => d.kind === 'shared');
     expect(shared.length).toBeGreaterThanOrEqual(18);
-    // every one of them has a row (they joined the recorded events with event 16)
-    for (const d of shared) expect(RATINGS.decks.some((r) => r.name === d.deck.name), d.deck.name).toBe(true);
+    // every one of the first 18 has a row (they joined the recorded events with event 16); a list the weekly job added
+    // since (scripts/deck-import-add.ts) has one once the rating series has played it
+    const first = shared.filter(isFirstImport);
+    expect(first).toHaveLength(18);
+    for (const d of first) expect(RATINGS.decks.some((r) => r.name === d.deck.name), d.deck.name).toBe(true);
     const html = renderToStaticMarkup(<RatingsPage />);
     expect(html).toMatch(/<button[^>]*>Player lists<\/button>/);
     expect(html).toMatch(/<button[^>]*>Sim ladder<\/button>/);
     expect(html).toContain('origin-badge origin-shared');
     // a player's name is text in the badge, never a card mention
-    const withPlayer = shared.find((d) => d.prov.author && !d.prov.author.startsWith('anonymous'))!;
+    const withPlayer = first.find((d) => d.prov.author && !d.prov.author.startsWith('anonymous'))!;
     expect(html).toContain(withPlayer.deck.name.replace(/&/g, '&amp;'));
   });
 });

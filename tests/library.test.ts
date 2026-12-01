@@ -64,6 +64,7 @@ describe('card scripts', () => {
     const abilityText = (t = '') =>
       t
         .replace(/\[Flavou?r\][^\n]*/gi, '')
+        .replace(/^\s*"[^\n]*"\s*$/gm, '') // a line that is a quotation is flavour too (Emergency Atlus)
         .replace(/\{[^}]+\}/g, '')
         .replace(/\([^)]*\)/g, '')
         .trim();
