@@ -23,20 +23,20 @@ const raw = (link: string): RawDeck => {
   return r.deck;
 };
 
-function setup(name: string, decks: RawDeck[]) {
+function setup(name: string, decks: RawDeck[], ran = '2026-11-16T10:00:00Z') {
   const dir = path.join(tmp, name);
   fs.mkdirSync(path.join(dir, 'decks'), { recursive: true });
   const file = path.join(dir, 'in.json');
-  fs.writeFileSync(file, JSON.stringify({ kind: IMPORT_KIND, schema: 1, ran: '2026-11-16T10:00:00Z', links: [], decks }));
+  fs.writeFileSync(file, JSON.stringify({ kind: IMPORT_KIND, schema: 1, ran, links: [], decks }));
   const notes = path.join(dir, 'imported.ts');
   fs.writeFileSync(notes, fs.readFileSync('src/content/deckObjectives/imported.ts', 'utf8'));
   return { dir, decksDir: path.join(dir, 'decks'), file, notes };
 }
 
-function cmd(argv: string[], library: { file: string; deck: { name: string; legends: string[]; main: string[]; sideboard: string[] } }[] = []) {
+function cmd(argv: string[], library: { file: string; deck: { name: string; legends: string[]; main: string[]; sideboard: string[] } }[] = [], now = '2026-11-16T12:00:00Z') {
   const out: string[] = [];
   const err: string[] = [];
-  const code = importLinksCommand(argv, { out: (l) => out.push(l), err: (l) => err.push(l), library: () => library, now: () => new Date('2026-11-16T12:00:00Z') });
+  const code = importLinksCommand(argv, { out: (l) => out.push(l), err: (l) => err.push(l), library: () => library, now: () => new Date(now) });
   return { code, out: out.join('\n'), err: err.join('\n') };
 }
 
@@ -139,6 +139,21 @@ describe('scripts/import-links.ts', () => {
     const ownedRun = cmd([s.file, '--dir', s.decksDir, '--notes', s.notes, '--write', '--force']);
     expect(ownedRun.out).toContain('has a note for import-player-one-made-up-cup-1st.txt already');
     expect(fs.readFileSync(s.notes, 'utf8')).toBe(owned);
+  });
+
+  it('dates a deck by the day the import ran, not the day of the step; --date wins; an unusable stamp gives today', () => {
+    const written = (name: string, ran: string, argv: string[] = []) => {
+      const s = setup(name, [good], ran);
+      const r = cmd([s.file, '--dir', s.decksDir, '--notes', s.notes, '--write', ...argv], [], '2026-12-01T09:00:00Z');
+      expect(r.code).toBe(0);
+      const text = fs.readFileSync(path.join(s.decksDir, 'import-player-one-made-up-cup-1st.txt'), 'utf8');
+      return { out: r.out, added: text.match(/^\/\/ Added: (.*)$/m)![1], via: text.match(/^\/\/ Via: (.*)$/m)![1] };
+    };
+    const says = (line: string) => expect.stringContaining(`\n${line}\n`) as string;
+    expect(written('date-run', '2026-11-16T23:59:59Z')).toEqual({ added: '2026-11-16', via: 'cyberpunk-tcg-sim.online (collected 2026-11-16)', out: says('Dated 2026-11-16 (the day the import ran).') });
+    expect(written('date-flag', '2026-11-16T23:59:59Z', ['--date', '2026-11-20'])).toMatchObject({ added: '2026-11-20', out: says('Dated 2026-11-20 (given with --date).') });
+    for (const [i, ran] of ['', 'yesterday', '2026-12-02T00:00:00Z', '2026-02-30T10:00:00Z', 'Nov 16 2026'].entries())
+      expect(written(`date-today-${i}`, ran), ran).toMatchObject({ added: '2026-12-01', out: says('Dated 2026-12-01 (today: the file has no usable run date).') });
   });
 
   it('never writes a list the library already has', () => {

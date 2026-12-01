@@ -370,6 +370,23 @@ export function readImport(raw: string): ReadResult {
 /** An import document holding these decks (the admin page's download for the command-line step). */
 export const importDocument = (decks: readonly RawDeck[], ran: string): ImportDoc => ({ kind: IMPORT_KIND, schema: IMPORT_SCHEMA, ran, links: [], decks: [...decks] });
 
+const STAMP = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?)(Z|[+-]\d{2}:\d{2})?)?$/;
+
+/**
+ * The day (YYYY-MM-DD, UTC) the decks of an import are dated by: the day of the document's `ran` stamp, else today's.
+ * The stamp is untrusted text: one that is not an ISO date or time (a time without a zone is UTC), names a day that does
+ * not exist, or falls after today is not used. The admin page and the command-line step both date decks by it.
+ */
+export function collectedDay(ran: string, now: Date): { day: string; from: 'run' | 'today' } {
+  const today = now.toISOString().slice(0, 10);
+  const m = ran.match(STAMP);
+  const real = m && !Number.isNaN(Date.parse(m[1]!)) && new Date(m[1]!).toISOString().startsWith(m[1]!);
+  const at = real ? Date.parse(m[2] ? `${m[1]}T${m[2]}${m[3] ?? 'Z'}` : m[1]!) : NaN;
+  if (Number.isNaN(at)) return { day: today, from: 'today' };
+  const day = new Date(at).toISOString().slice(0, 10);
+  return day > today ? { day: today, from: 'today' } : { day, from: 'run' };
+}
+
 // ---------------------------------------------------------------- matching card references
 
 export { nameKey };
@@ -539,6 +556,12 @@ export function holderWords(h: Holder, names: readonly string[] = []): string {
   return `Same list as deck ${h.index + 1} of this import${names[h.index] ? ` (${names[h.index]})` : ''}.`;
 }
 
+/** One line crediting where a deck saved in this browser came from (kept in the saved deck's notes). */
+export function creditLine(raw: RawDeck): string {
+  const s = raw.source;
+  return [`Imported from ${s.site || 'a shared link'}`, raw.author && `by ${raw.author}`, s.placement && `placed ${s.placement}`, s.page && `on “${s.page}”`].filter(Boolean).join(', ') + '.';
+}
+
 // ---------------------------------------------------------------- library deck files
 
 /** A file name for a deck: the prefix and the deck's name in lower case, letters and digits only. */
@@ -563,7 +586,7 @@ export const importOrigin = (raw: RawDeck) => `${IMPORT_ORIGIN}${raw.source.site
 /**
  * The deck as a library file: the provenance header scripts/tag-provenance.ts writes (Origin, Author, Source, Via,
  * Added), crediting the author and the source link, then the list in choom.gg text format. `date` is the day it was
- * collected (YYYY-MM-DD) and is the deck's Added date (the day it joined the library: the gallery's "newest" sorts by
+ * collected (YYYY-MM-DD, see collectedDay) and is the deck's Added date (the day it joined the library: the gallery's "newest" sorts by
  * it); the page's own publication date, when it gave one, is said in the Via line.
  */
 export function deckFileText(d: Pick<ImportedDeck, 'raw' | 'deck'>, date: string): string {

@@ -35,9 +35,16 @@ output, checks every deck and adds the ones you choose.
      already has is not added again.
    - **Download deck files** saves each chosen deck as a `.txt` in the library's format, with its provenance header; or
      **Download for the command line** saves `deck-import-chosen.json` (the chosen decks, under the names you gave them)
-     for the step below, which also adds the deck notes.
+     for the step below, which also adds the deck notes. It keeps the loaded file's run stamp when every chosen deck
+     came from that file; with a pasted link among them it is stamped with the time of the download.
 
 A deck with an unmatched card or an illegal list can be neither added nor downloaded; the preview says why.
+
+**One deck-builder link, in the deck editor.** On the Decks page, the editor's "Import a deck list" box also reads one
+pasted cyberpunk-tcg-sim.online deck-builder link (`src/lib/pasteDeck.ts`, with this import's reader, loaded only when the
+paste is a link). The deck opens as an unsaved draft, an illegal or partly unmatched list too, with the link in `source`
+and the credit line in `notes`, and is saved as imported. Nothing is requested: any other link is refused with the
+reason.
 
 ## What each page gives
 
@@ -124,8 +131,10 @@ npx tsx scripts/import-links.ts deck-import.json --write      # writes them
 
 With `--write` it writes `data/decks/import-<name>.txt` (`--dir`, `--prefix`) with the header the other decks carry
 (`Origin: Imported from <site>`, `Author`, `Source` (the deck's link), `Via` (the page it was found on, with the page's
-own date when it gave one: "(published 2026-11-15, collected 2026-11-16)"), `Added` (the day it was collected, `--date`:
-the day the deck joins the library, which the gallery's "newest" sorts by)), and adds a `needs-owner` placeholder note
+own date when it gave one: "(published 2026-11-15, collected 2026-11-16)"), `Added` (the day it was collected,
+which the gallery's "newest" sorts by: `--date`, else the day of the file's `ran` stamp in UTC, else today when the
+stamp is missing, unreadable or after today; the step prints which, and the admin page's "Download deck files" uses the
+same rule, `collectedDay`, with today for a deck read from a pasted link)), and adds a `needs-owner` placeholder note
 for each to `src/content/deckObjectives/imported.ts`: one line, `'<file>': importedPlaceholder('<listId>', [<the three
 Legends>]),`, just above the marker line. The placeholder's words are written once, in `importedPlaceholder` in that
 file, so a placeholder costs one line, not a whole note. It never writes

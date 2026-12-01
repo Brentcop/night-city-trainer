@@ -9,6 +9,7 @@ import { CARD_BY_ID, cardLabel } from '../src/engine/cards';
 import type { LibraryDeck } from '../src/lib/library';
 import {
   buildDeck,
+  collectedDay,
   deckFileName,
   deckFileProblem,
   deckFileText,
@@ -77,7 +78,9 @@ function run(argv: string[], io: ImportLinksIO): number {
   const read = readImport(raw);
   if (!read.ok) throw new Refusal(read.why);
   if (!fs.existsSync(V.dir) || !fs.statSync(V.dir).isDirectory()) throw new Refusal(`--dir ${V.dir} is not a folder`);
-  const date = V.date ?? (io.now?.() ?? new Date()).toISOString().slice(0, 10);
+  const collected = collectedDay(read.doc.ran, io.now?.() ?? new Date());
+  const date = V.date ?? collected.day;
+  const dateWhy = V.date ? 'given with --date' : collected.from === 'run' ? 'the day the import ran' : 'today: the file has no usable run date';
 
   const decks = read.doc.decks.map(buildDeck);
   const holders = sameListHolders(decks, io.library());
@@ -102,6 +105,7 @@ function run(argv: string[], io: ImportLinksIO): number {
   });
 
   io.out(`${input}: ${decks.length} deck${decks.length === 1 ? '' : 's'}${read.doc.ran ? `, collected ${read.doc.ran}` : ''}.`);
+  io.out(`Dated ${date} (${dateWhy}).`);
   for (const w of read.warnings) io.out(`  ${w}`);
   plan.forEach(({ d, file, skip }, i) => {
     const s = d.raw.source;

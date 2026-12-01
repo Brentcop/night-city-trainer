@@ -14,7 +14,8 @@
 //   --dir DIR        where deck files go (default data/decks)
 //   --prefix TEXT    the start of each file name (default import-)
 //   --notes FILE     the deck-note table to add placeholders to (default src/content/deckObjectives/imported.ts)
-//   --date DATE      the collection date written in the header (default today)
+//   --date DATE      the collection date written in the header (default the day the import ran, as the file says; today
+//                    when it names no usable day)
 //   --write          write the files (default: only print)
 //   --force          replace a deck file that exists already
 //

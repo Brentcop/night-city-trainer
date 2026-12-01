@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { AdminDeckImport, blockedWords, canFile, canSave, previewDecks, storedDecks } from '../src/ui/components/AdminDeckImport';
+import { AdminDeckImport, blockedWords, canFile, canSave, chosenDocument, previewDecks, storedDecks } from '../src/ui/components/AdminDeckImport';
 import { AdminPage } from '../src/ui/pages/Admin';
 import { buildDeck, IMPORT_KIND, readImportValue, type RawDeck } from '../src/lib/deckImport';
 import { listFingerprint } from '../src/engine/deck';
@@ -114,6 +114,36 @@ describe('the Import decks section', () => {
     expect(odd[0]!.fileProblem).toMatch(/does not survive the file format/);
     expect(canSave(odd[0]!)).toBe(true);
     expect(canFile(odd[0]!)).toBe(false);
+  });
+});
+
+describe('the day the decks are dated by', () => {
+  const RAN = '2026-11-16T10:00:00Z';
+  const NOW = new Date('2026-12-01T09:00:00Z');
+
+  it('a deck of the file by the day it was collected, a pasted link by today', () => {
+    const p = previewDecks([fromLink(OWNER_COMPACT)], [good], {}, LIB, '2026-12-01', '2026-11-16');
+    expect(p.map((x) => [x.from, x.date])).toEqual([
+      ['link', '2026-12-01'],
+      ['file', '2026-11-16'],
+    ]);
+    const html = renderToStaticMarkup(<AdminDeckImport initialFile={{ name: 'f.json', result: loaded([good]) }} library={LIB} />).replace(/<!-- -->/g, '');
+    expect(html).toContain('Its deck files are dated 2026-11-16.');
+    const noRan = renderToStaticMarkup(<AdminDeckImport initialFile={{ name: 'f.json', result: readImportValue({ kind: IMPORT_KIND, schema: 1, decks: [good] }) }} library={LIB} />);
+    expect(noRan).toContain('(today: the file has no usable run date)');
+  });
+
+  it('the file for the command line keeps the run stamp only when every deck came from that run', () => {
+    const file = previewDecks([], [good], {}, LIB, '2026-12-01', '2026-11-16');
+    const link = previewDecks([fromLink(OWNER_COMPACT)], [], {}, LIB, '2026-12-01');
+    expect(chosenDocument(file, RAN, NOW)).toMatchObject({ kind: IMPORT_KIND, schema: 1, ran: RAN, decks: [{ name: good.name }] });
+    const cases: [typeof file, string][] = [
+      [[...link, ...file], RAN],
+      [link, RAN],
+      [file, ''],
+      [file, '2027-01-01T00:00:00Z'],
+    ];
+    for (const [chosen, ran] of cases) expect(chosenDocument(chosen, ran, NOW).ran).toBe('2026-12-01T09:00:00.000Z');
   });
 });
 

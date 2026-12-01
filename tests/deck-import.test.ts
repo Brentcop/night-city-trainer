@@ -10,6 +10,7 @@ import { isOwnerImport, SIGNAL_TERMS } from '../src/content/deckObjectives';
 import { importedPlaceholder } from '../src/content/deckObjectives/imported';
 import {
   buildDeck,
+  collectedDay,
   deckFileName,
   deckFileProblem,
   deckFileText,
@@ -270,6 +271,29 @@ describe('reading an import file (untrusted)', () => {
     const r2 = readImportValue(doc([long]));
     expect(r2.ok && r2.doc.decks[0]!.main.length).toBe(IMPORT_LIMITS.refs);
     expect(r2.ok && r2.doc.decks[0]!.notes.join(' ')).toMatch(/main deck had 100 entries/);
+  });
+});
+
+describe('the day a deck is dated by', () => {
+  const on = (ran: string, now = '2026-12-01T09:00:00Z') => {
+    const r = collectedDay(ran, new Date(now));
+    return `${r.day} ${r.from}`;
+  };
+
+  it('is the day of the run stamp, in UTC', () => {
+    // the form tools/import_decks.py writes, and the admin page's
+    expect(on('2026-11-16T10:00:00Z')).toBe('2026-11-16 run');
+    expect(on('2026-11-16T23:59:59.999Z')).toBe('2026-11-16 run');
+    expect(on('2026-11-16')).toBe('2026-11-16 run');
+    expect(on('2026-11-16T23:30:00-05:00')).toBe('2026-11-17 run');
+    expect(on('2026-11-16T00:30:00+02:00')).toBe('2026-11-15 run');
+    expect(on('2026-11-16T10:00')).toBe('2026-11-16 run'); // no zone: UTC, wherever it is read
+    expect(on('2026-12-01T23:59:59Z')).toBe('2026-12-01 run'); // today is not the future
+  });
+
+  it('is today when there is no stamp, or it is nonsense or after today', () => {
+    const bad = ['', 'yesterday', '1', '2026', '2026-11', 'Nov 16 2026', '16/11/2026', '2026-02-30', '2026-13-01', '2026-11-16T25:00:00Z', '2026-11-16T10:00:00Z; rm', ' 2026-11-16', '2026-12-02', '2099-01-01T00:00:00Z', '+022026-11-16', '2026-12-01T23:30:00-05:00'];
+    for (const ran of bad) expect(on(ran), ran).toBe('2026-12-01 today');
   });
 });
 

@@ -8,6 +8,8 @@ import { useId, useMemo, useState } from 'react';
 import { CARD_BY_ID, cardLabel } from '../../engine/cards';
 import {
   buildDeck,
+  collectedDay,
+  creditLine,
   deckFileName,
   deckFileProblem,
   deckFileText,
@@ -20,6 +22,7 @@ import {
   SCRIPT,
   sortLinks,
   type Holder,
+  type ImportDoc,
   type ImportedDeck,
   type RawDeck,
   type ReadResult,
@@ -47,6 +50,8 @@ export interface PreviewDeck {
   holder: Holder | null;
   /** why its library file would not read back the same, or '' */
   fileProblem: string;
+  /** the day its library file is dated by */
+  date: string;
 }
 
 /** What may be done with a deck: added to My decks (no other deck has its list), or written for the library. */
@@ -63,22 +68,39 @@ export function blockedWords(p: PreviewDeck): string {
   return '';
 }
 
-/** The decks to preview: the links read here first, then the loaded file's, each with its checks against the library. */
-export function previewDecks(pasted: readonly RawDeck[], loaded: readonly RawDeck[], names: Readonly<Record<string, string>>, library: readonly LibraryDeck[], date: string): PreviewDeck[] {
+/**
+ * The decks to preview: the links read here first, then the loaded file's, each with its checks against the library.
+ * A link is dated `date` (today), a deck of the file `fileDate` (the day the file was collected).
+ */
+export function previewDecks(
+  pasted: readonly RawDeck[],
+  loaded: readonly RawDeck[],
+  names: Readonly<Record<string, string>>,
+  library: readonly LibraryDeck[],
+  date: string,
+  fileDate = date,
+): PreviewDeck[] {
   const entries = [...pasted.map((raw, i) => ({ key: `link:${i}:${raw.source.link}`, from: 'link' as const, raw })), ...loaded.map((raw, i) => ({ key: `file:${i}:${raw.source.link}`, from: 'file' as const, raw }))];
   const built = entries.map((e) => buildDeck(names[e.key] !== undefined ? { ...e.raw, name: names[e.key]! } : e.raw));
   const holders = sameListHolders(built, library);
   return entries.map((e, i) => {
     const b = built[i]!;
     const file = deckFileName(b.deck.name);
-    return { key: e.key, from: e.from, built: b, holder: holders[i] ?? null, fileProblem: b.ready ? deckFileProblem(file, deckFileText(b, date), b) : '' };
+    const day = e.from === 'file' ? fileDate : date;
+    return { key: e.key, from: e.from, built: b, holder: holders[i] ?? null, fileProblem: b.ready ? deckFileProblem(file, deckFileText(b, day), b) : '', date: day };
   });
 }
 
-/** One line crediting where a deck saved here came from (kept in the saved deck's notes). */
-export function creditLine(raw: RawDeck): string {
-  const s = raw.source;
-  return [`Imported from ${s.site || 'a shared link'}`, raw.author && `by ${raw.author}`, s.placement && `placed ${s.placement}`, s.page && `on “${s.page}”`].filter(Boolean).join(', ') + '.';
+/**
+ * The document the "for the command line" download saves. It has one run stamp: the loaded file's when every deck came
+ * from that file (and the stamp can be used), so the command line gives these decks the same day; else now.
+ */
+export function chosenDocument(chosen: readonly PreviewDeck[], fileRan: string, now: Date): ImportDoc {
+  const keep = chosen.every((p) => p.from === 'file') && collectedDay(fileRan, now).from === 'run';
+  return importDocument(
+    chosen.map((p) => ({ ...p.built.raw, name: p.built.deck.name })),
+    keep ? fileRan : now.toISOString(),
+  );
 }
 
 /**
@@ -198,7 +220,7 @@ function DeckCard({ p, index, chosen, onChoose, name, onName, names }: { p: Prev
       {holder && <div className="small">{holderWords(holder, names)}</div>}
       {blocked && <div className="small muted">{blocked}</div>}
       {canFile(p) && (
-        <button type="button" className="ghost small" onClick={() => download(deckFileName(built.deck.name), deckFileText(built, today()))}>
+        <button type="button" className="ghost small" onClick={() => download(deckFileName(built.deck.name), deckFileText(built, p.date))}>
           Download {deckFileName(built.deck.name)}
         </button>
       )}
@@ -222,7 +244,10 @@ export function AdminDeckImport({ initialLinks = '', initialFile, library: given
   const library = given ?? allDecks(); // the same (cached) list until a deck is saved, deleted or hidden, here or in another tab
   const pasted = useMemo(() => sorted.flatMap((s) => (s.kind === 'decoded' ? [s.deck] : [])), [sorted]);
   const loaded = useMemo(() => (file?.result.ok ? file.result.doc.decks : []), [file]);
-  const preview = useMemo(() => previewDecks(pasted, loaded, names, library, today()), [pasted, loaded, names, library]);
+  const fileRan = file?.result.ok ? file.result.doc.ran : '';
+  const fileDay = collectedDay(fileRan, new Date());
+  const day = today();
+  const preview = useMemo(() => previewDecks(pasted, loaded, names, library, day, fileDay.day), [pasted, loaded, names, library, day, fileDay.day]);
   const deckNames = preview.map((p) => p.built.deck.name);
   const picked = preview.filter((p) => chosen[p.key] ?? true);
   const toSave = picked.filter(canSave);
@@ -246,12 +271,11 @@ export function AdminDeckImport({ initialLinks = '', initialFile, library: given
     setStatus(`Added ${decks.length === 1 ? `“${decks[0]!.name}”` : `${decks.length} decks`} to My decks.`);
   };
   const downloadFiles = () => {
-    toFile.forEach((p, i) => setTimeout(() => download(deckFileName(p.built.deck.name), deckFileText(p.built, today())), i * 400));
+    toFile.forEach((p, i) => setTimeout(() => download(deckFileName(p.built.deck.name), deckFileText(p.built, p.date)), i * 400));
     setStatus(`Downloading ${toFile.length} deck file${toFile.length === 1 ? '' : 's'}. Put them in data/decks/, then follow the steps in docs/DECK_IMPORT.md (each needs a deck note).`);
   };
   const downloadForCli = () => {
-    const raws = toFile.map((p) => ({ ...p.built.raw, name: p.built.deck.name }));
-    download(CHOSEN_FILE, `${JSON.stringify(importDocument(raws, new Date().toISOString()), null, 2)}\n`, 'application/json');
+    download(CHOSEN_FILE, `${JSON.stringify(chosenDocument(toFile, fileRan, new Date()), null, 2)}\n`, 'application/json');
     setStatus(`Saved ${CHOSEN_FILE} where this browser keeps downloads. Move it to the repository folder (or give its path), and run there: npx tsx scripts/import-links.ts ${CHOSEN_FILE} --write`);
   };
 
@@ -300,7 +324,8 @@ export function AdminDeckImport({ initialLinks = '', initialFile, library: given
       {file?.result.ok && (
         <div className="small">
           <b>{file.name}</b>: {file.result.doc.decks.length} deck{file.result.doc.decks.length === 1 ? '' : 's'}
-          {file.result.doc.ran && <>, collected {file.result.doc.ran.slice(0, 16).replace('T', ' ')}</>}.
+          {file.result.doc.ran && <>, collected {file.result.doc.ran.slice(0, 16).replace('T', ' ')}</>}. Its deck files are dated {fileDay.day}
+          {fileDay.from === 'today' && ' (today: the file has no usable run date)'}.
           {file.result.warnings.map((w, i) => (
             <div key={i} className="admin-err">
               {w}
