@@ -3,6 +3,7 @@
 import { isEventFormat, type DayTwo, type EventFormat, type TourneyEvent } from '../lib/tournament';
 import { entrantKey, entrantsToList, type EventDraft } from '../lib/eventDraft';
 import { seatFor, seatsFromLink, seatsToLink, type DraftSeats, type EntrantSeat } from '../lib/playedEvent';
+import { isSealedEventFormat, SEALED_LIMITS, SEALED_TOPS, sealedDefaults, type SealedSetup } from '../lib/sealedRecord';
 
 const RUN_FIELDS = ['meta', 'ladder', 'top16', 'original', 'guide', 'shared', 'all', 'custom'] as const;
 export type RunField = (typeof RUN_FIELDS)[number];
@@ -31,6 +32,8 @@ export interface RunParams {
   seats?: EntrantSeat[];
   /** "Coach during my matches" on (`coach=1`) */
   coach?: true;
+  /** a sealed event (`play=six-pack&players=8`): the link is of one, and the constructed parts are the defaults */
+  sealed?: SealedSetup;
 }
 
 const int = (s: string | null, min: number, max: number): number | null => {
@@ -46,8 +49,29 @@ function dayTwoParam(s: string | null): DayTwo | null {
   return d && d.minPoints >= 1 && d.rounds >= 1 && d.rounds <= 12 ? d : null;
 }
 
+/** A link's sealed event (`play=`), each option its default when missing or out of range; null for any other link. */
+function sealedParams(q: URLSearchParams): SealedSetup | null {
+  const format = q.get('play');
+  if (!isSealedEventFormat(format)) return null;
+  const d = sealedDefaults(format);
+  const top = int(q.get('t'), 0, SEALED_LIMITS.maxPlayers);
+  return {
+    format,
+    players: int(q.get('players'), SEALED_LIMITS.minPlayers, SEALED_LIMITS.maxPlayers) ?? d.players,
+    rounds: int(q.get('r'), 1, SEALED_LIMITS.maxRounds) ?? d.rounds,
+    top: top !== null && SEALED_TOPS.includes(top) ? top : d.top,
+    bestOf: q.get('bo') === '1' ? 1 : q.get('bo') === '3' ? 3 : d.bestOf,
+  };
+}
+
 /** Parse the setup link. `bots` lists the valid bot keys. */
 export function parseRunParams(q: URLSearchParams, bots: readonly string[]): RunParams {
+  const sealed = sealedParams(q);
+  if (sealed) {
+    // nothing else of a link means anything in a sealed event but its bot and its seed
+    const common = ['bot', 's'].flatMap((k) => (q.get(k) !== null ? [[k, q.get(k)!]] : []));
+    return { ...parseRunParams(new URLSearchParams(common), bots), sealed };
+  }
   const f = q.get('f');
   const field: RunField = (RUN_FIELDS as readonly string[]).includes(f ?? '') ? (f as RunField) : 'meta';
   const d = q.get('d');
@@ -78,6 +102,10 @@ export function parseRunParams(q: URLSearchParams, bots: readonly string[]): Run
  * back for any parts it can give). A part that is null or 'auto' is left out; an empty deck list is written as `d=`.
  */
 export function runParamsQuery(p: RunParams): URLSearchParams {
+  if (p.sealed) {
+    const { format, players, rounds, top, bestOf } = p.sealed;
+    return new URLSearchParams({ play: format, players: String(players), r: String(rounds), t: String(top), bo: String(bestOf), ...(p.bot !== null ? { bot: p.bot } : {}), ...(p.seed !== null ? { s: String(p.seed) } : {}) });
+  }
   const q = new URLSearchParams({ f: p.field });
   if (p.decks) q.set('d', p.decks.join(','));
   q.set('fmt', p.format);
@@ -93,6 +121,9 @@ export function runParamsQuery(p: RunParams): URLSearchParams {
   if (seats && p.coach) q.set('coach', '1');
   return q;
 }
+
+/** The setup link's query of a sealed event. */
+export const sealedLinkQuery = (sealed: SealedSetup, bot: string, seed: number): URLSearchParams => runParamsQuery({ field: 'meta', decks: null, rounds: 'auto', top: 8, bestOf: 3, format: 'swiss', bot, seed, sealed });
 
 /**
  * The runner's "Copy setup link" query for a draft, its bot and seed. A played event's link carries who runs each

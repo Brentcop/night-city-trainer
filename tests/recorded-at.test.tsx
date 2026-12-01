@@ -8,6 +8,7 @@ import { TournamentsPage } from '../src/ui/pages/Tournaments';
 import { TournamentRunnerPage } from '../src/ui/pages/TournamentRunner';
 import { DeckProfilePage } from '../src/ui/pages/DeckProfile';
 import { TOURNAMENT_INDEX } from '../src/data/tournamentIndex';
+import { isConstructedEvent } from '../src/lib/playFormat';
 import { setArtEnabled } from '../src/ui/art';
 
 const ISO = '2026-11-11T22:10:13.882Z';
@@ -53,10 +54,10 @@ describe('where events show their recorded time', () => {
 
   it('Events page: every event chip, the selected event header and the head line', () => {
     const html = renderToStaticMarkup(<TournamentsPage />);
-    const latest = events[events.length - 1];
+    const latest = events.filter(isConstructedEvent).pop()!;
     for (const e of events) expect(html).toContain(timeOf(e.date));
     expect(html).toContain('The latest was recorded <time');
-    // the latest event is open by default: its date is in the head line, its chip and its header
+    // the latest constructed event is open by default: its date is in the head line, its chip and its header
     expect(html.split(timeOf(latest.date)).length - 1).toBe(3);
     expect(html).toMatch(/bots · recorded <time/);
   });

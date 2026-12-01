@@ -288,7 +288,8 @@ describe('check:data', () => {
   });
   it('accepts events of the known formats beside files that do not count them', () => {
     const ok = checkData(input([...CONSTRUCTED, ...OTHERS.slice(0, 3)]));
-    expect(ok.failures).toEqual([]);
+    // the key itself is right; a sealed event also needs its pools (tests/sealed-event.test.ts)
+    expect(ok.failures).toEqual(['event-10.json: a prerelease event without its sealed block']);
     expect(ok.passed).toContain('event format keys (3 constructed event(s); of other formats, in no constructed statistic: event 10 Pre-Release, event 11 Chooms, event 12 Chooms sealed)');
     expect(ok.info.join('\n')).not.toMatch(/leaves out/);
     expect(checkData(input(CONSTRUCTED)).passed.join('\n')).not.toMatch(/format keys/);

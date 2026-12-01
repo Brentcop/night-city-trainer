@@ -2,6 +2,7 @@
 // so events recorded here replay exactly on the site while the code is at the same SIM_VERSION.
 //
 //   npx tsx scripts/tournament.ts [--events 12] [--start N] [--field all] [--rounds auto] [--top 8] [--bo 3] [--bot hard] [--threads N] [--force]
+//   npx tsx scripts/tournament.ts --sealed prerelease|six-pack|chroming-up [--players 8] [--rounds 3] [--bo 3] [--top 0] [--bot hard] [--events 1] …
 //
 //   --start   id of the first event (default: one past the highest event recorded or archived in data/events/archive/,
 //             so an archived id is never reused). The event id is also its seed, so an id of 1000 or more is refused
@@ -16,6 +17,14 @@
 //   --record  false to skip writing the site's event history (quick experiments)
 //   --out     write events, their index, head-to-heads and evidence files to this directory instead of the site's data (experiments);
 //             event ids still start after the highest event recorded in either place
+//
+// Sealed (bots only; docs/SEALED.md "Events", src/lib/sealedEvent.ts): every player opens packs of their own and a deck
+// builder builds the decks; plain Swiss, with a top cut if asked. The event id is also the seed of its packs.
+//   --sealed   prerelease (a Pre-Release kit each), six-pack, or chroming-up (six packs, one more after rounds 1 and 2)
+//   --players  2 to 64 (default 8)     --rounds  1 to 12 (default 3)     --bo  1 or 3 (default 3)     --top  default 0 (none)
+//   --events   default 1
+// It takes none of the flags about fields, formats, two days, pairings, brackets, matches or groups. A sealed event
+// counts for no rating, head-to-head, title or other constructed statistic.
 //
 // Two days (the regional format, src/lib/twoDay.ts): --rounds Swiss rounds on day 1, then the players with enough match
 // points (3 a win) play more Swiss rounds on day 2 among themselves, then the top cut from the standings.
@@ -55,12 +64,17 @@ import { cutSize, formatLabel, runTournament, type BestOf, type BotLevel, type E
 import type { MatchJob, MatchResult } from './worker';
 import { buildH2H } from './build-h2h';
 import { rebuildEvidence } from './build-evidence';
-import { buildEvent, eventIdProblem, eventIndexRow, fieldPool, pickField, PRESET_KEYS, type BuiltEvent } from './tournament-setup';
+import { buildEvent, eventIdProblem, eventIndexRow, fieldPool, flagsGiven, pickField, PRESET_KEYS, sealedFromFlags, type BuiltEvent } from './tournament-setup';
 import { REGIONAL_PRESETS, SCALED_NOTE, TWO_DAY_NOT_MODELLED, twoDayWords } from '../src/lib/twoDay';
 import { leftOutLine } from '../src/lib/distinctLists';
+import { decksOf, listFacts, prepareSealed, SEALED_EVENT_FORMATS, sealedNotes, type PreparedSealed, type SealedSetup } from '../src/lib/sealedEvent';
+import { cardLabel, CARD_BY_ID } from '../src/engine/cards';
+import { PLAY_FORMATS } from '../src/lib/playFormat';
 
 const { values: V } = cli(import.meta.url, {
-  events: int(12, { min: 1 }),
+  events: int(undefined, { min: 1 }),
+  sealed: oneOf(SEALED_EVENT_FORMATS),
+  players: int(undefined, { min: 2 }),
   start: int(undefined, { min: 1 }),
   top: int(undefined, { min: 0 }),
   bo: oneOf(['1', '3', '5']),
@@ -91,7 +105,8 @@ const { values: V } = cli(import.meta.url, {
 });
 const OUT = V.out;
 const EV_DIR = OUT ?? EVENTS_DIR;
-const EVENTS = V.events;
+const SEALED = V.sealed as SealedSetup['format'] | undefined;
+const EVENTS = V.events ?? (SEALED ? 1 : 12);
 const START = V.start ?? Math.max(maxEventId(EVENTS_DIR, ARCHIVED_EVENTS_DIR), OUT ? maxEventId(OUT) : 0) + 1;
 const given = { ...(V.top !== undefined ? { top: V.top } : {}), ...(V.bo ? { bo: Number(V.bo) as BestOf } : {}) };
 const BOT = V.bot as BotLevel;
@@ -104,6 +119,21 @@ const idProblem = eventIdProblem(START, EVENTS);
 if (idProblem) {
   console.error(`error: ${idProblem}.\nRun with --help for usage.`);
   process.exit(2);
+}
+
+// ---------------------------------------------------------------- a sealed event's options
+const usage = (e: unknown): never => {
+  if (!(e instanceof ArgError)) throw e;
+  console.error(`error: ${e.message}\nRun with --help for usage.`);
+  process.exit(2);
+};
+let sealed: SealedSetup | null = null;
+try {
+  const argv = process.argv.slice(2);
+  if (!SEALED && flagsGiven(argv).includes('players')) throw new ArgError('--players is for a --sealed event');
+  if (SEALED) sealed = sealedFromFlags({ format: SEALED, players: V.players, rounds: V.rounds, bo: given.bo, top: V.top, argv });
+} catch (e) {
+  usage(e);
 }
 
 // ---------------------------------------------------------------- refuse to overwrite recorded events
@@ -131,9 +161,9 @@ const readJson = (flag: string, file: string | undefined) => {
     throw new ArgError(`--${flag}: can't read ${file} as JSON (${(e as Error).message})`);
   }
 };
-let built: BuiltEvent;
+let built: BuiltEvent = { decks: [], sameList: [], setup: undefined, rounds: 0, top: 0, bestOf: 3 };
 try {
-  built = buildEvent(
+  if (!sealed) built = buildEvent(
     {
       format: V.format as EventFormat | undefined,
       bo: given.bo ?? 3,
@@ -167,11 +197,9 @@ try {
     find,
   );
 } catch (e) {
-  if (!(e instanceof ArgError)) throw e;
-  console.error(`error: ${e.message}\nRun with --help for usage.`);
-  process.exit(2);
+  usage(e);
 }
-if (built.decks.length < 2) {
+if (!sealed && built.decks.length < 2) {
   console.error(`error: --field ${FIELD} gives ${built.decks.length} deck(s); a tournament needs at least 2`);
   process.exit(2);
 }
@@ -216,7 +244,28 @@ function writeIndex() {
   }
 }
 
+/** A sealed event's players and their decks in short. */
+function printPlayers(p: PreparedSealed) {
+  for (const d of p.decks) {
+    const player = p.run.sealed!.players[d.name]!;
+    const stages = decksOf(d, player);
+    console.log(
+      stages
+        .map(({ afterRound, list }, i) => {
+          const f = listFacts(list);
+          const legends = f.legends.map((id) => cardLabel(CARD_BY_ID[id]!)).join(' / ') || 'no Legend';
+          return `  ${i ? `  after round ${afterRound}:` : `${d.name}:`} ${f.colors.join('/')}; ${legends}${f.legends.length < 3 ? ` (${3 - f.legends.length} blank Eddie${f.legends.length === 2 ? '' : 's'})` : ''}; ${f.units} Units, ${f.gear} Gear, ${f.programs} Programs, average cost ${f.averageCost}`;
+        })
+        .join('\n'),
+    );
+  }
+}
+function printStandings(ev: TourneyEvent) {
+  ev.standings.forEach((s, i) => console.log(`  ${String(i + 1).padStart(2)}. ${s.deck.padEnd(10)} ${s.mp} points, matches ${s.mw}-${s.ml}, games ${s.gw}-${s.gl}`));
+}
+
 async function main() {
+  if (sealed) return mainSealed(sealed);
   const s = built.setup;
   const shape = s ? `${s.day2 ? formatLabel(s, built.decks.length) : s.format}${s.pairings ? ', round-1 pairings set by hand' : ''}` : `Swiss ${ROUNDS} rounds Bo${BO}${cutSize(TOP, built.decks.length) ? ` + top ${cutSize(TOP, built.decks.length)}` : ''}`;
   console.log(`Tournament series: ${EVENTS} events × ${built.decks.length} decks (${V.entrants ? 'ordered list' : V.matches || V.bracket ? 'from the file' : FIELD}), ${shape} (${BOT} bot, ${THREADS} threads)`);
@@ -237,6 +286,33 @@ async function main() {
     }
     process.stderr.write('\n');
     console.log(`Event ${n} (${ev.format}): ${ev.champion ? `champion ${ev.champion}` : 'no champion (match list)'}${ev.seeds?.length ? `; bracket seeds: ${ev.seeds.join(' | ')}` : ''}`);
+    if (RECORD) {
+      writeEvent(ev);
+      writeIndex();
+    }
+  }
+  await pool.close();
+}
+
+async function mainSealed(s: SealedSetup) {
+  const cut = cutSize(s.top, s.players);
+  console.log(`Sealed: ${PLAY_FORMATS[s.format].label}, ${EVENTS} event${EVENTS === 1 ? '' : 's'} × ${s.players} players, Swiss ${s.rounds} round${s.rounds === 1 ? '' : 's'} Bo${s.bestOf}${cut ? ` + top ${cut}` : ''} (${BOT} bot, ${THREADS} threads)`);
+  console.log(`Event ids (= seeds): ${planned[0]}${planned.length > 1 ? `–${planned[planned.length - 1]}` : ''}${RECORD ? (OUT ? ` → ${OUT}` : '') : ' (not recorded)'}`);
+  for (const note of sealedNotes(s)) console.log(note);
+  const pool = nodePool(THREADS);
+  for (const n of planned) {
+    const p = prepareSealed({ ...s, bot: BOT, seed: n, name: `Event #${n}` });
+    printPlayers(p);
+    let ev: TourneyEvent;
+    try {
+      ev = await runTournament(p.decks, p.cfg, pool.play, { id: n, ...p.run });
+    } catch (e) {
+      console.error(`\nerror: event ${n} aborted, nothing recorded for it. ${e instanceof GameError ? e.message : String((e as Error)?.stack ?? e)}`);
+      process.exit(1);
+    }
+    process.stderr.write('\n');
+    console.log(`Event ${n} (${PLAY_FORMATS[s.format].label}, ${ev.format}): champion ${ev.champion}${ev.seeds?.length ? `; top cut: ${ev.seeds.join(' | ')}` : ''}`);
+    printStandings(ev);
     if (RECORD) {
       writeEvent(ev);
       writeIndex();

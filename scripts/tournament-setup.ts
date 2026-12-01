@@ -25,6 +25,7 @@ import {
   type NextRule,
 } from '../src/lib/eventFormats';
 import { REGIONAL_PRESETS, scaledTwoDay, type TwoDayFormat } from '../src/lib/twoDay';
+import { sealedDefaults, sealedProblems, type SealedEventFormat, type SealedSetup } from '../src/lib/sealedRecord';
 
 /** The highest event id: an id is also the event's seed (× 1,000,000), and the rating series' seeds start at 1,000,000,000. */
 export const MAX_EVENT_ID = 999;
@@ -34,6 +35,23 @@ export const eventIdProblem = (first: number, events: number): string | null =>
   first + events - 1 > MAX_EVENT_ID
     ? `--start ${first} with ${events} event${events === 1 ? '' : 's'} reaches event ${first + events - 1}: an event id is also its seed, and from event ${MAX_EVENT_ID + 1} on its games would use the rating series' seeds`
     : null;
+
+/** The flags of a constructed event (its field, format and arrangements): a sealed event takes none of them. */
+export const CONSTRUCTED_FLAGS = ['field', 'entrants', 'allow-same-lists', 'format', 'preset', 'day2-points', 'day2-rounds', 'pair', 'cut-seeds', 'bracket-bo', 'bracket', 'matches', 'times', 'mirror', 'groups', 'advance', 'game1', 'next'] as const;
+
+/** The flags given on a command line, by name ("--field=x" and "--field x" alike). */
+export const flagsGiven = (argv: readonly string[]): string[] => argv.flatMap((a) => /^--([^=]+)/.exec(a)?.[1] ?? []);
+
+/** The sealed event of the flags (--sealed, --players, --rounds, --bo, --top). Throws ArgError for what it does not take. */
+export function sealedFromFlags(f: { format: SealedEventFormat; players?: number; rounds: string; bo?: number; top?: number; argv: readonly string[] }): SealedSetup {
+  const not = flagsGiven(f.argv).filter((x) => (CONSTRUCTED_FLAGS as readonly string[]).includes(x));
+  if (not.length) throw new ArgError(`--sealed takes no --${not.join(' or --')}: its players build their decks from the packs they open, and it is plain Swiss`);
+  const d = sealedDefaults(f.format);
+  const s: SealedSetup = { ...d, players: f.players ?? d.players, rounds: f.rounds === 'auto' ? d.rounds : Number(f.rounds), bestOf: (f.bo ?? d.bestOf) as SealedSetup['bestOf'], top: f.top ?? d.top };
+  const problems = sealedProblems(s);
+  if (problems.length) throw new ArgError(problems.join(' '));
+  return s;
+}
 
 export interface SetupFlags {
   /** undefined = inferred: matches with --matches, single-elim with --bracket, otherwise swiss */

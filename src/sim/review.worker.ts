@@ -37,7 +37,7 @@ self.onmessage = async (e: MessageEvent<ReviewRequest>) => {
     const names: [string, string] = q.kind === 'bots' ? [q.bot, q.bot] : q.pvp ? (me === 0 ? ['you', 'rival'] : ['rival', 'you']) : ['you', q.botLevel];
     let end = null as ReplayedEnd | null;
     const review = await reviewGame(
-      { decks: q.decks, seed: q.seed, first: q.first, agents: [agents[0], agents[1]], agentNames: names },
+      { decks: q.decks, seed: q.seed, first: q.first, blankEddies: q.kind === 'bots' ? q.blankEddies : undefined, agents: [agents[0], agents[1]], agentNames: names },
       { rollouts: q.rollouts, withCoach: q.withCoach, coach: makeCoach, seats: q.kind === 'practice' ? [me] : [0, 1], confirm: CONFIRM, hardCheck: HARD_CHECK, onProgress: (n) => post({ progress: n }), onEnd: (s) => (end = replayedEnd(s)) },
     );
     if (q.kind === 'practice') checkReplayed(q, agents, end!);

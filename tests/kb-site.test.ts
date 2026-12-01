@@ -12,6 +12,7 @@ import { GUIDES } from '../src/content/guides';
 import { GLOSSARY } from '../src/content/glossary';
 import { ANALYSIS_SUMMARY as ANALYSIS } from '../src/data/analysisData';
 import { TOURNAMENT_INDEX } from '../src/data/tournamentIndex';
+import { isConstructedEvent } from '../src/lib/playFormat';
 import { buildIndex, search, STAT_KINDS } from '../src/lib/kb/search';
 import {
   associationLine,
@@ -158,8 +159,8 @@ describe('groups, parts and manifest', () => {
         const e = Number(r.fields!.event);
         where.set(e, (where.get(e) ?? new Set()).add(f.name));
       }
-    // the active events and the archived ones (data/events/archive, RAG_PLAN D9)
-    expect(where.size).toBe(TOURNAMENT_INDEX.events.length + archivedEventFiles(ROOT).length);
+    // the active constructed events and the archived ones (data/events/archive, RAG_PLAN D9)
+    expect(where.size).toBe(TOURNAMENT_INDEX.events.filter(isConstructedEvent).length + archivedEventFiles(ROOT).length);
     for (const [e, parts] of where) expect(parts.size, `event ${e}`).toBe(1);
     // and in event order: the parts' events run 1, 2, 3, … across the files
     const order = small.filter((x) => x.group === 'events').flatMap((f) => [...new Set(parseShard(f.json, { name: f.name }).map((r) => Number(r.fields!.event)))].sort((a, b) => a - b));

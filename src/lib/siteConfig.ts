@@ -37,7 +37,7 @@ export const SITE_CONFIG_FILE = 'site-config.json';
 
 // ---------------------------------------------------------------- features
 
-export const FEATURES = ['coach', 'gameReview', 'savedGames', 'profile', 'profileSharing', 'deckLab', 'tournamentRunner', 'playedTournaments', 'yourTournamentStats', 'watchMatches', 'tunedDecks', 'cardArtToggle', 'multiplayer', 'multiDayGames', 'chat', 'search', 'forecast', 'outsideMeta', 'luck'] as const;
+export const FEATURES = ['coach', 'gameReview', 'savedGames', 'profile', 'profileSharing', 'deckLab', 'tournamentRunner', 'playedTournaments', 'yourTournamentStats', 'watchMatches', 'tunedDecks', 'cardArtToggle', 'multiplayer', 'multiDayGames', 'chat', 'search', 'forecast', 'outsideMeta', 'luck', 'sealedEvents'] as const;
 export type FeatureName = (typeof FEATURES)[number];
 export const FEATURE_INFO: Record<FeatureName, { label: string; help: string; default: boolean }> = {
   coach: { label: 'Coach', help: 'The coach in Play: suggested moves, warnings and the move grades.', default: true },
@@ -89,6 +89,11 @@ export const FEATURE_INFO: Record<FeatureName, { label: string; help: string; de
   luck: {
     label: 'How much is luck',
     help: 'The luck panels: on a deck’s page how often the stronger deck loses and its finishes against chance, on a recorded event how surprising its results were, and a line on Power ratings. Worked out in the visitor’s browser from the recorded events and the power ratings. On by default.',
+    default: true,
+  },
+  sealedEvents: {
+    label: 'Sealed events',
+    help: 'In the tournament runner, the choice of what is played: Pre-Release, 6-Pack and Chroming Up beside constructed (bots only; each player opens packs and a deck builder builds the deck). Off, the runner is constructed only and a sealed setup link says so; sealed events already recorded can still be looked at. On by default.',
     default: true,
   },
 };

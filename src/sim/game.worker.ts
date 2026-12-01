@@ -16,11 +16,11 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
     const agents = (): [Agent, Agent] => [makeBot(job.bot, job.seed), makeBot(job.bot, job.seedB ?? job.seed + 7777)];
     if (job.replay) {
       // the same recording the page does, off the main thread
-      const replay = await recordReplay([job.a, job.b], agents(), job.seed, job.first);
+      const replay = await recordReplay([job.a, job.b], agents(), job.seed, job.first, job.blankEddies);
       post({ id, rec: record(job.seed, job.first, replay.final), replay });
       return;
     }
-    const g = Game.create([job.a, job.b], agents(), { seed: job.seed, first: job.first, log: false, trace: !!job.trace });
+    const g = Game.create([job.a, job.b], agents(), { seed: job.seed, first: job.first, log: false, trace: !!job.trace, blankEddies: job.blankEddies });
     const s = await g.run();
     post({ id, rec: { ...record(job.seed, job.first, s), summary: job.trace ? summarize(s)[0] : undefined } });
   } catch (err) {

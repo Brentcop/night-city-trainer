@@ -11,7 +11,7 @@
 import type { DeckList, GameState, PlayerId } from '../engine/types';
 import type { PracticeReviewSpec } from '../sim/practiceReview';
 import { winsNeeded } from './eventFormats';
-import type { GameJob, GameRec, PlayGame } from './tournament';
+import type { BlankEddies, GameJob, GameRec, PlayGame } from './tournament';
 
 /** A game of an event, played again with the event's bot: the lists, the seed, who goes first. */
 export interface EventGameSource {
@@ -20,6 +20,8 @@ export interface EventGameSource {
   seed: number;
   first: PlayerId;
   bot: string;
+  /** sealed play with fewer than 3 Legends (the event's record says so) */
+  blankEddies?: BlankEddies;
   /** the simulator version the event was recorded with (absent: recorded before events kept it) */
   simVersion?: number;
   /** the recorded result the play-out must reach (absent: the game is not over yet in the running event) */
@@ -52,9 +54,10 @@ export interface WatchMatch {
   kind: 'match';
   /** the decks' names in the event (the seats' names on the board) */
   names: [string, string];
-  /** the two lists as the event stored them (sideboards play no part) */
+  /** the two lists of this match as the event stored them (sideboards play no part) */
   lists: [Pick<DeckList, 'legends' | 'main'>, Pick<DeckList, 'legends' | 'main'>];
   bot: string;
+  blankEddies?: BlankEddies;
   simVersion?: number;
   /** games the match is played over (best of), when known: a match then ends as soon as a side has the wins it needs */
   bestOf?: number;
@@ -113,6 +116,7 @@ export function nextGame(m: WatchMatch, seen: readonly WatchOutcome[]): NextGame
       seed: job.seed,
       first: job.first,
       bot: m.bot,
+      ...(m.blankEddies ? { blankEddies: m.blankEddies } : {}),
       ...(m.simVersion !== undefined ? { simVersion: m.simVersion } : {}),
       ...(rec ? { expect: { winner: rec.winner, turns: rec.turns } } : {}),
     },

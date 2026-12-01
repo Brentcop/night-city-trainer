@@ -6,7 +6,8 @@ import type { LibraryDeck } from '../lib/library';
 import { runnerPool } from '../lib/eventDraft';
 import { isConstructedEvent } from '../lib/playFormat';
 import { dayTwoOf, type DayTwo } from '../lib/twoDay';
-import { runParamsQuery } from './runParams';
+import { playerName, readSealed, sealedFormatOf, SEALED_TOPS, sealedProblems, type SealedSetup } from '../lib/sealedRecord';
+import { runParamsQuery, sealedLinkQuery } from './runParams';
 
 /** The parts of a recorded event file (public/tournaments/event-N.json) a re-run reads. */
 export interface RecordedEvent {
@@ -18,12 +19,14 @@ export interface RecordedEvent {
   setup?: unknown;
   /** another format than constructed (src/lib/playFormat.ts) */
   playFormat?: unknown;
+  /** a sealed event's record (src/lib/sealedRecord.ts) */
+  sealed?: unknown;
 }
 
 /** Why an event cannot be opened as a setup link. */
 export type RerunClosed =
   | 'no-config' // recorded before events kept their settings
-  | 'format' // sealed or team play: a setup link carries no pools, teams or format
+  | 'format' // team play, a format not known, or a sealed event without a readable record
   | 'arranged' // another format, pairings or seeds set by hand, or series rules: the link carries none of them
   | 'missing-deck' // a recorded deck is no longer in the runner's library under its file
   | 'bot' // a bot the runner does not offer
@@ -41,6 +44,8 @@ export type Rerun =
       otherVersion: number | null | false;
       /** decks whose list or name in the library differs from the record */
       changed: number;
+      /** a sealed event: what its packs and decks come from now and did not then (empty when both are the same) */
+      sealed?: ('contents' | 'builder')[];
     };
 
 /**
@@ -65,6 +70,26 @@ function linkedTwoDay(setup: unknown): { rounds: number; top: number; day2: DayT
 
 const SEED_MAX = 2 ** 31 - 1;
 const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/**
+ * A sealed event in the runner: the same options and seed. `now`: the versions of the pack contents and of the deck builder
+ * here (src/lib/sealedEvent.ts; they come with the sealed code, so only SealedRerun knows them).
+ */
+export function sealedRerun(ev: RecordedEvent, o: { bots: readonly string[]; simVersion: number; now: { contents: number; builder: string } }): Rerun {
+  const cfg = ev.config;
+  if (!cfg) return { open: false, why: 'no-config' };
+  const format = sealedFormatOf(ev);
+  const block = readSealed(ev);
+  if (!format || !block) return { open: false, why: 'format' };
+  if (ev.setup) return { open: false, why: 'arranged' };
+  if (!o.bots.includes(cfg.bot)) return { open: false, why: 'bot' };
+  const names = Object.keys(ev.decks);
+  const s: SealedSetup = { format, players: names.length, rounds: cfg.rounds, top: cfg.top, bestOf: cfg.bestOf as SealedSetup['bestOf'] };
+  if (sealedProblems(s).length || !SEALED_TOPS.includes(s.top) || names.some((n, i) => n !== playerName(i)) || !Number.isInteger(cfg.seed) || cfg.seed < 1 || cfg.seed > SEED_MAX) return { open: false, why: 'settings' };
+  const sealed: ('contents' | 'builder')[] = [...(block.contents === o.now.contents ? [] : ['contents' as const]), ...(block.builder === o.now.builder ? [] : ['builder' as const])];
+  const otherVersion = ev.simVersion === o.simVersion ? false : (ev.simVersion ?? null);
+  return { open: true, query: sealedLinkQuery(s, cfg.bot, cfg.seed).toString(), same: otherVersion === false && !sealed.length, otherVersion, changed: 0, sealed };
+}
 
 /**
  * What a re-run of a recorded event would be. `lib` is the whole library (the runner's own pool rule is applied here),
@@ -105,11 +130,13 @@ export function eventRerun(ev: RecordedEvent, lib: readonly LibraryDeck[], o: { 
 
 /** The muted line beside the button; `simVersion` is the current simulator version. */
 export function rerunNote(r: Extract<Rerun, { open: true }>, simVersion: number): string {
-  const opens = 'Opens the tournament runner with this event’s decks, settings and seed';
+  const opens = r.sealed ? 'Opens the tournament runner with this event’s format, settings and seed, which give its packs' : 'Opens the tournament runner with this event’s decks, settings and seed';
   if (r.same) return `${opens}: the run plays the same games as recorded here, stays in this browser and changes nothing recorded.`;
   const why: string[] = [];
   if (r.otherVersion !== false)
     why.push(r.otherVersion === null ? 'the event was recorded before events noted their simulator version' : `the event was recorded on simulator v${r.otherVersion}, and this site runs v${simVersion}`);
+  if (r.sealed?.includes('contents')) why.push('the site’s list of what packs hold has changed since, so other cards are opened');
+  if (r.sealed?.includes('builder')) why.push('the deck builder has changed since');
   if (r.changed > 0) why.push(`${r.changed} of its ${r.changed === 1 ? 'decks has' : 'decks have'} changed since`);
   return `${opens}. The run stays in this browser and changes nothing recorded, but its games will differ from these: ${why.join('; ')}.`;
 }

@@ -8,7 +8,7 @@
 //
 // Shared by scripts/review.ts (batches, backfill) and the browser (Play, Tournaments → match → Review).
 // Caveat: the oracle values positions with the bots' own evaluation, so it finds tactical slips, not new strategy.
-import { Game, GameOverSignal } from '../engine/engine';
+import { Game, GameOverSignal, type GameOptions } from '../engine/engine';
 import { CARD_BY_ID } from '../engine/cards';
 import type { Action, Agent, Decision, DeckList, GameState, PlayerId, Reaction } from '../engine/types';
 import { stateHash } from '../lib/stateHash';
@@ -735,6 +735,8 @@ export interface ReviewSpec {
   decks: [DeckList, DeckList];
   seed: number;
   first?: PlayerId;
+  /** sealed play with fewer than 3 Legends (GameOptions.blankEddies) */
+  blankEddies?: GameOptions['blankEddies'];
   agents: [Agent, Agent];
   agentNames?: [string, string];
 }
@@ -782,7 +784,7 @@ async function hardChecks(spec: ReviewSpec, ra: [ReviewAgent, ReviewAgent], opts
     };
   };
   try {
-    await Game.create(spec.decks, [seat(ra[0]), seat(ra[1])], { seed: spec.seed, first: spec.first, log: false }).run();
+    await Game.create(spec.decks, [seat(ra[0]), seat(ra[1])], { seed: spec.seed, first: spec.first, log: false, blankEddies: spec.blankEddies }).run();
   } catch (e) {
     if (!(e instanceof ReplayDone)) throw e;
   }
@@ -820,7 +822,7 @@ export async function reviewGame(spec: ReviewSpec, opts: ReviewOptions = {}): Pr
   const shared = { n: 0, lastTurn: -1, seq: 0 };
   const oracleSeed = opts.oracleSeed ?? spec.seed;
   const ra = [0, 1].map((p) => new ReviewAgent(spec.agents[p], p as PlayerId, seats.includes(p as PlayerId), opts, oracleSeed, shared)) as [ReviewAgent, ReviewAgent];
-  const g = Game.create(spec.decks, ra, { seed: spec.seed, first: spec.first, log: false });
+  const g = Game.create(spec.decks, ra, { seed: spec.seed, first: spec.first, log: false, blankEddies: spec.blankEddies });
   const s = await g.run();
   opts.onEnd?.(s);
   await hardChecks(spec, ra, opts, oracleSeed);

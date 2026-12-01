@@ -13,6 +13,7 @@ import type { CardDef, CardType, Color, DeckList } from '../engine/types';
 import { BUILD_WEIGHTS } from '../content/sealed/buildWeights';
 import type { SealedFormat } from '../content/sealed/packContents';
 import { chromingUpPool, type ChromingUpOpening, type PoolCard, type SealedPool } from './sealedPools';
+import { hash64 } from './stateHash';
 
 export interface SealedWeights {
   /** the games the weights were fitted to */
@@ -30,6 +31,8 @@ export interface SealedWeights {
 }
 
 export const MAIN_SIZE = 30;
+/** Raised when the builder's rules (this file) change so that a pool can give another deck; the weights are hashed. */
+export const BUILD_RULES = 1;
 const COLORS: readonly Color[] = ['Red', 'Blue', 'Green', 'Yellow'];
 const MAX_LEGENDS = 3;
 const TYPE_ORDER: Readonly<Record<CardType, number>> = { Legend: 0, Unit: 1, Gear: 2, Program: 3 };
@@ -85,6 +88,9 @@ type Counts = ReadonlyMap<string, number>;
 const round1 = (x: number) => Math.round(x * 10) / 10;
 const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const cardOf = (id: string): CardDef | undefined => (Object.hasOwn(CARD_BY_ID, id) ? CARD_BY_ID[id] : undefined);
+
+/** The builder's version: its rules and its weights. A recorded event names it; another one can build other decks. */
+export const buildVersion = (w: SealedWeights = BUILD_WEIGHTS): string => `${BUILD_RULES}-${hash64(JSON.stringify(w))}`;
 
 /** The value of a card; one the weights do not know (a newer set's) is judged by its type, a Unit by its power for its cost. */
 export function sealedValue(id: string, w: SealedWeights = BUILD_WEIGHTS): number {
@@ -290,9 +296,12 @@ export interface DeckChange {
   words: string;
 }
 
-export function deckChange(before: SealedBuild, after: SealedBuild): DeckChange {
+/** What `deckChange` reads of a build (a recorded event has the list and its colors, not the reasons). */
+export type BuiltList = { deck: Pick<DeckList, 'legends' | 'main'>; colors: Color[] };
+
+export function deckChange(before: BuiltList, after: BuiltList): DeckChange {
   const diff = new Map<string, number>();
-  const add = (b: SealedBuild, sign: number) => [...b.deck.legends, ...b.deck.main].forEach((id) => diff.set(id, (diff.get(id) ?? 0) + sign));
+  const add = (b: BuiltList, sign: number) => [...b.deck.legends, ...b.deck.main].forEach((id) => diff.set(id, (diff.get(id) ?? 0) + sign));
   add(after, 1);
   add(before, -1);
   const ids = inOrder([...diff.keys()]);

@@ -51,6 +51,7 @@ import {
   PAY_MODES,
   POSITION_LABEL,
 } from '../../lib/boardSettings';
+import { playFormatLabel } from '../../lib/playFormat';
 import { SORT_LABEL, SORTS } from '../../lib/galleryView';
 import { SOURCES } from '../../lib/deckSource';
 import { BUILTIN } from '../../lib/browserLibrary';
@@ -521,7 +522,7 @@ export function AdminPage({ initial }: { initial?: SiteConfig } = {}) {
           label="Featured event"
           value={draft.home.featuredEvent}
           options={['', ...TOURNAMENT_INDEX.events.map((e) => String(e.id))]}
-          labels={Object.fromEntries([['', 'None'], ...TOURNAMENT_INDEX.events.map((e) => [String(e.id), `Event ${e.id} (${e.date.slice(0, 10)}${e.champion ? `, won by ${e.champion}` : ''})`])])}
+          labels={Object.fromEntries([['', 'None'], ...TOURNAMENT_INDEX.events.map((e) => [String(e.id), `Event ${e.id} (${playFormatLabel(e) ? `${playFormatLabel(e)}, ` : ''}${e.date.slice(0, 10)}${e.champion ? `, won by ${e.champion}` : ''})`])])}
           onChange={(v) => up((c) => void (c.home.featuredEvent = v))}
         />
         <Errs issues={issues} path="home.featuredEvent" />

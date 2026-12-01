@@ -6,6 +6,7 @@ import type { DeckList } from '../engine/types';
 import { RULES_VERSIONS } from './rulesVersions';
 import type { PackageProvenance } from './deckPackages';
 import type { AdoptionProvenance } from './evidence';
+import type { PlayFormat } from './playFormat';
 
 /**
  * What an aggregate (ratings, head-to-heads) was built from. Aggregates play no games: they pool recorded events, so
@@ -27,8 +28,8 @@ export interface RunInputs {
 
 /**
  * Schema 1. Fields added after the first manifests were written are optional, so every manifest already on disk still
- * reads as schema 1: `errataVersion` (absent = not recorded), `inputs` (aggregates only), `decisionTelemetry`, `packages`,
- * `adoption`, `tune` (Deck Lab tuning results), and the purposes 'optimize' and 'aggregate'.
+ * reads as schema 1: `errataVersion` (absent = not recorded), `inputs` (aggregates only), `playFormat`, `decisionTelemetry`,
+ * `packages`, `adoption`, `tune` (Deck Lab tuning results), and the purposes 'optimize' and 'aggregate'.
  */
 export interface RunManifest {
   schema: 1;
@@ -48,6 +49,8 @@ export interface RunManifest {
   seedBase: number;
   seatPolicy: 'alternate' | 'seeded' | 'loser-starts';
   trace: boolean;
+  /** the format its decks were built for, when that is not constructed (src/lib/playFormat.ts); absent = constructed */
+  playFormat?: PlayFormat;
   /** schema of the decision telemetry the run recorded (DECISION_TELEMETRY_SCHEMA, src/engine/telemetry.ts); absent = none */
   decisionTelemetry?: number;
   parentRunId?: string;

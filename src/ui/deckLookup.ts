@@ -29,7 +29,12 @@ export interface EventLib {
   copyText(name: string): string | null;
   /** some entrant of the event is a copy of another (by the setup; false when the event has none) */
   readonly hasCopies: boolean;
+  /** the entrants are players with decks of their own (a sealed event), so no name is ever a library or saved deck's */
+  readonly players?: true;
 }
+
+/** The resolver of an event of players (src/lib/sealedRecord.ts hasPlayers): "Player 1" is nobody's deck, whatever is saved here. */
+export const PLAYERS_LIB: EventLib = { deck: () => undefined, base: (name) => name, copyText: () => null, hasCopies: false, players: true };
 
 /**
  * The one resolver every event view uses. `names` is the library by name (`byName`), `setup` the event's recorded

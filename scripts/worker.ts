@@ -1,6 +1,6 @@
 // Worker thread: plays one game per message.
 import { parentPort } from 'node:worker_threads';
-import { Game } from '../src/engine/engine';
+import { Game, type GameOptions } from '../src/engine/engine';
 import { HeuristicAgent } from '../src/ai/heuristic';
 import { RandomAgent } from '../src/ai/random';
 import { makeTierBot } from '../src/ai/tiers';
@@ -25,6 +25,8 @@ export interface MatchJob {
   seed: number;
   first: 0 | 1;
   bot: string;
+  /** sealed play with fewer than 3 Legends (GameOptions.blankEddies); absent on every constructed job */
+  blankEddies?: GameOptions['blankEddies'];
   /** optional per-seat agent specs (override bot) */
   agentA?: AgentSpec;
   agentB?: AgentSpec;
@@ -240,6 +242,7 @@ parentPort?.on('message', async (job: MatchJob) => {
       first: job.first,
       log: false,
       trace: job.trace,
+      blankEddies: job.blankEddies,
     });
     // the recorder only observes (tests/decision-telemetry.test.ts): with or without it the game is the same
     // with decisions, also the bots' own option scores (INFO-6): read after each answer, aggregated here like the rest

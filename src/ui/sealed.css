@@ -1,0 +1,31 @@
+/* A sealed event's players (components/sealed/SealedPanel.tsx): one line a player, the cards under it when opened. */
+.sealed-player {
+  border-top: 1px solid var(--border);
+  padding: 6px 0;
+}
+.sealed-player > summary {
+  cursor: pointer;
+  line-height: 1.6;
+}
+.sealed-cards {
+  display: grid;
+  gap: 10px;
+  padding: 8px 0 4px;
+}
+/* a long card list never widens the panel */
+.sealed-cards > * {
+  min-width: 0;
+}
+.sealed-cards h4 {
+  margin: 0 0 4px;
+}
+.sealed-cards ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.sealed-cards .deck-rows ul {
+  padding-left: 0;
+}
+.sealed-packs li {
+  margin-bottom: 4px;
+}

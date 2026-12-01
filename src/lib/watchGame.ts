@@ -52,7 +52,7 @@ const resultWords = (w: PlayerId | 'tie' | null, names: readonly string[]) => (w
 async function playEvent(q: EventGameSource): Promise<WatchedGame> {
   const why = eventVersionProblem(q.simVersion);
   if (why) throw new WatchRefused(why);
-  const g = Game.create(q.decks, [makeBot(q.bot, q.seed), makeBot(q.bot, q.seed + 7777)], { seed: q.seed, first: q.first });
+  const g = Game.create(q.decks, [makeBot(q.bot, q.seed), makeBot(q.bot, q.seed + 7777)], { seed: q.seed, first: q.first, blankEddies: q.blankEddies });
   const frames = captureFrames(g);
   const s = await g.run();
   const winner = s.winner ?? 'tie';

@@ -14,6 +14,7 @@ import { bredInfo, currentFigures, deckStats, pct } from '../../lib/deckStats';
 import { stamp, stampOld, stampWords } from '../../lib/dataStamp';
 import { leadExpected, leadPct, NOT_RATED, swissWords } from '../../lib/deckLead';
 import { finalsGamesWords, isHistorical, ordinal, tileRecord } from '../../lib/playedRecord';
+import { playFormatLabel } from '../../lib/playFormat';
 import { DeckTile, LegendStrip, OriginBadge, ColorPips } from '../components/DeckIdentity';
 import { leadOf, recordedRow } from '../components/TierBadges';
 import { ok, profileHref, StatTile, WrBar } from '../components/DeckStats';
@@ -181,13 +182,13 @@ export function RecommendedHeroView({ d, backup, lib, rep, own }: { d: LibraryDe
 
 /** The featured event (home.featuredEvent): its number, date and champion from the event index, loaded on demand. */
 function FeaturedEvent({ id }: { id: string }) {
-  const [ev, setEv] = useState<{ id: string; date?: string; champion?: string | null } | null | undefined>(undefined);
+  const [ev, setEv] = useState<{ id: string; date?: string; champion?: string | null; format?: string | null } | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
     import('../../data/tournamentIndex')
       .then((m) => {
         const e = m.TOURNAMENT_INDEX.events.find((x) => String(x.id) === id);
-        if (live) setEv(e ? { id, date: e.date, champion: e.champion } : null);
+        if (live) setEv(e ? { id, date: e.date, champion: e.champion, format: playFormatLabel(e) } : null);
       })
       .catch(() => live && setEv(null));
     return () => {
@@ -205,7 +206,7 @@ function FeaturedEvent({ id }: { id: string }) {
       </div>
       {ev && (
         <p className="small muted" style={{ marginBottom: 0 }}>
-          {[ev.date ? `Played ${ev.date.slice(0, 10)}` : '', ev.champion ? `Champion: ${ev.champion}` : ''].filter(Boolean).join(' · ')}
+          {[ev.date ? `Played ${ev.date.slice(0, 10)}` : '', ev.format ?? '', ev.champion ? `Champion: ${ev.champion}` : ''].filter(Boolean).join(' · ')}
         </p>
       )}
     </div>

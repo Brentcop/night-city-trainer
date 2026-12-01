@@ -12,6 +12,7 @@ import { RATINGS, REVIEW, SEASONS } from '../src/data/index';
 import { DECK_REPORTS, deckReports } from '../src/data/deckReportsData';
 import { ANALYSIS_SUMMARY, loadTelemetryReport, telemetrySummary } from '../src/data/analysisData';
 import { TOURNAMENT_INDEX } from '../src/data/tournamentIndex';
+import { isConstructedEvent } from '../src/lib/playFormat';
 import { recordedEventCount } from '../src/lib/deckLab';
 import { CURRENT_SIM_VERSION } from '../src/lib/playedRecord';
 import { setArtEnabled } from '../src/ui/art';
@@ -153,7 +154,7 @@ describe('typed data views', () => {
     expect(ANALYSIS_SUMMARY.decks.map((d) => d.deck)).toEqual(site.decks.map((d) => d.deck));
   });
   it('Deck Lab counts recorded events without importing the index up front', async () => {
-    expect(await recordedEventCount()).toBe(TOURNAMENT_INDEX.events.length);
+    expect(await recordedEventCount()).toBe(TOURNAMENT_INDEX.events.filter(isConstructedEvent).length);
   });
 });
 

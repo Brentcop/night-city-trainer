@@ -1,6 +1,6 @@
 // Recording a game for the visual replay, without React: the game is re-simulated once with its seeds and the board
 // state is captured after every log line. Used on the page (ReplayBoard) and in the game worker ("Watch").
-import { Game } from '../engine/engine';
+import { Game, type GameOptions } from '../engine/engine';
 import type { Agent, DeckList, GameState, LogEntry, PlayerId } from '../engine/types';
 
 /** The board right after one log line. */
@@ -42,8 +42,8 @@ export function lineInFinalLog(data: ReplayData, frame: ReplayFrame): number {
 }
 
 /** Re-simulate a game and capture a board frame after every log line. */
-export async function recordReplay(decks: [DeckList, DeckList], agents: [Agent, Agent], seed: number, first?: PlayerId): Promise<ReplayData> {
-  const g = Game.create(decks, agents, { seed, first });
+export async function recordReplay(decks: [DeckList, DeckList], agents: [Agent, Agent], seed: number, first?: PlayerId, blankEddies?: GameOptions['blankEddies']): Promise<ReplayData> {
+  const g = Game.create(decks, agents, { seed, first, blankEddies });
   const frames = captureFrames(g);
   const final = await g.run();
   return { final, frames };

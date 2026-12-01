@@ -11,6 +11,7 @@
 // (src/lib/practiceVerdict.ts replayVersionProblem): then the position check is what tells an engine change apart.
 import { divergedText, ReplayDiverged, ScriptedAgent } from '../ai/reviewer';
 import { makeTierBot } from '../ai/tiers';
+import type { GameOptions } from '../engine/engine';
 import type { Agent, DeckList, GameState, PlayerId } from '../engine/types';
 import { stateHash } from '../lib/stateHash';
 import { CONCEDED_REASON, replayVersionProblem, sessionEnding, type SessionEnding } from '../lib/practiceVerdict';
@@ -76,7 +77,7 @@ export interface ReplayPosition {
 export { replayVersionProblem };
 
 export type ReviewRequest =
-  | { kind: 'bots'; decks: [DeckList, DeckList]; seed: number; first: PlayerId; bot: string; rollouts: number; withCoach: boolean }
+  | { kind: 'bots'; decks: [DeckList, DeckList]; seed: number; first: PlayerId; bot: string; blankEddies?: GameOptions['blankEddies']; rollouts: number; withCoach: boolean }
   | ({ kind: 'practice'; rollouts: number; withCoach: boolean } & PracticeReviewSpec)
   /** the Game review of a practice game (src/sim/gameReviewRun.ts): both seats rated, your coach grades kept */
   | { kind: 'game'; job: GameReviewJob };

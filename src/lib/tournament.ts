@@ -8,9 +8,11 @@
 // the same code (see SIM_VERSION): same code + same seed + same setup = same event.
 import { makeTierBot, type BotChoice } from '../ai/tiers';
 import { deckFingerprint } from '../engine/deck';
+import type { GameOptions } from '../engine/engine';
 import type { DeckList } from '../engine/types';
 import { createRunManifest, type RunManifest } from './runManifest';
 import type { PlayFormat } from './playFormat';
+import type { SealedBlock } from './sealedRecord';
 import { RULES_VERSIONS } from './rulesVersions';
 import {
   avgGames,
@@ -228,6 +230,8 @@ export interface TourneyEvent {
    * event, whatever its setup. Absent on every constructed event. No constructed statistic reads an event that carries it.
    */
   playFormat?: PlayFormat;
+  /** A sealed event's pools and earlier decks (src/lib/sealedRecord.ts); absent on every other event. */
+  sealed?: SealedBlock;
   /** round-robin groups (format round-robin with groups) */
   groups?: { name: string; decks: string[] }[];
   /**
@@ -243,6 +247,8 @@ export interface PlayedRunState {
   /** your game being played: its game id (playedEvent.ts gameId) and its save, read back as untrusted */
   current?: { game: string; save: unknown };
 }
+/** When a missing Legend becomes a blank Eddie (GameOptions.blankEddies; sealed play only). */
+export type BlankEddies = NonNullable<GameOptions['blankEddies']>;
 export interface GameJob {
   a: DeckList;
   b: DeckList;
@@ -251,6 +257,8 @@ export interface GameJob {
   bot: string;
   /** record telemetry and return deck A's summary */
   trace?: boolean;
+  /** sealed play with fewer than 3 Legends (RunOptions.blankEddies); constructed jobs do not have the key */
+  blankEddies?: BlankEddies;
 }
 /** Play one game (in a worker pool, a thread, or inline) and report the result. */
 export type PlayGame = (job: GameJob) => Promise<GameRec>;
@@ -296,6 +304,15 @@ export interface RunOptions {
   setup?: EventSetup;
   /** the event's format when it is not constructed (TourneyEvent.playFormat); absent = constructed */
   playFormat?: PlayFormat;
+  /** a sealed event's record, kept on the event as it is (src/lib/sealedRecord.ts) */
+  sealed?: SealedBlock;
+  /** goes on every game job (sealed play with fewer than 3 Legends) */
+  blankEddies?: BlankEddies;
+  /**
+   * The list an entrant plays in a round, for an event whose decks change between rounds (Chroming Up); absent = the deck
+   * given, in every round. `round` is 1 and up within the stage. `TourneyEvent.decks` keeps the decks given.
+   */
+  deckFor?: (name: string, stage: 'swiss' | 'rounds' | 'bracket', round: number) => Pick<DeckList, 'legends' | 'main'>;
   /** called before every round and before the top cut is seeded (round-by-round runs wait here for the owner) */
   beforeRound?: (step: RoundStep) => Promise<RoundInput | void> | RoundInput | void;
 }
@@ -354,6 +371,7 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
     format: plain ? `Swiss ${swissRounds} round${swissRounds > 1 ? 's' : ''} (Bo${bestOf})${cut ? ` + top ${cut}` : ''}` : formatLabel(setup, decks.length),
     config,
     ...(opts.playFormat !== undefined ? { playFormat: opts.playFormat } : {}),
+    ...(opts.sealed ? { sealed: opts.sealed } : {}),
     // the sideboard is kept (when there is one) so the stored list reproduces the deck id; games never use it
     decks: Object.fromEntries(
       decks.map((d) => [d.name, { id: deckFingerprint(d), file: d.file, legends: [...d.legends], main: [...d.main], ...(d.sideboard?.length ? { sideboard: [...d.sideboard] } : {}) }]),
@@ -378,6 +396,7 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
       seedBase: cfg.seed,
       seatPolicy: (setup.next ?? 'loser') === 'alternate' ? 'alternate' : 'loser-starts',
       trace: false,
+      ...(opts.playFormat !== undefined ? { playFormat: opts.playFormat } : {}),
     }),
   };
   /** Record the setup on the event (anything but a plain event) and keep its labels in step with what was arranged. */
@@ -409,8 +428,12 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
     else (s.drawG++, won && s.drawW++);
   };
 
-  /** Play a series. `alt` is the table index plus repeat number (the 'alternate' game-1 rule). */
-  const playMatch = async (m: MatchRec, seedBase: number, bo: number = bestOf, alt = 0) => {
+  /** The list an entrant's games of a round are played with (deckFor, else its one deck). */
+  const deckAt = (name: string, stage: 'swiss' | 'rounds' | 'bracket', round: number): DeckList => (opts.deckFor ? gameDeck({ ...opts.deckFor(name, stage, round), name }) : byName.get(name)!);
+
+  /** Play a series of a round. `alt` is the table index plus repeat number (the 'alternate' game-1 rule). */
+  const playMatch = async (m: MatchRec, seedBase: number, stage: 'swiss' | 'rounds' | 'bracket', round: number, bo: number = bestOf, alt = 0) => {
+    const [a, b] = [deckAt(m.a, stage, round), deckAt(m.b!, stage, round)];
     const win = bo === bestOf ? need : winsNeeded(bo);
     if (bo !== bestOf) m.bestOf = bo;
     m.live = true;
@@ -419,7 +442,7 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
       const prev = m.games[m.games.length - 1];
       // game 1: coin flip derived from the match seed (not the shared RNG, so parallel finishing order can't change the event)
       const first = firstPlayer({ gi, prev, seedBase, game1: setup.game1, next: setup.next, alt });
-      const g = await play({ a: byName.get(m.a)!, b: byName.get(m.b!)!, seed: seedBase + gi, first, bot: cfg.bot });
+      const g = await play({ a, b, seed: seedBase + gi, first, bot: cfg.bot, ...(opts.blankEddies ? { blankEddies: opts.blankEddies } : {}) });
       m.games.push(g);
       ev.manifest!.sample.completedGames++;
       if (g.winner === 0) m.score[0]++;
@@ -491,7 +514,7 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
       const bo = bracketBo(setup, ri + boShift);
       const base = cfg.seed * 1_000_000 + 900_000 + ri * 10_000;
       const round = ri;
-      await Promise.all(matches.map((m, k) => (m.b ? playMatch(m, o.table ? base + k * 10 : keyed(`${o.prefix}:${round}:${m.a}|${m.b}`), bo, k) : Promise.resolve())));
+      await Promise.all(matches.map((m, k) => (m.b ? playMatch(m, o.table ? base + k * 10 : keyed(`${o.prefix}:${round}:${m.a}|${m.b}`), 'bracket', round + 1, bo, k) : Promise.resolve())));
       if (o.results && !stopped()) {
         record(matches, false);
         ev.standings = rankByBracket(computeStandings(st), ev.bracket, null);
@@ -510,7 +533,7 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
       if (stopped()) break;
       await pause({ stage: 'rounds', round: i + 1, of: plan.length });
       if (stopped()) break;
-      await Promise.all(p.matches.map((x) => playMatch(x.rec, keyed(x.key), x.bo, x.alt)));
+      await Promise.all(p.matches.map((x) => playMatch(x.rec, keyed(x.key), 'rounds', p.round, x.bo, x.alt)));
       if (stopped()) break;
       record(
         p.matches.map((x) => x.rec),
@@ -550,7 +573,7 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
       emit();
       // a round with hand-set pairings seeds every match by its key (table order means nothing there); others by table
       const base = cfg.seed * 1_000_000 + round * 10_000;
-      await Promise.all(matches.map((m, k) => (m.b ? playMatch(m, forced.length || allKeyed ? keyed(`swiss:${round}:${m.a}|${m.b}`) : base + k * 10, bestOf, k) : Promise.resolve())));
+      await Promise.all(matches.map((m, k) => (m.b ? playMatch(m, forced.length || allKeyed ? keyed(`swiss:${round}:${m.a}|${m.b}`) : base + k * 10, 'swiss', round, bestOf, k) : Promise.resolve())));
       if (stopped()) break;
       record(matches, true);
       ev.standings = computeStandings(st);

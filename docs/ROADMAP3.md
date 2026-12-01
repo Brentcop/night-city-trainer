@@ -12,9 +12,10 @@ board, its logs and the morning summary here, night after night.
 
 ## 0. Morning summary
 
-_Night 1, 2026-12-01. Opus 5.5, extra-high effort. Everything below is pushed to `main` and deployed green._
+_Night 1 and the day after, 2026-12-01. Opus 5.5, extra-high effort. Everything below is pushed to `main` and deployed
+green._
 
-**Shipped (waves 1 to 4 complete, wave 5 to MOD-5)**
+**Shipped (waves 1 to 4 complete, wave 5 to MOD-6)**
 
 - **Export:** the sim option on the Decks page gives a deck-builder link and the Official text; the JSON is gone. You can
   also paste a sim link into the editor.
@@ -31,9 +32,13 @@ _Night 1, 2026-12-01. Opus 5.5, extra-high effort. Everything below is pushed to
 - **New modes so far:** events carry a format key no constructed statistic reads; decks can be checked for the sealed
   formats; the engine plays 0 to 2 Legends; packs and pools are opened by seed from published contents (the rest labelled
   as assumptions, `docs/SEALED.md`); a **sealed deck builder** beats a random legal deck by 25 to 29 points. Constructed play
-  is unchanged (no simulator version bump). Nothing of this is on a page yet: that is MOD-6 and MOD-7.
+  is unchanged (no simulator version bump).
+- **Sealed events (MOD-6, your "Continue on 6"):** in the runner (`#/run`), "What is played" offers Pre-Release, 6-Pack and
+  Chroming Up; on the command line, `npm run tournament -- --sealed <format>`. Every player's packs, deck and changes are
+  shown, every game replays, and nothing counts for constructed. Switch in `#/admin`: "Sealed events". None is recorded
+  on the site.
 
-**Left:** MOD-6 (sealed events) and MOD-7 (Chooms events). Skipped: SRC-4 (there was no `data/raw/sim_links.txt`).
+**Left:** MOD-7 (Chooms events). Skipped: SRC-4 (there was no `data/raw/sim_links.txt`).
 
 **What you need to do**
 
@@ -45,7 +50,7 @@ _Night 1, 2026-12-01. Opus 5.5, extra-high effort. Everything below is pushed to
    limit, which is now 400 of your 450 kB), and the deck job ignores events under 16 players or over 60 days old.
 
 **Numbers worth knowing:** the weaker of two random decks wins 37% of games and 32% of best-of-threes; one Sim-tier letter
-changed (Ladder S1 #4, S to A); tests went from 3,663 to 3,980, all passing.
+changed (Ladder S1 #4, S to A); tests went from 3,663 to 4,020, all passing.
 
 ## 1. Start here (working agent)
 
@@ -230,7 +235,7 @@ S about an hour, M a few hours, L most of a night, per agent including tests. Ex
 | 5 | MOD-3 | Engine plays decks with fewer than 3 Legends | M | | done (2026-12-01) |
 | 5 | MOD-4 | Pack data and seeded sealed pools | M | | done (2026-12-01) |
 | 5 | MOD-5 | Sealed deck builder bot | L | MOD-2, MOD-4 | done (2026-12-01) |
-| 5 | MOD-6 | Sealed events (Pre-Release, 6-Pack, Chroming Up) | L | MOD-1, 3, 5 | todo |
+| 5 | MOD-6 | Sealed events (Pre-Release, 6-Pack, Chroming Up) | L | MOD-1, 3, 5 | done (2026-12-01) |
 | 5 | MOD-7 | Chooms team events (constructed and sealed) | L | MOD-1, 5 | todo |
 
 ### Wave 1: export
@@ -444,6 +449,9 @@ When you stop for the night, write the morning summary (section 0), update the b
   bot's reasons; it always plays three Legends and 30 cards (measured). Its held-out seeds (270,000,000 and up) are spent:
   new weights need a new block. In Chooms it maximises the team's total rather than making one strong deck first (measured:
   21 points more matches).
+- **2026-12-01, MOD-6:** players are numbered ("Player 1"), not named after decks; no sealed event is recorded on the site (the
+  runner plays any of them; the owner may record some with `npm run tournament -- --sealed …`); best of 5 is not offered; a
+  later Chroming Up pack is opened only when another Swiss round follows; the top cut plays the last deck; no sideboarding.
 
 ## 11. Progress log
 
@@ -547,3 +555,16 @@ When you stop for the night, write the morning summary (section 0), update the b
   [22.8, 28.8] and 23.3 [15.7, 31.0]. The plain "14 Units and 16 to sell" recipe is 21 points behind it with Medium. Three
   Legends are worth 13 points over none.
 - **End of night 1:** stopped after MOD-5. Next: MOD-6.
+- **MOD-6 done (2026-12-01, the owner's "Continue on 6"):** sealed events, bots only: `npm run tournament -- --sealed
+  prerelease|six-pack|chroming-up` and the runner's "What is played" (feature `sealedEvents`, on by default; `docs/SEALED.md`
+  "Events"). Defaults 8 players, 3 Swiss rounds, best of three, no top cut. They run through `runTournament`; a Chroming Up
+  player plays the deck of the packs opened so far; the pages show every player's deck, unused cards, packs and changes; the
+  Tournaments page lists players, not decks, and opens the newest constructed event. Checked again by hand: five events of
+  the three formats, 234 of 234 games replayed straight through the engine to their result (36 with a blank Eddie), 198
+  decks legal and as built; a 12-player Chroming Up run in the browser, stopped, resumed and played round by round, equals
+  the same event in Node, game for game; a constructed event is byte for byte the committed code's. No sealed event is
+  recorded on the site, no simulator version bump, no budget raised.
+- **The sealed builder's colors, measured (MOD-5's weights):** 83% of 2,000 6-Pack pools are built Red/Green/Yellow, because
+  Blue's Units rate lowest. Against the best deck with Blue of the same pool the builder's choice wins 4.2 ± 1.9 points more
+  with Medium (1,650 decks), as its weights say, and 1.8 ± 1.8 with Hard (2,378 decks). So the lean is clear with Medium,
+  and about half as large and at the edge of chance with Hard; it says nothing about people.

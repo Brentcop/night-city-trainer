@@ -1,13 +1,15 @@
 // Tournament history: every recorded event, with standings, round results and game replays. Most are Swiss Bo3 + a top-8
 // bracket; events in other formats or with pairings set by hand (src/lib/eventFormats.ts) are marked "custom" and shown
 // in their own shape (round-robin table, match list, bracket without Swiss). Titles here count standard events only.
-// An event of another format than constructed (src/lib/playFormat.ts) carries its format's chip and counts in no figure.
+// An event of another format than constructed (src/lib/playFormat.ts) carries its format's chip and counts in no figure; a
+// sealed event's entrants are players with decks of their own (src/lib/sealedRecord.ts hasPlayers), never library decks.
 // An event's header offers "Run this event again" (components/RerunEvent.tsx): the runner opened with its own setup.
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import index from '../../data/tournaments.json';
 import { arrangedNote, type EventSetup, type GameRec } from '../../lib/tournament';
 import { tierLabel } from '../../ai/tiers';
 import { isConstructedEvent, playFormatLabel, playFormatNote } from '../../lib/playFormat';
+import { hasPlayers, matchPlay, sealedFormatOf } from '../../lib/sealedRecord';
 import { parseEventId } from '../runParams';
 import { PageHead } from '../components/PageHead';
 import { CURRENT_SIM_VERSION, isHistorical } from '../../lib/playedRecord';
@@ -24,6 +26,9 @@ import type { LuckEvent } from '../../lib/luck';
 
 // the luck block and the forecast engine behind it load only with an event of the current simulator (src/lib/luck.ts)
 const EventLuckPanel = lazy(() => import('../components/luck/EventLuckPanel'));
+// a sealed event's packs and decks, and its re-run, bring the packs and the deck builder
+const SealedPanel = lazy(() => import('../components/sealed/SealedPanel'));
+const SealedRerun = lazy(() => import('../components/sealed/SealedRerun'));
 
 interface EventLite {
   id: number;
@@ -71,8 +76,9 @@ function FormatChip({ ev }: { ev: EventLite }) {
 export function TournamentsPage({ initial }: { initial?: string }) {
   const library = useMemo(() => allDecks(), []);
   const luckOn = useFeature('luck');
-  // ?e= must name a recorded event; anything else (missing, `abc`, unknown id) opens the latest one
-  const [sel, setSel] = useState<number | undefined>(() => parseEventId(initial, I.events.map((e) => e.id)) ?? I.events[I.events.length - 1]?.id);
+  const sealedOn = useFeature('sealedEvents');
+  // ?e= must name a recorded event; anything else (missing, `abc`, unknown id) opens the latest constructed one
+  const [sel, setSel] = useState<number | undefined>(() => parseEventId(initial, I.events.map((e) => e.id)) ?? (CONSTRUCTED[CONSTRUCTED.length - 1] ?? I.events[I.events.length - 1])?.id);
   const ev = I.events.find((e) => e.id === sel);
   const counted = isConstructedEvent(ev);
   // round details for the selected event; tagged with its id so a slow load for event A never shows under B
@@ -80,7 +86,7 @@ export function TournamentsPage({ initial }: { initial?: string }) {
   const full = loaded && loaded.id === sel ? loaded.full : null;
   const loadError = loaded && loaded.id === sel ? loaded.error : undefined;
   // the event's decks: its setup (once loaded) says which entrants are copies of a deck ("X #2" plays X)
-  const lib = useEventLib(full?.setup);
+  const lib = useEventLib(full?.setup, hasPlayers(ev));
   const [match, setMatch] = useState<(MatchView & { games: GameRec[] }) | null>(null);
   useEffect(() => {
     setMatch(null);
@@ -130,6 +136,7 @@ export function TournamentsPage({ initial }: { initial?: string }) {
   for (const e of CONSTRUCTED) if (!e.custom && e.champion) titles.set(lib.base(e.champion), (titles.get(lib.base(e.champion)) ?? 0) + 1);
   const otherFormats = I.events.length - CONSTRUCTED.length;
   const customCount = CONSTRUCTED.filter((e) => e.custom).length;
+  const opened = full && match ? matchPlay(full, match) : null;
   const openMatch = (m: MatchView) => {
     if (!full) return;
     for (const part of [...full.bracket, ...full.rounds]) {
@@ -187,11 +194,16 @@ export function TournamentsPage({ initial }: { initial?: string }) {
                 Event #{ev.id} {ev.custom && <span className="tag ev-set">custom</span>} <FormatChip ev={ev} />
               </h2>
               <span className="muted small">
-                {ev.format} · {ev.entrants} decks · {ev.games} games · {tierLabel(ev.bot)} bots
+                {ev.format} · {ev.entrants} {lib.players ? 'players' : 'decks'} · {ev.games} games · {tierLabel(ev.bot)} bots
                 <RecordedAt iso={ev.date} prefix=" · recorded " />
               </span>
             </div>
-            {full && <RerunEvent event={full} lib={library} />}
+            {full && !sealedFormatOf(full) && <RerunEvent event={full} lib={library} />}
+            {full && sealedFormatOf(full) && sealedOn && (
+              <Suspense fallback={null}>
+                <SealedRerun event={full} />
+              </Suspense>
+            )}
             <TwoDayLine setup={full?.setup} facts={days} />
             {playFormatNote(ev) && <p className="small muted">{playFormatNote(ev)}</p>}
             {days && counted && <p className="small muted">Its games count for ratings; it is not counted for titles or top 8s.</p>}
@@ -209,7 +221,12 @@ export function TournamentsPage({ initial }: { initial?: string }) {
             )}
           </div>
 
-          {full && (
+          {full && sealedFormatOf(full) && (
+            <Suspense fallback={null}>
+              <SealedPanel ev={full} />
+            </Suspense>
+          )}
+          {full && !lib.players && (
             <div className="panel">
               <EventColorsPanel facts={eventColors(full)} />
             </div>
@@ -227,7 +244,7 @@ export function TournamentsPage({ initial }: { initial?: string }) {
               {full?.groups ? (
                 <GroupTables groups={full.groups} rows={ev.standings} advance={full.setup?.advance ?? 0} lib={lib} />
               ) : (
-                <StandingsTable rows={ev.standings} cut={ev.kind || (days && !ev.bracket.length) ? 0 : ev.top8.length} lib={lib} tiers day2={madeDay2} />
+                <StandingsTable rows={ev.standings} cut={ev.kind || ((days || lib.players) && !ev.bracket.length) ? 0 : ev.top8.length} lib={lib} tiers={!lib.players} day2={madeDay2} />
               )}
               {full && (
                 <ByDeckSummary
@@ -235,9 +252,11 @@ export function TournamentsPage({ initial }: { initial?: string }) {
                   lib={lib}
                 />
               )}
-              <p className="small muted" style={{ marginBottom: 0 }}>
-                Sim: each deck’s tier now, from every recorded event (not only this one). <a href="#/ratings">How tiers work</a>
-              </p>
+              {!lib.players && (
+                <p className="small muted" style={{ marginBottom: 0 }}>
+                  Sim: each deck’s tier now, from every recorded event (not only this one). <a href="#/ratings">How tiers work</a>
+                </p>
+              )}
             </div>
             <div className="panel">
               <h3 style={{ marginTop: 0 }}>Rounds</h3>
@@ -248,7 +267,7 @@ export function TournamentsPage({ initial }: { initial?: string }) {
           </div>
         </>
       )}
-      {match && full && <MatchModal m={match} decks={full.decks} bot={full.bot} lib={lib} onClose={() => setMatch(null)} simVersion={full.simVersion} bestOf={full.config?.bestOf} />}
+      {match && full && opened && <MatchModal m={match} decks={opened.decks} blankEddies={opened.blankEddies} refused={opened.refused} bot={full.bot} lib={lib} onClose={() => setMatch(null)} simVersion={full.simVersion} bestOf={full.config?.bestOf} />}
     </div>
   );
 }

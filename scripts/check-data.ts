@@ -5,6 +5,9 @@
 // Checks:
 //   - an event's format key (playFormat, src/lib/playFormat.ts) is one the code knows, in its one home, the same in the
 //     index, and on no constructed event or rating run; the pools' checks read the constructed events only
+//   - a sealed event (src/lib/sealedRecord.ts) carries its sealed block and no other event does; its players, config, pools
+//     (opened again when the pack contents are the current ones), the deck of every stage (legal, from the cards opened, and
+//     the builder's own when that is the current one) and its blank-Eddie rule are right; a manifest names the event's format
 //   - src/data/tournaments.json lists exactly the events in public/tournaments/event-N.json (same ids, no orphans either
 //     way; each file's id matches its name; champion and game count match the file)
 //   - public/data/h2h.json covers the recorded events: its event and game counts match them (the Deck Lab calls it
@@ -88,6 +91,7 @@ import { sliceProblems } from './build-telemetry-slices';
 import { ANALYSIS_FILE, buildImpactData, CARD_IMPACT_FILE, DECK_IMPACT_FILE, IMPACT_DATA_FILE } from './breed-data';
 import { outsideMetaProblems } from '../src/lib/outsideMeta';
 import { contentsProblems } from '../src/lib/sealedPools';
+import { sealedEventProblems } from '../src/lib/sealedEvent';
 import { factsOf } from '../src/content/sealed/packContents';
 import { CARD_BY_ID } from '../src/engine/cards';
 
@@ -112,6 +116,8 @@ export interface CheckEvent {
   custom?: boolean;
   /** another format than constructed (src/lib/playFormat.ts; absent on constructed events and rating runs) */
   playFormat?: unknown;
+  /** a sealed event's pools and earlier decks (src/lib/sealedRecord.ts; absent on every other event) */
+  sealed?: unknown;
   /** a rating run's kind and schema (absent on events) */
   kind?: unknown;
   schema?: unknown;
@@ -510,6 +516,11 @@ export function checkData(input: CheckInput): CheckResult {
   const formatProblems = input.events.flatMap(({ file, event }) => playFormatProblems(event).map((p) => `${file}: ${p}`));
   failures.push(...formatProblems);
   const others = events.filter((e) => !isConstructedEvent(e));
+  // the sealed record: on every sealed event and on nothing else, its pools and decks as the packs and the rules give them
+  const sealedProblems = [...input.events, ...(input.runs ?? [])].flatMap(({ file, event }) => sealedEventProblems(event).map((p) => `${file}: ${p}`));
+  failures.push(...sealedProblems);
+  const sealedCount = events.filter((e) => e.sealed !== undefined).length;
+  if (sealedCount && !sealedProblems.length) passed.push(`sealed events (${sealedCount}: pools, decks of every stage and blank Eddies)`);
   if (others.length && !formatProblems.length) passed.push(`event format keys (${events.length - others.length} constructed event(s); of other formats, in no constructed statistic: ${others.map((e) => `event ${e.id} ${playFormatLabel(e)}`).join(', ')})`);
   const fileIds = input.events.map((x) => String(x.event.id));
   const dupFiles = fileIds.filter((id, i) => fileIds.indexOf(id) !== i);

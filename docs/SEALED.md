@@ -1,7 +1,8 @@
 # Sealed play: packs, pools and the deck builder
 
 What a sealed player opens, where each fact comes from, what is assumed, how pools are seeded (ROADMAP3 MOD-4, 2026-12-01),
-and how a deck is built from a pool (MOD-5, the same day). Bots only; the events come with MOD-6 and MOD-7.
+how a deck is built from a pool (MOD-5), and the events played with them (MOD-6, all the same day). Bots only; team events
+come with MOD-7.
 
 - The contents: `src/content/sealed/packContents.ts` (`PACK_CONTENTS`, `SOURCES`). The one place to edit.
 - Opening packs: `src/lib/sealedPools.ts` (pure, seeded, Node and browser).
@@ -114,6 +115,12 @@ They carry over to Hard: on 6,000 Hard games between near-best decks (252,000,00
 results follow 0.88 ± 0.05 of what Medium's weights predict. Part by part: Units 0.82 ± 0.05, Gear and Programs 1.75 ± 0.26,
 Legends 0.89 ± 0.12, missing Legends 1.35 ± 0.18 (± one standard error).
 
+Colors (2026-12-01): 83% of 2,000 fresh 6-Pack pools are built Red/Green/Yellow, because Blue's Units rate lowest. Where
+the builder left Blue out, its deck was played against the same opponents as the best deck with Blue of the same pool:
+ahead by 4.2 ± 1.9 points with Medium (1,650 decks; the weights say 4.3) and by 1.8 ± 1.8 with Hard (2,378 decks, two
+runs). So the lean is clear with Medium, and about half as large and at the edge of chance with Hard; it says nothing about
+people.
+
 ### Choices measured on the development pools
 
 | Question | Result (points of win rate, 95%) |
@@ -170,6 +177,53 @@ Pool and game seeds: the fit 250,000,000 and 251,000,000 and up (Hard's check 25
 Limits: the opponents are the builder's own decks, so the leads are against strong sealed decks of one style; bots only; the
 weights are of 6-Pack games of the Retail set and of the assumed pack contents. A whole pool of one color can make a deck of
 doubles that the weights, fitted to ordinary pools, know little about.
+
+## Events
+
+Pre-Release, 6-Pack and Chroming Up events (MOD-6): `src/lib/sealedEvent.ts` (pure: open, build, run, check) and
+`src/lib/sealedRecord.ts` (light: the options, what is stored, and which list was played when). They run through
+`runTournament`, as a plain Swiss event with an optional top cut; there is no second tournament engine.
+
+- **Where.** `npm run tournament -- --sealed six-pack [--players 8] [--rounds 3] [--bo 3] [--top 0] [--bot hard] [--events 1]`,
+  and the runner (`#/run`, "What is played"; feature `sealedEvents`). 2 to 64 players, 1 to 12 rounds, best of 1 or 3 (best of
+  5 is not a plain event, so it is not offered). Defaults: 8 players, 3 rounds, best of 3, no top cut.
+- **Players** are Player 1 to Player N. The name is the key of the player's pool, so a pool depends on the event's seed, the
+  format and the name alone. They are players, not decks: no page looks their names up among the library or saved decks
+  (`hasPlayers`).
+- **Decks** are known before round 1: they depend on the pools alone. Chroming Up's player plays the deck of the packs opened
+  so far (`RunOptions.deckFor`); a later pack is opened only when another Swiss round follows, and the top cut plays the last
+  deck. With fewer than three rounds some packs are never opened, and the form says so.
+- **Blank Eddies.** 6-Pack and Chroming Up games carry `GameOptions.blankEddies: 'firstTurn'` on every job and every replay
+  (Watch, Replay, Review, both workers, the game cache's key). With three Legends on both sides it changes nothing.
+- **Counts for nothing constructed** (`isConstructedEvent`): no rating, head-to-head, title, deck record, "Your tournaments".
+
+What the event stores: `decks` (the last deck; the rest of the pool is its sideboard; main lists in the order built, because
+the order changes the deal), `playFormat` on the event and in its manifest, and `sealed` (`SealedBlock`):
+
+| Field | What |
+|---|---|
+| `contents` | the version of the pack contents |
+| `builder` | `buildVersion()`: `BUILD_RULES` and a hash of the weights. Raise `BUILD_RULES` when a change of the builder's code can give a pool another deck |
+| `blankEddies` | the rule of the format (absent for Pre-Release) |
+| `players[name].pool` | fingerprint of everything opened |
+| `players[name].legends` | Legends opened and not in the last deck: with the deck and the sideboard, every card opened |
+| `players[name].earlier` | Chroming Up: the decks before the last one, each with the last round it was played in (`until`) |
+
+An event of 8 players is 21 to 38 kB, one of 64 players (6 rounds, top 8) 198 to 331 kB (Chroming Up the largest).
+
+**Replays.** Same options, same code: the same event. `matchPlay(event, match)` is the one answer to which lists and which
+blank-Eddie rule a match was played with; Watch, Replay, Review, the decklists and Resume use it. A record that cannot be read
+(`readSealed`, strict, never throws) is shown without them, with one sentence. A stopped run is carried on with the decks it
+stored, whatever the builder is now. Packs are shown by opening them again, only while the contents version is the stored one
+and the fingerprint agrees; otherwise the stored cards are shown without the packs. "Run this event again" is the same event
+only with the same simulator version, contents and builder, and says what differs.
+
+`npm run check:data` (`sealedEventProblems`): the block and the key agree, players, config and manifest are right, every pool
+opens to its fingerprint and is exactly the stored cards (while the contents version is the current one), the deck of every
+stage is legal with the cards opened by then, and it is the builder's own (while the builder is the current one).
+
+Assumed or left out: no sideboarding between games (the owner's decision), no draws, no round clock, no drops, no choice by
+the higher seed, and the deck builder decides alone, whatever happens in the rounds.
 
 ## Seeds
 

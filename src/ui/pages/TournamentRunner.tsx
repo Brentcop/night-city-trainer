@@ -6,6 +6,8 @@
 // A played event (feature `playedTournaments`, src/lib/playedEvent.ts) has people in it: "Who plays" sets them, your
 // matches open on the game board (loaded only then), other players' results are recorded here, and the run is saved
 // as it goes so Resume carries on.
+// A sealed event (feature `sealedEvents`, docs/SEALED.md) is set up in its own form (SealedSetupForm.tsx, which brings the
+// packs and the deck builder and loads only then) and runs here like any other; its entrants are players, not decks.
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { RATINGS } from '../../data/index';
 import { allDecks } from '../../lib/browserLibrary';
@@ -53,7 +55,6 @@ import {
   initialSeed,
   pickEntrants,
   planText,
-  randomSeed,
   reachedBefore,
   runnerPool,
   seedAfterStart,
@@ -70,11 +71,18 @@ import { SeatPicker } from '../components/tourney/SeatPicker';
 import { WaitingMatches } from '../components/tourney/WaitingMatches';
 import { RecordResultDialog } from '../components/tourney/RecordResult';
 import { TwoDayPicker } from '../components/tourney/TwoDayPicker';
+import { RunFields, RunModeField, SeedNote, type RunChoices, type RunMode } from '../components/tourney/RunFields';
+import { isConstructedEvent, PLAY_FORMATS, playFormatLabel, playFormatNote } from '../../lib/playFormat';
+import { hasPlayers, matchPlay, readSealed, replayRefusal, resumeOptions, SEALED_EVENT_FORMATS, sealedDefaults, sealedFormatOf, type SealedRun, type SealedSetup } from '../../lib/sealedRecord';
+import type { PreparedSealed } from '../../lib/sealedEvent';
 // the game board and the practice session: loaded when "Play your match" is pressed, never with this page
 const TourneyGame = lazy(() => import('../components/tourney/TourneyGame'));
+// sealed events: the packs, the deck builder and its weights come with these
+const SealedSetupForm = lazy(() => import('../components/sealed/SealedSetupForm'));
+const SealedPanel = lazy(() => import('../components/sealed/SealedPanel'));
 import { download } from '../../lib/download';
 import { usePoolRun } from '../usePoolRun';
-import { draftLinkQuery, parseRunParams, parseRuns, toEvent } from '../runParams';
+import { draftLinkQuery, parseRunParams, parseRuns, sealedLinkQuery, toEvent } from '../runParams';
 import { TOURNEY_BOTS, tierLabel } from '../../ai/tiers';
 import { countedInLedger, forgetRunTitle, forgotRunText, recordRun } from '../../lib/runLedgerEntry';
 import { loadLedger } from '../../lib/runLedger';
@@ -96,8 +104,6 @@ const BOTS = TOURNEY_BOTS;
 const SAVE_KEY = 'nct.runs.v1';
 const RATE_KEY = 'nct.runRate.v1';
 const MAX_RUNS = 6;
-/** The largest seed a setup link carries (parseRunParams). */
-const SEED_LIMIT = 2 ** 31 - 1;
 
 /** The setup link's field presets (f=…), kept so old links still open with their field. */
 function presetFiles(key: FieldKey, pool: readonly LibraryDeck[]): string[] {
@@ -146,6 +152,8 @@ function forgetRun(id: TourneyEvent['id']) {
     /* blocked storage: nothing was saved either */
   }
 }
+/** The pace's key: the bot, and the format when it is not constructed (a sealed game takes another time). */
+const rateKey = (bot: string, playFormat?: string) => (playFormat ? `${bot} ${playFormat}` : bot);
 /** Games per second per worker thread from the last finished run, by bot (the time estimate uses it). */
 function loadRate(bot: string): number | null {
   try {
@@ -196,16 +204,26 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
     ...(linkSeats ? { ...linkSeats, coach: !!params.coach } : {}),
   }));
   const set = <K extends keyof EventDraft>(k: K, v: EventDraft[K]) => setDraft((d) => ({ ...d, [k]: v }));
-  const [runMode, setRunMode] = useState<'all' | 'rounds'>('all');
+  const [runMode, setRunMode] = useState<RunMode>('all');
+  // what is played: a sealed event's options, or null for a constructed one (always, with the feature off)
+  const sealedOn = useFeature('sealedEvents');
+  const [sealedPick, setSealed] = useState<SealedSetup | null>(params.sealed ?? null);
+  const sealed = sealedOn ? sealedPick : null;
+  const linkFormat = q.get('play');
+  const formatNote =
+    !linkFormat || linkFormat === 'constructed' || (params.sealed && sealedOn)
+      ? null
+      : `This setup link is for ${params.sealed ? 'a sealed event, and sealed events are turned off on this site' : 'a format this page does not know'}. You can set up a constructed event here.`;
   const [bot, setBot] = useState<BotLevel>((params.bot as BotLevel | null) ?? 'medium');
   // a link's seed (s=…) reproduces that event and is kept; otherwise every visit and every new event gets a fresh one
   const [seedChoice, setSeedChoice] = useState<SeedChoice>(() => initialSeed(params.seed));
   const seed = seedChoice.seed;
   const [threads, setThreads] = useState(defaultThreads());
+  const choices: RunChoices = { bot, onBot: setBot, seed: seedChoice, onSeed: setSeedChoice, threads, onThreads: setThreads };
 
   const [ev, setEv] = useState<TourneyEvent | null>(null);
   // the shown event's decks: its setup says which entrants are copies of a deck ("X #2" plays X)
-  const lib = useEventLib(ev?.setup);
+  const lib = useEventLib(ev?.setup, hasPlayers(ev));
   const [running, setRunning] = useState(false);
   const [t0, setT0] = useState(0);
   const [, tick] = useState(0);
@@ -279,7 +297,8 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
   const planLib = useEventLib(plan.setup);
 
   /** Play an event: a new one, or a saved one resumed (its finished games are reused, the rest played). */
-  const launch = async (o: { decks: (TourneyEvent['decks'][string] & { name: string })[]; cfg: TourneyConfig; setup?: EventSetup; id: TourneyEvent['id']; saved?: TourneyEvent; coach?: boolean }) => {
+  const launch = async (o: { decks: (TourneyEvent['decks'][string] & { name: string })[]; cfg: TourneyConfig; setup?: EventSetup; id: TourneyEvent['id']; saved?: TourneyEvent; coach?: boolean; run?: SealedRun }) => {
+    const run = o.run ?? resumeOptions(o.saved);
     const gp = poolRun.open(threads);
     stopRef.current = false;
     setRunning(true);
@@ -346,7 +365,7 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
         o.decks.map((d) => ({ name: d.name, legends: d.legends, main: d.main, sideboard: d.sideboard ?? [], file: d.file })),
         o.cfg,
         play,
-        { onUpdate: show, shouldStop: () => stopRef.current, id: o.id, setup: o.setup, playFormat: o.saved?.playFormat, beforeRound },
+        { onUpdate: show, shouldStop: () => stopRef.current, id: o.id, setup: o.setup, ...run, beforeRound },
       );
       cancelAnimationFrame(frame.current);
       // a finished played event keeps its coach setting; your game in progress is gone with the event's end
@@ -361,7 +380,7 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
       const fresh = (out.progress?.games ?? 0) - play.reused();
       const secs = (Date.now() - started) / 1000;
       // a played event's pace is people's, not the bots'
-      if (!pg && out.phase === 'done' && fresh >= 10 && secs > 1) saveRate(o.cfg.bot, fresh / secs / gp.size);
+      if (!pg && out.phase === 'done' && fresh >= 10 && secs > 1) saveRate(rateKey(o.cfg.bot, run.playFormat), fresh / secs / gp.size);
     } catch (err) {
       cancelAnimationFrame(frame.current);
       // Stop terminates the pool (games reject as stopped); anything else means a game threw — never count it as a tie.
@@ -405,8 +424,15 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
     // the event keeps its seed (in its config); the form moves on to a new one unless the seed is kept on purpose
     setSeedChoice((c) => seedAfterStart(c));
   };
+  const startSealed = (p: PreparedSealed) => {
+    if (running) return;
+    void launch({ decks: p.decks, cfg: p.cfg, run: p.run, id: `run-${Date.now().toString(36)}` });
+    setSeedChoice((c) => seedAfterStart(c));
+  };
   const resume = (saved: TourneyEvent) => {
     if (!saved.config) return setFileMsg('This run was saved before runs could be resumed.');
+    const refused = replayRefusal(saved);
+    if (refused) return setFileMsg(refused);
     const order = saved.setup?.entrants.map((e) => e.name) ?? Object.keys(saved.decks);
     const decks = order.flatMap((name) => {
       const d = saved.decks[name];
@@ -441,6 +467,14 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
       `Setup link copied. It carries the entrants and options${played ? ', and who runs each entrant: whoever opens it plays the entrant marked You' : ''}; pairings, brackets and match lists set by hand are saved with the run instead.`,
     );
   };
+  const pickFormat = (f: SealedSetup['format'] | null) => {
+    setSealed((s) => (f ? (s ? { ...s, format: f } : sealedDefaults(f)) : null));
+    setLinkMsg('');
+  };
+  const shareSealed = (s: SealedSetup) => {
+    navigator.clipboard?.writeText(`${location.origin}${location.pathname}#/run?${sealedLinkQuery(s, bot, seed)}`).catch(() => undefined);
+    setLinkMsg('Setup link copied. It carries the format, the options and the seed, which give the same packs and decks.');
+  };
   const downloadEvent = () => ev && download(`tournament-${ev.id}.json`, JSON.stringify(ev), 'application/json');
   const load = (file: File) =>
     file.text().then((t) => {
@@ -469,11 +503,15 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
   const evSlots = days && ev?.phase === 'done' && !ev.bracket.length ? 0 : ev ? (ev.bracket[0] ? ev.bracket[0].matches.length * 2 : ev.setup ? bracketPlan(ev.setup, evN).slots : cutSize(ev.config?.top ?? 0, evN)) : 0;
   const liveMatches = ev ? [...(ev.bracket[ev.bracket.length - 1]?.matches ?? []), ...(ev.phase === 'swiss' || ev.phase === 'rounds' ? ev.rounds.flatMap((r) => r.matches) : [])].filter((m) => m.live) : [];
   const open = (m: MatchView) => m.games?.length && setMatch(m as MatchView & { games: GameRec[] });
+  const opened = ev && match ? matchPlay(ev, match) : null;
   /** A match of the running event to watch, read live (its games so far, the game the run has dealt, whether it runs). */
   const watchLive = (m: MatchView & { games: GameRec[] }): WatchTarget | null => {
     const e = ev;
     const b = m.b;
     if (!e || !b || !e.decks[m.a] || !e.decks[b]) return null;
+    // the lists of this round (a Chroming Up deck changes between rounds)
+    const play = matchPlay(e, m);
+    if (play.refused) return null;
     // a match a person plays or records is no bot game: there is nothing to play back
     if (matchKind(e.setup, m.a, b) !== 'bots') return null;
     const pairGames = () => [...(evNow.current?.rounds ?? []), ...(evNow.current?.bracket ?? [])].flatMap((r) => r.matches).filter((x) => x.a === m.a && x.b === b).flatMap((x) => x.games);
@@ -481,8 +519,9 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
     return {
       kind: 'match',
       names: [m.a, b],
-      lists: [e.decks[m.a]!, e.decks[b]!],
+      lists: [play.decks[m.a]!, play.decks[b]!],
       bot: e.bot,
+      ...(play.blankEddies ? { blankEddies: play.blankEddies } : {}),
       ...(e.simVersion !== undefined ? { simVersion: e.simVersion } : {}),
       ...(bestOf ? { bestOf } : {}),
       recorded: () => m.games,
@@ -498,7 +537,7 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
     if (e.phase === 'rounds') return `Round ${Math.min(e.rounds.length, e.rounds.filter((r) => r.matches.some((m) => m.games.length)).length || 1)} of ${e.rounds.length}`;
     return `Bracket: ${e.bracket[e.bracket.length - 1]?.name ?? 'starting'}`;
   };
-  const measured = loadRate(bot);
+  const measured = loadRate(rateKey(bot, sealed?.format));
 
   return (
     <div className="grid">
@@ -517,7 +556,40 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
         every finished match can be replayed exactly. Runs stay in this browser; they never feed the recorded ratings.
       </PageHead>
 
-      {!running && (
+      {!running && formatNote && (
+        <p className="small muted" role="status" style={{ margin: 0 }}>
+          {formatNote}
+        </p>
+      )}
+      {!running && sealedOn && (
+        <div className="row small">
+          <span className="muted">What is played</span>
+          <div className="seg" role="group" aria-label="What is played">
+            <button type="button" className={sealed ? '' : 'on'} aria-pressed={!sealed} title="Decks from the library or your own" onClick={() => pickFormat(null)}>
+              Constructed
+            </button>
+            {SEALED_EVENT_FORMATS.map((f) => (
+              <button
+                key={f}
+                type="button"
+                className={sealed?.format === f ? 'on' : ''}
+                aria-pressed={sealed?.format === f}
+                title={PLAY_FORMATS[f].line}
+                onClick={() => pickFormat(f)}
+              >
+                {PLAY_FORMATS[f].label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!running && sealed && (
+        <Suspense fallback={<p className="muted">Loading the packs…</p>}>
+          <SealedSetupForm value={sealed} onChange={setSealed} choices={choices} mode={runMode} onMode={setRunMode} measured={measured} onStart={startSealed} onShare={shareSealed} shared={linkMsg} />
+        </Suspense>
+      )}
+      {!running && !sealed && (
         <div className="panel grid ev-setup">
           <h2 style={{ margin: 0 }}>Set up the event</h2>
           {playOn && (
@@ -721,65 +793,15 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
                   ))}
                 </select>
               </label>
-              <label className="row muted">
-                Bots
-                <select value={bot} onChange={(e) => setBot(e.target.value as BotLevel)}>
-                  {BOTS.map((b) => (
-                    <option key={b.key} value={b.key} title={b.blurb}>
-                      {b.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <span className="row muted ev-seed-field" role="group" aria-label="Event seed">
-                <label className="row" title="Same seed + same setup = the same event">
-                  Seed
-                  <input
-                    type="number"
-                    min={1}
-                    max={SEED_LIMIT}
-                    value={seed}
-                    onChange={(e) => setSeedChoice((c) => ({ ...c, seed: Math.min(SEED_LIMIT, Math.max(1, Math.floor(+e.target.value) || 1)) }))}
-                    style={{ width: 96 }}
-                  />
-                </label>
-                <button type="button" className="ghost small" title="Pick a new random seed" onClick={() => setSeedChoice((c) => ({ ...c, seed: randomSeed(Math.random, c.seed) }))}>
-                  <span aria-hidden="true">🎲</span> New seed
-                </button>
-                <label className="row" title="Use this seed again for the next event too">
-                  <input type="checkbox" checked={seedChoice.keep} onChange={(e) => setSeedChoice((c) => ({ ...c, keep: e.target.checked }))} /> Keep this seed
-                </label>
-              </span>
-              <label className="row muted" title="Parallel game workers">
-                Threads
-                <select value={threads} onChange={(e) => setThreads(+e.target.value)}>
-                  {Array.from({ length: Math.max(8, defaultThreads()) }, (_, i) => i + 1).map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-              </label>
+              <RunFields {...choices} />
             </div>
-            <p className="muted small" style={{ margin: 0 }}>
-              {seedChoice.keep
-                ? `Seed ${seed} is kept: the next event uses it too (same seed + same setup = the same event). Untick “Keep this seed” for a new one each time.`
-                : 'Every new event gets a new random seed. Tick “Keep this seed” to play this one again (same seed + same setup = the same event).'}
-            </p>
+            <SeedNote seed={seedChoice} />
           </fieldset>
 
           <fieldset className="ev-step">
             <legend>4 · The plan</legend>
             {n >= 2 && plan.problems.length === 0 ? <PlanPreview setup={plan.setup} seed={seed} lib={planLib} /> : <p className="muted small">The pairings or bracket show here once the event can run.</p>}
-            <div className="row small">
-              <span className="muted">Run</span>
-              <div className="seg" role="group" aria-label="Run control">
-                <button type="button" className={runMode === 'all' ? 'on' : ''} aria-pressed={runMode === 'all'} onClick={() => setRunMode('all')}>
-                  All at once
-                </button>
-                <button type="button" className={runMode === 'rounds' ? 'on' : ''} aria-pressed={runMode === 'rounds'} onClick={() => setRunMode('rounds')} title="Pause after every round to read the standings and set the next pairings">
-                  Round by round
-                </button>
-              </div>
-            </div>
+            <RunModeField mode={runMode} onMode={setRunMode} />
             {plan.problems.length > 0 && n > 0 && (
               <ul className="ev-problems small" aria-live="polite">
                 {plan.problems.map((p) => (
@@ -815,7 +837,7 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
                 </span>
                 <RecordedAt iso={r.date} className="muted" />
               </button>
-              {r.phase !== 'done' && r.config && (playOn || !isPlayedSetup(r.setup)) && (
+              {r.phase !== 'done' && r.config && (playOn || !isPlayedSetup(r.setup)) && (isConstructedEvent(r) || (sealedOn && !replayRefusal(r))) && (
                 <button className="small" onClick={() => resume(r)} disabled={running} title="Carry on from where it stopped (finished games are kept)">
                   ▶ Resume
                 </button>
@@ -823,7 +845,7 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
               <button
                 className="ghost small"
                 aria-label={`Forget the run ${r.name ?? r.id}`}
-                title={forgetRunTitle(r.phase === 'done' && !isPlayedSetup(r.setup))}
+                title={forgetRunTitle(r.phase === 'done' && !isPlayedSetup(r.setup) && isConstructedEvent(r))}
                 disabled={running}
                 onClick={() => {
                   const counted = countedInLedger(loadLedger(), r.id);
@@ -848,7 +870,7 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
           </span>
         </div>
       )}
-      {!running && <YourStatsLine refused={ledgerRefused} />}
+      {!running && !sealed && <YourStatsLine refused={ledgerRefused} />}
 
       {ev && (
         <>
@@ -856,6 +878,7 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
             <div className="spread">
               <h2 style={{ margin: 0 }}>
                 {ev.name ?? `Event ${ev.id}`} {ev.custom && <span className="tag ev-set">custom</span>}{' '}
+                {playFormatLabel(ev) && <span className="tag ev-set">{playFormatLabel(ev)}</span>}
                 {isPlayedSetup(ev.setup) && (
                   <span className="tag ev-hand" title="People played in this event: it counts toward no rating, deck record or bot statistic">
                     played event
@@ -869,6 +892,7 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
             </div>
             {arrangedNote(ev.setup) && <p className="small muted" style={{ margin: '4px 0 0' }}>{arrangedNote(ev.setup)}</p>}
             <TwoDayLine setup={ev.setup} facts={days} />
+            {playFormatNote(ev) && <p className="small muted" style={{ margin: '4px 0 0' }}>{playFormatNote(ev)}</p>}
             {running && prog && (
               <div className="run-progress">
                 <div className="bar">
@@ -939,7 +963,12 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
           </div>
 
           {ev.phase === 'done' && <EventSummary ev={ev} />}
-          {ev.phase === 'done' && (
+          {sealedFormatOf(ev) && (
+            <Suspense fallback={null}>
+              <SealedPanel ev={ev} />
+            </Suspense>
+          )}
+          {ev.phase === 'done' && !lib.players && (
             <div className="panel">
               <EventColorsPanel facts={eventColors(ev)} />
             </div>
@@ -965,7 +994,7 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
           </div>
         </>
       )}
-      {match && ev && <MatchModal m={match} decks={ev.decks} bot={ev.bot} lib={lib} onClose={() => setMatch(null)} simVersion={ev.simVersion} bestOf={ev.config?.bestOf} person={!!match.b && matchKind(ev.setup, match.a, match.b) !== 'bots'} />}
+      {match && ev && opened && <MatchModal m={match} decks={opened.decks} blankEddies={opened.blankEddies} refused={opened.refused} bot={ev.bot} lib={lib} onClose={() => setMatch(null)} simVersion={ev.simVersion} bestOf={ev.config?.bestOf} person={!!match.b && matchKind(ev.setup, match.a, match.b) !== 'bots'} />}
       {watch && <WatchHost target={watch} onClose={() => setWatch(null)} />}
       {recording && played && (
         <RecordResultDialog
@@ -1015,6 +1044,9 @@ function PausePanel({ pause, ev, onChange, onGo }: { pause: Pause; ev: TourneyEv
           : []
         : [];
   const d = dayTwoOf(ev.setup);
+  // a sealed event is paired by record and cut by the standings
+  const fixed = !!sealedFormatOf(ev);
+  const rebuilt = step.stage === 'swiss' && Object.values(readSealed(ev)?.players ?? {}).some((p) => p.earlier?.some((x) => x.until === step.round - 1));
   const what = step.stage === 'swiss' && d ? (step.day2 ? `day 2, round ${step.round - d.day1} of ${d.rounds}` : `day 1, round ${step.round} of ${d.day1}`) : step.stage === 'swiss' ? `Swiss round ${step.round} of ${step.of}` : step.stage === 'cut' ? 'the top cut' : step.stage === 'bracket' ? `bracket round ${step.round} of ${step.of}` : `round ${step.round} of ${step.of}`;
   return (
     <section className="ev-pause" aria-label="Paused between rounds">
@@ -1027,10 +1059,15 @@ function PausePanel({ pause, ev, onChange, onGo }: { pause: Pause; ev: TourneyEv
           {step.stage === 'cut' ? 'The top cut is seeded by the standings.' : 'Day 2 is paired by record among the players who made it.'}
         </p>
       )}
-      {step.stage === 'swiss' && !step.day2 && (
+      {rebuilt && (
+        <p className="small muted" style={{ margin: '4px 0 0' }}>
+          Every player has opened another pack and built the deck anew.
+        </p>
+      )}
+      {step.stage === 'swiss' && !step.day2 && !fixed && (
         <PairingEditor names={names} pairs={pause.pairs} met={met} onChange={(pairs) => onChange({ ...pause, pairs })} />
       )}
-      {step.stage === 'cut' && !step.day2 && (
+      {step.stage === 'cut' && !step.day2 && !fixed && (
         <>
           <div className="pb-label">Top-cut seeds, best first (from the standings; reorder or swap in other decks)</div>
           <SeedOrderEditor candidates={ev.standings.map((s) => s.deck)} seeds={pause.seeds} size={step.seeds?.length ?? pause.seeds.length} onChange={(seeds) => onChange({ ...pause, seeds })} />

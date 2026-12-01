@@ -5,10 +5,10 @@
 import { Fragment, lazy, Suspense, useId, useMemo, useState } from 'react';
 import { allDecks } from '../../lib/browserLibrary';
 import { LegendStrip, OriginBadge } from './DeckIdentity';
-import { gameDeck, type GameRec, type StandingRow } from '../../lib/tournament';
+import { gameDeck, type BlankEddies, type GameRec, type StandingRow } from '../../lib/tournament';
 import { errorText } from '../../sim/pool';
 import { useReplayWorker } from '../useReplayWorker';
-import { byName, eventLib, type EventLib } from '../deckLookup';
+import { byName, eventLib, PLAYERS_LIB, type EventLib } from '../deckLookup';
 import type { EntrantName } from '../../lib/entrants';
 import { byDeck, recordText, type ByDeckEvent, type BestFinish } from '../../lib/eventByDeck';
 import { ordinal } from '../../lib/playedRecord';
@@ -30,11 +30,12 @@ export type Lib = EventLib;
 /**
  * An event's decks for its views: entrant name → the deck it plays (a built-in deck wins over a saved deck with the same
  * name). `setup` is the event's recorded setup when it has one (its copies decide); without it only the narrow
- * "X #k" fallback applies (src/lib/entrants.ts `entrantDeckName`).
+ * "X #k" fallback applies (src/lib/entrants.ts `entrantDeckName`). `players`: the event's entrants are players with decks
+ * of their own (src/lib/sealedRecord.ts hasPlayers), and no name is looked up at all.
  */
-export function useEventLib(setup?: { entrants?: readonly EntrantName[] } | null): Lib {
+export function useEventLib(setup?: { entrants?: readonly EntrantName[] } | null, players = false): Lib {
   const names = useMemo(() => byName(allDecks()), []);
-  return useMemo(() => eventLib(names, setup), [names, setup]);
+  return useMemo(() => (players ? PLAYERS_LIB : eventLib(names, setup)), [names, setup, players]);
 }
 /** What a hover title says about an entrant: its full name, and for a copy which entry of which deck it is. */
 export function entrantTitle(lib: Lib, name: string): string {
@@ -232,7 +233,7 @@ export function StandingsTable({ rows, cut, lib, full, tiers, day2 }: { rows: (S
       <thead>
         <tr>
           <th>#</th>
-          <th>Deck</th>
+          <th>{lib.players ? 'Player' : 'Deck'}</th>
           <th>Pts</th>
           <th>Matches</th>
           <th>Games</th>
@@ -441,8 +442,11 @@ export function MatchModal({
   simVersion,
   bestOf,
   person,
+  blankEddies,
+  refused,
 }: {
   m: MatchView & { games: GameRec[] };
+  /** the lists this match was played with, by name (src/lib/sealedRecord.ts matchPlay) */
   decks: EvDecks;
   bot: string;
   lib: Lib;
@@ -452,18 +456,23 @@ export function MatchModal({
   bestOf?: number;
   /** a person plays or records this match (a played event): there is no bot game to watch, even before a game is in */
   person?: boolean;
+  /** the event's games were played with this blank-Eddie rule (sealed play) */
+  blankEddies?: BlankEddies;
+  /** why the games of this event cannot be played again: shown instead of Watch, Replay, Review and the lists */
+  refused?: string;
 }) {
   // "Watch": the match (or one game of it) as a spectator, played again in a worker and shown move by move
   const [watch, setWatch] = useState<WatchTarget | null>(null);
   // Watch plays an event game again with the event's bots, so it is never offered for a match a person decides
   const personMatch = !!person || m.games.some((g) => g.by);
   const watchTarget = (only?: number): WatchTarget | null =>
-    !personMatch && m.b && decks[m.a] && decks[m.b]
+    !refused && !personMatch && m.b && decks[m.a] && decks[m.b]
       ? {
           kind: 'match',
           names: [m.a, m.b],
           lists: [decks[m.a]!, decks[m.b]!],
           bot,
+          ...(blankEddies ? { blankEddies } : {}),
           ...(simVersion !== undefined ? { simVersion } : {}),
           ...((m.bestOf ?? bestOf) ? { bestOf: m.bestOf ?? bestOf } : {}),
           recorded: () => m.games,
@@ -478,7 +487,7 @@ export function MatchModal({
     const gm = m.games[i];
     replayer.cancel();
     setReplay(null);
-    setReview({ i, req: { kind: 'bots', decks: [gameDeck({ name: m.a, ...decks[m.a] }), gameDeck({ name: m.b!, ...decks[m.b!] })], seed: gm.seed, first: gm.first, bot, rollouts: 8, withCoach: false } });
+    setReview({ i, req: { kind: 'bots', decks: [gameDeck({ name: m.a, ...decks[m.a] }), gameDeck({ name: m.b!, ...decks[m.b!] })], seed: gm.seed, first: gm.first, bot, ...(blankEddies ? { blankEddies } : {}), rollouts: 8, withCoach: false } });
   };
   // The re-simulation runs in a worker: Close/Escape stay responsive, and closing the modal terminates it
   // (a cancelled run resolves to null and is ignored).
@@ -487,7 +496,7 @@ export function MatchModal({
     const gm = m.games[i];
     setReplay({ i, busy: true });
     try {
-      const data = await replayer.start({ a: gameDeck({ name: m.a, ...decks[m.a] }), b: gameDeck({ name: m.b!, ...decks[m.b!] }), seed: gm.seed, seedB: gm.seed + 7777, first: gm.first, bot });
+      const data = await replayer.start({ a: gameDeck({ name: m.a, ...decks[m.a] }), b: gameDeck({ name: m.b!, ...decks[m.b!] }), seed: gm.seed, seedB: gm.seed + 7777, first: gm.first, bot, ...(blankEddies ? { blankEddies } : {}) });
       if (data) setReplay({ i, data });
     } catch (e) {
       setReplay({ i, error: errorText(e) });
@@ -511,6 +520,7 @@ export function MatchModal({
           A mirror match: both entries play {lib.base(m.a)}, so its games say nothing about the deck’s strength. Records and ratings by deck leave them out.
         </p>
       )}
+      {refused && <p className="small muted">{refused}</p>}
       {watchTarget() && <WatchButton label="👁 Watch the match" onWatch={() => setWatch(watchTarget())} title="Watch every game of the match play out as a spectator, both hands face up; the result shows only when the game reaches it" />}
       <table className="small" style={{ marginTop: 8 }}>
         <thead>
@@ -537,7 +547,7 @@ export function MatchModal({
                 {g.by ? (
                   // a person's game: no bot re-simulation (yours is in your practice history, with its Game review)
                   <span className="tag ev-hand">{g.by === 'hand' ? 'by hand' : 'played by you'}</span>
-                ) : (
+                ) : refused ? null : (
                 <div className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
                   <WatchButton onWatch={() => setWatch(watchTarget(i))} ariaLabel={`Watch game ${i + 1} as a spectator`} />
                   <button onClick={() => (setReview(null), play(i))} disabled={replay?.busy} title="Replay this game with its whole log: click any line to see the board then">
@@ -553,7 +563,7 @@ export function MatchModal({
           ))}
         </tbody>
       </table>
-      {decks[m.a] && m.b && decks[m.b] && (
+      {!refused && decks[m.a] && m.b && decks[m.b] && (
         <details className="match-lists">
           <summary className="small">Decklists</summary>
           <div className="grid cols-2">
