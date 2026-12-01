@@ -227,7 +227,7 @@ S about an hour, M a few hours, L most of a night, per agent including tests. Ex
 | 5 | MOD-1 | Event format key; constructed statistics ignore other formats | M | | done (2026-12-01) |
 | 5 | MOD-2 | Format-aware deck validation | S | | done (2026-12-01) |
 | 5 | MOD-3 | Engine plays decks with fewer than 3 Legends | M | | done (2026-12-01) |
-| 5 | MOD-4 | Pack data and seeded sealed pools | M | | todo |
+| 5 | MOD-4 | Pack data and seeded sealed pools | M | | done (2026-12-01) |
 | 5 | MOD-5 | Sealed deck builder bot | L | MOD-2, MOD-4 | todo |
 | 5 | MOD-6 | Sealed events (Pre-Release, 6-Pack, Chroming Up) | L | MOD-1, 3, 5 | todo |
 | 5 | MOD-7 | Chooms team events (constructed and sealed) | L | MOD-1, 5 | todo |
@@ -435,6 +435,10 @@ When you stop for the night, write the morning summary (section 0), update the b
   the outside play rates, as the ticket says. Inside a line-up the weight is split equally among our lists of it.
 - **2026-12-01, MOD-2:** sealed decks may not hold two Legends with one name (the tournament rules' sealed section does not
   say; the Comprehensive Rules 7.3.1 forbid it). A Chooms event with constructed decks counts as another format too.
+- **2026-12-01, MOD-4:** not published, so assumed and labelled: the two "Rare+" slots are drawn alike and independently, no
+  ordinary card repeats in a pack, Legends come by their own rarity (no Legend slot), an Iconic is uniform over its 31 cards,
+  a kit's three Legends differ, packs are independent. The Legend one matters most: about 6% of 6-Pack pools hold fewer than
+  three Legend names.
 
 ## 11. Progress log
 
@@ -527,3 +531,7 @@ When you stop for the night, write the morning summary (section 0), update the b
   hands), with the first player's ready cards as D.2.2 says (a table of every case is in the code and the tests); nobody
   knows a blank Eddie's card. 952 sealed games of every tier finished; the constructed game corpus replays 80 of 80, so no
   simulator version bump.
+- **MOD-4 done:** `src/content/sealed/packContents.ts` holds every fact about packs and kits with its source, or as a labelled
+  assumption (21 facts, 7 assumptions; `docs/SEALED.md`); `src/lib/sealedPools.ts` opens seeded pools for the Pre-Release
+  kit, 6-Pack, Chroming Up (six packs, then one after rounds 1 and 2) and a Chooms team's 18 packs; `scripts/sealed-pool.ts`
+  prints one. The published rarity counts match our 140 cards; the published rates are reproduced over 16 million packs.

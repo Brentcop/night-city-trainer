@@ -196,6 +196,7 @@ Everything in `scripts/` runs with `npx tsx scripts/<file>` (or `bash` for the `
 | `builder-moves.ts`, `package-flags.ts`, `evidence-flags.ts` | The forge's and optimizer's candidate changes, and the synergy-package and adoption-rule / search-depth flags the deck builders share. |
 | `tag-provenance.ts` | Rewrites every deck file with a standard provenance header. |
 | `classify.ts` | Prints the archetype read of every library deck. |
+| `sealed-pool.ts` | Prints a seeded sealed pool, card by card with its pack ([docs/SEALED.md](docs/SEALED.md)). Writes nothing. |
 | `quick.ts`, `showlog.ts` | Quick checks: a few games between two decks, or one game's log. |
 | `theorize-ladder.ts`, `eor-build.ts` | One-time deck writers: decks for ladder Legend trios, and a sideboarded list from optimizer reports. |
 | `scripts/archive/` | Unmaintained one-offs kept for history: `new-decks.ts`, `variants.ts`, `tournament-build.ts`, `diag.ts`, `bbg-plan.sh`, `pick-followup.sh`, `refine-measure.sh`, `final.sh`, `followup.sh`, `nc-chain.sh`, `series.sh`, `seasons-45.sh`, `seasons.sh`. Don't run them: several overwrite forged decks or re-run past seasons. |

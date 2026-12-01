@@ -123,6 +123,7 @@ die. I read the code; I did not test it statistically.
 | Event, arranged by hand | hash of event seed and match key, × 10 (under 1,000,000,000) | `eventFormats.ts` `matchSeedBase` |
 | Swiss pairing order | own generator from the event seed × 7919 + 13 | `eventFormats.ts` `pairingRng` |
 | Runner (browser) | a new random six-digit event seed (100,000–999,999) | `eventDraft.ts:302` |
+| Sealed pools (added 2026-12-01, MOD-4) | a hash of event seed, format, entrant and pack, 2³¹ and more; used to draw cards, never a game | `sealedPools.ts` `packSeed` |
 | Rating series | 1,000,000,000 + run × 100,000 + game | `seriesPlan.ts:42` |
 | Season round robin | season × 1,000,000 + game | `season.ts:655` |
 | Season breeding / screen / gate | 1000 + season × 77 / season × 1,000,000 + 600,000 / + 700,000 and + 800,000 | `season.ts:479`, `breeder.ts:527`, `breedGate.ts:93` |

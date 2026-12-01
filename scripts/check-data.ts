@@ -58,6 +58,9 @@
 //     (`impact`, since 2026-11-24: src/lib/seriesImpact.ts) reads, traces every game of the run, and is counted in both
 //     data/seasons tables under the run's own simulator version, bot and manifest run id; a table counts no series
 //     run that is not recorded with card impact (`npx tsx scripts/series.ts impact` adds what is missing)
+//   - src/content/sealed/packContents.ts (what sealed packs and kits hold, docs/SEALED.md): every fact names a source or is
+//     labelled an assumption, its card ids exist, its counts by rarity are src/data/cards.json's, and its slots and chances
+//     add up (`contentsProblems` in src/lib/sealedPools.ts)
 // Exits 1 when a check fails, 2 on a bad flag.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -84,6 +87,8 @@ import { noteSynergiesCheck } from './note-synergies';
 import { sliceProblems } from './build-telemetry-slices';
 import { ANALYSIS_FILE, buildImpactData, CARD_IMPACT_FILE, DECK_IMPACT_FILE, IMPACT_DATA_FILE } from './breed-data';
 import { outsideMetaProblems } from '../src/lib/outsideMeta';
+import { contentsProblems } from '../src/lib/sealedPools';
+import { factsOf } from '../src/content/sealed/packContents';
 import { CARD_BY_ID } from '../src/engine/cards';
 
 type StoredDeck = RecordedEventInput['decks'][string];
@@ -155,6 +160,8 @@ export interface CheckInput {
   evidence?: { failures: string[]; passed: string[] } | null;
   /** the slim table of the notes' synergies against the notes (noteSynergiesCheck in scripts/note-synergies.ts; absent: not checked) */
   noteSynergies?: { failures: string[]; passed: string[] } | null;
+  /** what is wrong with the sealed pack contents (contentsProblems; absent: not checked) */
+  sealedContents?: string[] | null;
   /** src/data/outsideMeta.json, parsed (null or absent when the file does not exist: not checked) */
   outsideMeta?: unknown;
 }
@@ -699,6 +706,14 @@ export function checkData(input: CheckInput): CheckResult {
     failures.push(...input.noteSynergies.failures);
     passed.push(...input.noteSynergies.passed);
   }
+  // ---- what sealed packs and kits hold
+  if (input.sealedContents) {
+    failures.push(...input.sealedContents.map((p) => `src/content/sealed/packContents.ts: ${p}`));
+    if (!input.sealedContents.length) {
+      const facts = factsOf();
+      passed.push(`sealed pack contents agree with the cards (${facts.length} facts, ${facts.filter((f) => 'assumption' in f.fact).length} of them assumptions)`);
+    }
+  }
   // ---- the outside picture (another site's figures, kept apart from ours)
   if (input.outsideMeta !== undefined && input.outsideMeta !== null) {
     const isLegend = (id: string) => Object.prototype.hasOwnProperty.call(CARD_BY_ID, id) && CARD_BY_ID[id]!.type === 'Legend';
@@ -766,6 +781,7 @@ export function loadCheckInput(root = '.'): CheckInput {
       : null,
     evidence: evidenceCheck(root),
     noteSynergies: noteSynergiesCheck(root),
+    sealedContents: contentsProblems(),
     outsideMeta: read('src/data/outsideMeta.json'),
     deckFiles: LIBRARY_DIRS.flatMap((d) => {
       const dir = path.join(root, 'data/decks', d);
