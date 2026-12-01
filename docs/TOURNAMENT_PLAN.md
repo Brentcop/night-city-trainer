@@ -21,7 +21,7 @@
 - **Backup / sideboard partner:** [Ladder S1 #2: V / Smasher / Saburo (RRG)](#/deck?d=import-ladder-s1-2-v-smasher-saburo-rrg.txt) (control, expected 72% against the meta decks). Practise it second, in case the room skews hard against aggro decks.
 
 ## Power ratings (all decks, 5 tournament events)
-Expected win rate against the whole field, from a Bradley–Terry fit over every tournament game. Overlapping ranges are not meaningfully different. The full table is on Tournaments → Power ratings.
+Expected win rate against the whole field, from a Bradley–Terry fit over every tournament game. Overlapping ranges do not mean two decks are equal, and they do not show which is better. The full table is on Tournaments → Power ratings.
 
 | # | Deck | vs field (90% range) | vs meta | Titles | Top 8 |
 |---|---|---|---|---|---|

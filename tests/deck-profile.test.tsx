@@ -7,7 +7,8 @@ import { DeckProfilePage } from '../src/ui/pages/DeckProfile';
 import { DeckTile } from '../src/ui/components/DeckIdentity';
 import { colorCountText, deckColorSplit } from '../src/lib/colorSplit';
 import { leadOf } from '../src/ui/components/TierBadges';
-import { leadExpected, leadPct } from '../src/lib/deckLead';
+import { leadExpected, leadPct, TITLES_LUCK } from '../src/lib/deckLead';
+import { rankRangeText } from '../src/lib/rankWords';
 import { needsEventH2H } from '../src/ui/components/DeckRecord';
 import type { DeckRecord } from '../src/lib/deckRecord';
 import { BUILTIN, loadCustom, upsertCustom } from '../src/lib/browserLibrary';
@@ -77,6 +78,10 @@ describe('deck profile: recorded results first', () => {
     expect(tiles.match(/rec-tile-label">([^<]*)</)![1]).toBe('Power rating');
     expect(tiles.match(/rec-tile-val"><span class="num[^"]*">([^<]*)</)![1]).toBe(leadPct(lead.v));
     expect(tiles).toContain(leadExpected(lead));
+    // the rank comes with its 90% range and what it means (STAT-2); titles and top 8s are marked as partly luck
+    const ranked = RATINGS.decks.find((r) => r.file === RECORDED)!;
+    expect(tiles.replace(/<!-- -->/g, '')).toContain(`90% range ${rankRangeText(ranked)}: which places the deck could really hold, given luck in the games so far`);
+    expect(tiles).toContain(`<span title="${TITLES_LUCK}">partly luck</span>`);
     if (swiss) expect(tiles.indexOf('Swiss win rate')).toBeGreaterThan(tiles.indexOf('Sim tier'));
     // a wrong ordinal ("1th", "22th"); 11th, 12th and 13th are right (a deck finished 12th of 47 in event 8)
     expect(html).not.toMatch(/\d+th pct|(?<!1)[123]th\b/);

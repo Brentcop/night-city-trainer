@@ -1,10 +1,13 @@
 // The Power ratings page's group filters (src/ui/pages/Ratings.tsx RATING_GROUPS): every rated library deck can be
 // reached through one of them. Before event 16 the sim-ladder decks had none, and the lists imported from players
 // (the library's kind `shared`) were not rated at all.
+import fs from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { BUILTIN } from '../src/lib/browserLibrary';
 import { RATINGS } from '../src/data/index';
+import { TITLES_LUCK } from '../src/lib/deckLead';
+import { OVERLAP_WORDS, rankRangeText, seatEdgeWords } from '../src/lib/rankWords';
 import { setArtEnabled } from '../src/ui/art';
 import { originKind } from '../src/ui/components/DeckIdentity';
 import { RATING_GROUPS, RatingsPage } from '../src/ui/pages/Ratings';
@@ -44,6 +47,23 @@ describe('the Power ratings page', () => {
     // the optimizer variants were archived, so that group has no rated deck today and is not offered
     expect(RATINGS.decks.some((r) => kindOfRow(r.name) === 'nc-variant')).toBe(false);
     expect(shown).not.toContain('Variants');
+  });
+
+  it('shows each deck’s 90% rank range and says what it, overlapping ranges, the seats and titles mean (STAT-2)', () => {
+    const html = renderToStaticMarkup(<RatingsPage />);
+    const text = html.replace(/<!-- -->/g, '');
+    expect(text).toContain('>Rank (90% range)</th>');
+    RATINGS.decks.forEach((r, i) => expect(text, r.name).toMatch(new RegExp(`<td>#${i + 1}<div class="muted"[^>]*>${rankRangeText(r)}</div></td>`)));
+    expect(text).toContain('The range beside a rank says which places the deck could really hold, given luck in the games so far.');
+    expect(text).toContain(OVERLAP_WORDS);
+    expect(text).toContain(seatEdgeWords(RATINGS.firstPlayerEdge));
+    expect(text).not.toMatch(/meaningfully different|going first is worth/);
+    expect(text).toContain(`<th title="${TITLES_LUCK}">Titles</th><th title="${TITLES_LUCK}">Top 8</th>`);
+  });
+
+  it('the sentence that overlapping ranges are not meaningfully different is gone everywhere', () => {
+    for (const f of ['src/ui/pages/Ratings.tsx', 'src/content/glossary.ts', 'src/content/tournamentPlan.ts', 'scripts/plan.ts', 'docs/TOURNAMENT_PLAN.md', 'CLAUDE.md'])
+      expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/not meaningfully different/);
   });
 
   it('rates the lists players shared, and offers them as a group', () => {

@@ -11,7 +11,7 @@ import { listOf } from '../../lib/listTwin';
 import { TypeSplitBar } from './TypeSplit';
 import { deckColorSplit } from '../../lib/colorSplit';
 import { DeckColorLine } from './ColorBreakdown';
-import { leadMark, leadPct, leadPlusMinus, leadTitle, NOT_RATED, swissWords } from '../../lib/deckLead';
+import { leadMark, leadPct, leadPlusMinus, leadTitle, NOT_RATED, swissWords, TITLES_LUCK } from '../../lib/deckLead';
 import { ChoomTierBadge, leadOf, RATED_FIELD, recordedRow, recordedSource, SimTierBadge, simTierOf, YourTierBadge } from './TierBadges';
 import { useYourStats, yourStatsFor } from '../useYourStats';
 
@@ -145,7 +145,7 @@ export function DeckTile({ d, selected, href }: { d: LibraryDeck; selected?: boo
             </span>
           )}
           {played && (
-            <span className="deck-tile-played" title="Swiss win rate: the raw record in the Swiss rounds of recorded tournament events">
+            <span className="deck-tile-played" title={`Swiss win rate: the raw record in the Swiss rounds of recorded tournament events.${played.titles + played.top8 > 0 ? ` ${TITLES_LUCK}` : ''}`}>
               {swissWords(played)}
               {played.titles > 0 ? ` · ${played.titles} title${played.titles === 1 ? '' : 's'}` : played.top8 > 0 ? ` · top 8 ×${played.top8}` : ''}
             </span>

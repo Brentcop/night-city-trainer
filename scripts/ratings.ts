@@ -10,6 +10,8 @@
 // (the deck's own diagonal information only, every other rating fixed) and only prints, for comparison (writes nothing). Each deck also gets:
 //   • expected win rate vs the whole field (the mean over every other deck of the model's prediction averaged over both
 //     seats: `expectedVs`) and vs the choom.gg meta archetypes;
+//   • a 90% rank range (`rankLo`–`rankHi`: the places it could really hold, given luck in the games so far;
+//     src/lib/rankRanges.ts, 4,000 seeded draws from the full covariance; the file's `ranks` names the draws and the seed);
 //   • tournament results: events played, titles, top-8s, average Swiss finish percentile, match record.
 // Which events are pooled (SIM-7): by default only those with the sim version and bot of the newest recorded event, so
 // games from another simulator version or bot never mix in silently; --sim-version / --bot pick another group or `all`
@@ -29,6 +31,7 @@ import { bool, cli, loadLibrary, readPooled, str, writeJsonStamped } from './lib
 import { aggregateManifest, type RecordedEventInput } from '../src/lib/runManifest';
 import { checkSimVersionFlag, currentListGate, parsePoolFilter, poolEvents, poolRecord, selectEvents } from './event-pool';
 import { expectedVs, fieldInterval, fitRatings } from '../src/lib/ratingModel';
+import { RANK_DRAWS, RANK_LEVEL, RANK_SEED, rankRanges } from '../src/lib/rankRanges';
 import { ordinal } from '../src/lib/playedRecord';
 
 const { values: V } = cli(import.meta.url, { 'sim-version': str('latest', checkSimVersionFlag), bot: str('latest'), diagonal: bool() });
@@ -53,6 +56,7 @@ const { names, r, h, played } = fit;
 const MODE = V.diagonal ? 'diagonal' : 'full';
 const all = names.map((_, k) => k);
 const metaIdx = names.map((n, k) => (metaNames.has(n) ? k : -1)).filter((k) => k >= 0);
+const ranks = V.diagonal ? null : rankRanges(fit);
 const rows = names
   .map((n, k) => {
     const iv = fieldInterval(fit, k, all, { mode: MODE });
@@ -69,6 +73,7 @@ const rows = names
       wrField: iv.wr,
       wrFieldLo: iv.lo,
       wrFieldHi: iv.hi,
+      ...(ranks ? { rankLo: ranks[k].lo, rankHi: ranks[k].hi } : {}),
       wrMeta: metaIdx.length ? expectedVs(r, k, r[k], metaIdx, h) : null,
       events: res?.events ?? 0,
       titles: res?.titles ?? 0,
@@ -85,17 +90,17 @@ if (manifest.inputs?.mixedSimVersions) console.log(`note: these events span sim 
 const pool = poolRecord(selection);
 // `intervals` says how the 90% ranges were drawn ('full-covariance' since SIM-6; files without it used the diagonal)
 const nEvents = events.length - runs;
-const out = { updated: '', events: nEvents, ...(runs ? { runs } : {}), games: games.length, firstPlayerEdge: σ(h) - 0.5, priorSd: fit.prior, intervals: V.diagonal ? 'diagonal' : 'full-covariance', decks: rows, ...(pool ? { pool } : {}), manifest };
+const out = { updated: '', events: nEvents, ...(runs ? { runs } : {}), games: games.length, firstPlayerEdge: σ(h) - 0.5, priorSd: fit.prior, intervals: V.diagonal ? 'diagonal' : 'full-covariance', ...(ranks ? { ranks: { level: RANK_LEVEL, draws: RANK_DRAWS, seed: RANK_SEED } } : {}), decks: rows, ...(pool ? { pool } : {}), manifest };
 if (!V.diagonal) writeJsonStamped('src/data/ratings.json', out, { indent: 1 });
 const pct = (x: number | null) => (x === null ? '—' : `${(x * 100).toFixed(1)}%`);
 const md = [
   `# Power ratings (${nEvents} events${runs ? ` and ${runs} rating run${runs === 1 ? '' : 's'}` : ''}, ${games.length} games)`,
   '',
-  `Bradley–Terry fit over every pooled tournament game (sim v${selection.simVersion === 'all' ? 'all' : (selection.simVersion ?? '?')}, ${selection.bot} bot; 90% ranges from the ${V.diagonal ? 'diagonal information' : 'full covariance'}). Going first adds ${(100 * (σ(h) - 0.5)).toFixed(1)} points of win probability. The ratings' prior sd, fitted to the same games (empirical Bayes): ${fit.prior.toFixed(3)}.`,
+  `Bradley–Terry fit over every pooled tournament game (sim v${selection.simVersion === 'all' ? 'all' : (selection.simVersion ?? '?')}, ${selection.bot} bot; 90% ranges from the ${V.diagonal ? 'diagonal information' : 'full covariance'}). Between two even decks the one going first wins ${(100 * σ(h)).toFixed(1)}% of games (${(200 * (σ(h) - 0.5)).toFixed(1)} points between the seats). The ratings' prior sd, fitted to the same games (empirical Bayes): ${fit.prior.toFixed(3)}.`,
   '',
-  '| # | Deck | Exp. win % vs field (90% CI) | vs meta | Titles | Top 8 | Avg finish | Matches | Games |',
-  '|---|---|---|---|---|---|---|---|---|',
-  ...rows.map((x, i) => `| ${i + 1} | ${x.name} | ${pct(x.wrField)} (${pct(x.wrFieldLo)}–${pct(x.wrFieldHi)}) | ${pct(x.wrMeta)} | ${x.titles} | ${x.top8}/${x.events} | ${x.avgFinish === null ? '—' : `${ordinal(Math.round(x.avgFinish * 100))} pct`} | ${x.matches} | ${x.games} |`),
+  '| # | 90% rank range | Deck | Exp. win % vs field (90% CI) | vs meta | Titles | Top 8 | Avg finish | Matches | Games |',
+  '|---|---|---|---|---|---|---|---|---|---|',
+  ...rows.map((x, i) => `| ${i + 1} | ${x.rankLo === undefined ? '—' : `${x.rankLo}–${x.rankHi}`} | ${x.name} | ${pct(x.wrField)} (${pct(x.wrFieldLo)}–${pct(x.wrFieldHi)}) | ${pct(x.wrMeta)} | ${x.titles} | ${x.top8}/${x.events} | ${x.avgFinish === null ? '—' : `${ordinal(Math.round(x.avgFinish * 100))} pct`} | ${x.matches} | ${x.games} |`),
 ].join('\n');
 if (!V.diagonal) fs.writeFileSync('reports/ratings-latest.md', md);
 console.log(md.split('\n').slice(0, 25).join('\n'));

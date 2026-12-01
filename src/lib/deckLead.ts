@@ -58,6 +58,9 @@ export const leadExpected = (l: DeckLead): string => `expected vs the library (9
 export const leadTitle = (l: DeckLead, field: number): string =>
   `Power rating: expected win rate against the library, ${field} deck${field === 1 ? '' : 's'}: ${leadPct(l.v)} (90% range ${leadRange(l)}) from ${l.games.toLocaleString('en-US')} rated games${leadMark(l)}`;
 
+/** Said where titles and top 8s are counted: the order of titles is not the order of strength. */
+export const TITLES_LUCK = 'Titles and top 8s are partly luck: one event is few games, so the strongest deck often does not win it.';
+
 /** "Swiss 61% in 114 games": the tournament record, shown second. */
 export const swissWords = (r: { wr: number; n: number }): string =>
   `Swiss ${Math.round(r.wr * 100)}% in ${r.n.toLocaleString('en-US')} game${r.n === 1 ? '' : 's'}${r.n < SMALL_SAMPLE ? ' (small sample)' : ''}`;

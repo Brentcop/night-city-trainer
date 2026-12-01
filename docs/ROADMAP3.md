@@ -180,13 +180,13 @@ S about an hour, M a few hours, L most of a night, per agent including tests. Ex
 | 2 | SRC-1 | choom.gg discovery works on real pages | M | | done (2026-12-01) |
 | 2 | SRC-2 | Weekly deck-finding job | L | SRC-1 | done (first live run pending) |
 | 3 | CHI-1 | Regional two-day format in runner, command line and forecast | M | | done (2026-12-01) |
-| 3 | CHI-2 | Chicago field from recent events, newest decks rated | S | wave 2 imports | todo |
-| 3 | CHI-3 | Candidate ranking and matchup tables (private) | M | CHI-1, CHI-2 | todo |
-| 3 | CHI-4 | Tested sideboard swaps (private) | M | CHI-3 | todo |
-| 3 | CHI-5 | Tested list changes (private) | M | CHI-3 | todo |
+| 3 | CHI-2 | Chicago field from recent events, newest decks rated | S | wave 2 imports | done, private (2026-12-01) |
+| 3 | CHI-3 | Candidate ranking and matchup tables (private) | M | CHI-1, CHI-2 | done, private (2026-12-01) |
+| 3 | CHI-4 | Tested sideboard swaps (private) | M | CHI-3 | done, private (2026-12-01) |
+| 3 | CHI-5 | Tested list changes (private) | M | CHI-3 | done, private (2026-12-01) |
 | 4 | STAT-1 | Power rating leads everywhere | S | | done (2026-12-01) |
-| 4 | STAT-2 | Honest ranks | M | | todo |
-| 4 | STAT-3 | Expected win rate counts both seats | S | | todo |
+| 4 | STAT-2 | Honest ranks | M | | done (2026-12-01) |
+| 4 | STAT-3 | Expected win rate counts both seats | S | | done (2026-12-01) |
 | 4 | STAT-4 | Old-simulator data marked on deck pages | M | | todo |
 | 4 | LUCK-1 | Randomness audit report | M | | todo |
 | 4 | LUCK-2 | Show luck on pages | M | LUCK-1 | todo |
@@ -398,6 +398,8 @@ When you stop for the night, write the morning summary (section 0), update the b
 - **2026-12-01, budgets (owner may overturn):** site search's first-search limit raised from 360 to 400 kB (the owner
   allows up to 450 as needed). The worker size budgets went up by 11 kB each: the owner had not named those, but without
   it the job could add two decks before the nightly rating commit failed the build. Undo: `tools/size-budget.ts`.
+- **2026-12-01, CHI-2:** few recent lists exist (one top 8 in the library, one known by line-up only), so the field leans on
+  the outside play rates, as the ticket says. Inside a line-up the weight is split equally among our lists of it.
 
 ## 11. Progress log
 
@@ -443,3 +445,16 @@ When you stop for the night, write the morning summary (section 0), update the b
 - **STAT-1 done:** one definition of a deck's lead number (`src/lib/deckLead.ts`: the power rating's expected win rate with
   its 90% range) on the tiles, the pickers, the gallery's "power rating" sort (exactly the tile's number), the deck page and
   Home; the Swiss record follows with its game count. Unrated decks say "Not rated yet" and sort last.
+- **CHI-2 to CHI-5 done (private):** the field (from two weeks of paper Showdown play rates on choom.gg, two online events and
+  the ladder report; 59.8% of it covered by library lists, 36.2% not broken down by any source, 4.0% line-ups we have no list
+  of; equal weights kept for comparison), the ranking of every library list in the official format, matchup tables
+  (18,200 new Hard games, both seats, with intervals and people's results beside them), sideboard swaps and list changes
+  (Medium to screen, Hard on fresh games to confirm, second tests written down before they ran). Everything is in
+  `reports/private/chicago/`, which git ignores; nothing was recorded as an event, a run or in the ledger, and no new deck
+  was imported, so no re-rating was needed.
+- **STAT-3 done:** the expected win rate averages both seats (one formula, the going-first term included in the ranges);
+  ratings and evidence rebuilt, head-to-heads unchanged byte for byte. 38 decks moved by more than 0.2 points (largest 0.54);
+  one letter changed, Ladder S1 #4 from S to A (64.25 to 63.90). The rating series still has nothing to play.
+- **STAT-2 done:** a 90% rank range per deck (`rankLo` / `rankHi` in `ratings.json`, 4,000 seeded draws of the fit's full
+  covariance; 12 places wide on average) on Power ratings and the deck page; the wrong overlap sentence replaced everywhere;
+  "going first" said as 58.9% against 41.1%; titles and top 8s marked partly luck where they are shown.

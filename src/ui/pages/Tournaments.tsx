@@ -168,7 +168,7 @@ export function TournamentsPage({ initial }: { initial?: string }) {
               <Champion
                 name={ev.champion}
                 lib={lib}
-                note={ev.custom ? 'custom event: not counted as a title' : `${titles.get(lib.base(ev.champion)) ?? 1} title${(titles.get(lib.base(ev.champion)) ?? 1) > 1 ? 's' : ''} across standard events`}
+                note={ev.custom ? 'custom event: not counted as a title' : `${titles.get(lib.base(ev.champion)) ?? 1} title${(titles.get(lib.base(ev.champion)) ?? 1) > 1 ? 's' : ''} across standard events (titles are partly luck)`}
                 list={full?.decks[ev.champion]}
               />
             )}

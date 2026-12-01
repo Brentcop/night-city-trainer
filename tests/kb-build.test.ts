@@ -329,7 +329,7 @@ describe('builders on fixtures', () => {
       `Power ratings table: the rated library decks in the order of their power rating, fitted over 1 recorded event played by the fixture-bot bot on sim version 7 (stale: the current sim version is ${CURRENT_SIM_VERSION}), as of 2030-05-06. All 2 rated decks now:`,
       '1. Fixture Mill: expected win rate against the whole field 55.0% (90% range 45.0%–65.0%) over 25 rated games; Sim tier now A±.',
       '2. Fixture Burn: expected win rate against the whole field 55.0% (90% range 45.0%–65.0%) over 2 rated games; Sim tier now unrated.',
-      'The 90% range of Fixture Mill overlaps the ranges of every other deck listed here: these games do not settle the order among them.',
+      'The 90% range of Fixture Mill overlaps the ranges of every other deck listed here: the ranges alone do not settle the order among them.',
       'Every neighbouring pair of ranges in this list overlaps.',
     ]);
     expect(table.fields).toMatchObject({ of: 2, shown: 2, first: 'Fixture Mill', stale: true });

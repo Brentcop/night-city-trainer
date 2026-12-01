@@ -443,9 +443,9 @@ export function ratingsTableText(t: RatingsTable): string {
   if (first && n > 1) {
     lines.push(
       t.overlapFirst.length === n - 1
-        ? `The 90% range of ${first.deck} overlaps the ranges of every other deck listed here: these games do not settle the order among them.`
+        ? `The 90% range of ${first.deck} overlaps the ranges of every other deck listed here: the ranges alone do not settle the order among them.`
         : t.overlapFirst.length
-          ? `The 90% range of ${first.deck} overlaps the ranges of positions ${positionList(t.overlapFirst)}: these games do not settle the order among them.`
+          ? `The 90% range of ${first.deck} overlaps the ranges of positions ${positionList(t.overlapFirst)}: the ranges alone do not settle the order among them.`
           : `The 90% range of ${first.deck} overlaps no other range listed here.`,
       t.separated.length ? `Neighbouring ranges that do not overlap: ${t.separated.map(([a, b]) => `${a} and ${b}`).join('; ')}; every other neighbouring pair overlaps.` : 'Every neighbouring pair of ranges in this list overlaps.',
     );

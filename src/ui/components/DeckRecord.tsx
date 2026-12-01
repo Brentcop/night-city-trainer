@@ -19,8 +19,9 @@ import { CURRENT_SIM_VERSION, SMALL_SAMPLE, deckRecord, h2hFor, isHistorical, or
 import { profileHref } from './DeckStats';
 import { wrTone } from './Num';
 import { RecordedAt, formatRecorded } from './RecordedAt';
-import { leadExpected, leadPct, leadTitle, NOT_RATED } from '../../lib/deckLead';
-import { leadOf, RATED_FIELD, RATINGS_VERSION_NOTE, recordedSource, SimTierBadge, simTierOf, YourTierBadge } from './TierBadges';
+import { leadExpected, leadPct, leadTitle, NOT_RATED, TITLES_LUCK } from '../../lib/deckLead';
+import { rankRangeText, RANK_RANGE_MEANS } from '../../lib/rankWords';
+import { leadOf, RATED_FIELD, RATINGS_VERSION_NOTE, recordedRow, recordedSource, SimTierBadge, simTierOf, YourTierBadge } from './TierBadges';
 import { bandWords, SIM_TIER_MIN_GAMES, simTierFieldWords } from '../../lib/simTier';
 import { listOf } from '../../lib/listTwin';
 import { BUILTIN } from '../../lib/browserLibrary';
@@ -160,6 +161,7 @@ export function DeckRecordPanel({ d, headingId }: { d: Pick<LibraryDeck, 'file' 
   const rated = !!t && t.events > 0;
   const sim = simTierOf(d);
   const lead = leadOf(d);
+  const places = rankRangeText(recordedRow(d));
   const ys = yourStatsFor(useYourStats(), listOf(d.deck));
   // a provisional rating only for a list with no recorded rating
   const prov = t ? undefined : ys.prov;
@@ -197,7 +199,7 @@ export function DeckRecordPanel({ d, headingId }: { d: Pick<LibraryDeck, 'file' 
             </Tile>
             {(t || rec.leader) && (
               <Tile label={t ? 'Power rank' : 'Season rank'} value={t ? `#${t.rank} of ${t.of}` : `#${rec.leader!.rank} of ${rec.leader!.of}`}>
-                {t ? 'by tournament power rating (expected win rate vs the whole field)' : 'on the all-time season leaderboard'}
+                {t ? `${places ? `90% range ${places}: ${RANK_RANGE_MEANS}` : 'by power rating'}` : 'on the all-time season leaderboard'}
                 {t && rec.leader && (
                   <>
                     {' '}
@@ -265,6 +267,8 @@ export function DeckRecordPanel({ d, headingId }: { d: Pick<LibraryDeck, 'file' 
                 {rated
                   ? `top 8 in ${t.top8} of ${t.events} events · matches ${t.matches}`
                   : `${rec.finishes.length} event${rec.finishes.length === 1 ? '' : 's'}${rec.finishesHistorical ? `, recorded before the current simulator (v${CURRENT_SIM_VERSION})` : ''}`}
+                {' · '}
+                <span title={TITLES_LUCK}>partly luck</span>
               </Tile>
             )}
           </div>

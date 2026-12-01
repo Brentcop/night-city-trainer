@@ -32,6 +32,8 @@ export interface RatingsData extends RatingsFile {
   firstPlayerEdge: number;
   /** the ratings' prior sd, fitted to the same games (src/lib/ratingModel.ts; absent before 2026-11-24, when it was 1) */
   priorSd?: number;
+  /** how the decks' rank ranges were drawn (src/lib/rankRanges.ts); absent in files without them */
+  ranks?: { level: number; draws: number; seed: number };
   decks: RatingsRow[];
 }
 export const RATINGS = ratingsJson as unknown as RatingsData;

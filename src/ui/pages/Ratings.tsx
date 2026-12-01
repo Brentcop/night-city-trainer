@@ -6,6 +6,8 @@ import { allDecks, BUILTIN } from '../../lib/browserLibrary';
 import { byName } from '../deckLookup';
 import { LegendStrip, OriginBadge, originKind } from '../components/DeckIdentity';
 import { PageHead } from '../components/PageHead';
+import { TITLES_LUCK } from '../../lib/deckLead';
+import { OVERLAP_WORDS, rankRangeText, RANK_RANGE_MEANS, seatEdgeWords } from '../../lib/rankWords';
 import { CURRENT_SIM_VERSION, ordinal, ratingsHistorical } from '../../lib/playedRecord';
 import { bandOf, bandWords, SIM_TIER_LETTERS, SIM_TIER_MIN_GAMES, SIM_TIER_STRADDLE_BANDS, simTier, simTierFieldWords, simTierVersionNote } from '../../lib/simTier';
 import { SimTierBadge } from '../components/TierBadges';
@@ -49,10 +51,10 @@ export function RatingsPage() {
     <div className="grid">
       <PageHead kicker="Tournaments" title="Power ratings">
         <b>
-          {R.events} events{R.runs ? ` and ${R.runs} rating run${R.runs === 1 ? '' : 's'}` : ''} · {R.games.toLocaleString()} games · going first is worth {(R.firstPlayerEdge * 100).toFixed(1)} pts.
+          {R.events} events{R.runs ? ` and ${R.runs} rating run${R.runs === 1 ? '' : 's'}` : ''} · {R.games.toLocaleString()} games.
         </b>{' '}
-        One model fitted to every tournament game every deck has played: each deck's <b>expected win rate against the whole field</b>, with a bar
-        for the 90% confidence range. Ranges that overlap are not meaningfully different.
+        One model fitted to every tournament game every deck has played: each deck's <b>expected win rate against the whole field</b> (going first and going second
+        averaged), with a bar for the 90% confidence range. {OVERLAP_WORDS} {R.ranks && <>The range beside a rank says {RANK_RANGE_MEANS}.</>} {seatEdgeWords(R.firstPlayerEdge)} {TITLES_LUCK}
         {ratingsHistorical(R) && <> These games were recorded before the current simulator (v{CURRENT_SIM_VERSION}), so the ratings are historical.</>}
       </PageHead>
       <SimTierNote />
@@ -67,13 +69,13 @@ export function RatingsPage() {
         <table className="small ratings">
           <thead>
             <tr>
-              <th>#</th>
+              <th title={`Place by power rating, and its 90% range: ${RANK_RANGE_MEANS}`}>{R.ranks ? 'Rank (90% range)' : '#'}</th>
               <th title={`Our tier from this table: the band the expected win rate ${simTierFieldWords(R.decks.length)} falls in`}>Sim tier</th>
               <th>Deck</th>
               <th style={{ minWidth: 220 }}>Expected win % vs field (90% range)</th>
               <th title="The same model's expected win rate against the choom.gg meta decks only">Expected vs meta decks</th>
-              <th>Titles</th>
-              <th>Top 8</th>
+              <th title={TITLES_LUCK}>Titles</th>
+              <th title={TITLES_LUCK}>Top 8</th>
               <th>Avg finish</th>
               <th>Games</th>
             </tr>
@@ -93,7 +95,10 @@ export function RatingsPage() {
                     </tr>
                   )}
                 <tr>
-                  <td>{R.decks.indexOf(r) + 1}</td>
+                  <td>
+                    #{R.decks.indexOf(r) + 1}
+                    {rankRangeText(r) && <div className="muted" style={{ whiteSpace: 'nowrap' }}>{rankRangeText(r)}</div>}
+                  </td>
                   <td>
                     <SimTierBadge tier={simTier(r)} showUnrated />
                   </td>

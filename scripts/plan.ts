@@ -186,7 +186,7 @@ ${rep.insights.map((x) => `  - ${x}`).join(String.fromCharCode(10))}` : '- **Tel
 ${
   useRatings
     ? `## Power ratings (all decks, ${RT!.events} tournament events)
-Expected win rate against the whole field, from a Bradley–Terry fit over every tournament game. Overlapping ranges are not meaningfully different. The full table is on Tournaments → Power ratings.
+Expected win rate against the whole field, from a Bradley–Terry fit over every tournament game. Overlapping ranges do not mean two decks are equal, and they do not show which is better. The full table is on Tournaments → Power ratings.
 
 | # | Deck | vs field (90% range) | vs meta | Titles | Top 8 |
 |---|---|---|---|---|---|

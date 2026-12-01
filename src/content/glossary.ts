@@ -301,7 +301,7 @@ export const GLOSSARY: Term[] = [
   {
     term: 'Power rating',
     group: 'Strategy',
-    def: 'One strength number per deck, fitted to every tournament game every deck has played (a Bradley–Terry model with a going-first term). It is shown as the expected win rate against the whole field, with a 90% confidence range. Two decks whose ranges overlap are not meaningfully different.',
+    def: 'One strength number per deck, fitted to every tournament game every deck has played (a Bradley–Terry model with a going-first term). It is shown as the expected win rate against the whole field, going first and going second averaged, with a 90% confidence range. Overlapping ranges do not mean two decks are equal, and they do not show which is better: look at their head-to-head and their rank ranges. A rank range says which places the deck could really hold, given luck in the games so far.',
   },
   {
     term: 'Sim tier (S / A / B / C / D)',

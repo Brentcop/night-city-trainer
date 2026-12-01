@@ -9,6 +9,7 @@
 //     stale when it counts fewer events than the index), and its manifest, when it has one, names exactly those events;
 //     events it lists as left out of its pool (`pool.excluded`, SIM-7: another sim version or bot) are subtracted first,
 //     and each must be a recorded event outside the pooled version and bot (the same holds for ratings.json)
+//   - ratings.json's rank ranges, when it has them (`ranks`, STAT-2): every deck has whole `rankLo` ≤ `rankHi` among the places
 //   - every run manifest in those files (and src/data/ratings.json) has a known schema, and its deck ids are the
 //     fingerprints of the deck lists stored next to it
 //   - every event records its simVersion and a run manifest: an event without either fails (the data was restarted from
@@ -114,8 +115,8 @@ export interface CheckInput {
   events: { file: string; event: CheckEvent }[];
   /** public/data/h2h.json (null when missing) */
   h2h: { events: number; runs?: number; games: number; manifest?: unknown; pool?: PoolRecordLike } | null;
-  /** src/data/ratings.json (null when missing): only its manifest, pool and run count are checked */
-  ratings?: { manifest?: unknown; pool?: PoolRecordLike; runs?: number } | null;
+  /** src/data/ratings.json (null when missing): its manifest, pool, run count and rank ranges (when present) are checked */
+  ratings?: { manifest?: unknown; pool?: PoolRecordLike; runs?: number; ranks?: unknown; decks?: readonly { name: string; rankLo?: unknown; rankHi?: unknown }[] } | null;
   /** data/series/run-N.json (rating runs, docs/SERIES.md), parsed, with their file names (absent: none) */
   runs?: { file: string; event: CheckEvent }[];
   /** the library's decks, for the pools' list rule (absent: every game counts, as before the rule) */
@@ -223,6 +224,22 @@ function manifestProblems(m: unknown, where: string): string[] {
   if (typeof x.runId !== 'string' || !x.runId) out.push(`${where}: manifest has no runId`);
   if (!Array.isArray(x.decks) || x.decks.some((d) => !d || typeof d.id !== 'string' || typeof d.name !== 'string')) out.push(`${where}: manifest decks must be { id, name } records`);
   if (!x.field || !Array.isArray(x.field.deckIds)) out.push(`${where}: manifest field.deckIds is missing`);
+  return out;
+}
+
+/** What is wrong with a ratings file's rank ranges (optional: a file with none of them is fine). */
+export function rankProblems(r: NonNullable<CheckInput['ratings']>): string[] {
+  const decks = r.decks ?? [];
+  const having = decks.filter((d) => d.rankLo !== undefined || d.rankHi !== undefined);
+  if (!having.length) return r.ranks === undefined ? [] : ['ratings.json: `ranks` is there but no deck has a rank range'];
+  const out: string[] = [];
+  const k = r.ranks as { level?: unknown; draws?: unknown; seed?: unknown } | null | undefined;
+  if (!k || typeof k.level !== 'number' || !(k.level > 0 && k.level < 1) || !Number.isInteger(k.draws) || !Number.isInteger(k.seed)) out.push('ratings.json: rank ranges without a `ranks` record of their level, draws and seed');
+  for (const d of decks) {
+    const [lo, hi] = [d.rankLo, d.rankHi];
+    if (!Number.isInteger(lo) || !Number.isInteger(hi) || (lo as number) < 1 || (lo as number) > (hi as number) || (hi as number) > decks.length)
+      out.push(`ratings.json: "${d.name}" has no valid rank range (${String(lo)}–${String(hi)} of ${decks.length})`);
+  }
   return out;
 }
 
@@ -543,6 +560,7 @@ export function checkData(input: CheckInput): CheckResult {
     if ((input.ratings.runs ?? 0) !== pooledRuns) failures.push(`ratings.json counts ${input.ratings.runs ?? 0} rating runs, ${pooledRuns} are recorded in its pool`);
     failures.push(...(p.length ? p : inputProblems(input.ratings.manifest as RunManifest, 'ratings.json', pooled)));
   } else if (input.ratings) info.push('ratings.json has no manifest (built before manifests)');
+  if (input.ratings) failures.push(...rankProblems(input.ratings));
 
   // ---- event setups (formats and hand-arranged events) and the custom flag
   const beforeSetups = failures.length;

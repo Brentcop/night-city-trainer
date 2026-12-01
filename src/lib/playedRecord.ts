@@ -25,6 +25,9 @@ export interface RatingRow {
   wrField: number;
   wrFieldLo: number;
   wrFieldHi: number;
+  /** the 90% range of its place by power rating (src/lib/rankRanges.ts); absent in files built before 2026-12-01 */
+  rankLo?: number;
+  rankHi?: number;
   wrMeta: number | null;
   events: number;
   titles: number;
