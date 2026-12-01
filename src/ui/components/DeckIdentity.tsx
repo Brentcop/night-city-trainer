@@ -3,7 +3,8 @@ import { CARD_BY_ID } from '../../engine/cards';
 import { deckColors } from '../../engine/deck';
 import type { LibraryDeck, Provenance } from '../../lib/library';
 import { isImportedOrigin, shortCredit } from '../../lib/library';
-import { deckStats, pct } from '../../lib/deckStats';
+import { currentFigures, deckStats, pct } from '../../lib/deckStats';
+import { stampWords } from '../../lib/dataStamp';
 import { artEnabled, useArt } from '../art';
 import { typeSplit } from '../../lib/deckTypes';
 import { ordinal, SMALL_SAMPLE, tileRecord } from '../../lib/playedRecord';
@@ -116,6 +117,8 @@ export function DeckTile({ d, selected, href }: { d: LibraryDeck; selected?: boo
   // a deck saved here with a library deck's list shows that deck's recorded results
   const src = recordedSource(d);
   const st = deckStats(src?.file ?? d.file);
+  // the season rating and the round robin only when they are of the current simulator (src/lib/deckStats.ts)
+  const { leader, review } = currentFigures(st);
   const lead = leadOf(d);
   const played = tileRecord(recordedRow(d));
   const yours = useYourStats();
@@ -159,14 +162,14 @@ export function DeckTile({ d, selected, href }: { d: LibraryDeck; selected?: boo
             </span>
           )}
           {src?.twin && <span className="deck-tile-twin">Same list as {src.twin.deck.name}</span>}
-          {st.leader && (
+          {leader && (
             <span title="Season rating: win rate vs the meta decks across the breeding seasons, adjusted for sample size (the Seasons leaderboard)">
-              {pct(st.leader.rating)} season rating · {ordinal(st.leader.percentile)} percentile
+              {pct(leader.rating)} season rating · {ordinal(leader.percentile)} percentile · {stampWords(leader.stamp)}
             </span>
           )}
-          {!st.leader && st.review && (
+          {!leader && review && (
             <span title="Win rate in the bot round robin of the top decks (every deck against every other)">
-              {pct(st.review.winRate)} round robin
+              {pct(review.winRate)} round robin · {stampWords(review.stamp)}
             </span>
           )}
         </div>

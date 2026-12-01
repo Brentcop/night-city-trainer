@@ -1,5 +1,6 @@
 // Numbers that read at a glance: win rates and deltas coloured good / even / bad, with the sample size on hover.
 // Thresholds: ≥ 55% is good, ≤ 45% is bad, in between is a coin flip (±5 points is usually noise at these sample sizes).
+import { matchupVerdict, rateIntervalText } from '../../lib/rateInterval';
 
 export type Tone = 'pos' | 'neu' | 'neg';
 export const wrTone = (v: number, good = 0.55, bad = 0.45): Tone => (v >= good ? 'pos' : v <= bad ? 'neg' : 'neu');
@@ -30,14 +31,21 @@ export function Signed({ v, digits = 1, scale = 100, unit = '', dead = 0.005 }: 
   );
 }
 
-/** A one-word matchup verdict chip. */
-export function Verdict({ v, n }: { v: number | null | undefined; n?: number }) {
-  if (!ok(v)) return null;
-  const t = wrTone(v);
-  const word = v >= 0.62 ? 'Strong' : t === 'pos' ? 'Favored' : t === 'neg' ? (v <= 0.38 ? 'Hard' : 'Unfavored') : 'Even';
+/**
+ * A matchup verdict chip with the raw rate's 95% range beside it. The word is src/lib/rateInterval.ts `matchupVerdict`'s:
+ * "Too few games" under 40, "Could be even" while the range reaches 50%, a side only when it does not.
+ */
+export function Verdict({ v, n }: { v: number | null | undefined; n: number }) {
+  if (!ok(v) || !(n > 0)) return null;
+  const m = matchupVerdict(v, n);
   return (
-    <span className={`verdict ${t}`} title={n !== undefined ? `${Math.round(v * 100)}% over ${n} games` : undefined}>
-      {word}
+    <span className="verdict-line">
+      <span className={`verdict ${m.tone}`} title={`${Math.round(v * 100)}% over ${n} game${n === 1 ? '' : 's'}`}>
+        {m.word}
+      </span>{' '}
+      <span className="small muted" title="The 95% range of the true win rate, given these games alone">
+        95% range {rateIntervalText(m)}
+      </span>
     </span>
   );
 }

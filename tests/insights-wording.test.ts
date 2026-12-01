@@ -28,8 +28,8 @@ const adviceIn = (line: string) => {
   const text = withoutNames(line).replace(/\*\*[^*]+:\*\*\s*/g, '');
   return ADVICE.find((re) => re.test(text))?.source ?? null;
 };
-/** A line that carries a card's win-rate gap when drawn (IWD): "+12 points" or "-7 points". */
-const iwdFigure = /[+-]\d+ points/;
+/** A line that carries a card's win-rate gap when drawn (IWD): "+12 points" or "−7 points". */
+const iwdFigure = /[+−-]\d+ points/;
 
 function problems(lines: string[]): string[] {
   const bad: string[] = [];
@@ -81,7 +81,7 @@ function fixture(o: Partial<DeckReport> = {}): DeckReport {
       { name: 'Legend B', games: 80, wr: 0.5 },
     ],
     reactCallRate: 0.2,
-    cards: [card('good_one', 0.12), card('good_two', 0.05, 0.6), card('plain', 0, 0.7), card('weak_one', -0.06, 0.5), card('weak_two', -0.09)],
+    cards: [card('good_one', 0.14), card('good_two', 0.05, 0.6), card('plain', 0, 0.7), card('weak_one', -0.06, 0.5), card('weak_two', -0.12)],
     matchups: [
       { opp: 'Easy Rival', games: 100, wr: 0.7, wrFirst: 0.7, wrSecond: 0.7, avgTurns: 9, overtimeRate: 0.2, topCards: [], attackRate: 3 },
       { opp: 'Hard Rival', games: 100, wr: 0.4, wrFirst: 0.4, wrSecond: 0.4, avgTurns: 9, overtimeRate: 0.2, topCards: [], attackRate: 3 },
@@ -127,8 +127,11 @@ describe('insight lines: observations with their sample, never advice from an as
     // no best or worst matchup: the extremes of many small pairings are chance (docs/RANDOMNESS.md, STAT-4)
     expect(lines.join('\n')).not.toMatch(/Best matchup|\*\*Worst/);
     expect(problems(lines)).toEqual([]);
-    expect(lines[1]).toContain('good_one (+12 points, drawn in 120 games)');
-    expect(lines[2]).toContain('weak_two (-9 points, drawn in 120 games)');
+    expect(lines[1]).toMatch(/good_one \(\+14 points, 95% range \+3\.\d to \+24\.\d, drawn in 120 games\)/);
+    // a gap whose range reaches zero is not named, whichever way it points
+    expect(lines[1]).not.toContain('good_two');
+    expect(lines[2]).toContain('weak_two (−12 points, 95% range −');
+    expect(lines[2]).not.toContain('weak_one');
     // the even-seat line and a weaker tempo gap say no more than the numbers either
     const even = insights(fixture({ wrFirst: 0.55, wrSecond: 0.53, overtimeWr: 0.4 }));
     expect(even[0]).toMatch(/^\*\*Seat:\*\* about even in 400 games/);
@@ -139,6 +142,16 @@ describe('insight lines: observations with their sample, never advice from an as
     const decks = (analysis as unknown as { decks: DeckReport[] }).decks;
     expect(decks.length).toBeGreaterThan(0);
     for (const d of decks) expect(problems(d.insights), d.deck).toEqual([]);
+  });
+
+  it('the stored card sentences are the generator’s own words for the stored figures: only cards whose range is clear of zero', () => {
+    const decks = (analysis as unknown as { decks: DeckReport[] }).decks;
+    const nan = (d: DeckReport): DeckReport => ({ ...d, cards: d.cards.map((c) => ({ ...c, iwd: c.iwd ?? Number.NaN, wrNotSeen: c.wrNotSeen ?? Number.NaN })) });
+    const cards = (lines: string[]) => lines.filter((l) => l.startsWith('**Cards most associated'));
+    for (const d of decks) {
+      expect(cards(d.insights), d.deck).toEqual(cards(insights(nan(d))));
+      for (const l of cards(d.insights)) expect(l).toMatch(/95% range/);
+    }
   });
 
   it('no stored report names a best or worst matchup any more: the site copy, every deck’s slice, the full report and the plan', () => {

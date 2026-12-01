@@ -1,6 +1,7 @@
 // One place to look up a deck's season and round-robin statistics (by file or name). Small enough for the Home page's
 // entry chunk; the telemetry report is separate: its slices load through src/data/analysisData.ts (2026-11-24).
 import { REVIEW, SEASONS, type LeaderRow } from '../data/index';
+import { mergeStamps, stamp, stampOf, stampOld, type DataStamp } from './dataStamp';
 
 export type { LeaderRow } from '../data/index';
 
@@ -39,3 +40,26 @@ export function bredInfo(name: string) {
 }
 
 export const pct = (x: number | undefined | null, digits = 0) => (typeof x === 'number' && Number.isFinite(x) ? `${(x * 100).toFixed(digits)}%` : '—');
+
+/** The stamp of the seasons behind a leaderboard row (season 0, the seed data, names nothing). */
+export const leaderStamp = (seasons: Readonly<Record<string, unknown>> | null | undefined): DataStamp =>
+  mergeStamps(
+    Object.keys(seasons ?? {}).map((k) => {
+      const s = S.seasons.find((x) => String(x.season) === k);
+      return stamp(s?.bot, s?.manifest?.simVersion, s?.date);
+    }),
+  ) ?? stamp(null, null);
+/** The round robin's stamp. */
+export const REVIEW_STAMP = stampOf(R.manifest, R.date);
+
+/**
+ * A deck's season rating and round-robin figure for a short summary (a tile, Home): only those measured on the current
+ * simulator, with their stamps. An older one is in the deck page's History block, never beside the power rating.
+ */
+export function currentFigures(st: DeckStats, current?: number): { leader?: NonNullable<DeckStats['leader']> & { stamp: DataStamp }; review?: NonNullable<DeckStats['review']> & { stamp: DataStamp } } {
+  const ls = st.leader && leaderStamp(st.leader.seasons);
+  return {
+    ...(st.leader && ls && !stampOld(ls, current) ? { leader: { ...st.leader, stamp: ls } } : {}),
+    ...(st.review && !stampOld(REVIEW_STAMP, current) ? { review: { ...st.review, stamp: REVIEW_STAMP } } : {}),
+  };
+}

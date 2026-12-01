@@ -9,7 +9,9 @@ import { DeckInsights } from '../components/DeckInsights';
 import { DeckTile } from '../components/DeckIdentity';
 import { ReplayBoard, type ReplayData } from '../components/ReplayBoard';
 import { Wr, Verdict, ToneLegend } from '../components/Num';
+import { rateInterval, rateIntervalText, VERDICT_MIN_GAMES } from '../../lib/rateInterval';
 import { gameDeck, SIM_VERSION } from '../../lib/tournament';
+import { labBase, labSeed } from '../../lib/labSeeds';
 import { gameRunManifest, manifestDeck, type RunManifest } from '../../lib/runManifest';
 import { RunDetails } from '../components/RunDetails';
 import { errorText, isStopped } from '../../sim/pool';
@@ -52,8 +54,8 @@ export function ArenaPage({ q }: { q?: URLSearchParams }) {
   const [report, setReport] = useState<DeckReport | null>(null);
   const [manifest, setManifest] = useState<RunManifest | null>(null);
 
-  // Games run on the worker pool (same seeds as the old in-page loop: game i vs the k-th opponent uses
-  // seed 10_000 + 7i + k, seat B's bot seed + 999, A on the play in even games), so results stay comparable.
+  // Games run on the worker pool, every game of a run on a seed of its own from a base drawn per press (src/lib/labSeeds.ts;
+  // the run's details name it), seat B's bot seed + 999, A on the play in even games.
   const run = async (opps: string[], mode: string) => {
     const dA = findDeck(a);
     if (!dA) return;
@@ -66,13 +68,14 @@ export function ArenaPage({ q }: { q?: URLSearchParams }) {
     let done = 0;
     let shownAt = 0;
     // what these results were measured on; completedGames follows the run
+    const base = labBase();
     const plan = gameRunManifest({
       purpose: 'browser',
       decks: [dA, ...field],
       fieldMode: `matchup-lab:${mode}`,
       fieldDeckIds: field.map((d) => manifestDeck(d).id),
       bot: fast,
-      seedBase: 10_000,
+      seedBase: base,
       seatPolicy: 'alternate',
       plannedGames: total,
       completedGames: 0,
@@ -99,7 +102,7 @@ export function ArenaPage({ q }: { q?: URLSearchParams }) {
           const B = gameDeck(d.deck);
           return Array.from({ length: n }, (_, i) => {
             const first = (i % 2) as PlayerId;
-            const seed = 10_000 + i * 7 + (k + 1);
+            const seed = labSeed(base, k, i, n);
             return pool.run({ a: A, b: B, seed, seedB: seed + 999, first, bot: fast, trace: telemetry }).then(({ rec: g }) => {
               const r = out[k];
               if (telemetry) sums[k * n + i] = g.summary;
@@ -232,6 +235,7 @@ export function ArenaPage({ q }: { q?: URLSearchParams }) {
             <ToneLegend />
             <span className="stat">
               <Wr v={tot.g ? tot.w / tot.g : null} n={tot.g} />
+              {tot.g > 0 && <span className="small muted"> 95% range {rateIntervalText(rateInterval(tot.w, tot.g))}</span>}
             </span>
           </div>
           <table>
@@ -250,7 +254,7 @@ export function ArenaPage({ q }: { q?: URLSearchParams }) {
                 <tr key={r.key}>
                   <td>{r.opp}</td>
                   <td>
-                    <Wr v={r.games ? (r.wins + r.ties / 2) / r.games : null} n={r.games} strong /> <Verdict v={r.games >= 10 ? (r.wins + r.ties / 2) / r.games : null} n={r.games} />
+                    <Wr v={r.games ? (r.wins + r.ties / 2) / r.games : null} n={r.games} strong /> <Verdict v={r.games ? (r.wins + r.ties / 2) / r.games : null} n={r.games} />
                     <div className="bar">
                       <div style={{ width: pct(r.wins + r.ties / 2, r.games) }} />
                     </div>
@@ -269,6 +273,9 @@ export function ArenaPage({ q }: { q?: URLSearchParams }) {
               ))}
             </tbody>
           </table>
+          <p className="small muted">
+            Win% is the raw record, coloured by itself; the word beside it needs {VERDICT_MIN_GAMES} games and a 95% range clear of 50%. Each run draws new games, so running it again adds to what you know.
+          </p>
           <RunDetails m={manifest} />
         </div>
       )}

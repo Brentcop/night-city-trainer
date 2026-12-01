@@ -7,7 +7,7 @@ import { byName } from '../deckLookup';
 import { LegendStrip, OriginBadge, originKind } from '../components/DeckIdentity';
 import { PageHead } from '../components/PageHead';
 import { TITLES_LUCK } from '../../lib/deckLead';
-import { OVERLAP_WORDS, rankRangeText, RANK_RANGE_MEANS, seatEdgeWords } from '../../lib/rankWords';
+import { OVERLAP_WORDS, RANGE_LIMITS_WORDS, rankRangeText, RANK_RANGE_MEANS, seatEdgeWords } from '../../lib/rankWords';
 import { CURRENT_SIM_VERSION, ordinal, ratingsHistorical } from '../../lib/playedRecord';
 import { bandOf, bandWords, SIM_TIER_LETTERS, SIM_TIER_MIN_GAMES, SIM_TIER_STRADDLE_BANDS, simTier, simTierFieldWords, simTierVersionNote } from '../../lib/simTier';
 import { SimTierBadge } from '../components/TierBadges';
@@ -54,7 +54,7 @@ export function RatingsPage() {
           {R.events} events{R.runs ? ` and ${R.runs} rating run${R.runs === 1 ? '' : 's'}` : ''} · {R.games.toLocaleString()} games.
         </b>{' '}
         One model fitted to every tournament game every deck has played: each deck's <b>expected win rate against the whole field</b> (going first and going second
-        averaged), with a bar for the 90% confidence range. {OVERLAP_WORDS} {R.ranks && <>The range beside a rank says {RANK_RANGE_MEANS}.</>} {seatEdgeWords(R.firstPlayerEdge)} {TITLES_LUCK}
+        averaged), with a bar for the 90% confidence range. {OVERLAP_WORDS} {RANGE_LIMITS_WORDS} {R.ranks && <>The range beside a rank says {RANK_RANGE_MEANS}.</>} {seatEdgeWords(R.firstPlayerEdge)} {TITLES_LUCK}
         {ratingsHistorical(R) && <> These games were recorded before the current simulator (v{CURRENT_SIM_VERSION}), so the ratings are historical.</>}
       </PageHead>
       <SimTierNote />

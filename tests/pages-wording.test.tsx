@@ -9,6 +9,8 @@ import { defaultSiteConfig, documentTitle, nextEventPhase, parseSiteConfig, site
 import { EVENT, withLiveCountdown } from '../src/content/event';
 import { leadExpected, leadPct } from '../src/lib/deckLead';
 import { ordinal } from '../src/lib/playedRecord';
+import { stampWords } from '../src/lib/dataStamp';
+import { currentFigures, deckStats } from '../src/lib/deckStats';
 import { BUILTIN } from '../src/lib/browserLibrary';
 import { deckReports } from '../src/data/deckReportsData';
 import { RATINGS, SEASONS } from '../src/data/index';
@@ -45,18 +47,23 @@ describe('UX-8: each headline number is named for its source', () => {
   it('Home calls the Seasons figure a season rating, never "All-time rating", with a proper ordinal', () => {
     const html = renderToStaticMarkup(<RecommendedHeroView d={d} lib={BUILTIN} rep={deckReports(d.file)} />);
     expect(html).not.toContain('All-time rating');
-    expect(html).toContain('Season rating');
+    const figure = currentFigures(deckStats(d.file)).leader;
+    expect(html.includes('Season rating')).toBe(!!figure); // an older simulator's season rating is in the deck page's History only
     // the power rating comes first (STAT-1), with its range, and the Swiss record after it
     expect(html.indexOf('Power rating')).toBeGreaterThan(0);
-    expect(html.indexOf('Power rating')).toBeLessThan(html.indexOf('Season rating'));
+    if (figure) expect(html.indexOf('Power rating')).toBeLessThan(html.indexOf('Season rating'));
     expect(html).toContain(leadExpected(leadOf(d)!));
     if (RATINGS.decks.find((r) => r.name === d.deck.name)?.gamesRecord) expect(html).toMatch(/\) · Swiss \d+% in \d+ games/);
-    expect(html).toContain('vs the meta decks in the breeding seasons');
-    expect(html).toContain(`${ordinal(leader.percentile)} percentile`);
+    if (figure) {
+      expect(html).toContain('vs the meta decks in the breeding seasons');
+      expect(html).toContain(`${ordinal(leader.percentile)} percentile · ${stampWords(figure.stamp)}`);
+    }
   });
   it('the gallery tile says which number is which', () => {
     const html = renderToStaticMarkup(<DeckTile d={d} />);
-    expect(html).toContain('season rating ·');
+    const figure = currentFigures(deckStats(d.file)).leader;
+    if (figure) expect(html).toContain(`season rating · ${ordinal(leader.percentile)} percentile · ${stampWords(figure.stamp)}`);
+    else expect(html).not.toContain('season rating');
     expect(html).not.toMatch(/vs meta · \d+th pct/);
     // the ratings' pool has Swiss games only when it holds a recorded event of the current simulator version; on the
     // re-rating of 2026-11-25 (SIM_VERSION 13, rating runs only, the events are version 9's) no row has a Swiss record, and

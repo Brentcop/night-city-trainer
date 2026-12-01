@@ -10,12 +10,12 @@ import { configTime, nextEventPhase, pageOn, type SiteConfig } from '../../lib/s
 import { useSiteConfig } from '../useSiteConfig';
 import { allDecks } from '../../lib/browserLibrary';
 import type { LibraryDeck } from '../../lib/library';
-import { bredInfo, deckStats, pct } from '../../lib/deckStats';
+import { bredInfo, currentFigures, deckStats, pct } from '../../lib/deckStats';
+import { stamp, stampOld, stampWords } from '../../lib/dataStamp';
 import { leadExpected, leadPct, NOT_RATED, swissWords } from '../../lib/deckLead';
-import { finalsGamesWords, ordinal, tileRecord } from '../../lib/playedRecord';
+import { finalsGamesWords, isHistorical, ordinal, tileRecord } from '../../lib/playedRecord';
 import { DeckTile, LegendStrip, OriginBadge, ColorPips } from '../components/DeckIdentity';
 import { leadOf, recordedRow } from '../components/TierBadges';
-import { Markdown } from '../components/Markdown';
 import { ok, profileHref, StatTile, WrBar } from '../components/DeckStats';
 
 type ReportsModule = typeof import('../../data/deckReportsData');
@@ -77,6 +77,9 @@ function RecommendedHero({ d, backup, lib, own }: { d: LibraryDeck; backup?: Lib
   return <RecommendedHeroView d={d} backup={backup} lib={lib} rep={useDeckReports(d.file)} own={own} />;
 }
 
+/** A deck's finals can be of the current simulator only if some season is: else no place is kept for them while they load. */
+const FINALS_MAY_SHOW = SEASONS.seasons.some((s) => !isHistorical(s.manifest?.simVersion));
+
 /** The hero itself; `rep` undefined = the deck's reports are still loading (a placeholder tile keeps the finals' place). */
 /** `own`: the site owner's featured deck (home.featuredDeck) rather than the generated recommendation. */
 export function RecommendedHeroView({ d, backup, lib, rep, own }: { d: LibraryDeck; backup?: LibraryDeck; lib: readonly LibraryDeck[]; rep: DeckReports | undefined; own?: boolean }) {
@@ -87,14 +90,11 @@ export function RecommendedHeroView({ d, backup, lib, rep, own }: { d: LibraryDe
   const loading = rep === undefined;
   const lead = leadOf(d);
   const played = tileRecord(recordedRow(d));
-  const finals = rep?.finals?.overall ?? st.leader?.finals;
-  const tips = own
-    ? '' // the recommendation's seat advice belongs to the recommended deck
-    : RECOMMENDATION.split('\n')
-        .filter((l) => l.startsWith('- '))
-        .slice(0, 1) // keep Home short: seat advice only; the rest is on the deck profile
-        .join('\n');
-  const h2h = (rep?.h2h ?? []).slice().sort((a, b) => a.opp.localeCompare(b.opp));
+  // only figures of the current simulator, each with its bot, version and day; older ones are in the deck page's History
+  const { leader } = currentFigures(st);
+  const fs = rep?.finals && stamp(rep.finals.bot, rep.finals.simVersion, rep.finals.date);
+  const finals = rep?.finals && fs && !stampOld(fs) ? { overall: rep.finals.overall, words: `${finalsGamesWords(rep.finals.games, rep.finals.bot)} vs the meta archetypes · ${stampWords(fs)}` } : null;
+  const h2h = (rep?.h2h ?? []).filter((r) => !isHistorical(r.simVersion)).sort((a, b) => a.opp.localeCompare(b.opp));
   return (
     <div className="rec-hero">
       <LegendStrip legends={d.deck.legends} height={190} />
@@ -119,26 +119,26 @@ export function RecommendedHeroView({ d, backup, lib, rep, own }: { d: LibraryDe
             label="Power rating"
             caption={`${lead ? leadExpected(lead) : NOT_RATED}${played ? ` · ${swissWords(played)}` : ''}`}
           />
-          {loading ? (
+          {loading && FINALS_MAY_SHOW ? (
             <div className="dp-tile is-loading" aria-hidden="true">
               <div className="dp-tile-val">&nbsp;</div>
               <div className="dp-tile-label">Finals vs meta</div>
               <div className="dp-tile-cap">&nbsp;</div>
             </div>
           ) : (
-            ok(finals) && <StatTile value={pct(finals)} label="Finals vs meta" caption={rep.finals ? `${finalsGamesWords(rep.finals.games, rep.finals.bot)} vs the meta archetypes` : undefined} />
+            finals && ok(finals.overall) && <StatTile value={pct(finals.overall)} label="Finals vs meta" caption={finals.words} />
           )}
-          {st.leader && ok(st.leader.rating) && (
+          {leader && ok(leader.rating) && (
             <StatTile
-              value={pct(st.leader.rating)}
+              value={pct(leader.rating)}
               label="Season rating"
-              caption={`vs the meta decks in the breeding seasons · #${st.leader.rank} of ${st.leader.of}${ok(st.leader.percentile) ? ` · ${ordinal(st.leader.percentile)} percentile` : ''}`}
+              caption={`vs the meta decks in the breeding seasons · #${leader.rank} of ${leader.of}${ok(leader.percentile) ? ` · ${ordinal(leader.percentile)} percentile` : ''} · ${stampWords(leader.stamp)}`}
             />
           )}
         </div>
         {h2h.length > 0 && (
           <div className="dp-bars">
-            <div className="small muted">Head-to-heads vs the top meta threats</div>
+            <div className="small muted">Head-to-heads vs the top meta threats, on the current simulator</div>
             {h2h.map((r) => (
               <div key={r.opp} className="dp-bar-row">
                 <span className="dp-bar-name" title={r.opp}>
@@ -151,7 +151,6 @@ export function RecommendedHeroView({ d, backup, lib, rep, own }: { d: LibraryDe
             ))}
           </div>
         )}
-        {tips && <Markdown text={tips} />}
         <div className="row">
           <a className="rec-see" href={profileHref(d.file)}>
             See full stats →

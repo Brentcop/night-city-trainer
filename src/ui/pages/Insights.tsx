@@ -112,8 +112,8 @@ export function InsightsPage({ initial, view: initialView }: { initial?: string;
           <>
             <p className="muted small">
               Statistics from bot-vs-bot telemetry. "Δ when drawn" compares the win rate in games where the card was drawn with games where it
-              was not (like 17lands' IWD). It shows how much a card matters, not just how good it looks. Small samples are noisy, so trust
-              numbers with 100+ games behind them.
+              was not (like 17lands' IWD). It is an association, not a card's value, and each gap has a 95% range: a card is listed as drawn more in
+              wins or losses only when its range is clear of zero.
             </p>
             {full ? <DeckInsights r={full} /> : r ? <p className="muted">Loading {r.deck}…</p> : null}
           </>

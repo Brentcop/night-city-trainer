@@ -3,6 +3,9 @@ import { GUIDES } from '../../content/guides';
 import { Markdown } from '../components/Markdown';
 import { MentionText } from '../components/CardMention';
 import { REVIEW } from '../../data/index';
+import { REVIEW_STAMP } from '../../lib/deckStats';
+import { stampOld, stampWords } from '../../lib/dataStamp';
+import { matchupVerdict, rateIntervalText } from '../../lib/rateInterval';
 import { useTelemetryReport } from '../useTelemetryReport';
 import { withLiveCountdown } from '../../content/event';
 import { DeckInsights } from '../components/DeckInsights';
@@ -18,13 +21,16 @@ function simTable(name: string): string | null {
   const rank = R.decks.findIndex((d) => d.name === name) + 1;
   const lines = Object.entries(row)
     .sort((a, b) => b[1] - a[1])
-    .map(([opp, v]) => `| ${opp} | ${Math.round(v * 100)}% | ${v >= 0.6 ? 'favoured' : v >= 0.45 ? 'close' : 'unfavoured'} |`);
+    .map(([opp, v]) => {
+      const m = matchupVerdict(v, R.games);
+      return `| ${opp} | ${Math.round(v * 100)}% | ${rateIntervalText(m)} | ${m.word} |`;
+    });
   return [
     `## Sim matchups`,
-    `Bot round robin (${R.date.slice(0, 10)}, ${R.games} games per pairing): **${((me?.winRate ?? 0) * 100).toFixed(1)}% overall, rank ${rank} of ${R.decks.length}.**`,
+    `Bot round robin, ${R.games} games per pairing (${stampWords(REVIEW_STAMP)}${stampOld(REVIEW_STAMP) ? '; an older simulator, so this is history' : ''}): **${((me?.winRate ?? 0) * 100).toFixed(1)}% overall, rank ${rank} of ${R.decks.length}.**`,
     '',
-    '| Opponent | Win % | Read |',
-    '|---|---|---|',
+    '| Opponent | Win % | 95% range | Read |',
+    '|---|---|---|---|',
     ...lines,
   ].join('\n');
 }

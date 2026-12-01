@@ -16,7 +16,7 @@ import { ANALYSIS_SUMMARY, telemetrySummary } from '../../data/analysisData';
 import { deckReports, reportsSimVersion } from '../../data/deckReportsData';
 import { mergeStamps, stamp, stampOf, type DataStamp } from '../../lib/dataStamp';
 import { StampLine } from './DataStamp';
-import { deckStats, pct, statsName } from '../../lib/deckStats';
+import { deckStats, leaderStamp, pct, statsName } from '../../lib/deckStats';
 import type { LibraryDeck } from '../../lib/library';
 import { CURRENT_SIM_VERSION, SMALL_SAMPLE, deckRecord, h2hFor, ordinal, ratedGamesWords, type DeckRecord, type Finish, type H2HFile, type MatchLine } from '../../lib/deckRecord';
 import { profileHref } from './DeckStats';
@@ -47,14 +47,6 @@ const EVENT = new Map(EVENTS.map((e) => [e.id, e]));
 export const finishesStamp = (fs: readonly Finish[]): DataStamp | null =>
   mergeStamps(fs.map((x) => stamp((EVENT.get(x.id) as { bot?: string } | undefined)?.bot, EVENT.get(x.id)?.simVersion, x.date)));
 export const h2hStamp = (file: H2HFile | null | undefined): DataStamp => stampOf(file?.manifest);
-/** The stamp of the seasons behind a leaderboard row (season 0, the seed data, names nothing). */
-export const leaderStamp = (seasons: Readonly<Record<string, unknown>> | null | undefined): DataStamp =>
-  mergeStamps(
-    Object.keys(seasons ?? {}).map((k) => {
-      const s = SEASONS.seasons.find((x) => String(x.season) === k);
-      return stamp(s?.bot, s?.manifest?.simVersion, s?.date);
-    }),
-  ) ?? stamp(null, null);
 export const finalsStamp = (x: { bot?: string; simVersion?: number; date?: string }): DataStamp => stamp(x.bot, x.simVersion, x.date);
 const VERSIONS = { telemetry: ANALYSIS_SUMMARY.manifest?.simVersion, seasons: seasonVersions(SEASONS.seasons) };
 

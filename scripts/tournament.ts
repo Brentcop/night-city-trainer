@@ -4,7 +4,8 @@
 //   npx tsx scripts/tournament.ts [--events 12] [--start N] [--field all] [--rounds auto] [--top 8] [--bo 3] [--bot hard] [--threads N] [--force]
 //
 //   --start   id of the first event (default: one past the highest event recorded or archived in data/events/archive/,
-//             so an archived id is never reused). The event id is also its seed.
+//             so an archived id is never reused). The event id is also its seed, so an id of 1000 or more is refused
+//             (its games would use the rating series' seeds).
 //   --force   allow overwriting events that are already recorded (otherwise the run refuses before playing anything)
 //   --field   all | meta | ladder | original | guide | shared | top16 | a comma list of deck files/names (e.g. meta-rry-smasher-aggro,s2-08-explorer-rrg)
 //   --allow-same-lists   enter decks whose lists are the same (see "One entry per list" below)
@@ -54,7 +55,7 @@ import { cutSize, formatLabel, runTournament, type BestOf, type BotLevel, type E
 import type { MatchJob, MatchResult } from './worker';
 import { buildH2H } from './build-h2h';
 import { rebuildEvidence } from './build-evidence';
-import { buildEvent, fieldPool, pickField, PRESET_KEYS, type BuiltEvent } from './tournament-setup';
+import { buildEvent, eventIdProblem, fieldPool, pickField, PRESET_KEYS, type BuiltEvent } from './tournament-setup';
 import { REGIONAL_PRESETS, SCALED_NOTE, TWO_DAY_NOT_MODELLED, twoDayWords } from '../src/lib/twoDay';
 import { leftOutLine } from '../src/lib/distinctLists';
 
@@ -97,6 +98,13 @@ const BOT = V.bot as BotLevel;
 const FIELD = V.field;
 const RECORD = V.record !== 'false';
 const THREADS = Math.min(V.threads, 16);
+
+// ---------------------------------------------------------------- refuse ids that meet the rating series' seeds
+const idProblem = eventIdProblem(START, EVENTS);
+if (idProblem) {
+  console.error(`error: ${idProblem}.\nRun with --help for usage.`);
+  process.exit(2);
+}
 
 // ---------------------------------------------------------------- refuse to overwrite recorded events
 const planned = Array.from({ length: EVENTS }, (_, k) => START + k);

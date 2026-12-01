@@ -1,5 +1,6 @@
 // Aggregate game summaries into per-deck / per-matchup statistics and plain-language insights.
 import { CARD_BY_ID, cardLabel } from '../engine/cards';
+import { drawGap, gapIntervalText, gapSide, pointsText, type DrawGap } from '../lib/rateInterval';
 import type { PlayerSummary } from './summarize';
 
 export interface CardStat {
@@ -26,7 +27,8 @@ export interface MatchupStat {
   wrSecond: number;
   avgTurns: number;
   overtimeRate: number;
-  topCards: { name: string; iwd: number; n: number }[];
+  /** the cards with the largest gap when drawn here; `lo` / `hi` its 95% interval (absent: a side under 20 games, or a report from before 2026-12-01) */
+  topCards: { name: string; iwd: number; n: number; lo?: number; hi?: number }[];
   attackRate: number; // attacks on gig area per game
 }
 
@@ -138,7 +140,10 @@ export function analyzeDeck(deck: string, all: PlayerSummary[]): DeckReport {
       const cs = cardStats(gs, 6)
         .filter((c) => !isNaN(c.iwd))
         .slice(0, 4)
-        .map((c) => ({ name: c.name, iwd: c.iwd, n: c.seenGames }));
+        .map((c) => {
+          const g = drawGap(c, gs.length);
+          return { name: c.name, iwd: c.iwd, n: c.seenGames, ...(g ? { lo: g.lo, hi: g.hi } : {}) };
+        });
       return {
         opp,
         games: gs.length,
@@ -201,17 +206,23 @@ export function insights(r: DeckReport): string[] {
     if (Math.abs(seat) >= 0.06) out.push(`**Seat:** in ${games(r.games)}, this list won ${pct(r.wrFirst)} on the play and ${pct(r.wrSecond)} on the draw.`);
     else out.push(`**Seat:** about even in ${games(r.games)} (${pct(r.wrFirst)} on the play, ${pct(r.wrSecond)} on the draw).`);
   }
-  const good = r.cards.filter((c) => !isNaN(c.iwd) && c.iwd >= 0.04).slice(0, 4);
+  // only cards whose 95% interval is clear of zero (docs/RANDOMNESS.md §5: a 4-point bar listed 364 rows, 143 of them clear)
+  const gaps = r.cards.flatMap((c) => {
+    const g = drawGap(c, r.games);
+    return g && gapSide(g) ? [{ c, g }] : [];
+  });
+  const one = ({ c, g }: { c: CardStat; g: DrawGap }) => `${c.name} (${pointsText(g.gap)} points, 95% range ${gapIntervalText(g)}, drawn in ${games(c.seenGames)})`;
+  const good = gaps.filter((x) => x.g.gap > 0).sort((a, b) => b.g.gap - a.g.gap).slice(0, 4);
   if (good.length)
     out.push(
-      `**Cards most associated with wins:** ${good.map((c) => `${c.name} (+${Math.round(c.iwd * 100)} points, drawn in ${games(c.seenGames)})`).join(', ')}. ` +
-        `Games where each was drawn were won that many points more often than games where it was not, over ${games(r.games)}. ${IWD_CAVEAT}`,
+      `**Cards most associated with wins:** ${good.map(one).join(', ')}. ` +
+        `Games where each was drawn were won that many points more often than games where it was not, over ${games(r.games)}; only cards whose range is above zero are named. ${IWD_CAVEAT}`,
     );
-  const weak = [...r.cards].filter((c) => !isNaN(c.iwd) && c.iwd <= -0.04).sort((a, b) => a.iwd - b.iwd).slice(0, 3);
+  const weak = gaps.filter((x) => x.g.gap < 0).sort((a, b) => a.g.gap - b.g.gap).slice(0, 3);
   if (weak.length)
     out.push(
-      `**Cards most associated with losses:** ${weak.map((c) => `${c.name} (${Math.round(c.iwd * 100)} points, drawn in ${games(c.seenGames)})`).join(', ')}. ` +
-        `Games where each was drawn were won that many points less often than games where it was not, over ${games(r.games)}. ${IWD_CAVEAT}`,
+      `**Cards most associated with losses:** ${weak.map(one).join(', ')}. ` +
+        `Games where each was drawn were won that many points less often than games where it was not, over ${games(r.games)}; only cards whose range is below zero are named. ${IWD_CAVEAT}`,
     );
   const sellers = r.cards.filter((c) => c.soldRate >= 0.45).sort((a, b) => b.soldRate - a.soldRate).slice(0, 4);
   if (sellers.length)

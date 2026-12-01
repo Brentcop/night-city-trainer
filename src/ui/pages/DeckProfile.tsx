@@ -10,12 +10,12 @@ import { deckColorSplit } from '../../lib/colorSplit';
 import { DeckColorLine } from '../components/ColorBreakdown';
 import { allDecks, BUILTIN } from '../../lib/browserLibrary';
 import type { LibraryDeck } from '../../lib/library';
-import { bredInfo, deckStats, pct, statsName } from '../../lib/deckStats';
+import { bredInfo, deckStats, leaderStamp, pct, REVIEW_STAMP, statsName } from '../../lib/deckStats';
 import { finalsGamesWords, ordinal } from '../../lib/playedRecord';
 import { extremes, type H2HFile, type Finish } from '../../lib/deckRecord';
 import { mergeStamps, stamp, stampOf, stampOld, type DataStamp } from '../../lib/dataStamp';
 import { withoutBracketed } from '../../lib/proseFigures';
-import { REVIEW, SEASONS } from '../../data/index';
+import { SEASONS } from '../../data/index';
 import { ANALYSIS_SUMMARY } from '../../data/analysisData';
 import type { DeckReport } from '../../analysis/analyze';
 import { classify } from '../../ai/archetype';
@@ -29,7 +29,7 @@ import { deckReports } from '../../data/deckReportsData';
 import { useTelemetryReport } from '../useTelemetryReport';
 import { CurveAndTypes } from '../components/DeckCurve';
 import { DeckStructure } from '../components/DeckCards';
-import { DeckRecordPanel, finalsStamp, finishesStamp, h2hLines, h2hStamp, leaderStamp, needsEventH2H, RATINGS_STAMP, recordFor, useEventH2H } from '../components/DeckRecord';
+import { DeckRecordPanel, finalsStamp, finishesStamp, h2hLines, h2hStamp, needsEventH2H, RATINGS_STAMP, recordFor, useEventH2H } from '../components/DeckRecord';
 import { GamePlanPanel, noteFigures } from '../components/GamePlan';
 import { DeckSynergies, oldSynergyRows, synergyStamp } from '../components/DeckSynergies';
 import { recordedRow, recordedSource } from '../components/TierBadges';
@@ -273,7 +273,7 @@ export function ProfileView({ d, lib, actions, data }: { d: LibraryDeck; lib: re
           {
             key: 'review',
             title: `Grand-final round robin · #${st.review.rank} of ${st.review.of}`,
-            stamp: stampOf(REVIEW.manifest, REVIEW.date),
+            stamp: REVIEW_STAMP,
             caption: `Every top deck played every other ${st.review.games} times. Overall ${pct(st.review.winRate, 1)}.`,
             body: <ReviewBody rows={reviewRows} />,
           },

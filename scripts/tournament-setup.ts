@@ -26,6 +26,15 @@ import {
 } from '../src/lib/eventFormats';
 import { REGIONAL_PRESETS, scaledTwoDay, type TwoDayFormat } from '../src/lib/twoDay';
 
+/** The highest event id: an id is also the event's seed (× 1,000,000), and the rating series' seeds start at 1,000,000,000. */
+export const MAX_EVENT_ID = 999;
+
+/** Why these event ids can't be played, or null: from 1000 on their games would share seeds with the rating series' (docs/RANDOMNESS.md §3.4). */
+export const eventIdProblem = (first: number, events: number): string | null =>
+  first + events - 1 > MAX_EVENT_ID
+    ? `--start ${first} with ${events} event${events === 1 ? '' : 's'} reaches event ${first + events - 1}: an event id is also its seed, and from event ${MAX_EVENT_ID + 1} on its games would use the rating series' seeds`
+    : null;
+
 export interface SetupFlags {
   /** undefined = inferred: matches with --matches, single-elim with --bracket, otherwise swiss */
   format?: EventFormat;

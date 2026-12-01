@@ -13,6 +13,7 @@ import { DECK_REPORTS, deckReports } from '../src/data/deckReportsData';
 import { ANALYSIS_SUMMARY, loadTelemetryReport, telemetrySummary } from '../src/data/analysisData';
 import { TOURNAMENT_INDEX } from '../src/data/tournamentIndex';
 import { recordedEventCount } from '../src/lib/deckLab';
+import { CURRENT_SIM_VERSION } from '../src/lib/playedRecord';
 import { setArtEnabled } from '../src/ui/art';
 
 const ROOT = path.resolve(__dirname, '..');
@@ -115,15 +116,23 @@ describe('Home data at runtime', () => {
     const m = await a;
     expect(m?.deckReports(pick.file)).toEqual(deckReports(pick.file));
   });
-  it('the hero keeps a placeholder for the finals tile while they load, then shows the number', () => {
+  it('the hero shows finals of the current simulator only, with their stamp, and keeps their place while they load when there can be any', () => {
     setArtEnabled(false);
+    const rep = deckReports(pick.file);
+    const some = SEASONS.seasons.some((s) => s.manifest?.simVersion === CURRENT_SIM_VERSION);
     const loading = renderToStaticMarkup(<RecommendedHeroView d={pick} lib={BUILTIN} rep={undefined} />);
-    expect(loading).toContain('dp-tile is-loading');
-    expect(loading).toContain('Finals vs meta');
     expect(loading).toContain(pick.deck.name);
-    const done = renderToStaticMarkup(<RecommendedHeroView d={pick} lib={BUILTIN} rep={deckReports(pick.file)} />);
-    expect(done).not.toContain('is-loading');
-    expect(done).toContain('Finals vs meta');
+    expect(loading.includes('dp-tile is-loading')).toBe(some);
+    const at = (simVersion: number) => renderToStaticMarkup(<RecommendedHeroView d={pick} lib={BUILTIN} rep={{ ...rep, finals: { ...rep.finals!, simVersion, bot: 'hard', date: '2026-11-30' } }} />);
+    const current = at(CURRENT_SIM_VERSION);
+    expect(current).not.toContain('is-loading');
+    expect(current).toContain('Finals vs meta');
+    expect(current).toContain(`Hard bot · simulator v${CURRENT_SIM_VERSION} · 2026-11-30`);
+    expect(at(CURRENT_SIM_VERSION - 1)).not.toContain('Finals vs meta');
+  });
+  it('the hero copies no sentence from the recommendation’s old telemetry (its seat line was measured on 1,200 games of another bot)', () => {
+    const html = renderToStaticMarkup(<RecommendedHeroView d={pick} lib={BUILTIN} rep={{}} />);
+    expect(html).not.toMatch(/1200 games|on the play and/);
   });
 });
 

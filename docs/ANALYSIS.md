@@ -40,14 +40,14 @@ For each player in each game, the summary records:
 
 ## 3. Aggregation (`src/analysis/analyze.ts`)
 - **Card impact:**
-  - win rate when seen and when not seen, and the difference (IWD);
+  - win rate when seen and when not seen, and the difference (IWD), shown with Newcombe's 95% interval (`drawGap` in `src/lib/rateInterval.ts`, the card facts' interval; none when a side has under 20 games). The insight sentences and the page's lists name only cards whose interval is clear of zero;
   - win rate when played and average turn played;
   - sell rate and win rate in the opening hand;
   - Gigs stolen per game.
 - **Tempo:** P(win | ahead / even / behind after own turn N), and the average Gig differential in wins vs losses.
 - **Seat and mulligan:** win rate on the play vs on the draw; mulligan rate and win rate after a mulligan.
 - **Legends:** win rate by first Legend flipped, and the share of Calls made as reactions.
-- **Matchups:** win rate per opponent, play/draw split, game length, overtime rate, and the cards with the highest IWD in that matchup.
+- **Matchups:** win rate per opponent, play/draw split, game length, overtime rate, and the cards with the highest IWD in that matchup, with their intervals (the page shows only those above zero beyond the interval).
 - **Adjusted card impact** (INFO-2, `src/analysis/impactAdjusted.ts`, optional: `npm run sim -- analyze --impact-adjusted --out DIR` → `DIR/impact-adjusted-latest.{json,md}`). The plain IWD pools every game, so a card drawn mostly in long games takes their win rate, and the opponent and seat mix differ between "seen" and "not seen". The adjusted estimate:
   - landmark: at own turn T (1–4) compares "seen by then" with "not seen by then" among the games still running at T (each summary now carries `seenAt`, the global turn a card was first seen; 0 = kept opening hand), combined over T by inverse variance, with the weighted mean of the per-T standard errors as a conservative standard error;
   - inside each opponent list × seat stratum, combined with Mantel–Haenszel weights n1·n0/(n1+n0);
