@@ -96,7 +96,7 @@ describe('ratings from an older simulator', () => {
     vi.doUnmock('../src/data/index');
     vi.resetModules();
   });
-  it('are marked on the tile, in the pickers and on the deck page', async () => {
+  it('are marked on the tile and in the pickers, and under History on the deck page', async () => {
     vi.resetModules();
     vi.doMock('../src/data/index', async (orig) => {
       const m = await orig<typeof import('../src/data/index')>();
@@ -104,10 +104,16 @@ describe('ratings from an older simulator', () => {
     });
     const Tile = (await import('../src/ui/components/DeckIdentity')).DeckTile;
     const tail = (await import('../src/ui/components/DeckPicker')).deckOptionTail;
-    const { DeckRecordPanel } = await import('../src/ui/components/DeckRecord');
+    const { DeckProfilePage } = await import('../src/ui/pages/DeckProfile');
     const d = BUILTIN.find((x) => leadOf(x) && !leadOf(x)!.small)!;
     expect(renderToStaticMarkup(<Tile d={d} />)).toContain('expected vs the library (older simulator)');
     expect(tail(d)).toContain('(older simulator)');
-    expect(renderToStaticMarkup(<DeckRecordPanel d={d} headingId="h" />)).toMatch(/expected vs the library \(90% range [\d.]+–[\d.]+\) \(older simulator\)/);
+    // the deck page keeps it under History, with its version (STAT-4: tests/deck-old-data.test.tsx)
+    const page = renderToStaticMarkup(<DeckProfilePage file={d.file} />);
+    const [open, history] = page.split('<details class="panel dp-history">');
+    expect(open).toContain('Not rated yet');
+    expect(open).not.toContain(leadExpected(leadOf(d)!));
+    expect(history).toContain(`${leadPct(leadOf(d)!.v)}</b> expected vs the library as it was`);
+    expect(history).toContain(`simulator v${CURRENT_SIM_VERSION - 1}`);
   });
 });

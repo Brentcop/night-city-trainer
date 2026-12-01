@@ -1,5 +1,6 @@
 import type { Provenance } from '../../lib/library';
 import { safeHref } from './Markdown';
+import { withoutBracketed } from '../../lib/proseFigures';
 
 /** The longest link text shown in full; a longer address is cut (the link itself stays whole). */
 export const LINK_TEXT_MAX = 72;
@@ -14,8 +15,8 @@ export function linkText(url: string, max = LINK_TEXT_MAX): string {
   return [...t].length > max ? `${[...t].slice(0, max - 1).join('')}…` : t;
 }
 
-/** Full provenance block: origin, author, source link, credits, parents, date. */
-export function ProvenanceBlock({ prov }: { prov: Provenance }) {
+/** Full provenance block: origin, author, source link, credits, parents, date. `figures` false: the forge line without its bracketed figures. */
+export function ProvenanceBlock({ prov, figures = true }: { prov: Provenance; figures?: boolean }) {
   if (!prov.origin && !prov.author) return null;
   return (
     <div className="kv small" style={{ margin: '6px 0' }}>
@@ -77,7 +78,7 @@ export function ProvenanceBlock({ prov }: { prov: Provenance }) {
       {prov.forged && (
         <>
           <span className="muted">Forge changes</span>
-          <span>{prov.forged}</span>
+          <span>{figures ? prov.forged : withoutBracketed(prov.forged)}</span>
         </>
       )}
     </div>

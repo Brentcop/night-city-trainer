@@ -14,8 +14,8 @@ import ratingsJson from './ratings.json';
 import seasonsJson from './seasons.json';
 import reviewJson from './review.json';
 
-/** A file's run manifest, where only the simulator version is read in the UI. */
-export type Versioned = { manifest?: { simVersion?: number } };
+/** A file's run manifest, where the UI reads the simulator version, the bot and the day (src/lib/dataStamp.ts). */
+export type Versioned = { manifest?: { simVersion?: number; bot?: { level?: string }; createdAt?: string } };
 
 // ---------------------------------------------------------------- ratings.json (scripts/ratings.ts)
 export interface RatingsRow extends RatingRow {
@@ -106,7 +106,7 @@ export interface SeasonsData extends Versioned {
 export const SEASONS = seasonsJson as unknown as SeasonsData;
 
 // ---------------------------------------------------------------- review.json (round robin, scripts/review.ts)
-export interface ReviewData {
+export interface ReviewData extends Versioned {
   date: string;
   games: number;
   bot: string;

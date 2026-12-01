@@ -1,5 +1,6 @@
 // A deck's recorded results in one summary: tournament games and win rate, seat split, record against the meta,
-// best and worst matchups, event finishes, power rank, and whether the numbers predate the current simulator.
+// best and worst matchups, event finishes and power rank. Only figures of the current simulator (ROADMAP3 STAT-4): a source
+// of another version, or of none it names, is never picked; it is kept apart (`old…`) for the page's History block.
 // Pure: every source is passed in, so the Home page, the gallery and the profile can each bind only the data they load.
 // The season leaderboard row is judged on its own seasons (staleLeaderRow, src/lib/parentStrength.ts), never on the
 // seasons file's minimum version: a row with only current seasons behind it is current.
@@ -41,7 +42,7 @@ export interface H2HFile {
   /** the shrunk estimate of i beating j per entry of `pairs` (src/lib/h2hModel.ts; absent in older files) */
   shrunk?: number[];
   /** the pool's simulator version (absent in older files) */
-  manifest?: { simVersion?: number | null };
+  manifest?: { simVersion?: number | null; bot?: { level?: string } | null; createdAt?: string };
 }
 
 export interface RecordSources {
@@ -63,9 +64,10 @@ export interface RecordSources {
   leader?: { rank: number; of: number; rating: number; vsMeta: number; metaG: number; percentile: number; seasons?: Readonly<Record<string, unknown>> | null };
   /**
    * simulator version of each non-event source, from its manifest; missing means it predates versioning (historical).
+   * `reports` is the finals' and the head-to-head runs', `finals` the finals' alone when they differ.
    * `seasons` is each recorded season's own version (seasonVersions in src/lib/parentStrength.ts; null: none recorded).
    */
-  versions?: { reports?: number; telemetry?: number; seasons?: Readonly<Record<string, number | null>>; h2h?: number | null };
+  versions?: { reports?: number; finals?: number; telemetry?: number; seasons?: Readonly<Record<string, number | null>>; h2h?: number | null };
   simVersion?: number;
   /** whether a name is a library deck's: lets a finish of the deck's second entry ("X #2") count (eventFinishes) */
   isDeck?: (name: string) => boolean;
@@ -82,37 +84,39 @@ export interface Finish {
   champion: boolean;
 }
 
+export interface TournamentRecord {
+  games: number;
+  /** Swiss game record (top-cut games count in `games` only) */
+  won: number;
+  lost: number;
+  wr: number | null;
+  expected: { v: number; lo: number; hi: number };
+  wrMeta: number | null;
+  rank: number;
+  of: number;
+  events: number;
+  titles: number;
+  top8: number;
+  matches: string;
+}
+
 export interface DeckRecord {
+  /** anything at all is recorded, older figures included */
   hasAny: boolean;
-  tournament?: {
-    games: number;
-    /** Swiss game record (top-cut games count in `games` only) */
-    won: number;
-    lost: number;
-    wr: number | null;
-    expected: { v: number; lo: number; hi: number };
-    wrMeta: number | null;
-    rank: number;
-    of: number;
-    events: number;
-    titles: number;
-    top8: number;
-    matches: string;
-  };
+  /** from the power ratings, when they were fitted on the current simulator */
+  tournament?: TournamentRecord;
+  /** the same from ratings of an older simulator (then `tournament` is absent) */
+  oldTournament?: TournamentRecord;
+  /** finishes in events of the current simulator, newest first; `oldFinishes` the others */
   finishes: Finish[];
+  oldFinishes: Finish[];
   seats?: { first: number; second: number; firstN: number | null; secondN: number | null; games: number; source: 'finals' | 'h2h' | 'telemetry' };
   vsMeta?: { wr: number; n: number; source: 'finals' | 'seasons' };
   matchups?: { best: MatchLine; worst: MatchLine | null; count: number; source: 'finals' | 'h2h' | 'events' };
+  /** the season leaderboard row, when every season behind it ran on the current simulator (staleLeaderRow) */
   leader?: RecordSources['leader'];
-  /**
-   * some of the numbers were recorded before the current simulator (or carry no version, which means the same). Event
-   * finishes are not among them: their age is `finishesHistorical`, said where the finishes are shown, so a deck whose
-   * ratings are current is not marked historical for finishes in older events (2026-11-25, the first bump that kept
-   * its events listed).
-   */
-  historical: boolean;
-  /** some event finish is from an event recorded before the current simulator (or with no version) */
-  finishesHistorical: boolean;
+  /** some source was left out because it was recorded before the current simulator (or carries no version, which means the same) */
+  older: boolean;
 }
 
 const ok = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
@@ -197,12 +201,19 @@ export function deckRecord(src: RecordSources): DeckRecord {
   const rows = src.ratings?.decks ?? [];
   const ri = rows.findIndex((r) => r.name === src.name);
   const row = ri >= 0 ? rows[ri] : undefined;
-  const rec: DeckRecord = { hasAny: false, finishes: eventFinishes(src.name, events, src.isDeck), historical: false, finishesHistorical: false };
-  const used: boolean[] = []; // historical flag of every source that contributed
+  const finishes = eventFinishes(src.name, events, src.isDeck);
+  const oldEvents = new Set(events.filter((e) => isHistorical(e.simVersion, current)).map((e) => e.id));
+  const rec: DeckRecord = { hasAny: false, finishes: finishes.filter((f) => !oldEvents.has(f.id)), oldFinishes: finishes.filter((f) => oldEvents.has(f.id)), older: false };
+  let older = rec.oldFinishes.length > 0;
+  /** whether a source of this age is shown in the open; one that is not is noted as left out */
+  const open = (old: boolean) => {
+    if (old) older = true;
+    return !old;
+  };
 
   if (row && row.games > 0) {
     const wl = parseWL(row.gamesRecord);
-    rec.tournament = {
+    const t: TournamentRecord = {
       games: row.games,
       won: wl?.[0] ?? 0,
       lost: wl?.[1] ?? 0,
@@ -216,51 +227,40 @@ export function deckRecord(src: RecordSources): DeckRecord {
       top8: row.top8,
       matches: row.matches,
     };
-    used.push(ratingsHistorical(src.ratings, events, current));
+    if (open(ratingsHistorical(src.ratings, events, current))) rec.tournament = t;
+    else rec.oldTournament = t;
   }
-  if (rec.finishes.length) rec.finishesHistorical = events.filter((e) => rec.finishes.some((f) => f.id === e.id)).some((e) => isHistorical(e.simVersion, current));
 
-  const finals = src.finals && src.finals.rows.length ? src.finals : undefined;
-  if (finals) {
-    const t = seatTotals(finals.rows);
-    if (t.fg > 0 && t.sg > 0) rec.seats = { first: t.fw / t.fg, second: t.sw / t.sg, firstN: t.fg, secondN: t.sg, games: t.fg + t.sg, source: 'finals' };
-    if (ok(finals.overall)) rec.vsMeta = { wr: finals.overall, n: finals.games, source: 'finals' };
-    used.push(isHistorical(v.reports, current));
+  const reported = (list: MatchLine[] | undefined, version: number | undefined) => (list?.length && open(isHistorical(version, current)) ? list : undefined);
+  const finalRows = reported(src.finals?.rows, v.finals ?? v.reports);
+  const runRows = reported(src.h2h, v.reports);
+  const tel = src.telemetry && src.telemetry.games > 0 && open(isHistorical(v.telemetry, current)) ? src.telemetry : undefined;
+  // the head-to-head file's own pool (rating runs as well as events) when its version is known, else the events
+  const pairRows = src.eventH2H?.length && open(v.h2h !== undefined ? isHistorical(v.h2h, current) : ratingsHistorical(undefined, events, current)) ? src.eventH2H : undefined;
+
+  for (const [list, source] of [[finalRows, 'finals'], [runRows, 'h2h']] as const) {
+    if (rec.seats || !list) continue;
+    const t = seatTotals(list);
+    if (t.fg > 0 && t.sg > 0) rec.seats = { first: t.fw / t.fg, second: t.sw / t.sg, firstN: t.fg, secondN: t.sg, games: t.fg + t.sg, source };
   }
-  if (!rec.seats && src.h2h?.length) {
-    const t = seatTotals(src.h2h);
-    if (t.fg > 0 && t.sg > 0) {
-      rec.seats = { first: t.fw / t.fg, second: t.sw / t.sg, firstN: t.fg, secondN: t.sg, games: t.fg + t.sg, source: 'h2h' };
-      used.push(isHistorical(v.reports, current));
-    }
-  }
-  const tel = src.telemetry;
-  if (!rec.seats && tel && tel.games > 0 && ok(tel.wrFirst) && ok(tel.wrSecond)) {
-    rec.seats = { first: tel.wrFirst, second: tel.wrSecond, firstN: null, secondN: null, games: tel.games, source: 'telemetry' };
-    used.push(isHistorical(v.telemetry, current));
-  }
-  if (src.leader) {
+  if (!rec.seats && tel && ok(tel.wrFirst) && ok(tel.wrSecond)) rec.seats = { first: tel.wrFirst, second: tel.wrSecond, firstN: null, secondN: null, games: tel.games, source: 'telemetry' };
+
+  if (finalRows && src.finals && ok(src.finals.overall)) rec.vsMeta = { wr: src.finals.overall, n: src.finals.games, source: 'finals' };
+  // open exactly when the row is not stale: every season that added to it ran under the current version
+  if (src.leader && open(staleLeaderRow(src.leader, v.seasons ?? {}, current))) {
     rec.leader = src.leader;
     if (!rec.vsMeta && ok(src.leader.vsMeta) && src.leader.metaG > 0) rec.vsMeta = { wr: src.leader.vsMeta, n: src.leader.metaG, source: 'seasons' };
-    // historical exactly when the row is stale: some season that added to it did not run under the current version
-    used.push(staleLeaderRow(src.leader, v.seasons ?? {}, current));
   }
 
-  const fromFinals = finals && extremes(finals.rows);
-  const fromH2H = !fromFinals && src.h2h?.length ? extremes(src.h2h) : null;
-  const fromEvents = !fromFinals && !fromH2H && src.eventH2H?.length ? extremes(src.eventH2H, EVENT_H2H_MIN) : null;
-  if (fromFinals) rec.matchups = { ...fromFinals, source: 'finals' };
-  else if (fromH2H) {
-    rec.matchups = { ...fromH2H, source: 'h2h' };
-    used.push(isHistorical(v.reports, current));
-  } else if (fromEvents) {
-    rec.matchups = { ...fromEvents, source: 'events' };
-    // the head-to-head file's own pool (rating runs as well as events) when its version is known, else the events
-    used.push(v.h2h !== undefined ? isHistorical(v.h2h, current) : ratingsHistorical(undefined, events, current));
-  }
+  // the current head-to-heads first: shrunk estimates over every pairing of the rating's games
+  const fromEvents = pairRows ? extremes(pairRows, EVENT_H2H_MIN) : null;
+  const fromFinals = finalRows ? extremes(finalRows) : null;
+  const fromRuns = runRows ? extremes(runRows) : null;
+  if (fromEvents) rec.matchups = { ...fromEvents, source: 'events' };
+  else if (fromFinals) rec.matchups = { ...fromFinals, source: 'finals' };
+  else if (fromRuns) rec.matchups = { ...fromRuns, source: 'h2h' };
 
-  rec.hasAny = !!(rec.tournament || rec.finishes.length || rec.seats || rec.vsMeta || rec.matchups || rec.leader);
-  rec.historical = used.some(Boolean);
+  rec.older = older;
+  rec.hasAny = !!(older || rec.tournament || rec.finishes.length || rec.seats || rec.vsMeta || rec.matchups || rec.leader);
   return rec;
 }
-

@@ -7,6 +7,9 @@ import { objectiveFor, VOCABULARY, type DeckObjective, type PlanPhase, type Sign
 import { safeHref } from './Markdown';
 import { profileHref } from './DeckStats';
 import { CardMention, MentionText } from './CardMention';
+import { splitFigures } from '../../lib/proseFigures';
+import type { DataStamp } from '../../lib/dataStamp';
+import { StampLine } from './DataStamp';
 
 const PHASE: Record<PlanPhase, string> = { early: 'Early', mid: 'Mid game', closing: 'Closing' };
 
@@ -55,7 +58,11 @@ function Credit({ note, lib }: { note: DeckObjective; lib: readonly LibraryDeck[
   return <>{lead} from the list</>;
 }
 
-export function GamePlanPanel({ d, lib }: { d: Pick<LibraryDeck, 'file' | 'deck'>; lib: readonly LibraryDeck[] }) {
+/** The clauses of a note's risks that quote recorded results: the deck page keeps them under History when they are older. */
+export const noteFigures = (note: DeckObjective): string[] => note.risks.map((r) => splitFigures(r).figures).filter(Boolean);
+
+/** `figures` false: the risks' recorded results are left out (the page shows them under History); `from`: where they come from. */
+export function GamePlanPanel({ d, lib, figures = true, from }: { d: Pick<LibraryDeck, 'file' | 'deck'>; lib: readonly LibraryDeck[]; figures?: boolean; from?: DataStamp | null }) {
   const headingId = useId();
   const found = objectiveFor(d.file, d.deck);
   if (!found)
@@ -68,6 +75,7 @@ export function GamePlanPanel({ d, lib }: { d: Pick<LibraryDeck, 'file' | 'deck'
       </section>
     );
   const { note, current } = found;
+  const risks = figures ? note.risks : note.risks.map((r) => splitFigures(r).plain).filter(Boolean);
   const terms = [...new Set(note.signals.flatMap((s) => s.terms))] as SignalTerm[];
   return (
     <section className={`panel flair dp-plan is-${note.status}`} aria-labelledby={headingId}>
@@ -135,11 +143,12 @@ export function GamePlanPanel({ d, lib }: { d: Pick<LibraryDeck, 'file' | 'deck'
             </dl>
           </details>
         </div>
-        {note.risks.length > 0 && (
+        {risks.length > 0 && (
           <div>
             <h3 className="zone-label">Risks</h3>
+            {figures && noteFigures(note).length > 0 && <StampLine s={from} />}
             <ul className="dp-plan-list">
-              {note.risks.map((r) => (
+              {risks.map((r) => (
                 <li key={r}>
                   <MentionText text={r} />
                 </li>

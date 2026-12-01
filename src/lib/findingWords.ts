@@ -696,6 +696,8 @@ export const DECK_PANEL_WORDS = {
   title: 'Evidence',
   intro: 'Every number about this deck as a finding, with its range, the games behind it and how strong it is.',
   link: 'See the evidence →',
+  /** findings of an older simulator among the counted ones */
+  stale: (n: number) => `${plural(n, 'finding')} of these ${n === 1 ? 'is' : 'are'} from an older simulator, marked with the version on that page and never called strong.`,
 } as const;
 
 /** The overview's words. */

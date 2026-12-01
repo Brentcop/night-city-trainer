@@ -19,16 +19,33 @@ export interface MatchRec {
   /** SIM_VERSION of the run that measured it (its report's manifest); absent = recorded before manifests */
   simVersion?: number;
 }
+/** One held-out test of a forge run: the change, the two lists on the same fresh games, and what the run decided. */
+export interface ForgeTest {
+  label: string;
+  outcome: 'adopt' | 'reject' | 'inconclusive';
+  games: number;
+  /** the paired gain in points with its range (runs before 2026-11-12 recorded only the two win rates, below) */
+  gain?: { mean: number; lower: number; upper: number };
+  /** win rates on the held-out games, percent: the list as it was, and with the change */
+  base: number | null;
+  cand: number | null;
+}
+/** A forge run as the deck page shows it: the held-out tests only, never the screening deltas (they read high: STAT-4). */
+export interface ForgeReport {
+  field?: string;
+  date?: string;
+  simVersion?: number;
+  /** the bot that screened, and the one that played the held-out games when it was another */
+  bot?: string;
+  confirmBot?: string;
+  gens: { gen: number; verdict: 'adopted' | 'rejected' | 'inconclusive' | 'kept'; tests: ForgeTest[] }[];
+}
 export interface DeckReports {
   /** `bot`: the bot that played the finals, as the report names it (absent in files bundled before 2026-11-16) */
   finals?: { overall: number; games: number; date?: string; simVersion?: number; bot?: string; rows: MatchRec[] };
   h2h?: MatchRec[];
-  forge?: {
-    field?: string;
-    gens: { gen: number; baseline: number | null; swaps: { swap: string; wr: number; delta: number }[]; confirm?: string; verdict: 'adopted' | 'rejected' | 'inconclusive' | 'kept' }[];
-    summary: { gen: number; wr: number | null; change: string }[];
-  };
-  optimize?: { vs: string; baseline: number | null; rows: { change: string; s1: number | null; s2: number | null; delta: number }[] }[];
+  forge?: ForgeReport;
+  optimize?: { vs: string; date?: string; simVersion?: number; bot?: string; baseline: number | null; rows: { change: string; s1: number | null; s2: number | null; delta: number }[] }[];
 }
 export type DeckReportsData = Record<string, DeckReports>;
 

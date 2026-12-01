@@ -11,7 +11,6 @@
 - **Mulligans:** the bot mulliganed in 19% of 560 games, and won 71% of those (69% overall).
 - **First Legend flipped:** Saburo Arasaka: Stubborn Patriarch 72% (188 games) · Dexter DeShawn: Off the Grid 71% (187 games) · Adam Smasher: Ender of Legends 65% (184 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 20% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** Ladder S1 #1: V / Smasher / Padre (RRG) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -115,7 +114,6 @@
 - **Mulligans:** the bot mulliganed in 21% of 560 games, and won 73% of those (68% overall).
 - **First Legend flipped:** Dexter DeShawn: Off the Grid 72% (177 games) · Saburo Arasaka: Stubborn Patriarch 68% (189 games) · Adam Smasher: Ender of Legends 64% (194 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 16% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** Ladder S1 #2: V / Smasher / Saburo (RRG) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -219,7 +217,6 @@
 - **Mulligans:** the bot mulliganed in 37% of 560 games, and won 65% of those (68% overall).
 - **First Legend flipped:** Adam Smasher: Ender of Legends 76% (188 games) · Dum Dum: Maelstrom Triggerman 69% (173 games) · V: Streetkid 58% (194 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 20% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** S2-03 Cross (RGY) (38% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -322,7 +319,6 @@
 - **Mulligans:** the bot mulliganed in 17% of 560 games, and won 63% of those (68% overall).
 - **First Legend flipped:** Saburo Arasaka: Stubborn Patriarch 72% (177 games) · Adam Smasher: Ender of Legends 71% (195 games) · V: Streetkid 60% (184 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 18% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** NC-08 Merc Contract (RRG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -428,7 +424,6 @@
 - **Mulligans:** the bot mulliganed in 20% of 560 games, and won 67% of those (66% overall).
 - **First Legend flipped:** Saburo Arasaka: Stubborn Patriarch 74% (188 games) · Adam Smasher: Ender of Legends 69% (192 games) · V: Streetkid 53% (176 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 18% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** GRY Trauma Team (100% over 8 games). **Worst:** RRG Dexter Midrange (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -533,7 +528,6 @@
 - **Mulligans:** the bot mulliganed in 21% of 560 games, and won 57% of those (65% overall).
 - **First Legend flipped:** Adam Smasher: Ender of Legends 69% (205 games) · Padre: Man of the Cross 66% (166 games) · V: Streetkid 59% (184 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 20% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** Ladder S1 #4: V / Padre / Jackie (RGG) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -638,7 +632,6 @@
 - **Mulligans:** the bot mulliganed in 41% of 560 games, and won 58% of those (65% overall).
 - **First Legend flipped:** Saburo Arasaka: Stubborn Patriarch 69% (185 games) · Adam Smasher: Ender of Legends 68% (186 games) · V: Streetkid 57% (188 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 16% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** RRY Smasher Aggro (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -742,7 +735,6 @@
 - **Mulligans:** the bot mulliganed in 19% of 560 games, and won 63% of those (64% overall).
 - **First Legend flipped:** Padre: Man of the Cross 71% (184 games) · Jackie Welles: Mama's Favorite 64% (193 games) · V: Streetkid 56% (181 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 23% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** RRY Smasher Aggro (25% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -847,7 +839,6 @@
 - **Mulligans:** the bot mulliganed in 18% of 560 games, and won 67% of those (63% overall).
 - **First Legend flipped:** Padre: Man of the Cross 68% (193 games) · Adam Smasher: Ender of Legends 65% (173 games) · V: Streetkid 57% (192 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 22% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** S3-03 Cross (RRR) (25% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -953,7 +944,6 @@
 - **Mulligans:** the bot mulliganed in 15% of 560 games, and won 62% of those (62% overall).
 - **First Legend flipped:** Dexter DeShawn: Off the Grid 70% (184 games) · Padre: Man of the Cross 66% (184 games) · V: Streetkid 51% (190 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 22% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** S2-01 Mutant (RYY) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -1056,7 +1046,6 @@
 - **Mulligans:** the bot mulliganed in 16% of 560 games, and won 59% of those (62% overall).
 - **First Legend flipped:** Dum Dum: Maelstrom Triggerman 69% (192 games) · Dexter DeShawn: Off the Grid 58% (171 games) · Adam Smasher: Ender of Legends 58% (192 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 21% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** S2-05 Counter (RRG) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -1162,7 +1151,6 @@
 - **Mulligans:** the bot mulliganed in 33% of 560 games, and won 65% of those (61% overall).
 - **First Legend flipped:** Adam Smasher: Ender of Legends 64% (201 games) · Saburo Arasaka: Stubborn Patriarch 64% (167 games) · V: Streetkid 56% (190 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 15% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Samurai (100% over 8 games). **Worst:** Discord 5k #4: Jackie / Alt / Hanako (BBG) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -1267,7 +1255,6 @@
 - **Mulligans:** the bot mulliganed in 16% of 560 games, and won 70% of those (61% overall).
 - **First Legend flipped:** Adam Smasher: Ender of Legends 62% (199 games) · River Ward: Detective on the Hunt 59% (170 games) · Viktor Vektor: Sit Down and Relax 59% (183 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 16% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** S2-06 Counter (RGG) (25% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -1370,7 +1357,6 @@
 - **Mulligans:** the bot mulliganed in 20% of 560 games, and won 65% of those (61% overall).
 - **First Legend flipped:** Dexter DeShawn: Off the Grid 62% (166 games) · Muamar Reyes: El Capitán 61% (201 games) · V: Streetkid 58% (192 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 20% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** Ladder S1 #2: V / Smasher / Saburo (RRG) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -1473,7 +1459,6 @@
 - **Mulligans:** the bot mulliganed in 26% of 560 games, and won 64% of those (61% overall).
 - **First Legend flipped:** River Ward: Detective on the Hunt 62% (187 games) · Adam Smasher: Ender of Legends 61% (190 games) · Viktor Vektor: Sit Down and Relax 57% (177 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 17% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** S1-05 Cross (RBB) (25% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -1577,7 +1562,6 @@
 - **Mulligans:** the bot mulliganed in 29% of 560 games, and won 60% of those (60% overall).
 - **First Legend flipped:** Jackie Welles: Pour One Out For Me 68% (193 games) · Hanako Arasaka: Daughter of the Emperor 57% (175 games) · Alt Cunningham: Soulkiller Architect 56% (191 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 16% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** S3-06 Counter (RBG) (25% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -1684,7 +1668,6 @@
 - **Mulligans:** the bot mulliganed in 21% of 560 games, and won 50% of those (60% overall).
 - **First Legend flipped:** Adam Smasher: Ender of Legends 61% (196 games) · Hanako Arasaka: Daughter of the Emperor 60% (181 games) · Dexter DeShawn: Off the Grid 58% (182 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 16% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** Ladder S1 #1: V / Smasher / Padre (RRG) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -1791,7 +1774,6 @@
 - **Mulligans:** the bot mulliganed in 14% of 560 games, and won 54% of those (58% overall).
 - **First Legend flipped:** Padre: Man of the Cross 65% (184 games) · Adam Smasher: Ender of Legends 62% (197 games) · V: Streetkid 45% (178 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 24% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** Ladder S1 #8: Smasher / River / Viktor (RYY) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -1893,7 +1875,6 @@
 - **Overtime:** 46% of 560 games reached overtime, and this list won 53% of those (57% overall).
 - **First Legend flipped:** Jackie Welles: Mama's Favorite 63% (202 games) · Adam Smasher: Ender of Legends 61% (166 games) · V: Streetkid 47% (190 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 19% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** Ladder: Jackie / Alt / Hanako (BBG) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -1997,7 +1978,6 @@
 - **Mulligans:** the bot mulliganed in 26% of 560 games, and won 53% of those (57% overall).
 - **First Legend flipped:** Hanako Arasaka: Daughter of the Emperor 61% (199 games) · Adam Smasher: Ender of Legends 55% (184 games) · Saburo Arasaka: Stubborn Patriarch 53% (176 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 15% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** S1-04 Cross (RBG) (100% over 8 games). **Worst:** Ladder: Dexter / V / Wakako (RRB) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -2103,7 +2083,6 @@
 - **Mulligans:** the bot mulliganed in 12% of 560 games, and won 58% of those (56% overall).
 - **First Legend flipped:** Dexter DeShawn: Off the Grid 60% (204 games) · Judy Álvarez: Braindance Maestro 55% (177 games) · Adam Smasher: Ender of Legends 50% (176 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 19% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** Ladder S1 #3: Smasher / Dexter / Saburo (RRG) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -2207,7 +2186,6 @@
 - **Mulligans:** the bot mulliganed in 28% of 560 games, and won 53% of those (56% overall).
 - **First Legend flipped:** Dum Dum: Maelstrom Triggerman 63% (191 games) · Adam Smasher: Ender of Legends 59% (177 games) · V: Streetkid 43% (185 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 20% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Gear'n'Go (100% over 8 games). **Worst:** Ladder: V / Smasher / Saburo (RRG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -2313,7 +2291,6 @@
 - **Mulligans:** the bot mulliganed in 19% of 560 games, and won 55% of those (55% overall).
 - **First Legend flipped:** Jackie Welles: Pour One Out For Me 61% (170 games) · Hanako Arasaka: Daughter of the Emperor 56% (202 games) · Alt Cunningham: Soulkiller Architect 49% (187 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 19% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Keep 'Em Guessing (100% over 8 games). **Worst:** S3-06 Counter (RBG) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -2418,7 +2395,6 @@
 - **Mulligans:** the bot mulliganed in 15% of 560 games, and won 59% of those (55% overall).
 - **First Legend flipped:** Dexter DeShawn: Off the Grid 56% (187 games) · V: Streetkid 55% (187 games) · Wakako Okada: Peace and Harmony 54% (183 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 20% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** RRY Smasher Aggro (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -2525,7 +2501,6 @@
 - **Mulligans:** the bot mulliganed in 14% of 560 games, and won 47% of those (55% overall).
 - **First Legend flipped:** Padre: Man of the Cross 56% (196 games) · Saburo Arasaka: Stubborn Patriarch 56% (170 games) · Adam Smasher: Ender of Legends 53% (192 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 22% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** S1-04 Cross (RBG) (100% over 8 games). **Worst:** Ladder S1 #1: V / Smasher / Padre (RRG) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -2629,7 +2604,6 @@
 - **Mulligans:** the bot mulliganed in 15% of 560 games, and won 57% of those (55% overall).
 - **First Legend flipped:** Sasha Yakovleva: Won't Let You Down 59% (161 games) · Dexter DeShawn: Off the Grid 56% (206 games) · Adam Smasher: Ender of Legends 50% (189 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 18% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** Ladder S1 #2: V / Smasher / Saburo (RRG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -2736,7 +2710,6 @@
 - **Mulligans:** the bot mulliganed in 41% of 560 games, and won 55% of those (55% overall).
 - **First Legend flipped:** Judy Álvarez: Braindance Maestro 61% (180 games) · Jackie Welles: Pour One Out For Me 57% (197 games) · Hanako Arasaka: Daughter of the Emperor 47% (182 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 12% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Keep 'Em Guessing (100% over 8 games). **Worst:** S2-02 Mutant (RGG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -2840,7 +2813,6 @@
 - **Mulligans:** the bot mulliganed in 23% of 560 games, and won 54% of those (55% overall).
 - **First Legend flipped:** Adam Smasher: Ender of Legends 58% (201 games) · Viktor Vektor: Sit Down and Relax 55% (168 games) · River Ward: Detective on the Hunt 51% (186 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 16% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** Ladder S1 #10: Jackie / Judy / Hanako (BBG) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -2948,7 +2920,6 @@
 - **Mulligans:** the bot mulliganed in 27% of 560 games, and won 52% of those (55% overall).
 - **First Legend flipped:** Adam Smasher: Ender of Legends 59% (185 games) · Saburo Arasaka: Stubborn Patriarch 59% (181 games) · Jackie Welles: Mama's Favorite 46% (191 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 14% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** RRG Dexter Midrange (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -3054,7 +3025,6 @@
 - **Mulligans:** the bot mulliganed in 27% of 560 games, and won 48% of those (54% overall).
 - **First Legend flipped:** Hanako Arasaka: Daughter of the Emperor 55% (194 games) · Jackie Welles: Pour One Out For Me 54% (204 games) · Alt Cunningham: Soulkiller Architect 52% (161 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 19% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** Ladder: Jackie / Alt / Hanako (BBG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -3159,7 +3129,6 @@
 - **Mulligans:** the bot mulliganed in 30% of 560 games, and won 55% of those (54% overall).
 - **First Legend flipped:** Hanako Arasaka: Daughter of the Emperor 57% (182 games) · Jackie Welles: Pour One Out For Me 54% (188 games) · Alt Cunningham: Soulkiller Architect 50% (189 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 19% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Keep 'Em Guessing (100% over 8 games). **Worst:** Ladder: V / Smasher / Padre (RRG) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -3263,7 +3232,6 @@
 - **Mulligans:** the bot mulliganed in 31% of 560 games, and won 50% of those (54% overall).
 - **First Legend flipped:** Muamar Reyes: El Capitán 58% (171 games) · V: Streetkid 52% (183 games) · Johnny Silverhand: Rocking Renegade 51% (204 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 22% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** S3-05 Counter (RRG) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -3369,7 +3337,6 @@
 - **Mulligans:** the bot mulliganed in 23% of 560 games, and won 57% of those (52% overall).
 - **First Legend flipped:** Dexter DeShawn: Off the Grid 59% (194 games) · River Ward: Detective on the Hunt 50% (169 games) · Adam Smasher: Ender of Legends 47% (193 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 17% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Gear'n'Go (100% over 8 games). **Worst:** Discord 5k #5: V / Smasher / Padre (RRG) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -3474,7 +3441,6 @@
 - **Mulligans:** the bot mulliganed in 15% of 560 games, and won 46% of those (52% overall).
 - **First Legend flipped:** Adam Smasher: Ender of Legends 54% (180 games) · Dexter DeShawn: Off the Grid 53% (190 games) · V: Streetkid 48% (190 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 21% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** NC-04 Chrome Rockers (YYR) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -3581,7 +3547,6 @@
 - **Mulligans:** the bot mulliganed in 16% of 560 games, and won 51% of those (51% overall).
 - **First Legend flipped:** V: Streetkid 54% (194 games) · Jackie Welles: Pour One Out For Me 51% (182 games) · Alt Cunningham: Soulkiller Architect 49% (183 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 21% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (88% over 8 games). **Worst:** S1-01 Mutant (RRY) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -3688,7 +3653,6 @@
 - **Mulligans:** the bot mulliganed in 35% of 560 games, and won 51% of those (51% overall).
 - **First Legend flipped:** Padre: Man of the Cross 53% (176 games) · Goro Takemura: Vengeful Bodyguard 50% (206 games) · Muamar Reyes: El Capitán 50% (174 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 19% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** Ladder S1 #5: V / Smasher / Dum Dum (RRY) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -3794,7 +3758,6 @@
 - **Mulligans:** the bot mulliganed in 36% of 560 games, and won 46% of those (51% overall).
 - **First Legend flipped:** Jackie Welles: Pour One Out For Me 58% (177 games) · Judy Álvarez: Braindance Maestro 51% (195 games) · Hanako Arasaka: Daughter of the Emperor 45% (187 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 13% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** Ladder: V / Smasher / Saburo (RRG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -3898,7 +3861,6 @@
 - **Mulligans:** the bot mulliganed in 33% of 560 games, and won 49% of those (51% overall).
 - **First Legend flipped:** Adam Smasher: Ender of Legends 53% (182 games) · Hanako Arasaka: Daughter of the Emperor 53% (188 games) · V: Streetkid 46% (189 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 19% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** S1-06 Cross (BGY) (100% over 8 games). **Worst:** Smash the Curve (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -4005,7 +3967,6 @@
 - **Mulligans:** the bot mulliganed in 20% of 560 games, and won 55% of those (51% overall).
 - **First Legend flipped:** Dexter DeShawn: Off the Grid 54% (179 games) · Saburo Arasaka: Stubborn Patriarch 52% (202 games) · V: Streetkid 46% (179 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 18% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Keep 'Em Guessing (100% over 8 games). **Worst:** S1-01 Mutant (RRY) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -4111,7 +4072,6 @@
 - **Mulligans:** the bot mulliganed in 16% of 560 games, and won 42% of those (50% overall).
 - **First Legend flipped:** Viktor Vektor: Sit Down and Relax 52% (180 games) · River Ward: Detective on the Hunt 49% (201 games) · V: Corporate Exile 49% (178 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 13% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** Discord 5k #2: Jackie / Alt / Hanako (BBG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -4217,7 +4177,6 @@
 - **Mulligans:** the bot mulliganed in 19% of 560 games, and won 48% of those (50% overall).
 - **First Legend flipped:** Johnny Silverhand: Rocking Renegade 56% (192 games) · Hanako Arasaka: Daughter of the Emperor 55% (199 games) · V: Streetkid 38% (169 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 17% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (88% over 8 games). **Worst:** Discord 5k #8: V / Smasher / Saburo (RRG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -4324,7 +4283,6 @@
 - **Mulligans:** the bot mulliganed in 12% of 560 games, and won 52% of those (50% overall).
 - **First Legend flipped:** Hanako Arasaka: Daughter of the Emperor 58% (173 games) · Goro Takemura: Vengeful Bodyguard 47% (202 games) · Jackie Welles: Pour One Out For Me 45% (179 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 20% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** Ladder S1 #7: Dexter / V / Padre (RRG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -4429,7 +4387,6 @@
 - **Mulligans:** the bot mulliganed in 17% of 560 games, and won 44% of those (48% overall).
 - **First Legend flipped:** River Ward: Detective on the Hunt 51% (172 games) · Muamar Reyes: El Capitán 47% (192 games) · Adam Smasher: Ender of Legends 45% (194 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 16% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Keep 'Em Guessing (100% over 8 games). **Worst:** NC-06 Metal Over Meat (YYY) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -4534,7 +4491,6 @@
 - **Mulligans:** the bot mulliganed in 19% of 560 games, and won 47% of those (48% overall).
 - **First Legend flipped:** Hanako Arasaka: Daughter of the Emperor 52% (183 games) · Jackie Welles: Pour One Out For Me 47% (195 games) · Alt Cunningham: Soulkiller Architect 45% (181 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 19% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Addin' Trash (100% over 8 games). **Worst:** Ladder S1 #6: Dexter / V / Reyes (RRY) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -4641,7 +4597,6 @@
 - **Mulligans:** the bot mulliganed in 21% of 560 games, and won 41% of those (48% overall).
 - **First Legend flipped:** Johnny Silverhand: Rocking Renegade 51% (188 games) · Adam Smasher: Ender of Legends 48% (179 games) · V: Corporate Exile 44% (191 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 14% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** S1-02 Mutant (RYY) (100% over 8 games). **Worst:** Ladder: V / Smasher / Saburo (RRG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -4747,7 +4702,6 @@
 - **Overtime:** 51% of 560 games reached overtime, and this list won 50% of those (47% overall).
 - **First Legend flipped:** Kerry Eurodyne: Axe, Attitude, Audience 55% (181 games) · Saburo Arasaka: Stubborn Patriarch 46% (198 games) · Adam Smasher: Ender of Legends 41% (181 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 20% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Addin' Trash (100% over 8 games). **Worst:** S2-08 Explorer (GGY) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -4851,7 +4805,6 @@
 - **Mulligans:** the bot mulliganed in 29% of 560 games, and won 47% of those (47% overall).
 - **First Legend flipped:** Kerry Eurodyne: Axe, Attitude, Audience 51% (182 games) · Muamar Reyes: El Capitán 47% (199 games) · River Ward: Detective on the Hunt 44% (179 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 18% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** S1-07 Explorer (RYY) (100% over 8 games). **Worst:** NC-07 Braindance Burn (RRB) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -4954,7 +4907,6 @@
 - **Mulligans:** the bot mulliganed in 23% of 560 games, and won 48% of those (47% overall).
 - **First Legend flipped:** River Ward: Detective on the Hunt 48% (194 games) · Royce: Psycho on the Edge 46% (191 games) · Viktor Vektor: Sit Down and Relax 46% (173 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 17% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** Ladder S1 #7: Dexter / V / Padre (RRG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -5056,7 +5008,6 @@
 - **Overtime:** 49% of 560 games reached overtime, and this list won 41% of those (47% overall).
 - **First Legend flipped:** Padre: Man of the Cross 50% (178 games) · Wakako Okada: Peace and Harmony 46% (194 games) · Adam Smasher: Ender of Legends 43% (187 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 28% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Addin' Trash (88% over 8 games). **Worst:** Ladder S1 #6: Dexter / V / Reyes (RRY) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -5160,7 +5111,6 @@
 - **Mulligans:** the bot mulliganed in 29% of 560 games, and won 39% of those (46% overall).
 - **First Legend flipped:** Jackie Welles: Pour One Out For Me 48% (203 games) · Adam Smasher: Ender of Legends 47% (187 games) · Hanako Arasaka: Daughter of the Emperor 44% (170 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 19% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Keep 'Em Guessing (88% over 8 games). **Worst:** S3-02 Mutant (RGY) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -5267,7 +5217,6 @@
 - **Mulligans:** the bot mulliganed in 16% of 560 games, and won 46% of those (46% overall).
 - **First Legend flipped:** Wakako Okada: Peace and Harmony 53% (203 games) · Saburo Arasaka: Stubborn Patriarch 44% (175 games) · Adam Smasher: Ender of Legends 39% (180 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 20% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** S3-02 Mutant (RGY) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -5374,7 +5323,6 @@
 - **Mulligans:** the bot mulliganed in 18% of 560 games, and won 43% of those (45% overall).
 - **First Legend flipped:** Wakako Okada: Peace and Harmony 50% (187 games) · Dexter DeShawn: Off the Grid 45% (191 games) · Adam Smasher: Ender of Legends 39% (182 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 24% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** S2-02 Mutant (RGG) (13% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -5479,7 +5427,6 @@
 - **Mulligans:** the bot mulliganed in 27% of 560 games, and won 45% of those (45% overall).
 - **First Legend flipped:** Hanako Arasaka: Daughter of the Emperor 47% (171 games) · Judy Álvarez: Braindance Maestro 46% (198 games) · Saburo Arasaka: Stubborn Patriarch 41% (189 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 15% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** S1-02 Mutant (RYY) (88% over 8 games). **Worst:** Ladder: V / Smasher / Saburo (RRG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -5586,7 +5533,6 @@
 - **Mulligans:** the bot mulliganed in 11% of 560 games, and won 48% of those (44% overall).
 - **First Legend flipped:** Muamar Reyes: El Capitán 53% (171 games) · Padre: Man of the Cross 45% (197 games) · V: Streetkid 37% (190 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 28% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Keep 'Em Guessing (88% over 8 games). **Worst:** Ladder: V / Smasher / Saburo (RRG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -5690,7 +5636,6 @@
 - **Mulligans:** the bot mulliganed in 12% of 560 games, and won 44% of those (44% overall).
 - **First Legend flipped:** Dum Dum: Maelstrom Triggerman 47% (181 games) · Dexter DeShawn: Off the Grid 44% (168 games) · Jackie Welles: Mama's Favorite 42% (209 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 20% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (88% over 8 games). **Worst:** NC-08 Merc Contract (RRG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -5797,7 +5742,6 @@
 - **Mulligans:** the bot mulliganed in 37% of 560 games, and won 41% of those (43% overall).
 - **First Legend flipped:** River Ward: Detective on the Hunt 44% (173 games) · Muamar Reyes: El Capitán 44% (196 games) · Rogue Amendiares: Preem Solo 40% (191 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 14% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (75% over 8 games). **Worst:** Ladder: V / Smasher / Padre (RRG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -5900,7 +5844,6 @@
 - **Mulligans:** the bot mulliganed in 13% of 560 games, and won 40% of those (41% overall).
 - **First Legend flipped:** Viktor Vektor: Sit Down and Relax 45% (156 games) · River Ward: Detective on the Hunt 42% (192 games) · Adam Smasher: Ender of Legends 37% (211 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 16% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** Ladder S1 #3: Smasher / Dexter / Saburo (RRG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -6007,7 +5950,6 @@
 - **Mulligans:** the bot mulliganed in 27% of 560 games, and won 36% of those (41% overall).
 - **First Legend flipped:** Kerry Eurodyne: Axe, Attitude, Audience 41% (172 games) · Johnny Silverhand: Rocking Renegade 40% (201 games) · Alt Cunningham: Soulkiller Architect 40% (183 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 17% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** S3-03 Cross (RRR) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -6117,7 +6059,6 @@
 - **Mulligans:** the bot mulliganed in 39% of 560 games, and won 36% of those (39% overall).
 - **First Legend flipped:** Johnny Silverhand: Rocking Renegade 45% (177 games) · Alt Cunningham: Soulkiller Architect 40% (197 games) · V: Streetkid 31% (182 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 20% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (75% over 8 games). **Worst:** S2-08 Explorer (GGY) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -6223,7 +6164,6 @@
 - **Mulligans:** the bot mulliganed in 16% of 560 games, and won 41% of those (38% overall).
 - **First Legend flipped:** Dexter DeShawn: Off the Grid 42% (199 games) · Rogue Amendiares: Preem Solo 36% (181 games) · Dum Dum: Maelstrom Triggerman 35% (179 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 19% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Ladder S1 #7: Dexter / V / Padre (RRG) (100% over 8 games). **Worst:** NC-07 Braindance Burn (RRB) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -6331,7 +6271,6 @@
 - **Mulligans:** the bot mulliganed in 33% of 560 games, and won 36% of those (38% overall).
 - **First Legend flipped:** Royce: Psycho on the Edge 42% (182 games) · Adam Smasher: Ender of Legends 39% (205 games) · V: Streetkid 31% (172 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 16% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** NC-07 Braindance Burn (RRB) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -6436,7 +6375,6 @@
 - **Mulligans:** the bot mulliganed in 18% of 560 games, and won 34% of those (37% overall).
 - **First Legend flipped:** Dexter DeShawn: Off the Grid 42% (179 games) · Wakako Okada: Peace and Harmony 35% (202 games) · Saburo Arasaka: Stubborn Patriarch 34% (177 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 21% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (100% over 8 games). **Worst:** S2-06 Counter (RGG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -6543,7 +6481,6 @@
 - **Mulligans:** the bot mulliganed in 50% of 560 games, and won 31% of those (37% overall).
 - **First Legend flipped:** Muamar Reyes: El Capitán 43% (172 games) · Dum Dum: Maelstrom Triggerman 36% (183 games) · River Ward: Detective on the Hunt 32% (205 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 15% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (88% over 8 games). **Worst:** Ladder S1 #3: Smasher / Dexter / Saburo (RRG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -6648,7 +6585,6 @@
 - **Overtime:** 39% of 560 games reached overtime, and this list won 32% of those (36% overall).
 - **First Legend flipped:** Dexter DeShawn: Off the Grid 38% (183 games) · Alt Cunningham: Soulkiller Architect 37% (192 games) · Wakako Okada: Peace and Harmony 34% (182 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 22% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Addin' Trash (100% over 8 games). **Worst:** Ladder S1 #4: V / Padre / Jackie (RGG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -6753,7 +6689,6 @@
 - **Overtime:** 30% of 560 games reached overtime, and this list won 29% of those (34% overall).
 - **First Legend flipped:** Panam Palmer: Nomad Cavalry 40% (181 games) · Dum Dum: Maelstrom Triggerman 35% (176 games) · Goro Takemura: Hands Unclean 28% (200 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 24% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Keep 'Em Guessing (88% over 8 games). **Worst:** NC-01 Rockerboy Express (RRY) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -6856,7 +6791,6 @@
 - **Mulligans:** the bot mulliganed in 20% of 560 games, and won 32% of those (33% overall).
 - **First Legend flipped:** Kerry Eurodyne: Axe, Attitude, Audience 37% (188 games) · Johnny Silverhand: Rocking Renegade 32% (196 games) · River Ward: Detective on the Hunt 31% (175 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 15% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (75% over 8 games). **Worst:** Ladder: Dexter / V / Wakako (RRB) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -6963,7 +6897,6 @@
 - **Mulligans:** the bot mulliganed in 16% of 560 games, and won 30% of those (31% overall).
 - **First Legend flipped:** Dexter DeShawn: Off the Grid 34% (192 games) · Viktor Vektor: Sit Down and Relax 31% (180 games) · River Ward: Detective on the Hunt 28% (184 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 16% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Running and Dancing (75% over 8 games). **Worst:** S2-07 Explorer (RRB) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -7070,7 +7003,6 @@
 - **Mulligans:** the bot mulliganed in 27% of 560 games, and won 21% of those (26% overall).
 - **First Legend flipped:** Muamar Reyes: El Capitán 32% (194 games) · Alt Cunningham: Soulkiller Architect 23% (182 games) · Hanako Arasaka: Daughter of the Emperor 21% (184 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 20% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Keep 'Em Guessing (75% over 8 games). **Worst:** S3-05 Counter (RRG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -7176,7 +7108,6 @@
 - **Mulligans:** the bot mulliganed in 19% of 560 games, and won 22% of those (23% overall).
 - **First Legend flipped:** Muamar Reyes: El Capitán 26% (184 games) · Dum Dum: Maelstrom Triggerman 24% (172 games) · River Ward: Detective on the Hunt 20% (204 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 23% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** S1-07 Explorer (RYY) (63% over 8 games). **Worst:** S2-03 Cross (RGY) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -7279,7 +7210,6 @@
 - **Overtime:** 26% of 560 games reached overtime, and this list won 30% of those (20% overall).
 - **First Legend flipped:** Dum Dum: Maelstrom Triggerman 22% (193 games) · Goro Takemura: Vengeful Bodyguard 19% (184 games) · River Ward: Detective on the Hunt 18% (180 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 18% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Samurai (50% over 8 games). **Worst:** S2-05 Counter (RRG) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|
@@ -7383,7 +7313,6 @@
 - **Mulligans:** the bot mulliganed in 16% of 560 games, and won 9% of those (11% overall).
 - **First Legend flipped:** Alt Cunningham: Soulkiller Architect 12% (171 games) · Jackie Welles: Pour One Out For Me 11% (197 games) · Judy Álvarez: Braindance Maestro 9% (188 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
 - **Reactive Calls:** the bot made 22% of its Legend Calls during the rival's attack, over 560 games.
-- **Best matchup:** Keep 'Em Guessing (63% over 8 games). **Worst:** S3-08 Explorer (RRB) (0% over 8 games).
 
 | Card | Seen | WR seen | WR not seen | Δ (IWD) | Avg turn played | Sold % | Steals/game |
 |---|---|---|---|---|---|---|---|

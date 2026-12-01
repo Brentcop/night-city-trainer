@@ -1,7 +1,8 @@
 // A deck's recorded results, shown first on its profile: its power rating (src/lib/deckLead.ts: the number its tile leads
 // with), rank and Sim tier, then its Swiss record and games, seat split, record against the meta, best and worst matchups
 // and event finishes, each with its sample size. Small samples are marked the `.num.thin` way and say so; a deck with
-// nothing recorded says that plainly; numbers recorded before the current simulator get a one-line note. The summary
+// nothing recorded says that plainly. Only figures of the current simulator are here, under one line that names their bot,
+// version and days (src/lib/dataStamp.ts); older ones are in the page's History block (DeckProfile.tsx). The summary
 // itself is src/lib/deckRecord.ts.
 //
 // A deck saved in this browser with a library deck's list shows that deck's recorded results, with a line naming it
@@ -13,15 +14,17 @@ import { RATINGS, SEASONS } from '../../data/index';
 import { TOURNAMENT_INDEX } from '../../data/tournamentIndex';
 import { ANALYSIS_SUMMARY, telemetrySummary } from '../../data/analysisData';
 import { deckReports, reportsSimVersion } from '../../data/deckReportsData';
+import { mergeStamps, stamp, stampOf, type DataStamp } from '../../lib/dataStamp';
+import { StampLine } from './DataStamp';
 import { deckStats, pct, statsName } from '../../lib/deckStats';
 import type { LibraryDeck } from '../../lib/library';
-import { CURRENT_SIM_VERSION, SMALL_SAMPLE, deckRecord, h2hFor, isHistorical, ordinal, ratedGamesWords, type DeckRecord, type H2HFile, type MatchLine } from '../../lib/deckRecord';
+import { CURRENT_SIM_VERSION, SMALL_SAMPLE, deckRecord, h2hFor, ordinal, ratedGamesWords, type DeckRecord, type Finish, type H2HFile, type MatchLine } from '../../lib/deckRecord';
 import { profileHref } from './DeckStats';
 import { wrTone } from './Num';
 import { RecordedAt, formatRecorded } from './RecordedAt';
 import { leadExpected, leadPct, leadTitle, NOT_RATED, TITLES_LUCK } from '../../lib/deckLead';
 import { rankRangeText, RANK_RANGE_MEANS } from '../../lib/rankWords';
-import { leadOf, RATED_FIELD, RATINGS_VERSION_NOTE, recordedRow, recordedSource, SimTierBadge, simTierOf, YourTierBadge } from './TierBadges';
+import { leadOf, RATED_FIELD, recordedRow, recordedSource, SimTierBadge, simTierOf, YourTierBadge } from './TierBadges';
 import { bandWords, SIM_TIER_MIN_GAMES, simTierFieldWords } from '../../lib/simTier';
 import { listOf } from '../../lib/listTwin';
 import { BUILTIN } from '../../lib/browserLibrary';
@@ -37,6 +40,22 @@ const isBuiltinName = (name: string) => BUILTIN_NAMES.has(name);
 // every source's sim version comes from the data itself, so the "historical" note returns on its own when SIM_VERSION
 // moves past what is recorded; deckReports.json carries each finals / head-to-head report's version (reportsSimVersion).
 // The season leaderboard is judged per row, from each season's own version (not the seasons file's minimum).
+export const RATINGS_STAMP = stampOf(RATINGS.manifest);
+const TELEMETRY_STAMP = stampOf(ANALYSIS_SUMMARY.manifest, ANALYSIS_SUMMARY.date);
+const EVENT = new Map(EVENTS.map((e) => [e.id, e]));
+/** The bots, versions and days of the events a deck finished in. */
+export const finishesStamp = (fs: readonly Finish[]): DataStamp | null =>
+  mergeStamps(fs.map((x) => stamp((EVENT.get(x.id) as { bot?: string } | undefined)?.bot, EVENT.get(x.id)?.simVersion, x.date)));
+export const h2hStamp = (file: H2HFile | null | undefined): DataStamp => stampOf(file?.manifest);
+/** The stamp of the seasons behind a leaderboard row (season 0, the seed data, names nothing). */
+export const leaderStamp = (seasons: Readonly<Record<string, unknown>> | null | undefined): DataStamp =>
+  mergeStamps(
+    Object.keys(seasons ?? {}).map((k) => {
+      const s = SEASONS.seasons.find((x) => String(x.season) === k);
+      return stamp(s?.bot, s?.manifest?.simVersion, s?.date);
+    }),
+  ) ?? stamp(null, null);
+export const finalsStamp = (x: { bot?: string; simVersion?: number; date?: string }): DataStamp => stamp(x.bot, x.simVersion, x.date);
 const VERSIONS = { telemetry: ANALYSIS_SUMMARY.manifest?.simVersion, seasons: seasonVersions(SEASONS.seasons) };
 
 // tournament head-to-heads (public/data/h2h.json): fetched once, only when a profile needs them
@@ -50,7 +69,7 @@ function loadEventH2H(): Promise<H2HFile | null> {
 }
 
 /** The record for a library deck from every bundled source (tournament head-to-heads passed in once loaded). */
-function recordFor(d: Pick<LibraryDeck, 'file' | 'deck'>, eventH2H?: MatchLine[], h2hVersion?: number | null): DeckRecord {
+export function recordFor(d: Pick<LibraryDeck, 'file' | 'deck'>, eventH2H?: MatchLine[], h2hVersion?: number | null): DeckRecord {
   const st = deckStats(d.file);
   const rep = deckReports(d.file);
   return deckRecord({
@@ -62,7 +81,7 @@ function recordFor(d: Pick<LibraryDeck, 'file' | 'deck'>, eventH2H?: MatchLine[]
     eventH2H,
     telemetry: telemetrySummary(statsName(d.file)),
     leader: st.leader && { rank: st.leader.rank, of: st.leader.of, rating: st.leader.rating, vsMeta: st.leader.vsMeta, metaG: st.leader.metaG, percentile: st.leader.percentile, seasons: st.leader.seasons },
-    versions: { ...VERSIONS, reports: reportsSimVersion(rep), ...(eventH2H ? { h2h: h2hVersion ?? null } : {}) },
+    versions: { ...VERSIONS, reports: reportsSimVersion({ h2h: rep.h2h }), finals: rep.finals?.simVersion, ...(eventH2H ? { h2h: h2hVersion ?? null } : {}) },
     simVersion: CURRENT_SIM_VERSION,
     isDeck: isBuiltinName,
   });
@@ -80,7 +99,6 @@ const recordedNote = (iso: string) => {
 };
 const small = (n: number | null) => (n !== null && n < SMALL_SAMPLE ? ' (small sample)' : '');
 const RATED_RUNS = RATINGS.runs ?? 0;
-const OLD_EVENT = new Set(EVENTS.filter((e) => isHistorical(e.simVersion)).map((e) => e.id));
 
 function Tile({ label, value, children }: { label: string; value: React.ReactNode; children?: React.ReactNode }) {
   return (
@@ -125,42 +143,89 @@ function MatchValue({ m }: { m: MatchLine }) {
 const MATCHUP_SOURCE: Record<NonNullable<DeckRecord['matchups']>['source'], string> = {
   finals: 'vs the choom.gg meta archetypes (finals)',
   h2h: 'from dedicated head-to-head runs',
-  events: `from the power rating's games (pairings with at least 6 games)`,
+  events: 'from the current head-to-heads (pairings with at least 6 games): the estimate is shrunk toward the power ratings',
 };
 
 /**
- * Whether a deck's best and worst matchups must come from the tournament head-to-heads (the bundled reports have none
- * for it, and it has played in recorded events). A boolean on purpose: it is an effect dependency, and the record it is
- * read from is a new object on every render.
+ * Whether a deck's page reads the head-to-head file (it has recorded games or finishes: its matchups come from there
+ * first). A boolean on purpose: it is an effect dependency, and the record it is read from is a new object on every render.
  */
-export const needsEventH2H = (base: Pick<DeckRecord, 'matchups' | 'tournament' | 'finishes'>): boolean => !base.matchups && (!!base.tournament || base.finishes.length > 0);
+export const needsEventH2H = (base: Pick<DeckRecord, 'tournament' | 'oldTournament' | 'finishes' | 'oldFinishes'>): boolean =>
+  !!base.tournament || !!base.oldTournament || base.finishes.length > 0 || base.oldFinishes.length > 0;
 
-export function DeckRecordPanel({ d, headingId }: { d: Pick<LibraryDeck, 'file' | 'deck'>; headingId: string }) {
-  // the head-to-head file once it has loaded (undefined until then; null when it could not be read). The state is the
-  // file, never one deck's lines: the file is the same object for every deck, so setting it again changes nothing, and
-  // the page can go from one deck to another without showing the first deck's lines or re-rendering without end
+/**
+ * The head-to-head file once it has loaded (undefined until then; null when it could not be read). The state is the file,
+ * never one deck's lines: the file is the same object for every deck, so setting it again changes nothing, and the page can
+ * go from one deck to another without showing the first deck's lines or re-rendering without end.
+ */
+export function useEventH2H(needed: boolean): H2HFile | null | undefined {
   const [h2h, setH2h] = useState<H2HFile | null | undefined>(undefined);
-  // whose recorded results: the deck's own, or the library deck with the same list (a deck saved here)
-  const twin = recordedSource(d)?.twin ?? null;
-  const rd = twin ?? d;
-  const base = recordFor(rd);
-  // tournament head-to-heads only fill in best/worst matchups when the bundled reports have none
-  const needH2H = needsEventH2H(base);
   useEffect(() => {
-    if (!needH2H || h2h !== undefined) return;
+    if (!needed || h2h !== undefined) return;
     let live = true;
     void loadEventH2H().then((f) => live && setH2h(f));
     return () => {
       live = false;
     };
-  }, [needH2H, h2h]);
-  const eventH2H = useMemo<MatchLine[] | undefined>(() => (needH2H && h2h !== undefined ? h2hFor(rd.deck.name, h2h) : undefined), [needH2H, h2h, rd.deck.name]);
+  }, [needed, h2h]);
+  return h2h;
+}
+
+/** A deck's lines of the head-to-head file. */
+export const h2hLines = (name: string, file: H2HFile | null | undefined): MatchLine[] => h2hFor(name, file).map((m) => ({ ...m, ...(FILE_OF.has(m.opp) ? { oppFile: FILE_OF.get(m.opp)! } : {}) }));
+const FILE_OF = new Map(BUILTIN.map((d) => [d.deck.name, d.file]));
+
+/** Event finishes as chips, newest first. */
+export function EventFinishes({ finishes }: { finishes: readonly Finish[] }) {
+  return (
+    <ul>
+      {finishes.map((f) => (
+        <li key={f.id}>
+          <a
+            className={`rec-finish ${f.champion ? 'is-champ' : f.top8 ? 'is-top8' : ''}`}
+            href={`#/tournaments?e=${f.id}`}
+            title={`Event #${f.id}${recordedNote(f.date)}: ${ordinal(f.place)} of ${f.of}, Swiss ${f.record} (games ${f.games})${f.champion ? ', champion' : f.top8 ? ', top 8' : ''}`}
+          >
+            <span className="muted">#{f.id}</span> {f.champion ? '🏆 won' : ordinal(f.place)}
+            {f.top8 && !f.champion && <span className="sr-only">, top 8</span>}
+            <RecordedAt iso={f.date} compact className="muted" prefix=" · " />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** `h2hFile`: the head-to-head file, handed in (tests); otherwise loaded here. `history`: the page has a History block. */
+export function DeckRecordPanel({ d, headingId, h2hFile, history }: { d: Pick<LibraryDeck, 'file' | 'deck'>; headingId: string; h2hFile?: H2HFile | null; history?: boolean }) {
+  // whose recorded results: the deck's own, or the library deck with the same list (a deck saved here)
+  const twin = recordedSource(d)?.twin ?? null;
+  const rd = twin ?? d;
+  const base = recordFor(rd);
+  const needH2H = needsEventH2H(base);
+  const loaded = useEventH2H(needH2H && h2hFile === undefined);
+  const h2h = h2hFile === undefined ? loaded : h2hFile;
+  const eventH2H = useMemo<MatchLine[] | undefined>(() => (needH2H && h2h !== undefined ? h2hLines(rd.deck.name, h2h) : undefined), [needH2H, h2h, rd.deck.name]);
   const rec = eventH2H ? recordFor(rd, eventH2H, h2h?.manifest?.simVersion) : base;
   const t = rec.tournament;
+  // the panel's one line: every source shown here (all of the current simulator)
+  const reports = deckReports(rd.file);
+  const from = mergeStamps(
+    [
+      t ? RATINGS_STAMP : null,
+      rec.seats?.source === 'telemetry' ? TELEMETRY_STAMP : null,
+      (rec.seats?.source === 'finals' || rec.vsMeta?.source === 'finals' || rec.matchups?.source === 'finals') && reports.finals ? finalsStamp(reports.finals) : null,
+      rec.seats?.source === 'h2h' || rec.matchups?.source === 'h2h' ? stamp(null, reportsSimVersion({ h2h: reports.h2h })) : null,
+      rec.matchups?.source === 'events' ? h2hStamp(h2h) : null,
+      rec.leader ? leaderStamp(rec.leader.seasons) : null,
+      finishesStamp(rec.finishes),
+    ].filter((x): x is DataStamp => x !== null),
+  );
   // the ratings' pool holds events of its own (else its games are the rating runs', and the finishes come from older events)
   const rated = !!t && t.events > 0;
   const sim = simTierOf(d);
-  const lead = leadOf(d);
+  // an older simulator's rating is under History, never in the rating's place
+  const lead = t ? leadOf(d) : null;
   const places = rankRangeText(recordedRow(d));
   const ys = yourStatsFor(useYourStats(), listOf(d.deck));
   // a provisional rating only for a list with no recorded rating
@@ -172,11 +237,7 @@ export function DeckRecordPanel({ d, headingId }: { d: Pick<LibraryDeck, 'file' 
         <h2 id={headingId} className="rec-title">
           {!rec.hasAny && yours ? 'Your tournaments' : 'Recorded results'}
         </h2>
-        {rec.hasAny && rec.historical && (
-          <p className="rec-note">
-            <span aria-hidden="true">⏱ </span>Historical: recorded before the current simulator (v{CURRENT_SIM_VERSION}), so new games may differ.
-          </p>
-        )}
+        <StampLine s={from} />
       </div>
       {twin && (
         <p className="rec-note rec-twin">
@@ -193,9 +254,10 @@ export function DeckRecordPanel({ d, headingId }: { d: Pick<LibraryDeck, 'file' 
         )
       ) : (
         <>
+          {history && rec.older && <p className="rec-note">Figures from older simulators are under History, at the end of this page.</p>}
           <div className="rec-tiles">
             <Tile label="Power rating" value={lead ? <Sampled text={leadPct(lead.v)} n={lead.games} tone={wrTone(lead.v)} /> : NOT_RATED}>
-              {lead ? <span title={leadTitle(lead, RATED_FIELD)}>{leadExpected(lead)}</span> : 'no game on its current list in the power rating'}
+              {lead ? <span title={leadTitle(lead, RATED_FIELD)}>{leadExpected(lead)}</span> : rec.oldTournament ? `no rated game on the current simulator (v${CURRENT_SIM_VERSION})${history ? '; its older rating is under History' : ''}` : 'no game on its current list in the power rating'}
             </Tile>
             {(t || rec.leader) && (
               <Tile label={t ? 'Power rank' : 'Season rank'} value={t ? `#${t.rank} of ${t.of}` : `#${rec.leader!.rank} of ${rec.leader!.of}`}>
@@ -214,13 +276,13 @@ export function DeckRecordPanel({ d, headingId }: { d: Pick<LibraryDeck, 'file' 
                 )}
               </Tile>
             )}
-            {sim.unrated !== 'no-games' && (
+            {t && sim.unrated !== 'no-games' && (
               <Tile label="Sim tier" value={<SimTierBadge tier={sim} showUnrated />}>
                 {sim.letter ? (
                   <>
                     our tier from the power rating: tier {sim.letter} is {bandWords(sim.letter)} expected {simTierFieldWords(RATED_FIELD)}
                     {sim.straddle && sim.loLetter && sim.hiLetter ? ` · uncertain: its 90% range reaches from ${sim.loLetter} to ${sim.hiLetter}` : ''}
-                    {RATINGS_VERSION_NOTE ? ` · ${RATINGS_VERSION_NOTE}` : ''}
+                    
                   </>
                 ) : (
                   `unrated: ${sim.games} of the ${SIM_TIER_MIN_GAMES} games a tier needs`
@@ -266,7 +328,7 @@ export function DeckRecordPanel({ d, headingId }: { d: Pick<LibraryDeck, 'file' 
               <Tile label="Event finishes" value={rated && t.titles > 0 ? `${t.titles} title${t.titles === 1 ? '' : 's'}` : rec.finishes.length ? `Best ${ordinal(Math.min(...rec.finishes.map((f) => f.place)))}` : '—'}>
                 {rated
                   ? `top 8 in ${t.top8} of ${t.events} events · matches ${t.matches}`
-                  : `${rec.finishes.length} event${rec.finishes.length === 1 ? '' : 's'}${rec.finishesHistorical ? `, recorded before the current simulator (v${CURRENT_SIM_VERSION})` : ''}`}
+                  : `${rec.finishes.length} event${rec.finishes.length === 1 ? '' : 's'}`}
                 {' · '}
                 <span title={TITLES_LUCK}>partly luck</span>
               </Tile>
@@ -292,36 +354,7 @@ export function DeckRecordPanel({ d, headingId }: { d: Pick<LibraryDeck, 'file' 
           {rec.finishes.length > 0 && (
             <div className="rec-finishes">
               <span className="rec-k">Finishes, newest first</span>
-              {rec.finishesHistorical && (
-                <span className="muted small">
-                  {' '}
-                  <span aria-hidden="true">⏱</span> marks an event recorded before the current simulator (v{CURRENT_SIM_VERSION})
-                </span>
-              )}
-              <ul>
-                {rec.finishes.map((f) => (
-                  <li key={f.id}>
-                    <a
-                      className={`rec-finish ${f.champion ? 'is-champ' : f.top8 ? 'is-top8' : ''}`}
-                      href={`#/tournaments?e=${f.id}`}
-                      title={`Event #${f.id}${recordedNote(f.date)}: ${ordinal(f.place)} of ${f.of}, Swiss ${f.record} (games ${f.games})${f.champion ? ', champion' : f.top8 ? ', top 8' : ''}`}
-                    >
-                      <span className="muted">#{f.id}</span> {f.champion ? '🏆 won' : ordinal(f.place)}
-                      {f.top8 && !f.champion && <span className="sr-only">, top 8</span>}
-                      <RecordedAt iso={f.date} compact className="muted" prefix=" · " />
-                      {OLD_EVENT.has(f.id) && (
-                        <>
-                          <span className="muted" aria-hidden="true">
-                            {' '}
-                            ⏱
-                          </span>
-                          <span className="sr-only">, recorded before the current simulator</span>
-                        </>
-                      )}
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              <EventFinishes finishes={rec.finishes} />
             </div>
           )}
           {yours}
@@ -331,6 +364,8 @@ export function DeckRecordPanel({ d, headingId }: { d: Pick<LibraryDeck, 'file' 
   );
 }
 
+/** Your own tournaments count only on the current simulator (src/lib/runLedger.ts countedRuns). */
+const stampYours = (rec: YourRecord): DataStamp => ({ bots: rec.byBot.map((b) => BOT_LABEL[b.bot]?.replace(/^All /, '') ?? b.bot), versions: [CURRENT_SIM_VERSION], from: '', to: '' });
 const winLoss = (r: { wins: number; losses: number; ties: number }) => `${r.wins}–${r.losses}${r.ties ? `–${r.ties}` : ''}`;
 
 /**
@@ -347,6 +382,7 @@ export function YourTournaments({ rec, prov, recorded, alone }: { rec: YourRecor
       <p className="rec-note">
         {alone && !recorded ? `${NOT_RATED} in the recorded results. ` : ''}From the tournaments you ran in this browser only, kept apart from the recorded results.
       </p>
+      <StampLine s={stampYours(rec)} />
       <div className="rec-tiles">
         <Tile label="Your games" value={rec.games.toLocaleString()}>
           in {rec.runs} of your tournaments

@@ -40,7 +40,7 @@ export interface RatingRow {
 export interface RatingsFile {
   decks: RatingRow[];
   /** absent in files built before manifests; for an aggregate, the lowest input version (0 if any input has none) */
-  manifest?: { simVersion?: number };
+  manifest?: { simVersion?: number; bot?: { level?: string }; createdAt?: string };
 }
 
 const ok = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
@@ -51,15 +51,17 @@ export function parseWL(s: string | undefined): [number, number] | null {
   return w !== undefined && l !== undefined ? [+w, +l] : null;
 }
 
-/** The bots a finals report names, as the site words them (lookahead is Medium's agent; deep is the pre-tier Deep bot). */
-const FINALS_BOT: Readonly<Record<string, string>> = { easy: 'Easy', fast: 'Easy', medium: 'Medium', lookahead: 'Medium', hard: 'Hard', deep: 'Deep' };
+/** The bots a recorded run names, as the site words them (lookahead is Medium's agent; deep is the pre-tier Deep bot). */
+const BOT_WORD: Readonly<Record<string, string>> = { easy: 'Easy', fast: 'Easy', medium: 'Medium', lookahead: 'Medium', hard: 'Hard', deep: 'Deep' };
+/** The site's word for a recorded bot, or undefined for a name it has none for. */
+export const botWord = (bot: string | null | undefined): string | undefined => (bot ? BOT_WORD[bot] : undefined);
 /**
  * "420 Hard-bot games": a finals report's games with the bot that played them. Seasons 1 and 2 played their finals with
  * the Deep bot, Season 3 with Hard, so the caption reads the report; a report that names no bot (or one not listed) says
  * only the games.
  */
 export function finalsGamesWords(games: number, bot?: string | null): string {
-  const word = bot ? FINALS_BOT[bot] : undefined;
+  const word = botWord(bot);
   return word ? `${games} ${word}-bot games` : `${games} games`;
 }
 

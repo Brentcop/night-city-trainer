@@ -49,7 +49,7 @@ afterEach(() => {
 });
 
 describe('deck profile: recorded results first', () => {
-  it('shows the record right after the name, with samples, and no historical note on current data', () => {
+  it('shows the record right after the name, with samples and its source, and the older figures under History', () => {
     setArtEnabled(false);
     const html = renderToStaticMarkup(<DeckProfilePage file={RECORDED} />);
     const name = BUILTIN.find((d) => d.file === RECORDED)!.deck.name;
@@ -68,7 +68,12 @@ describe('deck profile: recorded results first', () => {
     // the tile and the deck page then show none (no "Swiss win rate")
     const swiss = !!RATINGS.decks.find((r) => r.file === RECORDED)?.gamesRecord;
     for (const label of ['Games played', 'Going first / second', 'Power rank', 'Event finishes', ...(swiss ? ['Swiss win rate'] : [])]) expect(html).toContain(label);
-    expect(html).toMatch(/Finals vs the meta|Seasons vs the meta/);
+    // its finals and seasons are an older simulator's (STAT-4): under History, not among the tiles
+    const [open, history] = html.split('<details class="panel dp-history">');
+    expect(open).not.toMatch(/Finals vs the meta|Seasons vs the meta/);
+    expect(history).toContain('Finals: matchup by matchup');
+    expect(history).toContain('Season leaderboard');
+    expect(open).toMatch(/data-stamp="\d+">Hard bot · simulator v\d+ · \d{4}-\d\d-\d\d/);
     if (swiss) {
       expect(html).toMatch(/the raw record \(\d+–\d+\) in \d+ games of Swiss rounds/);
     } else expect(html).not.toContain('Swiss win rate');
@@ -87,17 +92,19 @@ describe('deck profile: recorded results first', () => {
     expect(html).not.toMatch(/\d+th pct|(?<!1)[123]th\b/);
     for (const [s, wrong] of [['1th', true], ['2th', true], ['23th', true], ['11th', false], ['12th of 47', false], ['113th', false], ['4th', false]] as const)
       expect(/(?<!1)[123]th\b/.test(s), s).toBe(wrong);
-    expect(html).toMatch(/on the play \d+ games, on the draw \d+ games/);
-    expect(html).toMatch(/Best matchup/);
+    // the seats of the older finals are with them; the open tile reads the current telemetry (the matchups load with the
+    // head-to-heads: tests/deck-old-data.test.tsx)
+    expect(history).toMatch(/on the play \d+% \([\d,]+ games\), on the draw \d+% \([\d,]+ games\)/);
+    expect(open).toMatch(/games of telemetry across both seats/);
     // the events, ratings and reports were re-recorded on SIM_VERSION 6; this deck's Season 1 finals vs the meta were not
-    // re-run, and its leaderboard row holds Season 1 and 2 games (version 5), so its record is marked historical while
-    // those are older than the simulator (tests/deck-record.test.ts covers the rule)
+    // re-run, and its leaderboard row holds Season 1 and 2 games (version 5), so both are under History while those are
+    // older than the simulator (tests/deck-record.test.ts covers the rule)
     const versions = seasonVersions(SEASONS.seasons);
     const row = SEASONS.leaderboard.find((r) => r.file === RECORDED)!;
     expect(Object.keys(row.seasons ?? {})).toContain('1');
     expect(isHistorical(versions['1'])).toBe(true);
     expect(staleLeaderRow(row, versions)).toBe(true);
-    expect(html).toContain('Historical:');
+    expect(html).not.toContain('Historical:');
     expect(html).not.toContain('No recorded games');
   });
 
@@ -115,8 +122,10 @@ describe('deck profile: recorded results first', () => {
     expect(staleLeaderRow(row, versions)).toBe(isHistorical(9));
     const html = renderToStaticMarkup(<DeckProfilePage file={file} />);
     expect(html).toContain('Recorded results');
-    expect(html).toMatch(/Finals vs the meta|Seasons vs the meta/);
-    expect(html.includes('Historical:')).toBe(isHistorical(9));
+    const [open, history] = html.split('<details class="panel dp-history">');
+    expect(open!.includes('Finals: matchup by matchup')).toBe(!isHistorical(9));
+    expect(history!.includes('Season leaderboard')).toBe(isHistorical(9));
+    expect(history).toContain('Hard bot · simulator v9 · 2026-11-16');
   });
 
   it('says plainly when a deck has no recorded games', () => {
@@ -147,8 +156,10 @@ describe('deck profile: recorded results first', () => {
     // event is recorded on the current version) say their own age where they are listed, and never mark the record.
     const finished = TOURNAMENT_INDEX.events.filter((e) => eventFinishes(d.deck.name, [e]).length > 0);
     expect(finished.length).toBeGreaterThan(0);
-    expect(html.includes('Historical:')).toBe(isHistorical(RATINGS.manifest?.simVersion));
-    expect(html.includes('marks an event recorded before the current simulator')).toBe(finished.some((e) => isHistorical(e.simVersion)));
+    const [open, history = ''] = html.split('<details class="panel dp-history">');
+    expect(open!.includes('Not rated yet')).toBe(isHistorical(RATINGS.manifest?.simVersion));
+    // every event it finished in: in the open when it is of the current simulator, else under History
+    for (const e of finished) expect((isHistorical(e.simVersion) ? history : open)!.includes(`#/tournaments?e=${e.id}"`), `event ${e.id}`).toBe(true);
     // no "tournament games in 0 events" or "top 8 in 0 of 0 events" when the ratings' pool holds rating runs alone
     expect(html).not.toMatch(/in 0 events|of 0 events/);
     expect(html).toMatch(/games in the power rating, from /);
@@ -301,10 +312,12 @@ describe('deck record panel: when it needs the tournament head-to-heads', () => 
   it('is a plain boolean, never the tournament object', () => {
     const tournament = {} as NonNullable<DeckRecord['tournament']>;
     const finish = {} as DeckRecord['finishes'][number];
-    const matchups = {} as NonNullable<DeckRecord['matchups']>;
-    expect(needsEventH2H({ finishes: [], tournament })).toBe(true);
-    expect(needsEventH2H({ finishes: [finish] })).toBe(true);
-    expect(needsEventH2H({ finishes: [] })).toBe(false);
-    expect(needsEventH2H({ finishes: [finish], tournament, matchups })).toBe(false);
+    const none = { finishes: [], oldFinishes: [] };
+    expect(needsEventH2H({ ...none, tournament })).toBe(true);
+    expect(needsEventH2H({ ...none, oldTournament: tournament })).toBe(true);
+    expect(needsEventH2H({ ...none, finishes: [finish] })).toBe(true);
+    expect(needsEventH2H({ ...none, oldFinishes: [finish] })).toBe(true);
+    // nothing recorded: the file is not fetched. With it, the current head-to-heads lead the matchups, whatever reports exist
+    expect(needsEventH2H(none)).toBe(false);
   });
 });

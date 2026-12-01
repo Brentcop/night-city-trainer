@@ -3,7 +3,8 @@
 // Sources (all optional per deck):
 //   reports/test-<slug>-latest.json            finals vs the meta archetypes
 //   reports/vs-<a>-<b>-latest.json             large head-to-heads (normalised to each deck's perspective)
-//   reports/forge/<slug>.json (or .md)         forge log: generations, swaps tried, adopted changes
+//   reports/forge/<slug>.json (or .md)         forge log: each generation's held-out tests and verdict, with the run's bots,
+//                                              version and date (screening deltas stay in the report: they read high)
 //   reports/optimize-<slug>[-vs-<opp>]-latest.json (or .md)  optimizer suggestions (stage-2 table)
 // The JSON twins are written by forge.ts / optimize.ts; the Markdown is parsed only for reports made before them.
 // Output is deterministic: directory listings are sorted, and a finals date comes from the report itself (older
@@ -11,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { cli, loadLibrary, writeIfChanged } from './lib-node';
+import type { ForgeReport, ForgeTest } from '../src/data/deckReportsData';
 
 cli(import.meta.url, {});
 
@@ -43,18 +45,12 @@ interface H2H extends Rec {
 }
 /** The run manifest's sim version of a report, when it has one. */
 const simVersionOf = (t: { manifest?: { simVersion?: unknown } }) => (typeof t.manifest?.simVersion === 'number' ? { simVersion: t.manifest.simVersion } : {});
-interface ForgeGen {
-  gen: number;
-  baseline: number | null;
-  swaps: { swap: string; wr: number; delta: number }[];
-  confirm?: string;
-  verdict: 'adopted' | 'rejected' | 'inconclusive' | 'kept';
-}
+type ForgeGen = ForgeReport['gens'][number];
 interface DeckReports {
   finals?: { overall: number; games: number; date?: string; simVersion?: number; bot?: string; rows: H2H[] };
   h2h?: H2H[];
-  forge?: { field?: string; gens: ForgeGen[]; summary: { gen: number; wr: number | null; change: string }[] };
-  optimize?: { vs: string; baseline: number | null; rows: { change: string; s1: number | null; s2: number | null; delta: number }[] }[];
+  forge?: ForgeReport;
+  optimize?: { vs: string; date?: string; simVersion?: number; bot?: string; baseline: number | null; rows: { change: string; s1: number | null; s2: number | null; delta: number }[] }[];
 }
 const out: Record<string, DeckReports> = {};
 const get = (file: string) => (out[file] ??= {});
@@ -115,13 +111,45 @@ for (const f of files.filter((x) => /^vs-.+-latest\.json$/.test(x))) {
 }
 
 // ---- forge logs
+/** A pre-2026-11-12 confirmation line ("(224 fresh games): baseline 76.3% vs swap 77.2%") as a held-out test of `label`. */
+function oldTest(label: string | undefined, confirm: string | undefined, verdict: ForgeGen['verdict']): ForgeTest[] {
+  const m = confirm?.match(/^\((\d+) fresh (?:paired )?games\): baseline ([\d.]+)% vs swap ([\d.]+)%/);
+  if (!m || !label) return [];
+  return [{ label, outcome: verdict === 'adopted' ? 'adopt' : verdict === 'rejected' ? 'reject' : 'inconclusive', games: +m[1], base: +m[2], cand: +m[3] }];
+}
+interface ForgeNominee {
+  label: string;
+  outcome: ForgeTest['outcome'];
+  heldOut?: { games: number; mean: number; lower: number; upper: number; baseWr?: number; candWr?: number } | null;
+}
+const pts = (x: number) => Math.round(x * 1000) / 10;
+const nomineeTests = (ns: readonly ForgeNominee[]): ForgeTest[] =>
+  ns.flatMap((n) =>
+    n.heldOut
+      ? [{ label: n.label, outcome: n.outcome, games: n.heldOut.games, gain: { mean: pts(n.heldOut.mean), lower: pts(n.heldOut.lower), upper: pts(n.heldOut.upper) }, base: n.heldOut.baseWr === undefined ? null : pts(n.heldOut.baseWr), cand: n.heldOut.candWr === undefined ? null : pts(n.heldOut.candWr) }]
+      : [],
+  );
 const pctOf = (s: string) => num(s.replace('%', ''));
 const forgeFiles = fs.existsSync(path.join(R, 'forge')) ? fs.readdirSync(path.join(R, 'forge')).sort() : [];
 for (const f of forgeFiles.filter((x) => x.endsWith('.json'))) {
   const d = bySlug.get(f.replace(/\.json$/, ''));
   if (!d) continue;
   const j = JSON.parse(fs.readFileSync(path.join(R, 'forge', f), 'utf8'));
-  if (j.gens?.length || j.summary?.length) get(d.file).forge = { field: j.field, gens: j.gens ?? [], summary: j.summary ?? [] };
+  // until 2026-11-12 the report does not name its one nominee: it was the first screened swap
+  const gens: ForgeGen[] = (j.gens ?? []).map((g: { gen: number; verdict: ForgeGen['verdict']; swaps?: { swap: string }[]; confirm?: string; nominees?: ForgeNominee[] }) => ({
+    gen: g.gen,
+    verdict: g.verdict,
+    tests: g.nominees?.length ? nomineeTests(g.nominees) : oldTest(g.swaps?.[0]?.swap, g.confirm, g.verdict),
+  }));
+  if (gens.length)
+    get(d.file).forge = {
+      field: j.field?.split(' · ')[0],
+      ...(typeof j.date === 'string' ? { date: j.date } : {}),
+      ...simVersionOf(j),
+      ...(j.manifest?.bot?.level ? { bot: j.manifest.bot.level as string } : {}),
+      ...(j.adoption?.confirmBot ? { confirmBot: j.adoption.confirmBot as string } : {}),
+      gens,
+    };
 }
 for (const f of forgeFiles.filter((x) => x.endsWith('.md'))) {
   const slug = f.replace(/\.md$/, '');
@@ -131,7 +159,6 @@ for (const f of forgeFiles.filter((x) => x.endsWith('.md'))) {
   const field = text.match(/^Field: (.+)$/m)?.[1];
   const gens: ForgeGen[] = [];
   const parts = text.split(/^## /m).slice(1);
-  const summary: { gen: number; wr: number | null; change: string }[] = [];
   for (const p of parts) {
     const head = p.split('\n')[0];
     const gm = head.match(/^Generation (\d+) — baseline ([\d.]+)%/);
@@ -140,19 +167,13 @@ for (const f of forgeFiles.filter((x) => x.endsWith('.md'))) {
         .split('\n')
         .filter((l) => /^\| -\d/.test(l))
         .map((l) => l.split('|').map((x) => x.trim()))
-        .map((c) => ({ swap: c[1], wr: num(c[2].replace('%', '')) ?? 0, delta: num(c[3]) ?? 0 }))
-        .slice(0, 5);
+        .map((c) => c[1]);
       const conf = p.match(/^Confirmation (.+?) → \*\*(\w+)\*\*/m);
       const verdict: ForgeGen['verdict'] = conf ? (conf[2] === 'adopted' ? 'adopted' : 'rejected') : 'kept';
-      gens.push({ gen: +gm[1], baseline: num(gm[2]), swaps, confirm: conf?.[1], verdict });
-    } else if (head.startsWith('Summary')) {
-      for (const l of p.split('\n').filter((l) => /^\| \d+ \|/.test(l))) {
-        const c = l.split('|').map((x) => x.trim());
-        summary.push({ gen: +c[1], wr: pctOf(c[2]), change: c[3] });
-      }
+      gens.push({ gen: +gm[1], verdict, tests: oldTest(swaps[0], conf?.[1], verdict) });
     }
   }
-  if (gens.length || summary.length) get(d.file).forge = { field, gens, summary };
+  if (gens.length) get(d.file).forge = { field: field?.split(' · ')[0], gens };
 }
 
 // ---- optimizer reports
@@ -165,9 +186,9 @@ for (const f of files.filter((x) => /^optimize-.+-latest\.(md|json)$/.test(x))) 
   const oppSlug = rest.length > slug.length ? rest.slice(slug.length + 4) : '';
   const vs = oppSlug ? bySlug.get(oppSlug)?.deck.name ?? oppSlug : 'meta field';
   if (isJson) {
-    const j = JSON.parse(fs.readFileSync(path.join(R, f), 'utf8')) as { baseline: number | null; rows: { change: string; s1: number | null; s2: number | null; delta: number }[] };
+    const j = JSON.parse(fs.readFileSync(path.join(R, f), 'utf8')) as { date?: string; manifest?: { simVersion?: number; bot?: { level?: string } }; baseline: number | null; rows: { change: string; s1: number | null; s2: number | null; delta: number }[] };
     const rows = [...j.rows].sort((a, b) => b.delta - a.delta).slice(0, 6);
-    (get(bySlug.get(slug)!.file).optimize ??= []).push({ vs, baseline: j.baseline, rows });
+    (get(bySlug.get(slug)!.file).optimize ??= []).push({ vs, ...(j.date ? { date: j.date.slice(0, 10) } : {}), ...simVersionOf(j), ...(j.manifest?.bot?.level ? { bot: j.manifest.bot.level } : {}), baseline: j.baseline, rows });
     continue;
   }
   const text = fs.readFileSync(path.join(R, f), 'utf8');

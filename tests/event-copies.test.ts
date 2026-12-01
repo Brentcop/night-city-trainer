@@ -173,6 +173,7 @@ describe('a copy on the deck page', () => {
       [2, 3, false],
       [1, 3, false],
     ]);
-    expect(deckRecord({ name: 'A', events, isDeck }).finishes.length).toBe(2);
+    // (these events name no simulator version: they count as older)
+    expect(deckRecord({ name: 'A', events, isDeck }).oldFinishes.length).toBe(2);
   });
 });

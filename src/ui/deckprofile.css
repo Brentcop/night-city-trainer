@@ -758,3 +758,28 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* the line that says a section's bot, simulator version and day, and the collapsed block of older figures (STAT-4) */
+.data-stamp {
+  margin: 0 0 8px;
+}
+.rec-head .data-stamp,
+.rec-yours .data-stamp {
+  margin: 0;
+}
+.dp-history > summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+.dp-history[open] > summary {
+  margin-bottom: 6px;
+}
+.dp-history-item {
+  border-top: 1px dashed var(--border);
+  padding-top: 10px;
+  margin-top: 12px;
+  min-width: 0;
+}
+.dp-history-item > ul {
+  margin: 0;
+}

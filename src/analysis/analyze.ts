@@ -229,9 +229,8 @@ export function insights(r: DeckReport): string[] {
       out.push(`**First Legend flipped:** ${best.map((c) => `${c.name} ${pct(c.wr)} (${games(c.games)})`).join(' · ')}. Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.`);
   }
   if (r.reactCallRate >= 0.1) out.push(`**Reactive Calls:** the bot made ${pct(r.reactCallRate)} of its Legend Calls during the rival's attack, over ${games(r.games)}.`);
-  const worst = r.matchups[r.matchups.length - 1];
-  const best = r.matchups[0];
-  if (worst && best) out.push(`**Best matchup:** ${best.opp} (${pct(best.wr)} over ${games(best.games)}). **Worst:** ${worst.opp} (${pct(worst.wr)} over ${games(worst.games)}).`);
+  // no best or worst matchup: over a handful of games a pairing the extremes of many pairings are what chance gives
+  // (docs/RANDOMNESS.md; the deck page shows the shrunk head-to-head estimates instead). Removed on 2026-12-01 (STAT-4).
   return out;
 }
 

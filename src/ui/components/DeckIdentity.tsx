@@ -91,9 +91,10 @@ export function LegendStrip({ legends, height = 90 }: { legends: string[]; heigh
 
 /**
  * The choom.gg tier (if the deck has one) and the Sim tier from our tournaments (if it has recorded games), side by side;
- * for a list with no recorded games, the provisional tier from your own tournaments when it has a letter.
+ * for a list with no recorded games, the provisional tier from your own tournaments when it has a letter. `recorded` false
+ * leaves our letter out (the deck page, when the ratings are an older simulator's: the letter is under History there).
  */
-export function TierPair({ d, showUnrated = true }: { d: Pick<LibraryDeck, 'tier' | 'deck' | 'file'>; showUnrated?: boolean }) {
+export function TierPair({ d, showUnrated = true, recorded = true }: { d: Pick<LibraryDeck, 'tier' | 'deck' | 'file'>; showUnrated?: boolean; recorded?: boolean }) {
   const sim = simTierOf(d);
   const yours = yourStatsFor(useYourStats(), listOf(d.deck)).prov;
   const prov = sim.unrated === 'no-games' && yours?.tier?.letter ? yours.tier : null;
@@ -101,7 +102,7 @@ export function TierPair({ d, showUnrated = true }: { d: Pick<LibraryDeck, 'tier
   return (
     <span className="tier-pair">
       <ChoomTierBadge tier={d.tier} />
-      <SimTierBadge tier={sim} showUnrated={showUnrated} />
+      {recorded && <SimTierBadge tier={sim} showUnrated={showUnrated} />}
       <YourTierBadge tier={prov} />
     </span>
   );

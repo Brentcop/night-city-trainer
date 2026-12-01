@@ -16,7 +16,6 @@
   - **Mulligans:** the bot mulliganed in 14% of 1200 games, and won 72% of those (74% overall).
   - **First Legend flipped:** Dexter DeShawn: Off the Grid 77% (439 games) · Saburo Arasaka: Stubborn Patriarch 73% (383 games) · Adam Smasher: Ender of Legends 72% (378 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
   - **Reactive Calls:** the bot made 21% of its Legend Calls during the rival's attack, over 1200 games.
-  - **Best matchup:** Rainbow Fixer Stuff (84% over 200 games). **Worst:** BBG Cunningham Econ (61% over 200 games).
 - **Ready-to-register list:** the list on the Decks page.
 - **Backup / sideboard partner:** [Ladder S1 #2: V / Smasher / Saburo (RRG)](#/deck?d=import-ladder-s1-2-v-smasher-saburo-rrg.txt) (control, expected 72% against the meta decks). Practise it second, in case the room skews hard against aggro decks.
 

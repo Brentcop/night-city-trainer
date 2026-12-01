@@ -97,7 +97,7 @@ describe('deck record', () => {
     expect(seatTotals([{ opp: 'X', g: 4, w: 0.5, fw: 1, fg: 2, sw: 1, sg: 2 }, { opp: 'Y', g: 2, w: 1, fw: 1, fg: 1, sw: 1, sg: 1 }])).toEqual({ fw: 2, fg: 3, sw: 2, sg: 3 });
   });
 
-  it('says the age of older event finishes apart, never marking a current record historical for them', () => {
+  it('keeps older event finishes apart from the current record', () => {
     // a current ratings row whose pool holds rating runs alone (events 0), and a finish in an event of an older simulator
     const r = deckRecord({
       name: 'A',
@@ -105,20 +105,23 @@ describe('deck record', () => {
       events: [ev(1, ['A', 'B'], 'A', CURRENT_SIM_VERSION - 1)],
     });
     expect(r.tournament).toMatchObject({ games: 300, events: 0, wr: null });
-    expect(r.finishes).toHaveLength(1);
-    expect(r.finishesHistorical).toBe(true);
-    expect(r.historical).toBe(false);
+    expect(r.finishes).toHaveLength(0);
+    expect(r.oldFinishes).toHaveLength(1);
+    expect(r.older).toBe(true);
     // a finish in a current event is not old
     const now = deckRecord({ name: 'A', events: [ev(1, ['A', 'B'], 'A', CURRENT_SIM_VERSION)] });
-    expect(now.finishesHistorical).toBe(false);
-    expect(now.historical).toBe(false);
-    // matchups from the head-to-head file are judged by its own pool's version when it is known, else by the events
+    expect([now.finishes.length, now.oldFinishes.length, now.older]).toEqual([1, 0, false]);
+    // both kinds: each in its own list
+    const both = deckRecord({ name: 'A', events: [ev(1, ['A', 'B'], 'A', CURRENT_SIM_VERSION - 1), ev(2, ['B', 'A'], 'B', CURRENT_SIM_VERSION)] });
+    expect([both.finishes.map((f) => f.id), both.oldFinishes.map((f) => f.id)]).toEqual([[2], [1]]);
+    // matchups from the head-to-head file are judged by its own pool's version when it is known, else by the events; an
+    // older file's are not picked
     const lines = [{ opp: 'B', g: 9, w: 0.7 }, { opp: 'C', g: 8, w: 0.25 }];
     const old = [ev(1, ['A', 'B'], 'A', CURRENT_SIM_VERSION - 1)];
-    expect(deckRecord({ name: 'A', events: old, eventH2H: lines, versions: { h2h: CURRENT_SIM_VERSION } })).toMatchObject({ historical: false, finishesHistorical: true, matchups: { source: 'events' } });
-    expect(deckRecord({ name: 'A', events: old, eventH2H: lines, versions: { h2h: CURRENT_SIM_VERSION - 1 } }).historical).toBe(true);
-    expect(deckRecord({ name: 'A', events: old, eventH2H: lines, versions: { h2h: null } }).historical).toBe(true);
-    expect(deckRecord({ name: 'A', events: old, eventH2H: lines }).historical).toBe(true);
+    expect(deckRecord({ name: 'A', events: old, eventH2H: lines, versions: { h2h: CURRENT_SIM_VERSION } })).toMatchObject({ oldFinishes: [{ id: 1 }], matchups: { source: 'events' } });
+    expect(deckRecord({ name: 'A', events: old, eventH2H: lines, versions: { h2h: CURRENT_SIM_VERSION - 1 } }).matchups).toBeUndefined();
+    expect(deckRecord({ name: 'A', events: old, eventH2H: lines, versions: { h2h: null } }).matchups).toBeUndefined();
+    expect(deckRecord({ name: 'A', events: old, eventH2H: lines }).matchups).toBeUndefined();
     // where the rated games came from (the deck page's "Games played" tile)
     expect(ratedGamesWords(0, 4)).toBe('games in the power rating, from the rating runs');
     expect(ratedGamesWords(1, 0)).toBe('games in the power rating, from 1 event');
@@ -129,7 +132,7 @@ describe('deck record', () => {
   it('a deck with nothing recorded has no record', () => {
     const r = deckRecord({ name: 'Nobody', ratings: { decks: [row('A')] }, events: [ev(1, ['A'])] });
     expect(r.hasAny).toBe(false);
-    expect(r.historical).toBe(false);
+    expect(r.older).toBe(false);
     expect(r.finishes).toEqual([]);
   });
 
@@ -156,20 +159,54 @@ describe('deck record', () => {
     expect(r.vsMeta).toEqual({ wr: 0.6, n: 120, source: 'finals' });
     expect(r.matchups).toMatchObject({ source: 'finals', best: { opp: 'M1' }, worst: { opp: 'M2' } });
     expect(r.finishes).toHaveLength(1);
-    // ratings without a manifest fall back to the events (all current here) and the reports carry the current version
-    expect(r.historical).toBe(false);
+    // ratings without a manifest fall back to the events (all current here) and the reports carry the current version;
+    // the telemetry names none, so it is left out
+    expect(r.older).toBe(true);
   });
 
-  it('falls back to telemetry seats and season results, and marks unversioned data historical', () => {
-    const r = deckRecord({
+  it('falls back to telemetry seats and season results of the current simulator, and leaves unversioned data out', () => {
+    const src = {
       name: 'C',
       telemetry: { games: 12, wr: 0.5, wrFirst: 0.6, wrSecond: 0.4 },
-      leader: { rank: 3, of: 10, rating: 0.58, vsMeta: 0.61, metaG: 90, percentile: 80 },
-    });
+      leader: { rank: 3, of: 10, rating: 0.58, vsMeta: 0.61, metaG: 90, percentile: 80, seasons: { '4': 0.6 } },
+    };
+    const r = deckRecord({ ...src, versions: { telemetry: CURRENT_SIM_VERSION, seasons: { '4': CURRENT_SIM_VERSION } } });
     expect(r.seats).toMatchObject({ source: 'telemetry', games: 12, firstN: null });
     expect(r.vsMeta).toEqual({ wr: 0.61, n: 90, source: 'seasons' });
     expect(r.tournament).toBeUndefined();
-    expect(r.historical).toBe(true);
+    expect(r.older).toBe(false);
+    // the same with no versions: nothing is picked, and the record says something older exists
+    const bare = deckRecord(src);
+    expect(bare).toMatchObject({ hasAny: true, older: true });
+    for (const k of ['seats', 'vsMeta', 'leader', 'matchups', 'tournament'] as const) expect(bare[k], k).toBeUndefined();
+  });
+
+  it('prefers current data over older tables: seats, the meta record and matchups', () => {
+    const finals = { overall: 0.7, games: 120, rows: [{ opp: 'M1', g: 60, w: 0.8, fw: 25, fg: 30, sw: 23, sg: 30 }, { opp: 'M2', g: 60, w: 0.6, fw: 18, fg: 30, sw: 18, sg: 30 }] };
+    const telemetry = { games: 560, wr: 0.6, wrFirst: 0.7, wrSecond: 0.5 };
+    const eventH2H = [{ opp: 'X', g: 100, w: 0.4, est: 0.45 }, { opp: 'Y', g: 8, w: 0.9, est: 0.6 }];
+    const of = (finalsV: number, h2hV: number) => deckRecord({ name: 'A', finals, telemetry, eventH2H, versions: { finals: finalsV, telemetry: CURRENT_SIM_VERSION, h2h: h2hV } });
+    // older finals: seats from the telemetry, no meta record, matchups by the head-to-heads' estimates
+    const old = of(CURRENT_SIM_VERSION - 1, CURRENT_SIM_VERSION);
+    expect(old.seats).toMatchObject({ source: 'telemetry', games: 560 });
+    expect(old.vsMeta).toBeUndefined();
+    expect(old.matchups).toMatchObject({ source: 'events', best: { opp: 'Y' }, worst: { opp: 'X' }, count: 2 });
+    // current finals: exact seats and the meta record from them, but the head-to-heads still lead the matchups
+    const now = of(CURRENT_SIM_VERSION, CURRENT_SIM_VERSION);
+    expect(now.seats).toMatchObject({ source: 'finals' });
+    expect(now.vsMeta).toMatchObject({ source: 'finals' });
+    expect(now.matchups).toMatchObject({ source: 'events' });
+    // older head-to-heads: the current finals' matchups
+    expect(of(CURRENT_SIM_VERSION, CURRENT_SIM_VERSION - 1).matchups).toMatchObject({ source: 'finals', best: { opp: 'M1' } });
+    // everything older: none
+    expect(of(CURRENT_SIM_VERSION - 1, CURRENT_SIM_VERSION - 1).matchups).toBeUndefined();
+  });
+
+  it('keeps a rating of an older simulator apart', () => {
+    const r = deckRecord({ name: 'A', ratings: { decks: [row('A')], manifest: { simVersion: CURRENT_SIM_VERSION - 1 } } });
+    expect(r.tournament).toBeUndefined();
+    expect(r.oldTournament).toMatchObject({ games: 30, rank: 1 });
+    expect(r).toMatchObject({ hasAny: true, older: true });
   });
 
   it('judges a season leaderboard row by its own seasons, not by the seasons file’s oldest version', () => {
@@ -178,24 +215,26 @@ describe('deck record', () => {
     const leader = (rowSeasons?: Record<string, number>) => ({ rank: 20, of: 36, rating: 0.53, vsMeta: 0.53, metaG: 588, percentile: 43, seasons: rowSeasons });
     const rec = (rowSeasons?: Record<string, number>, versions: Record<string, number | null> = seasons) =>
       deckRecord({ name: 'S3-03 Cross (RRR)', leader: leader(rowSeasons), versions: { seasons: versions } });
-    // only season 3 behind the row: every game current, so no historical note
+    const left = (r: ReturnType<typeof rec>) => r.older && r.leader === undefined && r.vsMeta === undefined;
+    // only season 3 behind the row: every game current, so it is shown
     const fresh = rec({ '3': 0.45 });
     expect(fresh.vsMeta).toEqual({ wr: 0.53, n: 588, source: 'seasons' });
     expect(fresh.leader?.rank).toBe(20);
-    expect(fresh.historical).toBe(false);
-    // the same row is historical when season 3 is not on the current simulator
-    expect(rec({ '3': 0.45 }, { ...seasons, '3': CURRENT_SIM_VERSION - 1 }).historical).toBe(true);
+    expect(fresh.older).toBe(false);
+    // the same row is left out when season 3 is not on the current simulator
+    expect(left(rec({ '3': 0.45 }, { ...seasons, '3': CURRENT_SIM_VERSION - 1 }))).toBe(true);
     // mixed: seasons 1 and 3 behind the row, so some of its games are older
-    expect(rec({ '1': 0.76, '3': 0.61 }).historical).toBe(true);
+    expect(left(rec({ '1': 0.76, '3': 0.61 }))).toBe(true);
     // old: season 2 only, or the seed data (season 0), or a season with no recorded version
-    expect(rec({ '2': 0.5 }).historical).toBe(true);
-    expect(rec({ '0': 0.7, '3': 0.66 }).historical).toBe(true);
-    expect(rec({ '4': 0.5 }).historical).toBe(true);
+    expect(left(rec({ '2': 0.5 }))).toBe(true);
+    expect(left(rec({ '0': 0.7, '3': 0.66 }))).toBe(true);
+    expect(left(rec({ '4': 0.5 }))).toBe(true);
     // a row with no seasons, or no season versions passed in at all: nothing says when it was played
-    expect(rec(undefined).historical).toBe(true);
-    expect(deckRecord({ name: 'X', leader: leader({ '3': 0.45 }) }).historical).toBe(true);
-    // a current row does not hide an older source beside it
-    expect(deckRecord({ name: 'X', leader: leader({ '3': 0.45 }), versions: { seasons, reports: CURRENT_SIM_VERSION - 1 }, finals: { overall: 0.5, games: 60, rows: [{ opp: 'M', g: 60, w: 0.5 }] } }).historical).toBe(true);
+    expect(left(rec(undefined))).toBe(true);
+    expect(left(deckRecord({ name: 'X', leader: leader({ '3': 0.45 }) }))).toBe(true);
+    // a current row is shown beside an older source that is not
+    const beside = deckRecord({ name: 'X', leader: leader({ '3': 0.45 }), versions: { seasons, reports: CURRENT_SIM_VERSION - 1 }, finals: { overall: 0.5, games: 60, rows: [{ opp: 'M', g: 60, w: 0.5 }] } });
+    expect([beside.older, beside.leader?.rank, beside.vsMeta?.source, beside.matchups]).toEqual([true, 20, 'seasons', undefined]);
   });
 
   it('takes exact seats and matchups from dedicated head-to-heads before telemetry', () => {
@@ -206,17 +245,18 @@ describe('deck record', () => {
         { opp: 'Y', g: 10, w: 0.3, fw: 2, fg: 5, sw: 1, sg: 5 },
       ],
       telemetry: { games: 50, wr: 0.5, wrFirst: 0.9, wrSecond: 0.1 },
+      versions: { reports: CURRENT_SIM_VERSION, telemetry: CURRENT_SIM_VERSION },
     });
     expect(r.seats).toMatchObject({ source: 'h2h', firstN: 205, secondN: 205, first: 112 / 205, second: 91 / 205 });
     expect(r.matchups).toMatchObject({ source: 'h2h', best: { opp: 'X' }, worst: { opp: 'Y', g: 10 } });
-    expect(r.historical).toBe(true);
+    expect(r.older).toBe(false);
   });
 
-  it('uses tournament head-to-heads only when no report has matchups, with a sample floor', () => {
+  it('uses tournament head-to-heads with a sample floor', () => {
     const r = deckRecord({
       name: 'A',
       ratings: { decks: [row('A')] },
-      events: [ev(1, ['A', 'B'])],
+      events: [ev(1, ['A', 'B'], 'A', CURRENT_SIM_VERSION)],
       eventH2H: [
         { opp: 'B', g: 9, w: 0.7 },
         { opp: 'C', g: 2, w: 0 },
@@ -224,7 +264,7 @@ describe('deck record', () => {
       ],
     });
     expect(r.matchups).toMatchObject({ source: 'events', best: { opp: 'B' }, worst: { opp: 'D' }, count: 2 });
-    expect(r.historical).toBe(true); // the event has no simVersion
+    expect(r.older).toBe(false);
   });
 
   it('knows historical data from versions, manifests and events', () => {

@@ -2,13 +2,15 @@
 // list holds, with copies per role, whether the list is built around each, the odds of holding the needed pieces by
 // turns 2, 4 and 6, and, when public/data/synergies.json has measured this exact list, how often each package came
 // online and the win rates online versus never online (association, not value).
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useId, useMemo } from 'react';
 import { CARD_BY_ID, cardLabel } from '../../engine/cards';
 import { listFingerprint } from '../../engine/deck';
 import type { DeckList } from '../../engine/types';
 import { ODDS_ROUNDS, synergiesIn, type ListSynergy } from '../../content/synergies';
 import type { SynergyRow } from '../../analysis/synergies';
-import { loadSynergyReport, pct, type SynergyLoaded } from '../synergyReport';
+import { pct, useSynergyReport, type SynergyLoaded } from '../synergyReport';
+import { stampOf, stampOld, type DataStamp } from '../../lib/dataStamp';
+import { StampLine } from './DataStamp';
 import { SliceCell } from './DecisionStats';
 import { RateCell, roleText } from './SynergyStats';
 import { CardMention, MentionText } from './CardMention';
@@ -16,7 +18,7 @@ import { CardMention, MentionText } from './CardMention';
 const name = (id: string) => (CARD_BY_ID[id] ? cardLabel(CARD_BY_ID[id]) : id);
 
 function Measured({ row, report }: { row: SynergyRow | undefined; report: boolean }) {
-  if (!row) return <span className="muted small">{report ? 'not measured for this list' : 'no synergy report yet'}</span>;
+  if (!row) return <span className="muted small">{report ? 'not measured for this list' : '—'}</span>;
   return (
     <span className="small">
       online in <RateCell r={row.onlineRate} />
@@ -25,19 +27,36 @@ function Measured({ row, report }: { row: SynergyRow | undefined; report: boolea
   );
 }
 
-export function DeckSynergies({ deck, named = [] }: { deck: Pick<DeckList, 'legends' | 'main'>; named?: readonly string[] }) {
+/** Where the synergy report's measurements come from (null until it has loaded). */
+export const synergyStamp = (loaded: SynergyLoaded): DataStamp | null => (loaded.state === 'ready' ? stampOf(loaded.report.manifest) : null);
+
+/** A list's measured packages from a report of an older simulator, for the page's History block (null: nothing measured). */
+export function oldSynergyRows(deck: Pick<DeckList, 'legends' | 'main'>, loaded: SynergyLoaded): React.ReactNode {
+  if (loaded.state !== 'ready') return null;
+  const measured = loaded.report.decks.find((x) => x.listId === listFingerprint(deck));
+  const rows = measured ? synergiesIn(deck).filter((x) => measured.synergies.some((s) => s.id === x.synergy.id)) : [];
+  if (!rows.length) return null;
+  return (
+    <ul className="small">
+      {rows.map((x) => (
+        <li key={x.synergy.id}>
+          {x.synergy.name}: <Measured row={measured!.synergies.find((s) => s.id === x.synergy.id)} report />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** `loaded`: the synergy report, handed in (the deck page); otherwise loaded here. An older report's figures are left out. */
+export function DeckSynergies({ deck, named = [], loaded: given }: { deck: Pick<DeckList, 'legends' | 'main'>; named?: readonly string[]; loaded?: SynergyLoaded }) {
   const headingId = useId();
   const found: ListSynergy[] = useMemo(() => synergiesIn(deck), [deck]);
   const listId = useMemo(() => listFingerprint(deck), [deck]);
-  const [loaded, setLoaded] = useState<SynergyLoaded>({ state: 'loading' });
-  useEffect(() => {
-    let live = true;
-    void loadSynergyReport().then((x) => live && setLoaded(x));
-    return () => {
-      live = false;
-    };
-  }, []);
-  const measured = loaded.state === 'ready' ? loaded.report.decks.find((d) => d.listId === listId) : undefined;
+  const own = useSynergyReport();
+  const loaded = given ?? own;
+  const from = synergyStamp(loaded);
+  const old = !!from && stampOld(from);
+  const measured = loaded.state === 'ready' && !old ? loaded.report.decks.find((d) => d.listId === listId) : undefined;
   if (!found.length) return null;
   return (
     <section className="panel dp-synergies" aria-labelledby={headingId}>
@@ -49,11 +68,14 @@ export function DeckSynergies({ deck, named = [] }: { deck: Pick<DeckList, 'lege
         pieces by your own turn {ODDS_ROUNDS.join(', ')} from the opening 6 and one draw a turn, with Legends counted as held.
         {measured
           ? ` Measured: ${measured.games} bot games of this list; rates are association, not value.`
-          : loaded.state === 'ready'
+          : old
+            ? ' Its measurements are from an older simulator and are under History.'
+            : loaded.state === 'ready'
             ? ' The synergy report has not measured this exact list.'
             : ''}
         {loaded.state === 'ready' && !loaded.current && ' The report used an earlier version of the catalogue.'}
       </p>
+      {measured && <StampLine s={from} />}
       <div className="scroll-x">
         <table className="small">
           <thead>
@@ -95,7 +117,7 @@ export function DeckSynergies({ deck, named = [] }: { deck: Pick<DeckList, 'lege
                 </td>
                 <td className="num">{x.odds.map((o) => pct(o.p)).join(' / ')}</td>
                 <td>
-                  <Measured row={measured?.synergies.find((s) => s.id === x.synergy.id)} report={loaded.state === 'ready'} />
+                  <Measured row={measured?.synergies.find((s) => s.id === x.synergy.id)} report={loaded.state === 'ready' && !old} />
                 </td>
               </tr>
             ))}

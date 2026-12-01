@@ -3,6 +3,7 @@
 // gap (docs/TUNING_STUDY_2026-11-13.md "Honesty rules for the view", rule 1; docs/RAG_PLAN.md step 0.3). The lines are
 // stored in src/data/analysis.json (Card stats, Guides, the deck profile) and copied by scripts/plan.ts into the
 // tournament plan and the Home recommendation, so the stored copies are checked too.
+import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import analysis from '../src/data/analysis.json';
 import { IWD_CAVEAT, insights, type CardStat, type DeckReport } from '../src/analysis/analyze';
@@ -122,8 +123,9 @@ describe('insight lines: observations with their sample, never advice from an as
       'Mulligans',
       'First Legend flipped',
       'Reactive Calls',
-      'Best matchup',
     ]);
+    // no best or worst matchup: the extremes of many small pairings are chance (docs/RANDOMNESS.md, STAT-4)
+    expect(lines.join('\n')).not.toMatch(/Best matchup|\*\*Worst/);
     expect(problems(lines)).toEqual([]);
     expect(lines[1]).toContain('good_one (+12 points, drawn in 120 games)');
     expect(lines[2]).toContain('weak_two (-9 points, drawn in 120 games)');
@@ -137,6 +139,18 @@ describe('insight lines: observations with their sample, never advice from an as
     const decks = (analysis as unknown as { decks: DeckReport[] }).decks;
     expect(decks.length).toBeGreaterThan(0);
     for (const d of decks) expect(problems(d.insights), d.deck).toEqual([]);
+  });
+
+  it('no stored report names a best or worst matchup any more: the site copy, every deck’s slice, the full report and the plan', () => {
+    const decks = (analysis as unknown as { decks: DeckReport[] }).decks;
+    expect(decks).toHaveLength(71);
+    const dir = 'src/data/analysis/decks';
+    const parts = fs.readdirSync(dir);
+    expect(parts).toHaveLength(71);
+    const files = ['src/data/analysis.json', 'reports/analysis-latest.json', 'reports/analysis-latest.md', 'docs/TOURNAMENT_PLAN.md', 'src/content/tournamentPlan.ts', ...parts.map((f) => `${dir}/${f}`)];
+    for (const f of files) expect(fs.readFileSync(f, 'utf8').includes('Best matchup'), f).toBe(false);
+    // nothing else was lost with it: every deck keeps its other lines
+    for (const d of decks) expect(d.insights.length, d.deck).toBeGreaterThanOrEqual(3);
   });
 
   it('the texts copied from them (tournament plan, Home recommendation) carry none of the old advice', () => {

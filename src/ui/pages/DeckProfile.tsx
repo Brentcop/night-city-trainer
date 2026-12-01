@@ -1,28 +1,39 @@
 // Deck profile: where a deck comes from (origin, lineage, idea), its game plan, every measured stat for it, and the list shown visually.
+// Every block of figures names its bot, simulator version and day (src/lib/dataStamp.ts, from the data's own manifest). A
+// block of the current simulator is in the open; an older one, or one that names no version, is in the collapsed History
+// block at the end (ROADMAP3 STAT-4; tests/deck-old-data.test.tsx walks the page).
 import { useId, useState } from 'react';
 import '../deckprofile.css';
 import { CARD_BY_ID, cardLabel } from '../../engine/cards';
 import { deckColors } from '../../engine/deck';
 import { deckColorSplit } from '../../lib/colorSplit';
 import { DeckColorLine } from '../components/ColorBreakdown';
-import { allDecks } from '../../lib/browserLibrary';
+import { allDecks, BUILTIN } from '../../lib/browserLibrary';
 import type { LibraryDeck } from '../../lib/library';
 import { bredInfo, deckStats, pct, statsName } from '../../lib/deckStats';
-import { finalsGamesWords } from '../../lib/playedRecord';
-import { SEASONS } from '../../data/index';
+import { finalsGamesWords, ordinal } from '../../lib/playedRecord';
+import { extremes, type H2HFile, type Finish } from '../../lib/deckRecord';
+import { mergeStamps, stamp, stampOf, stampOld, type DataStamp } from '../../lib/dataStamp';
+import { withoutBracketed } from '../../lib/proseFigures';
+import { REVIEW, SEASONS } from '../../data/index';
+import { ANALYSIS_SUMMARY } from '../../data/analysisData';
+import type { DeckReport } from '../../analysis/analyze';
 import { classify } from '../../ai/archetype';
 import { findDeck } from '../components/DeckPicker';
 import { ColorPips, LegendStrip, OriginBadge, originKind, TierPair } from '../components/DeckIdentity';
 import { ProvenanceBlock } from '../components/Provenance';
 import { DeckInsights } from '../components/DeckInsights';
-import { ok, profileHref, WrBar } from '../components/DeckStats';
-import { deckReports, type MatchRec } from '../../data/deckReportsData';
+import { ok, profileHref } from '../components/DeckStats';
+import { EstimateRows, FinalsBody, FinishesBody, ForgeBody, HistoryBlock, MatchRows, OldRatingBody, OptimizerBody, ReviewBody, SeasonsBody, Section, splitBlocks, type FigureBlock } from '../components/DeckFigures';
+import { deckReports } from '../../data/deckReportsData';
 import { useTelemetryReport } from '../useTelemetryReport';
 import { CurveAndTypes } from '../components/DeckCurve';
 import { DeckStructure } from '../components/DeckCards';
-import { DeckRecordPanel } from '../components/DeckRecord';
-import { GamePlanPanel } from '../components/GamePlan';
-import { DeckSynergies } from '../components/DeckSynergies';
+import { DeckRecordPanel, finalsStamp, finishesStamp, h2hLines, h2hStamp, leaderStamp, needsEventH2H, RATINGS_STAMP, recordFor, useEventH2H } from '../components/DeckRecord';
+import { GamePlanPanel, noteFigures } from '../components/GamePlan';
+import { DeckSynergies, oldSynergyRows, synergyStamp } from '../components/DeckSynergies';
+import { recordedRow, recordedSource } from '../components/TierBadges';
+import { useSynergyReport, type SynergyLoaded } from '../synergyReport';
 import { objectiveFor } from '../../content/deckObjectives';
 import { useDeckActions } from '../components/DeckActions';
 import { useLibraryVersion } from '../useLibrary';
@@ -32,10 +43,13 @@ import { pageOn } from '../../lib/siteConfig';
 import { useSiteConfig } from '../useSiteConfig';
 import { IfPage } from '../components/SiteChrome';
 import { CardMention, MentionText } from '../components/CardMention';
-import { DeckEvidencePanel } from '../components/evidence/DeckEvidencePanel';
+import { DeckEvidenceSummary, evidenceStamp } from '../components/evidence/DeckEvidencePanel';
+import { useEvidenceIndex, type Loaded } from '../evidenceData';
+import type { EvidenceIndex } from '../../lib/findings';
 import { DeckOutsidePanel } from '../components/OutsidePicture';
 
 const S = SEASONS;
+const META_NAMES = new Set(BUILTIN.filter((d) => d.kind === 'meta').map((d) => d.deck.name));
 
 /** Library decks whose name appears in a free-text "parents" field (longest names first). */
 function decksNamedIn(text: string | undefined, lib: readonly LibraryDeck[], self?: string) {
@@ -64,58 +78,6 @@ function DeckLink({ d }: { d: LibraryDeck }) {
     <a href={profileHref(d.file)} className="tag" style={{ textDecoration: 'none' }}>
       <ColorPips legends={d.deck.legends} /> {d.deck.name}
     </a>
-  );
-}
-
-// ---------- small visual pieces ----------
-
-const frac = (w: number, g: number) => (g > 0 ? `${Math.round((100 * w) / g)}%` : '—');
-
-function OppName({ name, file }: { name: string; file?: string }) {
-  return file ? <a href={profileHref(file)}>{name}</a> : <>{name}</>;
-}
-
-function MatchRows({ rows }: { rows: MatchRec[] }) {
-  return (
-    <div className="dp-bars">
-      {[...rows]
-        .sort((a, b) => b.w - a.w)
-        .map((r) => (
-          <div key={r.opp} className="dp-bar-row">
-            <span className="dp-bar-name" title={r.opp}>
-              <OppName name={r.opp} file={r.oppFile} />
-            </span>
-            <WrBar v={r.w} title={`${pct(r.w, 1)} over ${r.g} games`} />
-            <span className="dp-bar-val">{pct(r.w)}</span>
-            <span className="dp-bar-sub">
-              <span className="seat-split">
-                <span>{r.g} games</span>
-                {r.fg > 0 && (
-                  <span>
-                    on the play {frac(r.fw, r.fg)} ({r.fw}/{r.fg})
-                  </span>
-                )}
-                {r.sg > 0 && (
-                  <span>
-                    on the draw {frac(r.sw, r.sg)} ({r.sw}/{r.sg})
-                  </span>
-                )}
-                {ok(r.turns) && <span>{r.turns.toFixed(1)} turns avg</span>}
-              </span>
-            </span>
-          </div>
-        ))}
-    </div>
-  );
-}
-
-function Section({ title, caption, flair, children }: { title: string; caption?: React.ReactNode; flair?: boolean; children: React.ReactNode }) {
-  return (
-    <div className={`panel ${flair ? 'flair' : ''}`}>
-      <h3 className="dp-section-title rule-head">{title}</h3>
-      {caption && <p className="dp-caption">{caption}</p>}
-      {children}
-    </div>
   );
 }
 
@@ -169,12 +131,39 @@ export function DeckMissing({ file, deletedHere }: { file?: string; deletedHere?
   );
 }
 
+/** What the page loads after its first paint (undefined: not there yet). */
+export interface ProfileData {
+  telemetry: DeckReport | undefined;
+  synergies: SynergyLoaded;
+  h2h: H2HFile | null | undefined;
+  evidence: Loaded<EvidenceIndex>;
+}
+
 function Profile({ d, lib, actions }: { d: LibraryDeck; lib: readonly LibraryDeck[]; actions: ReturnType<typeof useDeckActions> }) {
+  const rd = recordedSource(d)?.twin ?? d;
+  const site = useSiteConfig();
+  const data: ProfileData = {
+    telemetry: useTelemetryReport(statsName(d.file)),
+    synergies: useSynergyReport(),
+    h2h: useEventH2H(needsEventH2H(recordFor(rd))),
+    evidence: useEvidenceIndex(isBuiltin(d) && pageOn(site, 'evidence')),
+  };
+  return <ProfileView d={d} lib={lib} actions={actions} data={data} />;
+}
+
+/** A deck's recorded matchups from the head-to-head file: how many games a pairing needs for the best and worst. */
+const EXTREME_GAMES = 6;
+
+/** The page itself, its loaded data handed in (tests render it with the data in place). */
+export function ProfileView({ d, lib, actions, data }: { d: LibraryDeck; lib: readonly LibraryDeck[]; actions: Pick<ReturnType<typeof useDeckActions>, 'askDelete' | 'hide'>; data: ProfileData }) {
   const site = useSiteConfig();
   const name = d.deck.name;
+  // whose recorded results: the deck's own, or the library deck with the same list (a deck saved here)
+  const rd = recordedSource(d)?.twin ?? d;
   const st = deckStats(d.file);
-  const telemetry = useTelemetryReport(statsName(d.file));
   const rep = deckReports(d.file);
+  const own = deckReports(rd.file);
+  const { telemetry, synergies, h2h } = data;
   const bred = bredInfo(name);
   const kind = originKind(d.prov, d.kind);
   const arch = st.leader?.arch ?? classify(d.deck.main).arch;
@@ -195,7 +184,7 @@ function Profile({ d, lib, actions }: { d: LibraryDeck; lib: readonly LibraryDec
   const seasonRows = S.seasons
     .map((s) => {
       const i = s.standings.findIndex((x) => x.name === name);
-      return i < 0 ? null : { season: s.season, games: s.games, wr: s.standings[i].wr, rank: i + 1, of: s.standings.length };
+      return i < 0 ? null : { season: s.season, games: s.games, wr: s.standings[i].wr, rank: i + 1, of: s.standings.length, debut: bred?.season === s.season, stamp: stamp(s.bot, s.manifest?.simVersion, s.date) };
     })
     .filter((x): x is NonNullable<typeof x> => !!x);
   const reviewRows = st.review
@@ -204,6 +193,173 @@ function Profile({ d, lib, actions }: { d: LibraryDeck; lib: readonly LibraryDec
         .map(([o, v]) => ({ opp: o, oppFile: lib.find((x) => x.deck.name === o)?.file, w: v }))
         .sort((a, b) => b.w - a.w)
     : [];
+  // ---- the figure blocks: each with where its data comes from, which decides whether it is in the open or under History
+  const rec = recordFor(rd, h2h ? h2hLines(rd.deck.name, h2h) : undefined, h2h?.manifest?.simVersion);
+  const row = recordedRow(d);
+  const lines = h2h ? h2hLines(rd.deck.name, h2h) : [];
+  const metaLines = lines.filter((m) => META_NAMES.has(m.opp));
+  const ends = extremes(lines, EXTREME_GAMES);
+  const pairsStamp = h2hStamp(h2h);
+  const leader = deckStats(rd.file).leader;
+  const finishesBy = (fs: readonly Finish[]): FigureBlock[] => (fs.length ? [{ key: 'finishes', title: 'Event finishes', stamp: finishesStamp(fs)!, body: <FinishesBody finishes={fs} /> }] : []);
+  const seasonsBlock = (rows: typeof seasonRows, key: string): FigureBlock[] =>
+    rows.length
+      ? [{ key, title: 'Season results', stamp: mergeStamps(rows.map((r) => r.stamp))!, caption: 'Each season is a round robin of the current pool plus that season’s newly bred decks. Green = debut season.', body: <SeasonsBody rows={rows} /> }]
+      : [];
+  const objective = objectiveFor(d.file, d.deck);
+  // the notes of a bred deck quote its season's round robin and finals
+  const bredSeason = bred ? S.seasons.find((x) => x.season === bred.season) : undefined;
+  const bredStamp = bredSeason ? stamp(bredSeason.bot, bredSeason.manifest?.simVersion, bredSeason.date) : null;
+  const notesStamp = mergeStamps([bredStamp, rep.finals ? finalsStamp(rep.finals) : null].filter((x): x is DataStamp => x !== null)) ?? stamp(null, null);
+  const notesOld = stampOld(notesStamp);
+  const ideaOld = !saved && !!d.idea && notesOld && withoutBracketed(d.idea) !== d.idea;
+  const quoted = notesOld && objective ? noteFigures(objective.note) : [];
+  // the forge's change line quotes a held-out figure without its version; the forge block has it when it is the same run
+  const forgedOn = d.prov.forged?.match(/^(\d{4}-\d\d-\d\d)/)?.[1] ?? null;
+  const forgedQuoted = !!d.prov.forged && withoutBracketed(d.prov.forged) !== d.prov.forged;
+  const runsStamp = rep.h2h && mergeStamps(rep.h2h.map((r) => stamp(null, r.simVersion)));
+  const measuredBefore = oldSynergyRows(d.deck, synergies);
+  const index = data.evidence.state === 'ready' ? data.evidence.data : null;
+  const evidence = index?.decks.find((x) => x.file === d.file);
+  const telemetryBlock: FigureBlock[] = telemetry
+    ? [
+        {
+          key: 'telemetry',
+          title: 'Telemetry insights',
+          stamp: stampOf(ANALYSIS_SUMMARY.manifest, ANALYSIS_SUMMARY.date),
+          caption: `What the game logs say about how this deck wins: ${telemetry.games} instrumented games against the field.`,
+          body: <DeckInsights r={telemetry} />,
+        },
+      ]
+    : [];
+  /** the two-column blocks */
+  const columns = splitBlocks([
+    ...(metaLines.length
+      ? [
+          {
+            key: 'h2h',
+            title: 'Matchups against the meta decks',
+            stamp: pairsStamp,
+            caption: 'From the tournament head-to-heads: each pairing’s estimate is its own games shrunk toward the power ratings’ prediction. The tick marks 50%.',
+            body: (
+              <>
+                {stampOld(pairsStamp) && ends && (
+                  <p className="small">
+                    Best {ends.best.opp} ({pct(ends.best.est ?? ends.best.w)}){ends.worst && <> · worst {ends.worst.opp} ({pct(ends.worst.est ?? ends.worst.w)})</>}
+                  </p>
+                )}
+                <EstimateRows rows={metaLines} />
+              </>
+            ),
+          },
+        ]
+      : []),
+    ...(own.finals && own.finals.rows.length > 0
+      ? [
+          {
+            key: 'finals',
+            title: 'Finals: matchup by matchup',
+            stamp: finalsStamp(own.finals),
+            caption: `Win rate vs each meta archetype over ${finalsGamesWords(own.finals.games, own.finals.bot)}; each pairing is played half on the play and half on the draw. The tick marks 50%.`,
+            body: <FinalsBody finals={own.finals} />,
+          },
+        ]
+      : []),
+    ...(rep.h2h && rep.h2h.length > 0 && runsStamp
+      ? [{ key: 'runs', title: 'Head-to-head runs', stamp: runsStamp, caption: 'Large dedicated runs (often 400 games) against a single opponent.', body: <MatchRows rows={rep.h2h} /> }]
+      : []),
+    ...(reviewRows.length > 0 && st.review
+      ? [
+          {
+            key: 'review',
+            title: `Grand-final round robin · #${st.review.rank} of ${st.review.of}`,
+            stamp: stampOf(REVIEW.manifest, REVIEW.date),
+            caption: `Every top deck played every other ${st.review.games} times. Overall ${pct(st.review.winRate, 1)}.`,
+            body: <ReviewBody rows={reviewRows} />,
+          },
+        ]
+      : []),
+    ...seasonsBlock(seasonRows.filter((r) => !stampOld(r.stamp)), 'seasons'),
+    ...seasonsBlock(seasonRows.filter((r) => stampOld(r.stamp)), 'seasons-old'),
+  ]);
+  /** the full-width blocks */
+  const wide = splitBlocks([
+    ...(rep.forge && rep.forge.gens.length > 0
+      ? [
+          {
+            key: 'forge',
+            title: 'Forge history',
+            stamp: stamp(rep.forge.confirmBot ?? rep.forge.bot, rep.forge.simVersion, rep.forge.date),
+            caption: (
+              <>
+                Changes the forge put to its held-out test: fresh games paired with the list. Since 2026-11-11 it adopts a change only when the held-out gain is clearly above 1 point; before
+                that, any gain on the fresh games was adopted. {rep.forge.field && <span>Field: {rep.forge.field}.</span>}
+              </>
+            ),
+            body: <ForgeBody forge={rep.forge} />,
+          },
+        ]
+      : []),
+    ...(rep.optimize && rep.optimize.length > 0
+      ? [
+          {
+            key: 'optimize',
+            title: 'Optimizer suggestions',
+            stamp: mergeStamps(rep.optimize.map((o) => stamp(o.bot, o.simVersion, o.date)))!,
+            caption: 'Single-card and Legend changes tested on the same seeds as the stock list. Δ is in win-% points; ±3 is within noise.',
+            body: <OptimizerBody rows={rep.optimize} />,
+          },
+        ]
+      : []),
+    ...telemetryBlock,
+  ]);
+  const history: FigureBlock[] = [
+    ...(rec.oldTournament && row ? [{ key: 'rating', title: 'Power rating', stamp: RATINGS_STAMP, body: <OldRatingBody t={rec.oldTournament} row={row} /> }] : []),
+    ...finishesBy(rec.oldFinishes),
+    ...(leader && !rec.leader
+      ? [
+          {
+            key: 'leader',
+            title: 'Season leaderboard',
+            stamp: leaderStamp(leader.seasons),
+            body: (
+              <p className="small">
+                Season rating <b>{pct(leader.rating)}</b>, #{leader.rank} of {leader.of} ({ordinal(leader.percentile)} percentile) · {pct(leader.vsMeta)} raw against the meta decks in{' '}
+                {leader.metaG.toLocaleString('en-US')} games
+              </p>
+            ),
+          },
+        ]
+      : []),
+    ...columns.old,
+    ...wide.old,
+    ...(measuredBefore && synergyStamp(synergies) && stampOld(synergyStamp(synergies)!) ? [{ key: 'synergies', title: 'Synergies: measured', stamp: synergyStamp(synergies)!, body: measuredBefore }] : []),
+    ...(index && evidence && stampOld(evidenceStamp(index)) ? [{ key: 'evidence', title: 'Evidence', stamp: evidenceStamp(index), body: <DeckEvidenceSummary entry={evidence} /> }] : []),
+    ...(quoted.length > 0 || ideaOld
+      ? [
+          {
+            key: 'notes',
+            title: 'Notes that quote recorded results',
+            stamp: notesStamp,
+            body: (
+              <ul className="small">
+                {quoted.map((q) => (
+                  <li key={q}>
+                    <MentionText text={q} />
+                  </li>
+                ))}
+                {ideaOld && (
+                  <li>
+                    <MentionText text={d.idea!} />
+                  </li>
+                )}
+              </ul>
+            ),
+          },
+        ]
+      : []),
+    ...(forgedQuoted && rep.forge?.date !== forgedOn ? [{ key: 'forged', title: 'Forge change line', stamp: stamp(null, null, forgedOn), body: <p className="small">{d.prov.forged}</p> }] : []),
+  ];
   const legendNames = d.deck.legends.map((id) => (CARD_BY_ID[id] ? cardLabel(CARD_BY_ID[id]) : id));
   const hasOrigin = !!bred || provParents.length > 0 || !!eorSibling || !!d.idea || Object.values(d.prov).some(Boolean);
 
@@ -218,11 +374,11 @@ function Profile({ d, lib, actions }: { d: LibraryDeck; lib: readonly LibraryDec
             <ColorPips legends={d.deck.legends} />
             <span className="tag">{deckColors(d.deck)}</span>
             <span className="tag">{arch}</span>
-            <TierPair d={d} />
+            <TierPair d={d} recorded={!rec.oldTournament} />
             {hidden && <span className="tag" title="Hidden from the gallery and deck pickers in this browser">hidden in this browser</span>}
           </div>
           <h1 className="dp-title">{name}</h1>
-          <DeckRecordPanel d={d} headingId={recordId} />
+          <DeckRecordPanel d={d} headingId={recordId} h2hFile={h2h === undefined ? undefined : h2h} history={history.length > 0} />
           <div className="dp-legends">
             Legends:{' '}
             {d.deck.legends.map((id, i) => (
@@ -280,17 +436,17 @@ function Profile({ d, lib, actions }: { d: LibraryDeck; lib: readonly LibraryDec
         </div>
       </div>
 
-      <GamePlanPanel d={d} lib={lib} />
+      <GamePlanPanel d={d} lib={lib} figures={!notesOld} from={notesStamp} />
 
-      {!saved && (
+      {!saved && index && evidence && !stampOld(evidenceStamp(index)) && (
         <IfPage path="evidence">
-          <DeckEvidencePanel file={d.file} />
+          <DeckEvidenceSummary entry={evidence} from={evidenceStamp(index)} />
         </IfPage>
       )}
 
       <DeckOutsidePanel d={d} lib={lib} />
 
-      <DeckSynergies deck={d.deck} named={objectiveFor(d.file, d.deck)?.note.synergies} />
+      <DeckSynergies deck={d.deck} named={objective?.note.synergies} loaded={synergies} />
 
       {hasOrigin && (
         <div className="panel dp-origin">
@@ -312,11 +468,6 @@ function Profile({ d, lib, actions }: { d: LibraryDeck; lib: readonly LibraryDec
               )}{' '}
               as {METHOD_TEXT[bred.method] ?? `a ${bred.method}`}
               .{' '}
-              {bred.standing > 0 && (
-                <>
-                  It finished <b>#{bred.standing} of {bred.of}</b> in its debut season’s round robin.{' '}
-                </>
-              )}
               <a href="#/seasons">How seasons work →</a>
             </div>
           )}
@@ -344,8 +495,8 @@ function Profile({ d, lib, actions }: { d: LibraryDeck; lib: readonly LibraryDec
             </div>
           )}
           {/* a library deck's idea names its cards; a saved deck's is the player's own text, left plain */}
-          {d.idea && <div>💡 {saved ? d.idea : <MentionText text={d.idea} />}</div>}
-          <ProvenanceBlock prov={d.prov} />
+          {d.idea && <div>💡 {saved ? d.idea : <MentionText text={ideaOld ? withoutBracketed(d.idea) : d.idea} />}</div>}
+          <ProvenanceBlock prov={d.prov} figures={false} />
         </div>
       )}
 
@@ -354,138 +505,20 @@ function Profile({ d, lib, actions }: { d: LibraryDeck; lib: readonly LibraryDec
         <DeckStructure deck={d.deck} />
       </Section>
 
-      <div className="grid cols-2">
-        {rep.finals && rep.finals.rows.length > 0 && (
-          <Section
-            title="Finals: matchup by matchup"
-            caption={`Win rate vs each meta archetype over ${finalsGamesWords(rep.finals.games, rep.finals.bot)}; each pairing is played half on the play and half on the draw. The tick marks 50%.`}
-          >
-            <MatchRows rows={rep.finals.rows} />
-          </Section>
-        )}
-        {rep.h2h && rep.h2h.length > 0 && (
-          <Section title="Head-to-heads" caption="Large dedicated runs (often 400 games) against a single opponent: tighter numbers than the round robins.">
-            <MatchRows rows={rep.h2h} />
-          </Section>
-        )}
-        {reviewRows.length > 0 && st.review && (
-          <Section title={`Grand-final round robin · #${st.review.rank} of ${st.review.of}`} caption={`Every top deck played every other ${st.review.games} times (${st.review.date.slice(0, 10)}). Overall ${pct(st.review.winRate, 1)}.`}>
-            <div className="dp-bars">
-              {reviewRows.map((r) => (
-                <div key={r.opp} className="dp-bar-row">
-                  <span className="dp-bar-name" title={r.opp}>
-                    <OppName name={r.opp} file={r.oppFile} />
-                  </span>
-                  <WrBar v={r.w} />
-                  <span className="dp-bar-val">{pct(r.w)}</span>
-                </div>
-              ))}
-            </div>
-          </Section>
-        )}
-        {seasonRows.length > 0 && (
-          <Section title="Season results" caption="Each season is a round robin of the current pool plus that season’s newly bred decks. Green = debut season.">
-            <div className="dp-seasons">
-              {seasonRows.map((s) => (
-                <div key={s.season} className={`dp-season ${bred?.season === s.season ? 'debut' : ''}`}>
-                  <div className="spread" style={{ padding: 0 }}>
-                    <b>Season {s.season}</b>
-                    <span className="muted small">
-                      #{s.rank}/{s.of}
-                    </span>
-                  </div>
-                  <div className="dp-tile-val" style={{ fontSize: '1.4rem' }}>
-                    {pct(s.wr)}
-                  </div>
-                  <WrBar v={s.wr} />
-                  <div className="dp-tile-cap">{s.games} games per pairing</div>
-                </div>
-              ))}
-            </div>
-          </Section>
-        )}
-      </div>
-
-      {rep.forge && (rep.forge.gens.length > 0 || rep.forge.summary.length > 0) && (
-        <Section
-          title="Forge history"
-          caption={
-            <>
-              The forge screens single-card swaps against the meta field, then re-tests the best on fresh games paired with the list. Since 2026-11-11 it adopts a swap only
-              when the held-out gain is clearly above 1 point; before that, any gain on the fresh games was adopted.{' '}
-              {rep.forge.field && <span>Field: {rep.forge.field}.</span>}
-            </>
-          }
-        >
-          <div className="dp-forge">
-            {rep.forge.gens.map((g) => (
-              <div key={g.gen} className={`dp-forge-gen ${g.verdict}`}>
-                <b>Generation {g.gen}</b> · baseline {ok(g.baseline) ? `${g.baseline.toFixed(1)}%` : '—'} ·{' '}
-                <b className={g.verdict === 'adopted' ? 'dp-pos' : g.verdict === 'rejected' ? 'dp-neg' : ''}>
-                  {g.verdict === 'adopted'
-                    ? 'swap adopted'
-                    : g.verdict === 'rejected'
-                      ? 'swap rejected on confirmation'
-                      : g.verdict === 'inconclusive'
-                        ? 'could not tell on confirmation (list kept)'
-                        : 'list kept (no swap beat it by 2+ pts)'}
-                </b>
-                {g.confirm && <div className="muted small">Confirmation {g.confirm}</div>}
-                {g.swaps.length > 0 && (
-                  <ul className="small">
-                    {g.swaps.slice(0, 3).map((s) => (
-                      <li key={s.swap}>
-                        <MentionText text={s.swap} /> — {s.wr.toFixed(1)}% <span className={s.delta >= 0 ? 'dp-pos' : 'dp-neg'}>({s.delta >= 0 ? '+' : ''}{s.delta.toFixed(1)})</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ))}
-            {rep.forge.gens.length === 0 &&
-              rep.forge.summary.map((s) => (
-                <div key={s.gen} className="dp-forge-gen">
-                  <b>Generation {s.gen}</b> · {ok(s.wr) ? `${s.wr.toFixed(1)}%` : '—'} · <MentionText text={s.change} />
-                </div>
-              ))}
-          </div>
-        </Section>
+      {columns.open.length > 0 && (
+        <div className="grid cols-2">
+          {columns.open.map((b) => (
+            <Section key={b.key} title={b.title} caption={b.caption} stamp={b.stamp}>
+              {b.body}
+            </Section>
+          ))}
+        </div>
       )}
-
-      {rep.optimize && rep.optimize.length > 0 && (
-        <Section title="Optimizer suggestions" caption="Single-card and Legend changes tested on the same seeds as the stock list. Δ is in win-% points; ±3 is within noise.">
-          <div className="grid cols-2">
-            {rep.optimize.map((o) => (
-              <div key={o.vs}>
-                <div className="zone-label">
-                  vs {o.vs} · baseline {ok(o.baseline) ? `${o.baseline.toFixed(1)}%` : '—'}
-                </div>
-                <table className="small">
-                  <tbody>
-                    {o.rows.slice(0, 5).map((r) => (
-                      <tr key={r.change}>
-                        <td>
-                          <MentionText text={r.change} />
-                        </td>
-                        <td className={r.delta >= 0 ? 'dp-pos' : 'dp-neg'} style={{ whiteSpace: 'nowrap', fontWeight: 600 }}>
-                          {r.delta >= 0 ? '+' : ''}
-                          {r.delta.toFixed(1)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ))}
-          </div>
+      {wide.open.map((b) => (
+        <Section key={b.key} title={b.title} caption={b.caption} stamp={b.stamp}>
+          {b.body}
         </Section>
-      )}
-
-      {telemetry && (
-        <Section title="Telemetry insights" caption={`What the game logs say about how this deck wins: ${telemetry.games} instrumented games against the field.`}>
-          <DeckInsights r={telemetry} />
-        </Section>
-      )}
+      ))}
 
       {children.length > 0 && (
         <Section title="Descendants" caption="Decks bred from, built on, or tuned from this list.">
@@ -496,6 +529,8 @@ function Profile({ d, lib, actions }: { d: LibraryDeck; lib: readonly LibraryDec
           </div>
         </Section>
       )}
+
+      <HistoryBlock blocks={history} />
     </div>
   );
 }

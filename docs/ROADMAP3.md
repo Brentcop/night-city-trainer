@@ -187,7 +187,7 @@ S about an hour, M a few hours, L most of a night, per agent including tests. Ex
 | 4 | STAT-1 | Power rating leads everywhere | S | | done (2026-12-01) |
 | 4 | STAT-2 | Honest ranks | M | | done (2026-12-01) |
 | 4 | STAT-3 | Expected win rate counts both seats | S | | done (2026-12-01) |
-| 4 | STAT-4 | Old-simulator data marked on deck pages | M | | todo |
+| 4 | STAT-4 | Old-simulator data marked on deck pages | M | | done (2026-12-01) |
 | 4 | LUCK-1 | Randomness audit report | M | | todo |
 | 4 | LUCK-2 | Show luck on pages | M | LUCK-1 | todo |
 | 4 | LUCK-3 | Measure, then maybe split dice and shuffle randomness | L | LUCK-1 | todo |
@@ -458,3 +458,8 @@ When you stop for the night, write the morning summary (section 0), update the b
 - **STAT-2 done:** a 90% rank range per deck (`rankLo` / `rankHi` in `ratings.json`, 4,000 seeded draws of the fit's full
   covariance; 12 places wide on average) on Power ratings and the deck page; the wrong overlap sentence replaced everywhere;
   "going first" said as 58.9% against 41.1%; titles and top 8s marked partly luck where they are shown.
+- **STAT-4 done:** every section of the deck page says its bot, simulator version and date (read from the data's own
+  manifests); figures from older simulators are in one collapsed "History" block, each marked (finals, seasons, the grand
+  final, forge history with held-out figures only, older event finishes); matchups come from the current head-to-heads. The
+  "Best matchup … Worst …" sentence (pure chance, the audit found) is gone from the generator and all 71 stored reports.
+  Left for later: Home's hero and the tiles' season rating, and Guides' table, name no version.
