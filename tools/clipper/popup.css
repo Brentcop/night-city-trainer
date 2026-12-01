@@ -1,0 +1,65 @@
+:root {
+  color-scheme: light dark;
+}
+body {
+  box-sizing: border-box;
+  width: 360px;
+  margin: 0;
+  padding: 12px;
+  font: 13px/1.4 system-ui, sans-serif;
+}
+h1 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+h2 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+}
+p {
+  margin: 6px 0;
+}
+.row {
+  display: flex;
+  gap: 8px;
+}
+button {
+  font: inherit;
+  padding: 5px 10px;
+}
+button.plain {
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: LinkText;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.muted {
+  opacity: 0.75;
+  font-size: 12px;
+}
+ul {
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+li {
+  display: flex;
+  gap: 6px;
+  padding: 2px 0;
+  overflow-wrap: anywhere;
+}
+li .kind {
+  flex: 0 0 64px;
+  opacity: 0.75;
+}
+li .mark {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+#say:empty {
+  display: none;
+}

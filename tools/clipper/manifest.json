@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Night City page clipper",
+  "short_name": "Page clipper",
+  "version": "1.0.0",
+  "description": "Saves the page you have open as one JSON file in Downloads/nct-clips, when you ask. It requests nothing by itself.",
+  "minimum_chrome_version": "116",
+  "incognito": "not_allowed",
+  "permissions": ["activeTab", "scripting", "downloads", "storage", "offscreen"],
+  "optional_host_permissions": ["https://melee.gg/*", "https://*.melee.gg/*", "https://choom.gg/*", "https://cyberpunk-tcg-sim.online/*"],
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'"
+  },
+  "action": { "default_title": "Page clipper", "default_popup": "popup.html" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "commands": {
+    "save-page": { "suggested_key": { "default": "Alt+Shift+S" }, "description": "Save this page" },
+    "next-page": { "suggested_key": { "default": "Alt+Shift+D" }, "description": "Open the next unsaved page in this tab" }
+  }
+}

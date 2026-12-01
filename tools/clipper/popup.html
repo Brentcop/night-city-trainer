@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Page clipper</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script type="module" src="popup.js"></script>
+  </head>
+  <body>
+    <h1 id="where">Looking at this page…</h1>
+    <p id="say" role="status"></p>
+    <div id="main" hidden>
+      <div class="row">
+        <button id="save" type="button">Save this page</button>
+        <button id="next" type="button">Open next unsaved page</button>
+      </div>
+      <p id="next-words" class="muted"></p>
+      <label id="collect-line" hidden><input id="collect" type="checkbox" /> <span id="collect-name"></span></label>
+      <p id="collect-words" class="muted" hidden></p>
+      <h2 id="links-head"></h2>
+      <ul id="links"></ul>
+      <p class="muted"><span id="today"></span> <button id="forget" type="button" class="plain">Forget saved pages</button></p>
+    </div>
+  </body>
+</html>
