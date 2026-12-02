@@ -41,6 +41,8 @@ export interface SimFieldCard {
   gear: (string | null)[];
 }
 export interface SimLegend {
+  /** its place in the row as the game began (kept when a Legend leaves the row) */
+  slot: number;
   id: string | null;
   faceDown: boolean;
   spent: boolean;
@@ -228,7 +230,7 @@ function sideOf(p: unknown, unknown: Set<string>): SimSide {
     .filter(isObj)
     .map((c, i) => ({ c, slot: num(c.slotIndex, i) }))
     .sort((a, b) => a.slot - b.slot)
-    .map(({ c }) => ({ id: cardIdOf(c, unknown), faceDown: c.faceDown === true, spent: c.exhausted === true, gear: gearOf(c, unknown) }));
+    .map(({ c, slot }) => ({ slot, id: cardIdOf(c, unknown), faceDown: c.faceDown === true, spent: c.exhausted === true, gear: gearOf(c, unknown) }));
   const eddies = list(x.eddies).filter(isObj);
   return {
     hand,

@@ -36,6 +36,8 @@ import { cardByName, cardsByName, cardsIn, SIM_SITE, type SimGame, type SimSide,
 
 /** The card dealt where the rival's hidden cards are not known: a Unit with no text, so it changes nothing. */
 export const SIM_FILLER = 'psycho_squad';
+/** Cards of a rival's deck that are always the filler, so their hidden draws need no card from the pool. */
+const FILLER_KEEP = 14;
 /** Fresh starts of one conversion (each learns one hidden card of the rival) before it gives up. */
 const MAX_STARTS = 80;
 /** Copies of the game played out for one main-phase action before the best so far is taken. */
@@ -374,9 +376,28 @@ function hooksFor(ctx: Ctx, getGame: () => Game, cur: Cursor, slotOf: Map<number
           }
         return false;
       };
+      // a mill, a reveal or a look puts cards where both players see them: the cards the file's board shows there at the
+      // end of these frames and ours does not hold yet (its trash and field, and its hand for the file's own player)
+      const shown = new Map<string, number>();
+      if (kind !== 'draw' && windowEnd() > 0) {
+        const sim = ctx.sim.steps[Math.min(windowEnd(), ctx.sim.steps.length) - 1]?.view.sides[p];
+        const add = (id: string | null, n: number) => id && shown.set(id, (shown.get(id) ?? 0) + n);
+        if (sim) {
+          for (const id of [...sim.trash, ...sim.field.flatMap((c) => [c.id, ...c.gear]), ...(p === ctx.me ? sim.hand : [])]) add(id, 1);
+          // ours: every card of p's out of the deck that the file's board would show there (a Program resolving included)
+          for (const c of Object.values(g.s.cards)) if (c.owner === p && !['deck', 'eddies', 'legends', 'removed'].includes(c.zone) && (p === ctx.me || c.zone !== 'hand')) add(c.defId, -1);
+        }
+      }
       for (let t = 0; t < count; t++) {
         let want: string | null = null;
         let slot = -1;
+        if (kind !== 'draw') {
+          const id = [...shown.entries()].find(([x, k]) => k > 0 && deck.slice(t).some((u) => card(u).defId === x))?.[0];
+          if (id && bring(t, (x) => x === id)) {
+            shown.set(id, shown.get(id)! - 1);
+            continue;
+          }
+        }
         if (kind === 'draw' && p === ctx.me) want = ctx.drawQ[p][cur.draws[p]++] ?? null;
         if (kind === 'draw' && p === ctx.rival) {
           slot = cur.hidden++;
@@ -391,7 +412,7 @@ function hooksFor(ctx: Ctx, getGame: () => Game, cur: Cursor, slotOf: Map<number
         const left = new Map<string, number>();
         for (let j = t; j < deck.length; j++) left.set(card(deck[j]!).defId, (left.get(card(deck[j]!).defId) ?? 0) + 1);
         const spare = (id: string) => (left.get(id) ?? 0) > (reserved.get(id) ?? 0);
-        if (!(p === ctx.rival && bring(t, (id) => id === SIM_FILLER))) bring(t, spare);
+        if (!(p === ctx.rival && kind === 'draw' && bring(t, (id) => id === SIM_FILLER))) bring(t, spare);
         if (slot >= 0) slotOf.set(deck[t]!, slot);
       }
     },
@@ -524,6 +545,32 @@ function mainCands(ctx: Ctx, g: Game, d: Decision, at: number): { cands: number[
 
 // ------------------------------------------------------------------ the deck lists
 
+/**
+ * A seat's Legends by their place in the row as the game began: each the card any frame shows there (a Legend called, or
+ * gone solo to the field), null for one never shown.
+ */
+function legendRow(sim: SimGame, p: PlayerId): (string | null)[] {
+  const row: (string | null)[] = [];
+  const views = [sim.initial, ...sim.steps.map((s) => s.view)];
+  const size = Math.max(0, ...views.map((v) => Math.max(v.sides[p].legends.length, ...v.sides[p].legends.map((l) => l.slot + 1))));
+  for (let i = 0; i < size; i++) row.push(null);
+  for (const v of views) for (const l of v.sides[p].legends) if (l.id && l.slot < size && row[l.slot] === null) row[l.slot] = l.id;
+  // a Legend gone solo leaves the row: when the field shows a Legend no slot holds, it is the one slot never shown
+  const fieldLegends = new Set(views.flatMap((v) => v.sides[p].field.map((c) => c.id)).filter((id): id is string => !!id && CARD_BY_ID[id]?.type === 'Legend'));
+  for (const id of fieldLegends) {
+    if (row.includes(id)) continue;
+    const open = row.flatMap((x, i) => (x === null ? [i] : []));
+    if (open.length === 1) row[open[0]!] = id;
+  }
+  return row;
+}
+
+/** A seat's main deck size: its deck and opening hand in the first frame (the file's first board may be before the deal). */
+const deckSize = (sim: SimGame, p: PlayerId) => {
+  const v = (sim.steps[0]?.view ?? sim.initial).sides[p];
+  return v.deckCount + v.handCount;
+};
+
 function myDeckOf(sim: SimGame, facts: Facts[]): { deck: DeckList; unknown: number } {
   const me = sim.me;
   const last = sim.steps[sim.steps.length - 1]?.view ?? sim.initial;
@@ -532,8 +579,8 @@ function myDeckOf(sim: SimGame, facts: Facts[]): { deck: DeckList; unknown: numb
   for (const f of facts) for (const x of f.sells) if (x.seat === me) ids.push(x.id);
   // the other side's field and Legends may hold this player's Gear (never seen in a game so far): not counted
   const main = ids.filter((x): x is string => x !== null && CARD_BY_ID[x]?.type !== 'Legend');
-  const size = Math.max(sim.initial.sides[me].deckCount, main.length);
-  const legends = s.legends.map((c) => c.id).filter((x): x is string => x !== null);
+  const size = Math.max(deckSize(sim, me), main.length);
+  const legends = legendRow(sim, me).filter((x): x is string => x !== null);
   // the name goes into a record's header, where `# ` would start a comment
   const name = sim.deckName.replace(/#/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Your deck';
   return { deck: { name, legends, main: main.sort(), sideboard: [] }, unknown: size - main.length };
@@ -541,8 +588,7 @@ function myDeckOf(sim: SimGame, facts: Facts[]): { deck: DeckList; unknown: numb
 
 function rivalDeckOf(sim: SimGame, facts: Facts[], rival: PlayerId, pool: LikelyPool): { deck: DeckList; legends: (string | null)[] } {
   const steps = sim.steps;
-  const last = steps[steps.length - 1]?.view ?? sim.initial;
-  const legends = last.sides[rival].legends.map((c) => c.id);
+  const legends = legendRow(sim, rival);
   const need = new Map<string, number>();
   const sold = new Map<string, number>();
   const played = new Map<string, number>();
@@ -562,8 +608,16 @@ function rivalDeckOf(sim: SimGame, facts: Facts[], rival: PlayerId, pool: Likely
     const n = Math.min(3, Math.max(1, (sold.get(id) ?? 0) + Math.max(need.get(id) ?? 0, played.get(id) ?? 0)));
     for (let k = 0; k < n; k++) main.push(id);
   }
-  // only cards the file named in the rival's hands: the rest is the filler (never dealt where a card was named)
-  const size = Math.max(sim.initial.sides[rival].deckCount, main.length);
+  // then the pool's likeliest cards (an effect that searches the deck finds one), and the filler for the rest: a hidden
+  // draw takes the filler first, so the pool's cards come into play only where an effect looks for them
+  const size = Math.max(deckSize(sim, rival), main.length);
+  const freq = new Map<string, number>();
+  for (const id of pool.main) if (CARD_BY_ID[id] && CARD_BY_ID[id]!.type !== 'Legend') freq.set(id, (freq.get(id) ?? 0) + 1);
+  const likely = [...freq.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+  for (const [id, n] of likely) {
+    const have = main.filter((x) => x === id).length;
+    for (let k = have; k < Math.min(3, n) && main.length < size - FILLER_KEEP; k++) main.push(id);
+  }
   while (main.length < size) main.push(SIM_FILLER);
   const known = legends.filter((x): x is string => x !== null);
   const laid = legends.map((id) => {
@@ -831,14 +885,16 @@ export async function convertSimGame(sim: SimGame, o: SimConvertOptions): Promis
     for (const r of f.rolls) rolls.push({ ...r, step: i });
   });
   const mine = myDeckOf(sim, facts);
-  const lastView = sim.steps[sim.steps.length - 1]?.view ?? sim.initial;
-  const seenRival = lastView.sides[rival].legends.map((c) => c.id).filter((x): x is string => x !== null);
+  const seenRival = legendRow(sim, rival).filter((x): x is string => x !== null);
   const pool = o.pool(seenRival);
   const theirs = rivalDeckOf(sim, facts, rival, pool);
-  const myLegends = lastView.sides[me].legends.map((c) => c.id);
-  // the driver needs three Legends and a whole deck for the file's own player too
+  const myLegends = legendRow(sim, me);
+  // three Legends for the file's own player: the ones never called are not in the file (assumed from the library lists
+  // that have the others, said in the assumptions); and a whole deck for the driver (cards not shown: the filler)
+  const myKnown = mine.deck.legends.length;
+  const myPool = o.pool(mine.deck.legends);
+  for (const id of [...myPool.legends, ...CARDS.filter((c) => c.type === 'Legend').map((c) => c.id)]) if (mine.deck.legends.length < 3 && !mine.deck.legends.includes(id)) mine.deck.legends.push(id);
   const myDriver: DeckList = { ...mine.deck, legends: [...mine.deck.legends], main: [...mine.deck.main] };
-  for (const id of pool.legends) if (myDriver.legends.length < 3 && !myDriver.legends.includes(id) && !theirs.deck.legends.includes(id)) myDriver.legends.push(id);
   for (let k = 0; k < mine.unknown; k++) myDriver.main.push(SIM_FILLER);
   const ctx: Ctx = {
     sim,
@@ -873,6 +929,7 @@ export async function convertSimGame(sim: SimGame, o: SimConvertOptions): Promis
   let out: Awaited<ReturnType<typeof attempt>> | null = null;
   for (;;) {
     starts++;
+    o.debug?.(`--- start ${starts}`);
     try {
       out = await attempt(ctx, o);
       break;
@@ -918,7 +975,7 @@ export async function convertSimGame(sim: SimGame, o: SimConvertOptions): Promis
   const assumptions = [...empty.assumptions];
   assumptions.push(`The rival's deck is not known: the record writes it “?”, and a reader fills it from ${pool.name}, with the cards the record shows them use.`);
   if (theirs.legends.some((x) => x === null)) assumptions.push(`The rival's Legends that were never called are not known (“?”).`);
-  if (myLegends.some((x) => x === null)) assumptions.push(`The file does not show all of your Legends; those it does not show are “?”.`);
+  if (myKnown < 3) assumptions.push(`The file never shows ${3 - myKnown === 1 ? 'one of your Legends' : `${3 - myKnown} of your Legends`} (never called): the record's list assumes ${mine.deck.legends.slice(myKnown).map((id) => cardName(id)).join(' and ')}, from ${myPool.name}, and their places are “?”.`);
   if (mine.unknown > 0) assumptions.push(`The file shows ${mine.deck.main.length} cards of your deck; the other ${mine.unknown} are “?”.`);
   assumptions.push('Payment sources were matched to the Eddies and Legends the file shows spent; choices inside effects to the board the file shows after them.');
   let difference = run.difference;
