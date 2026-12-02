@@ -1,4 +1,4 @@
-// #/profile and its sub-pages (#/profile/history, /decks, /my-decks, /sharing): the player's profile, kept in this
+// #/profile and its sub-pages (#/profile/history, /moves, /decks, /my-decks, /sharing): the player's profile, kept in this
 // browser only. The choices (name, picture, favourite deck, which sections are public) are src/lib/profile.ts; every
 // number is derived at read time from the recorded practice games (src/lib/profileStats.ts); sharing builds a document
 // of the public sections only (src/lib/profileShare.ts) carried by a link or a file. #/u/<payload> is the read-only
@@ -34,6 +34,7 @@ import { useLibraryVersion } from '../useLibrary';
 import { PageHead } from '../components/PageHead';
 import { ConfirmDialog } from '../components/SavedGames';
 import { GameReviewModal, type GameReviewSource } from '../components/GameReview';
+import { CostlyMovesPage } from '../components/CostlyMovesPage';
 import { formatRecorded, RecordedAt } from '../components/RecordedAt';
 import { profileHref } from '../components/DeckStats';
 import { ColorPips, LegendStrip, OriginBadge, TierPair } from '../components/DeckIdentity';
@@ -48,6 +49,7 @@ import { CardMention } from '../components/CardMention';
 const TABS = [
   { key: 'overview', label: 'Overview', path: '' },
   { key: 'history', label: 'Game history', path: 'history' },
+  { key: 'moves', label: 'Your costly moves', path: 'moves' },
   { key: 'decks', label: 'Deck stats', path: 'decks' },
   { key: 'my-decks', label: 'My decks', path: 'my-decks' },
   { key: 'sharing', label: 'Sharing & privacy', path: 'sharing' },
@@ -109,7 +111,9 @@ const deckLinker = (lib: readonly LibraryDeck[]) => {
 export function ProfilePage({ sub }: { sub: string }) {
   // profile sharing turned off (site config): no Sharing & privacy tab
   const sharing = useFeature('profileSharing');
-  const tabs = useMemo(() => TABS.filter((t) => sharing || t.key !== 'sharing'), [sharing]);
+  // the Game review turned off: no costly-moves page (it lists the reviews' moves)
+  const reviewsOn = useFeature('gameReview');
+  const tabs = useMemo(() => TABS.filter((t) => (sharing || t.key !== 'sharing') && (reviewsOn || t.key !== 'moves')), [sharing, reviewsOn]);
   const tab: TabKey = (tabs.find((t) => t.path === sub)?.key ?? 'overview') as TabKey;
   const idBase = useId();
   const v = useLibraryVersion();
@@ -145,6 +149,7 @@ export function ProfilePage({ sub }: { sub: string }) {
       <div role="tabpanel" id={`${idBase}-panel`} aria-labelledby={`${idBase}-tab-${tab}`} className="profile-panel">
         {tab === 'overview' && <Overview profile={profile} update={update} games={games} lib={lib} />}
         {tab === 'history' && <History games={games} replays={replays} reload={reload} />}
+        {tab === 'moves' && <CostlyMovesPage />}
         {tab === 'decks' && <DeckStatsPage games={games} lib={lib} />}
         {tab === 'my-decks' && <MyDecksPage lib={lib} />}
         {tab === 'sharing' && <Sharing profile={profile} update={update} games={games} lib={lib} reload={reload} />}

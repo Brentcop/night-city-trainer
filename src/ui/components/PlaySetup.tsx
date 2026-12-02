@@ -12,7 +12,8 @@ import { DeckPicker } from './DeckPicker';
 import { DeckTile } from './DeckIdentity';
 import { formatRecorded } from './RecordedAt';
 import { Verdict, Wr } from './Num';
-import { GameReviewModal } from './GameReview';
+import { ALL_COSTLY_MOVES, GameReviewModal } from './GameReview';
+import { IfPage } from './SiteChrome';
 import { ResumeButton, ResumeNote, SavedGamesPanel, type SavesProps } from './SavedGames';
 import { TutorialNudge } from './TutorialNudge';
 
@@ -234,6 +235,11 @@ function RecentReviews() {
           </button>
         ))}
       </div>
+      <IfPage path="profile">
+        <p className="small" style={{ marginBottom: 0 }}>
+          <a href="#/profile/moves">{ALL_COSTLY_MOVES}</a>
+        </p>
+      </IfPage>
       {req && <GameReviewModal src={{ replay: req, coach: [], persist: true }} title={[`${req.decks[0].name} vs ${req.decks[1].name}`, formatRecorded(req.date)].filter(Boolean).join(' — ')} onClose={() => setReq(null)} />}
     </div>
   );

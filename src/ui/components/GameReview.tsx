@@ -71,7 +71,11 @@ import { RatingPill } from './RatingPill';
 import { FailedMoves, ReviewPanel } from './ReviewPanel';
 import { FrameBoard } from './ReplayBoard';
 import { WinChanceChart } from './WinChanceChart';
+import { IfPage } from './SiteChrome';
 import { useNarrow } from './board/useNarrow';
+
+/** The link from a review, and from Play's recent reviews, to Profile → Your costly moves. */
+export const ALL_COSTLY_MOVES = 'All your costly moves across reviewed games';
 
 export { RatingPill };
 
@@ -83,6 +87,10 @@ export interface GameReviewSource {
   persist: boolean;
   /** how many turns the game lasted, when known (the progress bar) */
   turns?: number;
+  /** open the review at this move (ReviewMove.seq), as Profile → Your costly moves does */
+  at?: number;
+  /** opened from Profile → Your costly moves: the review leaves out its link to that page */
+  fromCostly?: true;
 }
 
 type RunState =
@@ -387,7 +395,7 @@ export function GameReviewView({ src, active = true, host }: { src: GameReviewSo
     <>
       {otherNote}
       {st.rec.rerated !== undefined && <p className="small muted">{RERATED_TEXT}</p>}
-      <ReviewResult rec={st.rec} replay={src.replay} active={active} chance={chance} onChance={startChance} onStopChance={stop} />
+      <ReviewResult rec={st.rec} replay={src.replay} active={active} chance={chance} onChance={startChance} onStopChance={stop} at={src.at} costlyLink={src.persist && !src.fromCostly} />
     </>
   );
 }
@@ -406,6 +414,8 @@ export function ReviewResult({
   chance = null,
   onChance,
   onStopChance,
+  at,
+  costlyLink = false,
 }: {
   rec: GameReviewRecord;
   replay: PracticeReplay;
@@ -414,6 +424,10 @@ export function ReviewResult({
   chance?: ChanceRun;
   onChance?: () => void;
   onStopChance?: () => void;
+  /** the move shown first (ReviewMove.seq); else the costliest move, else the first listed */
+  at?: number;
+  /** link to Profile → Your costly moves (an own game's review not opened from there) */
+  costlyLink?: boolean;
 }) {
   const me = rec.me;
   const rival = (1 - me) as 0 | 1;
@@ -425,7 +439,7 @@ export function ReviewResult({
     () => rec.moves.filter((m) => listed(m, me, turning) && (filter === 'all' || (filter === 'mine' ? m.p === me && (m.r === 'slip' || m.r === 'mistake' || m.r === 'blunder') : isKeyMoment(m, me, turning)))),
     [rec, me, filter, turning],
   );
-  const [sel, setSel] = useState<number | null>(() => (turning ? turning.seq : (rec.moves.find((m) => listed(m, me, turning))?.seq ?? null)));
+  const [sel, setSel] = useState<number | null>(() => (at !== undefined && rec.moves.some((m) => m.seq === at) ? at : turning ? turning.seq : (rec.moves.find((m) => listed(m, me, turning))?.seq ?? null)));
   const cur = shown.find((m) => m.seq === sel) ?? shown[0] ?? null;
   const k = cur ? shown.indexOf(cur) : -1;
   const go = useCallback((d: number) => setSel((s) => shown[Math.max(0, Math.min(shown.length - 1, (s === null ? -1 : shown.findIndex((m) => m.seq === s)) + d))]?.seq ?? s), [shown]);
@@ -496,6 +510,13 @@ export function ReviewResult({
         <SeatCard who="Rival" s={sums[1]} note="rated by the review's play-outs" />
       </div>
       <p className="small muted gr-accuracy-note">{ACCURACY_TEXT}</p>
+      {costlyLink && (
+        <IfPage path="profile">
+          <p className="small gr-all-moves">
+            <a href="#/profile/moves">{ALL_COSTLY_MOVES}</a>
+          </p>
+        </IfPage>
+      )}
       <p className="small muted gr-basis">{REVIEW_BASIS}</p>
       <FailedMoves moves={rec.failed ?? []} who={(p) => (p === me ? 'you' : 'the rival')} />
       {turning ? (

@@ -206,6 +206,11 @@ export function parseGameReviews(raw: string | null): StoredReviewEntry[] {
   }
 }
 
+/** Every stored review, readable ones only (Profile → Your costly moves reads them; src/lib/costlyMoves.ts). Read only. */
+export function loadStoredReviews(): GameReviewRecord[] {
+  return loadAll().flatMap((e) => (e.review ? [e.review] : []));
+}
+
 function loadAll(): StoredReviewEntry[] {
   try {
     return parseGameReviews(localStorage.getItem(GAME_REVIEWS_KEY));

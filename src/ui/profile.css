@@ -330,3 +330,60 @@
 .shared-sec h3 {
   margin: 0 0 6px;
 }
+
+/* Profile → Your costly moves (components/CostlyMovesPage.tsx): the count table scrolls inside .scroll-x, then each game
+   and its moves; the move buttons wrap their text so the page never scrolls sideways on a phone */
+.costly-page {
+  min-width: 0;
+}
+.costly-counts {
+  margin: 4px 0 12px;
+}
+.costly-counts caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 2px;
+}
+.costly-counts th[scope='row'] {
+  text-align: left;
+  font-weight: normal;
+}
+.costly-counts td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.costly-older-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: grid;
+  gap: 4px;
+}
+.costly-older-list button {
+  text-align: left;
+  white-space: normal;
+}
+.costly-game h3 {
+  margin: 16px 0 2px;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+.costly-game h3 + p {
+  margin: 0 0 6px;
+}
+.costly-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.costly-move {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 6px 8px;
+}
