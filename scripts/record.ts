@@ -10,6 +10,7 @@
 //   npm run record -- roundtrip [--games N] [--bot easy] [--seed N]
 //   npm run record -- compare <record file> [--seat p1|p2|both] [--bots medium,hard|none] [--seeds N] [--seed N] [--bot-seed N] [--loose] [--samples N] [--pool ...] [--json] [--out FILE] [--force]
 //   npm run record -- show <record file> --line N [--seed N] [--loose] [--pool ...]
+//   npm run record -- import-sim <replay .json> [--out FILE] [--force]
 //
 // export   plays the game and prints its full-information record (or writes it to --out FILE; an existing file is
 //          replaced only with --force). A deck is named by its library file when the list and name match one, otherwise
@@ -41,8 +42,15 @@
 //          timestamp per still frame between --at and --to (default five minutes on).
 // show     prints the table as it stands just before line --line of the record: each side's Legends, field, Gigs,
 //          Eddies, hand, and deck and trash counts.
+// import-sim  reads a replay file saved on cyberpunk-tcg-sim.online (docs/GAME_RECORD.md "A game from
+//          cyberpunk-tcg-sim.online") and prints it as a game record, with ? where the file hides something (the
+//          rival's hand, draws and deck); on stderr what it assumed, how the choices inside effects were matched, the
+//          first difference from the file's game if any, and whether samples of the hidden cards replay (check and
+//          compare take the record as it is). The players' names are left out (p1 and p2 are "you" and "rival").
+//          Nothing is requested from that site. Exit 1 when the file can't be read or followed.
 // Hidden cards: check says whether samples can be dealt (default 3), show draws the table of one sample. --pool says what a deck
-//          written ? may hold, and may be given per seat: library (constructed, every library list; the default), set
+//          written ? may hold, and may be given per seat: library (constructed: the library lists whose Legends include
+//          every Legend the record shows for that seat, pooled, else every library list; the default), set
 //          (sealed, the booster set, commoner cards likelier; the default when the header gives a sealed format), or a deck
 //          (its list), as --pool set --pool p2=<deck>.
 // Exit 2 on a bad command line.
@@ -68,7 +76,9 @@ import { CARDS } from '../src/engine/cards';
 import { blankRule, type BlankRule } from '../src/lib/gameRecord/notation';
 import { compareSamples, sampleAssumptions } from '../src/lib/gameRecord/coachCompare';
 import { parseLoose, readLoose } from '../src/lib/gameRecord/loose';
-import { DEFAULT_SAMPLES, MAX_SAMPLES, needsSampling, sampleRecord, sampleRecords, sampleSeeds, type Assumption, type LikelyPool } from '../src/lib/gameRecord/sample';
+import { DEFAULT_SAMPLES, MAX_SAMPLES, needsSampling, sampleRecord, sampleRecords, sampleSeeds, sightings, type Assumption, type LikelyPool } from '../src/lib/gameRecord/sample';
+import { readSimText, SIM_LIMITS } from '../src/lib/gameRecord/simFile';
+import { convertSimGame, legendPool } from '../src/lib/gameRecord/simImport';
 import { isPlayFormat, PLAY_FORMATS } from '../src/lib/playFormat';
 import { draftRecord } from '../src/lib/video/draft';
 import { framesOf, parseClock, readVideo } from './video-run';
@@ -114,10 +124,10 @@ const usage = (msg: string): never => {
 };
 
 const cmd = positionals[0]!;
-const FILE_CMDS = ['check', 'compare', 'show', 'read', 'draft'];
-if (!['export', 'roundtrip', ...FILE_CMDS].includes(cmd)) usage(`unknown command "${cmd}": export, check, read, draft, roundtrip, compare or show`);
+const FILE_CMDS = ['check', 'compare', 'show', 'read', 'draft', 'import-sim'];
+if (!['export', 'roundtrip', ...FILE_CMDS].includes(cmd)) usage(`unknown command "${cmd}": export, check, read, draft, roundtrip, compare, show or import-sim`);
 if (!FILE_CMDS.includes(cmd) && positionals.length > 1) usage(`${cmd} takes no file argument (use --out to write the record)`);
-if (FILE_CMDS.includes(cmd) && positionals.length !== 2) usage(cmd === 'draft' ? 'draft needs the video id: npm run record -- draft <id> --at mm:ss' : `${cmd} needs the record file: npm run record -- ${cmd} <file>`);
+if (FILE_CMDS.includes(cmd) && positionals.length !== 2) usage(cmd === 'draft' ? 'draft needs the video id: npm run record -- draft <id> --at mm:ss' : cmd === 'import-sim' ? 'import-sim needs the replay file: npm run record -- import-sim <replay .json>' : `${cmd} needs the record file: npm run record -- ${cmd} <file>`);
 const used = (keys: string[]) => keys.filter((k) => {
   const v = (V as Record<string, unknown>)[k];
   return v !== undefined && v !== false && !(Array.isArray(v) && !v.length);
@@ -167,10 +177,8 @@ function poolFor(rec: GameRecord): (seat: PlayerId) => LikelyPool {
   const sealed = rec.header.format !== undefined && PLAY_FORMATS[rec.header.format].sealed;
   return (seat) => {
     const what = own[seat] ?? (sealed ? 'set' : 'library');
-    if (what === 'library') {
-      const decks = lib().map((x) => x.deck);
-      return { name: 'the cards of the library lists', legends: decks.flatMap((d) => d.legends), main: decks.flatMap((d) => d.main) };
-    }
+    // the library lists that have every Legend the record shows for this seat (pooled), else every library list
+    if (what === 'library') return legendPool(lib().map((x) => x.deck), sightings(rec, seat).legends);
     if (what === 'set') {
       const often: Record<string, number> = { Common: 7, Uncommon: 6, Rare: 3 };
       const pool = CARDS.filter((c) => c.set === 'welcometonightcityretail').flatMap((c) => Array<{ id: string; legend: boolean }>(often[c.rarity] ?? 1).fill({ id: c.id, legend: c.type === 'Legend' }));
@@ -460,6 +468,41 @@ async function readCmd() {
   console.error(`${r.partial ? 'The record stops in mid-game. ' : ''}${r.assumptions.length ? `Assumed (line numbers of ${path.basename(file)}):\n${assumptionLines(r.assumptions).join('\n')}` : 'Nothing was assumed.'}`);
 }
 
+async function importSimCmd() {
+  allow(['out', 'force']);
+  const file = positionals[1]!;
+  let text: string;
+  try {
+    if (fs.statSync(file).size > SIM_LIMITS.chars * 4) return usage(`${file} is larger than a replay file can be`);
+    text = fs.readFileSync(file, 'utf8');
+  } catch (e) {
+    return usage(`can't read ${file}: ${(e as Error).message}`);
+  }
+  const read = readSimText(text);
+  if (!read.ok) {
+    console.log(read.error);
+    process.exit(1);
+  }
+  const decks = lib().map((x) => x.deck);
+  const t0 = Date.now();
+  const c = await convertSimGame(read.game, { pool: (legends) => legendPool(decks, legends) });
+  if (!c.record) {
+    console.log(c.stop ?? 'The game could not be followed.');
+    process.exit(1);
+  }
+  await writeOut(c.text);
+  const say = (x: string) => console.error(x);
+  const who = (p: PlayerId | 'tie' | null) => (p === null || p === 'tie' ? 'a draw' : p === c.me ? 'you win' : 'the rival wins');
+  say(`Converted in ${((Date.now() - t0) / 1000).toFixed(1)} s (${c.starts} start${c.starts === 1 ? '' : 's'}): you are ${c.me === 0 ? 'p1' : 'p2'}; ${c.matched.byLog} main-phase actions read from the file's log, ${c.matched.byState} choices inside effects matched by the board${c.matched.unmatched ? `, ${c.matched.unmatched} action${c.matched.unmatched === 1 ? '' : 's'} whose board matched none of the file's` : ''}.`);
+  say(c.stop ? `The record stops early: ${c.stop}` : `Our engine's game ends at turn ${c.result.turns}: ${who(c.result.winner)} (${c.result.reason}).`);
+  say(c.difference ? `First difference: ${c.difference}` : "Our engine's board matched the file's after every action and at the end.");
+  say('Assumed:');
+  for (const a of c.assumptions) say(`  ${a}`);
+  const { samples, failed } = await sampleRecords(c.record, { resolveDeck: resolveRef, pool: poolFor(c.record) }, sampleSeeds(1, 3));
+  say(failed ? `Only ${samples.length} of 3 samples of the hidden cards replay; sample ${failed.seed}${failed.line ? ` stops at line ${failed.line}` : ' stops'}: ${failed.message}` : `3 of 3 samples of the hidden cards replay (npm run record -- check / compare take the record as it is).`);
+  if (c.stop || failed) process.exit(1);
+}
+
 async function draftCmd() {
   allow(['at', 'to', 'format', 'out', 'force']);
   if (V.at === undefined) usage('draft needs --at mm:ss');
@@ -548,6 +591,7 @@ runMain(async () => {
     else if (cmd === 'show') await showCmd();
     else if (cmd === 'read') await readCmd();
     else if (cmd === 'draft') await draftCmd();
+    else if (cmd === 'import-sim') await importSimCmd();
     else await roundtripCmd();
   } catch (e) {
     if (e instanceof ArgError) usage(e.message);
