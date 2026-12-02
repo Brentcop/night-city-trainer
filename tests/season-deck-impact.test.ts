@@ -16,7 +16,7 @@ import { listFingerprint } from '../src/engine/deck';
 import { SIM_VERSION } from '../src/lib/tournament';
 import { checkData } from '../scripts/check-data';
 import { runFiles, SERIES_DIR } from '../scripts/lib-node';
-import { loadImpactTables, SEASON_BOT } from '../scripts/breed-data';
+import { loadImpactTables, readSeasonFiles, SEASON_BOT, seasonFileVersion } from '../scripts/breed-data';
 import { synthDecks } from './builder-fixtures';
 
 const OLD = {
@@ -379,17 +379,24 @@ describe('the split of 2026-11-16', () => {
     // the (9, hard) entry also takes the rating series' traced runs and the Hard telemetry since 2026-11-24 (src/lib/seriesImpact.ts):
     // the seasons are pinned, and the season-3 figures exactly while nothing else is in that entry
     const seasonsOf = (e: { simVersion: number; bot: string; sources: { kind: string; season?: number }[] }) => [e.simVersion, e.bot, e.sources.filter((s) => s.kind !== 'series' && !(e.simVersion === 9 && s.kind === 'analysis')).map((s) => s.season ?? s.kind)];
-    // the (13, hard) entry (since the re-rating of 2026-11-25) holds the rating series' runs alone
-    expect(card.entries.map(seasonsOf)).toEqual([
-      [5, 'deep', ['analysis', 1, 2]],
-      [9, 'hard', [3]],
-      [13, 'hard', []],
-    ]);
-    expect(deck.entries.map(seasonsOf)).toEqual([
-      [5, 'deep', [1, 2]],
-      [9, 'hard', [3]],
-      [13, 'hard', []],
-    ]);
+    // the (13, hard) entry (since the re-rating of 2026-11-25) holds the rating series' runs, and the seasons played
+    // since on that version and bot (Season 4, 2026-12-02): every later season is in the entry of its own simulator
+    // version and bot, and in no other
+    const later = readSeasonFiles().filter((x) => x.season > 3);
+    expect(later.map((x) => x.season)).toContain(4);
+    const laterIn = (v: number, bot: string) => later.filter((x) => seasonFileVersion(x.data) === v && x.data.bot === bot).map((x) => x.season).sort((a, b) => a - b);
+    const want = (early: [number, string, (string | number)[]][], file: { entries: { simVersion: number; bot: string }[] }) => [
+      ...early,
+      ...file.entries.filter((e) => e.simVersion > 9).map((e): [number, string, number[]] => [e.simVersion, e.bot, laterIn(e.simVersion, e.bot)]),
+    ];
+    type Entry = Parameters<typeof seasonsOf>[0];
+    /** Seasons 1 to 3's entries as they are; a later version's entry by the seasons it holds, in order */
+    const sorted = (entries: Entry[]) =>
+      entries.map((e) => (e.simVersion > 9 ? [e.simVersion, e.bot, e.sources.flatMap((x) => (x.kind === 'season' && typeof x.season === 'number' ? [x.season] : [])).sort((p, q) => p - q)] : seasonsOf(e)));
+    expect(sorted(card.entries)).toEqual(want([[5, 'deep', ['analysis', 1, 2]], [9, 'hard', [3]]], card));
+    expect(sorted(deck.entries)).toEqual(want([[5, 'deep', [1, 2]], [9, 'hard', [3]]], deck));
+    expect(card.entries.map((e) => [e.simVersion, e.bot]).slice(0, 3)).toEqual([[5, 'deep'], [9, 'hard'], [13, 'hard']]);
+    expect(laterIn(13, 'hard')).toContain(4);
     const n = (cards: Record<string, { n: number }>) => Object.values(cards).reduce((k, v) => k + v.n, 0);
     expect([Object.keys(card.entries[0]!.cards).length, n(card.entries[0]!.cards)]).toEqual([90, 277_376]);
     expect(Object.keys(deck.entries[0]!.lists).length).toBe(28);

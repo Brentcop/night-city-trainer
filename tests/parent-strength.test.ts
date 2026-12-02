@@ -14,7 +14,7 @@ import { rankedParents } from '../src/lib/deckLab';
 import type { LibraryDeck } from '../src/lib/library';
 import { PARENT_MIN_GAMES, parentStrength, rankLibraryParents, rankParents, ratingsVersionWarning, seasonVersions, staleLeaderRow, tooFewGames, tooFewGamesWords, type RatedDeck } from '../src/lib/parentStrength';
 import { CURRENT_SIM_VERSION } from '../src/lib/playedRecord';
-import { expiredTriples, keptOutTriples, seasonFileVersion, seasonVersionsOnDisk, strengthOf } from '../scripts/breed-data';
+import { expiredTriples, keptOutTriples, readSeasonFiles, SEASONS_DIR, seasonFileVersion, seasonVersionsOnDisk, strengthOf } from '../scripts/breed-data';
 import { BUILTIN } from '../src/lib/browserLibrary';
 
 /** The leaderboard rows with only Season 3 behind them (2026-11-16): its six bred decks and two decks that joined then. */
@@ -51,15 +51,25 @@ describe('stale leaderboard entries (the Seasons and deck pages still mark them)
 
   it('on the bundled data: the rows with only Season 3 behind them are current while Season 3 is, every other row is stale', () => {
     const versions = seasonVersions(SEASONS.seasons);
-    // Season 3 ran on version 9, current until SIM_VERSION 10 (2026-11-25): since then every row is stale
-    expect(versions).toEqual({ '1': 5, '2': 5, '3': 9 });
+    // Season 3 ran on version 9, current until SIM_VERSION 10 (2026-11-25): since then every row Seasons 0 to 3 wrote is stale
+    expect({ '1': versions['1'], '2': versions['2'], '3': versions['3'] }).toEqual({ '1': 5, '2': 5, '3': 9 });
+    // every later season records its version (Season 4 ran on 13, 2026-12-02)
+    expect(versions['4']).toBe(13);
+    for (const [k, v] of Object.entries(versions)) if (+k > 3) expect(typeof v, `season ${k}`).toBe('number');
     expect(seasonVersionsOnDisk()).toEqual(versions);
-    expect(SEASONS.leaderboard).toHaveLength(36);
-    const current = SEASONS.leaderboard.filter((r) => !staleLeaderRow(r, versions));
+    // the 36 rows Seasons 0 to 3 wrote (a later season adds rows, and its own column to the rows it plays again)
+    const early = SEASONS.leaderboard.filter((r) => Object.keys(r.seasons).some((k) => +k <= 3));
+    expect(early).toHaveLength(36);
+    const current = early.filter((r) => !staleLeaderRow(r, versions));
     expect(current.map((r) => r.file).sort()).toEqual(versions['3'] === CURRENT_SIM_VERSION ? SEASON_3_ONLY : []);
-    expect(SEASONS.leaderboard.filter((r) => staleLeaderRow(r, versions))).toHaveLength(36 - current.length);
+    expect(early.filter((r) => staleLeaderRow(r, versions))).toHaveLength(36 - current.length);
     // with Season 3 current the eight rows behind it alone were the current ones
     expect(SEASONS.leaderboard.filter((r) => !staleLeaderRow(r, versions, 9)).map((r) => r.file).sort()).toEqual(SEASON_3_ONLY);
+    // any row, a later season's too: current exactly when every season behind it ran on the current simulator
+    for (const r of SEASONS.leaderboard) {
+      const keys = Object.keys(r.seasons);
+      expect(staleLeaderRow(r, versions), r.file).toBe(!keys.length || keys.some((k) => versions[k] !== CURRENT_SIM_VERSION));
+    }
   });
 });
 
@@ -150,10 +160,27 @@ describe('Legend trios kept out or retired by earlier seasons', () => {
   });
 
   it('on the recorded seasons: Season 3’s two kept-out trios are closed under its own version only', () => {
-    // Season 3 gated on version 9; since SIM_VERSION 10 (2026-11-25) its two kept-out trios are open again
-    expect(keptOutTriples(undefined, undefined, 9)).toHaveLength(2);
-    const now = keptOutTriples();
+    /** A directory holding only the recorded season files of these seasons. */
+    const recorded = (...seasons: number[]) => {
+      const dir = fs.mkdtempSync(path.join(tmp, 'recorded-'));
+      for (const n of seasons) fs.copyFileSync(path.join(SEASONS_DIR, `season-${n}.json`), path.join(dir, `season-${n}.json`));
+      return dir;
+    };
+    // Seasons 1 to 3: Season 3 gated on version 9; since SIM_VERSION 10 (2026-11-25) its two kept-out trios are open again
+    const early = recorded(1, 2, 3);
+    expect(keptOutTriples(early, undefined, 9)).toHaveLength(2);
+    const now = keptOutTriples(early);
     expect(now).toHaveLength(Number(CURRENT_SIM_VERSION) === 9 ? 2 : 0);
-    expect(expiredTriples()).toBe(2 - now.length);
+    expect(expiredTriples(early)).toBe(2 - now.length);
+    // Season 4 gated on version 13 and kept seven decks out (it retired none): closed while version 13 is current
+    const s4 = recorded(4);
+    expect(keptOutTriples(s4, undefined, 13)).toHaveLength(7);
+    const s4now = keptOutTriples(s4);
+    expect(s4now).toHaveLength(Number(CURRENT_SIM_VERSION) === 13 ? 7 : 0);
+    expect(expiredTriples(s4)).toBe(7 - s4now.length);
+    // the whole record, later seasons too: every trio a season kept out or retired is either closed now or open again
+    type Recorded = { gate?: { decks?: { entered?: unknown }[] }; retired?: unknown[] };
+    const all = readSeasonFiles().reduce((n, { data }) => n + ((data as Recorded).gate?.decks ?? []).filter((d) => d.entered === false).length + ((data as Recorded).retired ?? []).length, 0);
+    expect(keptOutTriples().length + expiredTriples()).toBe(all);
   });
 });

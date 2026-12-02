@@ -801,6 +801,9 @@ async function main() {
   fs.mkdirSync('reports', { recursive: true });
   fs.writeFileSync(`reports/season-${SEASON}.md`, md);
   console.log(NL + md);
+  // the deck files written above (and rewritten by the forge) carry no provenance header: without its Origin line a bred
+  // deck reads as a Trainer original in the gallery and as "Other" on the Power ratings page
+  if (newFiles.length) console.log(`${NL}New deck files: run npx tsx scripts/tag-provenance.ts s${SEASON}- to give them their provenance header (Origin, Author, Parents, Added).`);
 }
 if (!GATE_ONLY) fs.mkdirSync('data/seasons', { recursive: true });
 runMain(main);

@@ -31,7 +31,11 @@
 // cyberpunk-tcg-sim.online), 373.3 kB when added: the review worker's oracle plus the game record's parser and replay
 // (src/lib/gameRecord/), which the practice review worker no longer carries (it stays at 339.7 kB). It loads only when
 // an imported game is reviewed; its budget has the 11 kB of room the others were given for new decks on 2026-12-01.
-export const WORKER_BUDGET_KB: Readonly<Record<string, number>> = { game: 326, coach: 341, review: 346, watch: 331, bot: 326, playout: 326, recordReview: 385 };
+// All raised by 11 kB again on 2026-12-02 on purpose: the 14 decks added that day (six Night City Showdown lists the
+// owner asked for, then Season 4's eight bred decks) used the room of 2026-12-01 (each worker grew by about 10 kB:
+// game 321.8, coach 339.1, review 349.6, watch 327.7, bot 319.5, playout 319.2, recordReview 383.1 kB). 11 kB is room
+// for about 16 more rated decks; the lasting fix is to load the card table only where the coach or hard-v1 reads it.
+export const WORKER_BUDGET_KB: Readonly<Record<string, number>> = { game: 337, coach: 352, review: 357, watch: 342, bot: 337, playout: 337, recordReview: 396 };
 
 /** "game.worker-CqcC5VWM.js" → "game"; null for a file that is not a worker bundle. */
 export function workerName(file: string): string | null {

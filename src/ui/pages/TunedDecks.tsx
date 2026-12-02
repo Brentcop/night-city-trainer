@@ -356,7 +356,7 @@ export function TunedDecksPage() {
                       <ul className="small">
                         {p.changes.map((c) => (
                           <li key={c.label}>
-                            <MentionText text={c.label} /> {c.heldOut ? <span className="muted">(held-out {c.heldOut})</span> : <span className="muted">(no held-out figure recorded: an older forge run)</span>}
+                            <MentionText text={c.label} /> {c.heldOut ? <span className="muted">({c.strength ? `${c.strength}; ` : ''}held-out {c.heldOut})</span> : <span className="muted">(no held-out figure recorded: an older forge run)</span>}
                           </li>
                         ))}
                       </ul>

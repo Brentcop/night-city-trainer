@@ -184,8 +184,25 @@ describe('forged in the repository', () => {
       changes: [{ label: '−1 A → +1 B', heldOut: '+2.4 pts [+1.1, +3.8], 560 games' }, { label: '−1 C → +1 D' }],
     });
     expect(parseForged('no date')).toBeNull();
+    // the forge's line since 2026-11-22: the strength word first, inside the change's own bracket, and changes still
+    // joined by "; " (a "; " inside a bracket never splits a change)
+    expect(parseForged('2026-12-02: −1 A → +1 B (moderate; held-out +5.8 pts [+2.0, +9.6], 448 games); −1 C → +1 D (weak; held-out +1.1 pts [+0.1, +2.1], 2016 games, pooled: 1120 from earlier runs); −1 E → +1 F')).toEqual({
+      date: '2026-12-02',
+      changes: [
+        { label: '−1 A → +1 B', heldOut: '+5.8 pts [+2.0, +9.6], 448 games', strength: 'moderate' },
+        { label: '−1 C → +1 D', heldOut: '+1.1 pts [+0.1, +2.1], 2016 games, pooled: 1120 from earlier runs', strength: 'weak' },
+        { label: '−1 E → +1 F' },
+      ],
+    });
     const f = forgedBuiltins();
     expect(f.length).toBeGreaterThan(0);
     expect(f.every((x) => BUILTIN.some((d) => d.file === x.file) && parseForged(x.forged))).toBe(true);
+    // every library forge line that quotes a held-out figure is read with it: no change label keeps a bracket or a figure
+    for (const x of f) {
+      for (const c of parseForged(x.forged)!.changes) {
+        expect(c.label, x.file).not.toMatch(/[()]|held-out/);
+        if (x.forged.includes('held-out')) expect(c.heldOut, x.file).toMatch(/^[+−-]\d+\.\d pts \[.+\], \d+ games/);
+      }
+    }
   });
 });

@@ -203,10 +203,15 @@ describe('the page under other versions', () => {
     vi.resetModules();
     vi.doMock('../src/data/index', async (orig) => {
       const m = await orig<typeof import('../src/data/index')>();
+      // a season recorded on a version newer than `v` (one run on today's simulator) is, in this world, from `v` too:
+      // "nothing measured again" leaves no season of the newer simulator behind
+      const capped = m.SEASONS.seasons.map((s) => ((s.manifest?.simVersion ?? 0) > v ? at(s, v) : s));
       return {
         ...m,
         RATINGS: at(m.RATINGS, v),
-        ...(all ? { REVIEW: at(m.REVIEW, v), SEASONS: { ...m.SEASONS, seasons: m.SEASONS.seasons.map((s) => at(s, v)), leaderboard: m.SEASONS.leaderboard.map((r) => ({ ...r, seasons: Object.fromEntries(Object.entries(r.seasons).filter(([k]) => k !== '0')) })) } } : {}),
+        ...(all
+          ? { REVIEW: at(m.REVIEW, v), SEASONS: { ...m.SEASONS, seasons: m.SEASONS.seasons.map((s) => at(s, v)), leaderboard: m.SEASONS.leaderboard.map((r) => ({ ...r, seasons: Object.fromEntries(Object.entries(r.seasons).filter(([k]) => k !== '0')) })) } }
+          : { SEASONS: { ...m.SEASONS, seasons: capped } }),
       };
     });
     vi.doMock('../src/data/analysisData', async (orig) => {

@@ -184,22 +184,43 @@ export interface ForgedChange {
   label: string;
   /** the held-out paired gain as the forge wrote it ("+2.4 pts [+1.1, +3.8], 560 games"), when it did */
   heldOut?: string;
+  /** its strength word ("moderate"), which forge runs since 2026-11-22 write before the gain */
+  strength?: string;
+}
+
+/** Split on "; " outside brackets: a change's own bracket holds "; " since the forge writes its strength word there. */
+function splitTopLevel(s: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '(' || c === '[') depth++;
+    else if ((c === ')' || c === ']') && depth > 0) depth--;
+    else if (c === ';' && depth === 0 && /\s/.test(s[i + 1] ?? '')) {
+      out.push(s.slice(from, i));
+      from = i + 1;
+    }
+  }
+  out.push(s.slice(from));
+  return out;
 }
 
 /**
- * A deck file's forge line ("2026-11-12: −1 A → +1 B (held-out +2.4 pts [+1.1, +3.8], 560 games); …", what follows
- * "// Forged "), split into its date and changes.
+ * A deck file's forge line, what follows "// Forged ", split into its date and changes: "2026-11-12: −1 A → +1 B
+ * (held-out +2.4 pts [+1.1, +3.8], 560 games); …", or as scripts/forge.ts writes it since 2026-11-22, with the
+ * strength word first: "−1 A → +1 B (moderate; held-out +5.8 pts [+2.0, +9.6], 448 games)".
  */
 export function parseForged(line: string): { date: string; changes: ForgedChange[] } | null {
   const m = line.match(/^(\d{4}-\d{2}-\d{2}):\s*(.*)$/);
   if (!m || m[1] === undefined) return null;
-  const changes = (m[2] ?? '')
-    .split(/;\s+/)
+  const changes = splitTopLevel(m[2] ?? '')
     .map((s) => s.trim())
     .filter(Boolean)
     .map((s): ForgedChange => {
-      const h = s.match(/^(.*?)\s*\(held-out (.+)\)$/);
-      return h && h[1] !== undefined && h[2] !== undefined ? { label: h[1], heldOut: h[2] } : { label: s };
+      const h = s.match(/^(.*?)\s*\((?:([^;()]+);\s*)?held-out (.+)\)$/);
+      if (!h || h[1] === undefined || h[3] === undefined) return { label: s };
+      return { label: h[1], heldOut: h[3], ...(h[2] ? { strength: h[2].trim() } : {}) };
     });
   return { date: m[1], changes };
 }
