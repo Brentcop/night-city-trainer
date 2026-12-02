@@ -416,9 +416,12 @@ export function ReviewResult({
   onStopChance,
   at,
   costlyLink = false,
+  loadFrames,
+  rivalNote,
 }: {
   rec: GameReviewRecord;
-  replay: PracticeReplay;
+  /** the practice game the board at each move is replayed from (absent: `loadFrames`, or no board) */
+  replay?: PracticeReplay;
   active?: boolean;
   frames?: ReviewFrames | null;
   chance?: ChanceRun;
@@ -428,11 +431,15 @@ export function ReviewResult({
   at?: number;
   /** link to Profile → Your costly moves (an own game's review not opened from there) */
   costlyLink?: boolean;
+  /** the board at each move for a game that is not a practice replay (an imported game record) */
+  loadFrames?: (answers: NonNullable<GameReviewRecord['answers']>) => Promise<ReviewFrames>;
+  /** the rival's moves are not rated (an imported game): why, in place of the rival's line, and the costliest move is yours */
+  rivalNote?: string;
 }) {
   const me = rec.me;
   const rival = (1 - me) as 0 | 1;
   const sums = useMemo(() => [seatSummary(rec.moves, me, rec.forced[me]), seatSummary(rec.moves, rival, rec.forced[rival])] as const, [rec, me, rival]);
-  const turning = useMemo(() => turningPoint(rec.moves, rec.winner), [rec]);
+  const turning = useMemo(() => turningPoint(rec.moves, rivalNote ? null : rec.winner), [rec, rivalNote]);
   const follow = useMemo(() => rivalFollowUps(rec.moves, me), [rec, me]);
   const [filter, setFilter] = useState<Filter>('all');
   const shown = useMemo(
@@ -458,21 +465,21 @@ export function ReviewResult({
   // the board at each decision: replayed from the stored answers (no bot thinking)
   const [frames, setFrames] = useState<ReviewFrames | null | 'none'>(given === undefined ? null : (given ?? 'none'));
   useEffect(() => {
-    if (given !== undefined || !rec.answers) {
-      if (!rec.answers && given === undefined) setFrames('none');
+    if (given !== undefined || !rec.answers || (!replay && !loadFrames)) {
+      if (given === undefined) setFrames('none');
       return;
     }
     let alive = true;
     // the game as the session ended it (a concession or a clock by either seat, an abandoned online game)
-    const end = sessionEnding(practiceSpec(replay));
-    reviewFrames({ decks: replay.decks, seed: replay.seed, first: replay.first, end }, rec.answers).then(
+    const load = loadFrames ? loadFrames(rec.answers) : reviewFrames({ decks: replay!.decks, seed: replay!.seed, first: replay!.first, end: sessionEnding(practiceSpec(replay!)) }, rec.answers);
+    load.then(
       (f) => alive && setFrames(f),
       () => alive && setFrames('none'),
     );
     return () => {
       alive = false;
     };
-  }, [rec, replay, given]);
+  }, [rec, replay, given, loadFrames]);
   // keep the selected move in view in the list
   const listRef = useRef<HTMLOListElement>(null);
   useEffect(() => {
@@ -491,9 +498,11 @@ export function ReviewResult({
   const decided = rec.winner === 0 || rec.winner === 1;
   const noTurning = !rec.moves.length
     ? 'No moves were rated.'
-    : decided
-      ? `No costliest move: ${rec.winner === me ? 'the rival' : 'you'} made no move that cost more than the noise of the measurement.`
-      : 'No move by either side cost more than the noise of the measurement.';
+    : rivalNote
+      ? 'None of your moves cost more than the noise of the measurement.'
+      : decided
+        ? `No costliest move: ${rec.winner === me ? 'the rival' : 'you'} made no move that cost more than the noise of the measurement.`
+        : 'No move by either side cost more than the noise of the measurement.';
   const line = useMemo(() => chanceLine(rec, me), [rec, me]);
   const marks = useMemo(() => rec.moves.filter(markedOnLine).map((m) => ({ turn: m.turn, mine: m.p === me, label: `Turn ${m.turn}, ${m.p === me ? 'you' : 'the rival'}: ${moveName(m)} (${RATING_INFO[m.r].label})` })), [rec, me]);
   return (
@@ -507,7 +516,7 @@ export function ReviewResult({
           s={sums[0]}
           note={byCoach ? `${byCoach} graded by the coach during play${byCoach < rec.moves.filter((m) => m.p === me).length ? ", the rest by the review's play-outs" : ''}` : sameInstrumentText(said)}
         />
-        <SeatCard who="Rival" s={sums[1]} note="rated by the review's play-outs" />
+        <SeatCard who="Rival" s={sums[1]} note={rivalNote ?? "rated by the review's play-outs"} />
       </div>
       <p className="small muted gr-accuracy-note">{ACCURACY_TEXT}</p>
       {costlyLink && (

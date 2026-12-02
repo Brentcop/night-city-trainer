@@ -3,7 +3,7 @@
 // number is derived at read time from the recorded practice games (src/lib/profileStats.ts); sharing builds a document
 // of the public sections only (src/lib/profileShare.ts) carried by a link or a file. #/u/<payload> is the read-only
 // viewer of someone else's shared profile.
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { IfPage } from '../components/SiteChrome';
 import { CARD_BY_ID } from '../../engine/cards';
 import { allDecks } from '../../lib/browserLibrary';
@@ -288,6 +288,9 @@ function PictureName({ id }: { id: string }) {
 
 const PAGE_SIZE = 20;
 
+// games imported from cyberpunk-tcg-sim.online's replay files: their own store and Game review, loaded with this tab
+const ImportedGames = lazy(() => import('../components/SimImport'));
+
 function History({ games, replays, reload }: { games: PracticeGame[]; replays: Map<string, PracticeReplay>; reload: () => void }) {
   const [f, setF] = useState<HistoryFilter>({ deck: '', result: '' });
   const [page, setPage] = useState(1);
@@ -321,11 +324,19 @@ function History({ games, replays, reload }: { games: PracticeGame[]; replays: M
       ...(g.review ? { ratings: [g.review.acc === null ? '' : `accuracy ${g.review.acc}`, costlyText(g.review.n) || 'no slips'].filter(Boolean).join(' · ') } : {}),
     };
   });
+  const imported = reviews && (
+    <Suspense fallback={null}>
+      <ImportedGames />
+    </Suspense>
+  );
   if (!games.length)
     return (
-      <p className="muted">
-        No practice games recorded in this browser yet. Finished games against the bot are recorded here. <a href="#/play">Play a game →</a>
-      </p>
+      <>
+        <p className="muted">
+          No practice games recorded in this browser yet. Finished games against the bot are recorded here. <a href="#/play">Play a game →</a>
+        </p>
+        {imported}
+      </>
     );
   return (
     <section aria-label="Game history">
@@ -388,6 +399,7 @@ function History({ games, replays, reload }: { games: PracticeGame[]; replays: M
         The last 500 games are kept; the last 25 also keep a replay you can review. The coach grade is recorded for games played with the coach on; the review's accuracy and
         costly moves once you have opened its Game review. Open a game file exported from Play (⤓ Export game) to review it here.
       </p>
+      {imported}
       {review && <GameReviewModal src={review.src} title={review.title} onClose={() => setReview(null)} />}
       {watch && <WatchHost target={watch} onClose={() => setWatch(null)} />}
       {confirm && (
