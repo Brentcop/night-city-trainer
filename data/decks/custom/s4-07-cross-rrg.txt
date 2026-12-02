@@ -1,0 +1,34 @@
+// S4-07 Cross (RRG)
+// Origin: Night City Trainer bred deck (season 4, crossover)
+// Author: Night City Trainer breeder (automated, data-driven)
+// Parents: Showdown Nov 29: Dexter / Jackie / Padre (RGG) × Smash the Curve
+// Added: 2026-12-02
+// Idea: Crossover of Showdown Nov 29: Dexter / Jackie / Padre (RGG) × Smash the Curve (midrange): strongest Legends of both, cards ranked by format-wide impact.
+// Forged 2026-12-02: -1 Over the Edge → +1 MaxTac AV (moderate; held-out +5.8 pts [+2.0, +9.6], 448 games)
+// Adoption: evidence: stages of 224 fresh paired games up to 896; adopt when the lower bound of the paired gain is above 1 point with at least 200 games, reject when the upper bound is below it, otherwise could not tell; a nominee with no gain after 2 stages (448 games) stops early as could not tell; α = 0.05 spent over 4 looks (O'Brien–Fleming-type, z = 4.33 / 2.96 / 2.36 / 2.01); until settled: a nominee still undecided at the cap goes on in stages of the same size, each followed by a look at all its held-out games pooled by the always-valid boundary (z = 3.04 at 2,240 games, 3.07 at 4,480), until adopted or rejected, until it would need more than 10,000 held-out games in all, until its pooled mean gain is at most 0 points, or until the run's seeds for it run out
+// Parent list: 52039a0586e199e1
+// Format: Constructed
+
+// Legends
+1 Jackie Welles: Mama's Favorite
+1 V: Streetkid
+1 Dexter DeShawn: Off the Grid
+
+// Main Deck
+2 Corpo Security
+2 Valentino Street Racer
+3 6th Street Recruits
+3 Pepe Najarro: Working Doubles
+2 MaxTac AV
+3 Animals Wrecker
+2 Yorinobu Arasaka: Steel Dragon
+2 Mantis Blades
+3 Satori: Sword of Saburo
+2 Detonate
+2 Peace Offering
+2 Synapse Burnout
+3 Bonnie and Clyde
+2 Over the Edge
+2 Gunpoint Diplomacy
+2 Shattered Memories
+3 Carnage at the Colosseum

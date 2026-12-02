@@ -1,0 +1,354 @@
+{
+ "deck": "S4-05 Mutant (RGG)",
+ "file": "s4-05-mutant-rgg.txt",
+ "date": "2026-12-02",
+ "seed": 1,
+ "field": "BBG Cunningham Econ, GRY Trauma Team, Rainbow Fixer Stuff, RRB Wakako Midrange, RRG Dexter Midrange, RRY Smasher Aggro, YYB Rogue Gear, Showdown Nov 29: Dexter / Jackie / Padre (RGG), Ladder S1 #3: Smasher / Dexter / Saburo (RRG), Ladder S1 #5: V / Smasher / Dum Dum (RRY), Smash the Curve, Showdown Dec 1: Smasher / Saburo / V (RRG), Ladder: V / Smasher / Saburo (RRG), Ladder S1 #4: V / Padre / Jackie (RGG) · bot lookahead · 112 games per test",
+ "adoption": {
+  "rule": "evidence",
+  "minGainPp": 1,
+  "packageMinGainPp": 1,
+  "alpha": 0.05,
+  "correction": "obrien-fleming",
+  "lookZ": [
+   4.3326,
+   2.9631,
+   2.359,
+   2.0141
+  ],
+  "capStages": 4,
+  "minGames": 200,
+  "firstStage": 224,
+  "nominees": 1,
+  "cardsPerChange": 1,
+  "packagesPerChange": 1,
+  "futilityAfterStages": 2,
+  "futilityMaxGainPp": 0,
+  "untilSettled": {
+   "reach": 10000
+  },
+  "text": "evidence: stages of 224 fresh paired games up to 896; adopt when the lower bound of the paired gain is above 1 point with at least 200 games, reject when the upper bound is below it, otherwise could not tell; a nominee with no gain after 2 stages (448 games) stops early as could not tell; α = 0.05 spent over 4 looks (O'Brien–Fleming-type, z = 4.33 / 2.96 / 2.36 / 2.01); until settled: a nominee still undecided at the cap goes on in stages of the same size, each followed by a look at all its held-out games pooled by the always-valid boundary (z = 3.04 at 2,240 games, 3.07 at 4,480), until adopted or rejected, until it would need more than 10,000 held-out games in all, until its pooled mean gain is at most 0 points, or until the run's seeds for it run out"
+ },
+ "gens": [
+  {
+   "gen": 1,
+   "baseline": 43.8,
+   "swaps": [
+    {
+     "swap": "-1 Fool on the Hill → +1 Valentino Street Racer",
+     "wr": 46.4,
+     "delta": 2.7
+    },
+    {
+     "swap": "-1 Corporate Surveillance → +1 Valentino Street Racer",
+     "wr": 45.5,
+     "delta": 1.8
+    },
+    {
+     "swap": "-1 Fool on the Hill → +1 Satori: Sword of Saburo",
+     "wr": 44.6,
+     "delta": 0.9
+    },
+    {
+     "swap": "-1 Shattered Memories → +1 Satori: Sword of Saburo",
+     "wr": 43.8,
+     "delta": 0
+    },
+    {
+     "swap": "-1 Shattered Memories → +1 Valentino Street Racer",
+     "wr": 42.9,
+     "delta": -0.9
+    }
+   ],
+   "verdict": "inconclusive",
+   "settleStages": 21,
+   "nominees": [
+    {
+     "label": "-1 Fool on the Hill → +1 Valentino Street Racer",
+     "screen": {
+      "games": 112,
+      "mean": 0.0268,
+      "lower": -0.0364,
+      "upper": 0.09
+     },
+     "heldOut": {
+      "games": 896,
+      "mean": 0.0011,
+      "lower": -0.0146,
+      "upper": 0.0169,
+      "z": 2.0141,
+      "looks": 4,
+      "baseWr": 0.5045,
+      "candWr": 0.5056
+     },
+     "outcome": "inconclusive",
+     "settle": {
+      "stages": 0,
+      "ended": "out-of-reach",
+      "reach": 10000
+     },
+     "byOpp": [
+      {
+       "opp": "06552ee884386887",
+       "games": 64,
+       "mean": 0,
+       "se": 0
+      },
+      {
+       "opp": "078ce02dba6dd2c0",
+       "games": 64,
+       "mean": -0.0156,
+       "se": 0.0272
+      },
+      {
+       "opp": "0b6272134a22585c",
+       "games": 64,
+       "mean": 0.0625,
+       "se": 0.0378
+      },
+      {
+       "opp": "189f8a3b59f1117f",
+       "games": 64,
+       "mean": 0.0156,
+       "se": 0.0272
+      },
+      {
+       "opp": "3c962618a3babce7",
+       "games": 64,
+       "mean": 0.0313,
+       "se": 0.0313
+      },
+      {
+       "opp": "3d6b0327f672d914",
+       "games": 64,
+       "mean": -0.0469,
+       "se": 0.0266
+      },
+      {
+       "opp": "51a1196a3827dcb4",
+       "games": 64,
+       "mean": 0.0313,
+       "se": 0.0219
+      },
+      {
+       "opp": "550cfc2b7b685094",
+       "games": 64,
+       "mean": -0.0156,
+       "se": 0.0272
+      },
+      {
+       "opp": "58c0dce89f5900fd",
+       "games": 64,
+       "mean": 0,
+       "se": 0.0315
+      },
+      {
+       "opp": "65f5f34a3783564e",
+       "games": 64,
+       "mean": -0.0156,
+       "se": 0.0352
+      },
+      {
+       "opp": "779315ff7aa233e2",
+       "games": 64,
+       "mean": 0,
+       "se": 0.0223
+      },
+      {
+       "opp": "d615ca2a4ad09bf8",
+       "games": 64,
+       "mean": -0.0156,
+       "se": 0.0156
+      },
+      {
+       "opp": "e52b6c067e61d51b",
+       "games": 64,
+       "mean": -0.0781,
+       "se": 0.0462
+      },
+      {
+       "opp": "ee779ed4dea87217",
+       "games": 64,
+       "mean": 0.0625,
+       "se": 0.0305
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 448,
+       "mean": 0.0045,
+       "se": 0.0126
+      },
+      {
+       "first": 1,
+       "games": 448,
+       "mean": -0.0022,
+       "se": 0.0092
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 18.1121,
+      "df": 12,
+      "p": 0.1118
+     }
+    }
+   ],
+   "confirm": "(896 fresh paired games): baseline 50.4% vs swap 50.6%; held-out gain +0.1 pts [−1.5, +1.7], 896 games → could not tell (not continued: out of reach, its held-out gain is not above the bar (the reach is 10,000))"
+  }
+ ],
+ "summary": [
+  {
+   "gen": 1,
+   "wr": 50.4,
+   "change": "kept (could not tell: -1 Fool on the Hill → +1 Valentino Street Racer, +0.1 pts [−1.5, +1.7], 896 games; not continued: out of reach, its held-out gain is not above the bar (the reach is 10,000))"
+  }
+ ],
+ "untilSettled": {
+  "reach": 10000,
+  "maxStages": 21,
+  "maxExtraGames": 9408
+ },
+ "manifest": {
+  "schema": 1,
+  "runId": "forge:2026-12-02T06:25:52.614Z:1",
+  "createdAt": "2026-12-02T06:25:52.614Z",
+  "purpose": "forge",
+  "simVersion": 13,
+  "rulesVersion": "2026-10-29",
+  "faqVersion": "2026-11-09T15:28:32.570Z",
+  "errataVersion": null,
+  "bot": {
+   "level": "lookahead"
+  },
+  "decks": [
+   {
+    "id": "f73bd6cdcb67142a",
+    "name": "S4-05 Mutant (RGG)",
+    "file": "s4-05-mutant-rgg.txt"
+   },
+   {
+    "id": "0b6272134a22585c",
+    "name": "BBG Cunningham Econ",
+    "file": "meta-bbg-cunningham-econ.txt"
+   },
+   {
+    "id": "3d6b0327f672d914",
+    "name": "GRY Trauma Team",
+    "file": "meta-gry-trauma-team.txt"
+   },
+   {
+    "id": "189f8a3b59f1117f",
+    "name": "Rainbow Fixer Stuff",
+    "file": "meta-rainbow-fixer-stuff.txt"
+   },
+   {
+    "id": "06552ee884386887",
+    "name": "RRB Wakako Midrange",
+    "file": "meta-rrb-wakako-midrange.txt"
+   },
+   {
+    "id": "d615ca2a4ad09bf8",
+    "name": "RRG Dexter Midrange",
+    "file": "meta-rrg-dexter-midrange.txt"
+   },
+   {
+    "id": "ee779ed4dea87217",
+    "name": "RRY Smasher Aggro",
+    "file": "meta-rry-smasher-aggro.txt"
+   },
+   {
+    "id": "078ce02dba6dd2c0",
+    "name": "YYB Rogue Gear",
+    "file": "meta-yyb-rogue-gear.txt"
+   },
+   {
+    "id": "58c0dce89f5900fd",
+    "name": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+    "file": "import-showdown-2026-11-29-dexter-jackie-padre-rgg.txt"
+   },
+   {
+    "id": "14317c50c6ff7a60",
+    "name": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+    "file": "import-ladder-s1-3-smasher-dexter-saburo-rrg.txt"
+   },
+   {
+    "id": "550cfc2b7b685094",
+    "name": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+    "file": "import-ladder-s1-5-v-smasher-dum-dum-rry.txt"
+   },
+   {
+    "id": "6ec722391d7c9d82",
+    "name": "Smash the Curve",
+    "file": "RRG-smash-the-curve.txt"
+   },
+   {
+    "id": "65f5f34a3783564e",
+    "name": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+    "file": "import-showdown-2026-12-01-smasher-saburo-v-rrg.txt"
+   },
+   {
+    "id": "779315ff7aa233e2",
+    "name": "Ladder: V / Smasher / Saburo (RRG)",
+    "file": "ladder-rrg-v-smasher-saburo.txt"
+   },
+   {
+    "id": "3bb20c8187922721",
+    "name": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+    "file": "import-ladder-s1-4-v-padre-jackie-rgg.txt"
+   }
+  ],
+  "field": {
+   "mode": "meta+top7",
+   "deckIds": [
+    "0b6272134a22585c",
+    "3d6b0327f672d914",
+    "189f8a3b59f1117f",
+    "06552ee884386887",
+    "d615ca2a4ad09bf8",
+    "ee779ed4dea87217",
+    "078ce02dba6dd2c0",
+    "58c0dce89f5900fd",
+    "14317c50c6ff7a60",
+    "550cfc2b7b685094",
+    "6ec722391d7c9d82",
+    "65f5f34a3783564e",
+    "779315ff7aa233e2",
+    "3bb20c8187922721"
+   ]
+  },
+  "sample": {
+   "plannedGames": 2464,
+   "completedGames": 2464,
+   "gamesPerPair": null
+  },
+  "seedBase": 1,
+  "seatPolicy": "alternate",
+  "trace": true,
+  "adoption": {
+   "rule": "evidence",
+   "minGainPp": 1,
+   "packageMinGainPp": 1,
+   "alpha": 0.05,
+   "correction": "obrien-fleming",
+   "lookZ": [
+    4.3326,
+    2.9631,
+    2.359,
+    2.0141
+   ],
+   "capStages": 4,
+   "minGames": 200,
+   "firstStage": 224,
+   "nominees": 1,
+   "cardsPerChange": 1,
+   "packagesPerChange": 1,
+   "futilityAfterStages": 2,
+   "futilityMaxGainPp": 0,
+   "untilSettled": {
+    "reach": 10000
+   }
+  },
+  "cardDataVersion": "fnv1a64:93e933351cc80262"
+ }
+}

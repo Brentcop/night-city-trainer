@@ -7,13 +7,14 @@
   "colors": "RRG",
   "arch": "aggro",
   "firstSeason": 0,
-  "metaW": 1152,
-  "metaG": 1632,
+  "metaW": 1219,
+  "metaG": 1728,
   "seasons": {
    "0": 0.7058333333333333,
    "1": 0.6458333333333334,
    "2": 0.634469696969697,
-   "3": 0.6583333333333333
+   "3": 0.6583333333333333,
+   "4": 0.6590909090909091
   },
   "contrib": {
    "1": {
@@ -27,6 +28,10 @@
    "3": {
     "w": 96,
     "g": 144
+   },
+   "4": {
+    "w": 67,
+    "g": 96
    }
   }
  },
@@ -38,13 +43,14 @@
   "colors": "BYY",
   "arch": "aggro",
   "firstSeason": 0,
-  "metaW": 933,
-  "metaG": 1632,
+  "metaW": 983,
+  "metaG": 1728,
   "seasons": {
    "0": 0.5833333333333334,
    "1": 0.5714285714285714,
    "2": 0.4678030303030303,
-   "3": 0.4375
+   "3": 0.4375,
+   "4": 0.4034090909090909
   },
   "contrib": {
    "1": {
@@ -58,6 +64,10 @@
    "3": {
     "w": 63,
     "g": 144
+   },
+   "4": {
+    "w": 50,
+    "g": 96
    }
   }
  },
@@ -69,13 +79,14 @@
   "colors": "RBG",
   "arch": "aggro",
   "firstSeason": 0,
-  "metaW": 805,
-  "metaG": 1632,
+  "metaW": 840,
+  "metaG": 1728,
   "seasons": {
    "0": 0.5008333333333334,
    "1": 0.4732142857142857,
    "2": 0.3560606060606061,
-   "3": 0.38333333333333336
+   "3": 0.38333333333333336,
+   "4": 0.3153409090909091
   },
   "contrib": {
    "1": {
@@ -89,6 +100,10 @@
    "3": {
     "w": 64,
     "g": 144
+   },
+   "4": {
+    "w": 35,
+    "g": 96
    }
   }
  },
@@ -100,13 +115,14 @@
   "colors": "RRY",
   "arch": "aggro",
   "firstSeason": 0,
-  "metaW": 829,
-  "metaG": 1632,
+  "metaW": 879,
+  "metaG": 1728,
   "seasons": {
    "0": 0.49833333333333335,
    "1": 0.4255952380952381,
    "2": 0.3958333333333333,
-   "3": 0.5270833333333333
+   "3": 0.5270833333333333,
+   "4": 0.4772727272727273
   },
   "contrib": {
    "1": {
@@ -120,6 +136,10 @@
    "3": {
     "w": 81,
     "g": 144
+   },
+   "4": {
+    "w": 50,
+    "g": 96
    }
   }
  },
@@ -131,13 +151,14 @@
   "colors": "BBG",
   "arch": "control",
   "firstSeason": 0,
-  "metaW": 809,
-  "metaG": 1632,
+  "metaW": 868,
+  "metaG": 1728,
   "seasons": {
    "0": 0.485,
    "1": 0.5119047619047619,
    "2": 0.44507575757575757,
-   "3": 0.5583333333333333
+   "3": 0.5583333333333333,
+   "4": 0.48863636363636365
   },
   "contrib": {
    "1": {
@@ -151,6 +172,10 @@
    "3": {
     "w": 80,
     "g": 144
+   },
+   "4": {
+    "w": 59,
+    "g": 96
    }
   }
  },
@@ -162,13 +187,14 @@
   "colors": "RRB",
   "arch": "midrange",
   "firstSeason": 0,
-  "metaW": 661,
-  "metaG": 1632,
+  "metaW": 694,
+  "metaG": 1728,
   "seasons": {
    "0": 0.4033333333333333,
    "1": 0.40476190476190477,
    "2": 0.32386363636363635,
-   "3": 0.3416666666666667
+   "3": 0.3416666666666667,
+   "4": 0.32954545454545453
   },
   "contrib": {
    "1": {
@@ -182,6 +208,10 @@
    "3": {
     "w": 63,
     "g": 144
+   },
+   "4": {
+    "w": 33,
+    "g": 96
    }
   }
  },
@@ -193,13 +223,14 @@
   "colors": "RGY",
   "arch": "aggro",
   "firstSeason": 0,
-  "metaW": 523,
-  "metaG": 1632,
+  "metaW": 565,
+  "metaG": 1728,
   "seasons": {
    "0": 0.3233333333333333,
    "1": 0.25595238095238093,
    "2": 0.1893939393939394,
-   "3": 0.3625
+   "3": 0.3625,
+   "4": 0.36363636363636365
   },
   "contrib": {
    "1": {
@@ -213,6 +244,10 @@
    "3": {
     "w": 57,
     "g": 144
+   },
+   "4": {
+    "w": 42,
+    "g": 96
    }
   }
  },
@@ -645,11 +680,12 @@
   "colors": "RRG",
   "arch": "midrange",
   "firstSeason": 2,
-  "metaW": 452,
-  "metaG": 756,
+  "metaW": 519,
+  "metaG": 868,
   "seasons": {
    "2": 0.509469696969697,
-   "3": 0.58125
+   "3": 0.58125,
+   "4": 0.5738636363636364
   },
   "contrib": {
    "2": {
@@ -660,6 +696,10 @@
    "3": {
     "w": 93,
     "g": 168
+   },
+   "4": {
+    "w": 67,
+    "g": 112
    }
   },
   "finals": 0.6166666666666667
@@ -672,11 +712,12 @@
   "colors": "RRG",
   "arch": "control",
   "firstSeason": 2,
-  "metaW": 522,
-  "metaG": 756,
+  "metaW": 590,
+  "metaG": 868,
   "seasons": {
    "2": 0.6060606060606061,
-   "3": 0.61875
+   "3": 0.61875,
+   "4": 0.5340909090909091
   },
   "idea": "aggro build for the V / Adam Smasher / Saburo Arasaka trio. Cards seeded from our decks that share its Legends, weighted by how each card performed there, then filled by role and curve and tuned by the forge.",
   "contrib": {
@@ -688,6 +729,10 @@
    "3": {
     "w": 108,
     "g": 168
+   },
+   "4": {
+    "w": 68,
+    "g": 112
    }
   },
   "finals": 0.6904761904761905
@@ -925,5 +970,321 @@
    }
   },
   "finals": 0.5190476190476191
+ },
+ "S4-07 Cross (RRG)": {
+  "name": "S4-07 Cross (RRG)",
+  "file": "s4-07-cross-rrg.txt",
+  "kind": "original",
+  "origin": "S4 crossover",
+  "colors": "RRG",
+  "arch": "aggro",
+  "firstSeason": 4,
+  "metaW": 265,
+  "metaG": 406,
+  "seasons": {
+   "4": 0.5852272727272727
+  },
+  "idea": "Crossover of Showdown Nov 29: Dexter / Jackie / Padre (RGG) × Smash the Curve (midrange): strongest Legends of both, cards ranked by format-wide impact.",
+  "contrib": {
+   "4": {
+    "w": 265,
+    "g": 406,
+    "finals": true
+   }
+  },
+  "finals": 0.6292517006802721
+ },
+ "S4-02 Mutant (RGG)": {
+  "name": "S4-02 Mutant (RGG)",
+  "file": "s4-02-mutant-rgg.txt",
+  "kind": "original",
+  "origin": "S4 mutant",
+  "colors": "RGG",
+  "arch": "control",
+  "firstSeason": 4,
+  "metaW": 250,
+  "metaG": 406,
+  "seasons": {
+   "4": 0.5482954545454546
+  },
+  "idea": "Mutant of Showdown Nov 29: Dexter / Jackie / Padre (RGG): Dexter DeShawn: Off the Grid → Adam Smasher: Ender of Legends; cards re-fitted to the new RAM limits, keeping the parent's best performers.",
+  "contrib": {
+   "4": {
+    "w": 250,
+    "g": 406,
+    "finals": true
+   }
+  },
+  "finals": 0.5952380952380952
+ },
+ "S4-19 Explorer (RRY)": {
+  "name": "S4-19 Explorer (RRY)",
+  "file": "s4-19-explorer-rry.txt",
+  "kind": "original",
+  "origin": "S4 explorer",
+  "colors": "RRY",
+  "arch": "control",
+  "firstSeason": 4,
+  "metaW": 242,
+  "metaG": 406,
+  "seasons": {
+   "4": 0.5284090909090909
+  },
+  "idea": "Explorer (aggro): untested Legends Viktor Vektor / Adam Smasher / Dexter DeShawn, filled by role and curve templates from format-wide card impact.",
+  "contrib": {
+   "4": {
+    "w": 242,
+    "g": 406,
+    "finals": true
+   }
+  },
+  "finals": 0.6122448979591837
+ },
+ "S4-20 Explorer (RRB)": {
+  "name": "S4-20 Explorer (RRB)",
+  "file": "s4-20-explorer-rrb.txt",
+  "kind": "original",
+  "origin": "S4 explorer",
+  "colors": "RRB",
+  "arch": "control",
+  "firstSeason": 4,
+  "metaW": 205,
+  "metaG": 406,
+  "seasons": {
+   "4": 0.4318181818181818
+  },
+  "idea": "Explorer (control): untested Legends Adam Smasher / Dexter DeShawn / V, filled by role and curve templates from format-wide card impact. Topped up from 12 to 13 Units: -1 Floor It → +1 Placide: Voodoo Sentinel.",
+  "contrib": {
+   "4": {
+    "w": 205,
+    "g": 406,
+    "finals": true
+   }
+  },
+  "finals": 0.5
+ },
+ "S4-14 Explorer (BGG)": {
+  "name": "S4-14 Explorer (BGG)",
+  "file": "s4-14-explorer-bgg.txt",
+  "kind": "original",
+  "origin": "S4 explorer",
+  "colors": "BGG",
+  "arch": "control",
+  "firstSeason": 4,
+  "metaW": 191,
+  "metaG": 406,
+  "seasons": {
+   "4": 0.42045454545454547
+  },
+  "idea": "Explorer (control): untested Legends Saburo Arasaka / V / Goro Takemura, filled by role and curve templates from format-wide card impact. Topped up from 12 to 13 Units: -1 Fool on the Hill → +1 Placide: Voodoo Sentinel.",
+  "contrib": {
+   "4": {
+    "w": 191,
+    "g": 406,
+    "finals": true
+   }
+  },
+  "finals": 0.46258503401360546
+ },
+ "S4-24 Explorer (RRB)": {
+  "name": "S4-24 Explorer (RRB)",
+  "file": "s4-24-explorer-rrb.txt",
+  "kind": "original",
+  "origin": "S4 explorer",
+  "colors": "RRB",
+  "arch": "control",
+  "firstSeason": 4,
+  "metaW": 202,
+  "metaG": 406,
+  "seasons": {
+   "4": 0.4744318181818182
+  },
+  "idea": "Explorer (aggro): untested Legends V / Sasha Yakovleva / Dexter DeShawn, filled by role and curve templates from format-wide card impact.",
+  "contrib": {
+   "4": {
+    "w": 202,
+    "g": 406,
+    "finals": true
+   }
+  },
+  "finals": 0.46598639455782315
+ },
+ "S4-05 Mutant (RGG)": {
+  "name": "S4-05 Mutant (RGG)",
+  "file": "s4-05-mutant-rgg.txt",
+  "kind": "original",
+  "origin": "S4 mutant",
+  "colors": "RGG",
+  "arch": "control",
+  "firstSeason": 4,
+  "metaW": 228,
+  "metaG": 406,
+  "seasons": {
+   "4": 0.5625
+  },
+  "idea": "Mutant of Showdown Nov 29: Dexter / Jackie / Padre (RGG): Dexter DeShawn: Off the Grid → Yorinobu Arasaka: Embracing Destruction; cards re-fitted to the new RAM limits, keeping the parent's best performers.",
+  "contrib": {
+   "4": {
+    "w": 228,
+    "g": 406,
+    "finals": true
+   }
+  },
+  "finals": 0.5578231292517006
+ },
+ "S4-18 Explorer (RRG)": {
+  "name": "S4-18 Explorer (RRG)",
+  "file": "s4-18-explorer-rrg.txt",
+  "kind": "original",
+  "origin": "S4 explorer",
+  "colors": "RRG",
+  "arch": "control",
+  "firstSeason": 4,
+  "metaW": 204,
+  "metaG": 406,
+  "seasons": {
+   "4": 0.4119318181818182
+  },
+  "idea": "Explorer (midrange): untested Legends Adam Smasher / Yorinobu Arasaka / Panam Palmer, filled by role and curve templates from format-wide card impact.",
+  "contrib": {
+   "4": {
+    "w": 204,
+    "g": 406,
+    "finals": true
+   }
+  },
+  "finals": 0.4931972789115646
+ },
+ "Showdown Nov 29: Dexter / Jackie / Padre (RGG)": {
+  "name": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+  "file": "import-showdown-2026-11-29-dexter-jackie-padre-rgg.txt",
+  "kind": "shared",
+  "origin": "shared",
+  "colors": "RGG",
+  "arch": "midrange",
+  "firstSeason": 4,
+  "metaW": 270,
+  "metaG": 406,
+  "seasons": {
+   "4": 0.5852272727272727
+  },
+  "contrib": {
+   "4": {
+    "w": 270,
+    "g": 406,
+    "finals": true
+   }
+  },
+  "finals": 0.6768707482993197
+ },
+ "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)": {
+  "name": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+  "file": "import-ladder-s1-3-smasher-dexter-saburo-rrg.txt",
+  "kind": "shared",
+  "origin": "shared",
+  "colors": "RRG",
+  "arch": "midrange",
+  "firstSeason": 4,
+  "metaW": 236,
+  "metaG": 406,
+  "seasons": {
+   "4": 0.53125
+  },
+  "contrib": {
+   "4": {
+    "w": 236,
+    "g": 406,
+    "finals": true
+   }
+  },
+  "finals": 0.6020408163265306
+ },
+ "Ladder S1 #5: V / Smasher / Dum Dum (RRY)": {
+  "name": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+  "file": "import-ladder-s1-5-v-smasher-dum-dum-rry.txt",
+  "kind": "shared",
+  "origin": "shared",
+  "colors": "RRY",
+  "arch": "midrange",
+  "firstSeason": 4,
+  "metaW": 268,
+  "metaG": 406,
+  "seasons": {
+   "4": 0.5852272727272727
+  },
+  "contrib": {
+   "4": {
+    "w": 268,
+    "g": 406,
+    "finals": true
+   }
+  },
+  "finals": 0.6598639455782312
+ },
+ "Showdown Dec 1: Smasher / Saburo / V (RRG)": {
+  "name": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+  "file": "import-showdown-2026-12-01-smasher-saburo-v-rrg.txt",
+  "kind": "shared",
+  "origin": "shared",
+  "colors": "RRG",
+  "arch": "midrange",
+  "firstSeason": 4,
+  "metaW": 238,
+  "metaG": 406,
+  "seasons": {
+   "4": 0.5852272727272727
+  },
+  "contrib": {
+   "4": {
+    "w": 238,
+    "g": 406,
+    "finals": true
+   }
+  },
+  "finals": 0.5816326530612245
+ },
+ "Ladder S1 #4: V / Padre / Jackie (RGG)": {
+  "name": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+  "file": "import-ladder-s1-4-v-padre-jackie-rgg.txt",
+  "kind": "shared",
+  "origin": "shared",
+  "colors": "RGG",
+  "arch": "control",
+  "firstSeason": 4,
+  "metaW": 245,
+  "metaG": 406,
+  "seasons": {
+   "4": 0.5539772727272727
+  },
+  "contrib": {
+   "4": {
+    "w": 245,
+    "g": 406,
+    "finals": true
+   }
+  },
+  "finals": 0.6054421768707483
+ },
+ "Showdown Dec 1: Jackie / Padre / V (RGG)": {
+  "name": "Showdown Dec 1: Jackie / Padre / V (RGG)",
+  "file": "import-showdown-2026-12-01-jackie-padre-v-rgg.txt",
+  "kind": "shared",
+  "origin": "shared",
+  "colors": "RGG",
+  "arch": "control",
+  "firstSeason": 4,
+  "metaW": 260,
+  "metaG": 406,
+  "seasons": {
+   "4": 0.5511363636363636
+  },
+  "contrib": {
+   "4": {
+    "w": 260,
+    "g": 406,
+    "finals": true
+   }
+  },
+  "finals": 0.6530612244897959
  }
 }

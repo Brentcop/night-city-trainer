@@ -1,0 +1,35 @@
+// S4-20 Explorer (RRB)
+// Origin: Night City Trainer bred deck (season 4, explorer)
+// Author: Night City Trainer breeder (automated, data-driven)
+// Added: 2026-12-02
+// Idea: Explorer (control): untested Legends Adam Smasher / Dexter DeShawn / V, filled by role and curve templates from format-wide card impact. Topped up from 12 to 13 Units: -1 Floor It → +1 Placide: Voodoo Sentinel.
+// Forged 2026-12-02: -1 Bonnie and Clyde → +1 Yorinobu Arasaka: Steel Dragon (moderate; held-out +4.3 pts [+1.9, +6.7], 672 games)
+// Adoption: evidence: stages of 224 fresh paired games up to 896; adopt when the lower bound of the paired gain is above 1 point with at least 200 games, reject when the upper bound is below it, otherwise could not tell; a nominee with no gain after 2 stages (448 games) stops early as could not tell; α = 0.05 spent over 4 looks (O'Brien–Fleming-type, z = 4.33 / 2.96 / 2.36 / 2.01); until settled: a nominee still undecided at the cap goes on in stages of the same size, each followed by a look at all its held-out games pooled by the always-valid boundary (z = 3.04 at 2,240 games, 3.07 at 4,480), until adopted or rejected, until it would need more than 10,000 held-out games in all, until its pooled mean gain is at most 0 points, or until the run's seeds for it run out
+// Parent list: f25e2d05188d935b
+// Format: Constructed
+
+// Legends
+1 Adam Smasher: Ender of Legends
+1 Dexter DeShawn: Off the Grid
+1 V: Corporate Exile
+
+// Main Deck
+2 La Llorona: Ghost of the Past
+1 Swordwise Huscle
+1 6th Street Recruits
+3 Meredith Stout: Stone Cold Corpo
+3 Animals Wrecker
+1 Yorinobu Arasaka: Steel Dragon
+3 Placide: Voodoo Sentinel
+3 NetWatch Netdriver
+1 Floor It
+2 Trust No One
+1 Reboot Optics
+1 Bonnie and Clyde
+2 Chrome Reverie
+3 Nocturne OP55 N1
+3 Over the Edge
+2 Gunpoint Diplomacy
+2 Shattered Memories
+3 Unlikely Bond
+3 Carnage at the Colosseum

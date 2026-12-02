@@ -1,0 +1,355 @@
+{
+ "deck": "S4-20 Explorer (RRB)",
+ "file": "s4-20-explorer-rrb.txt",
+ "date": "2026-12-02",
+ "seed": 1,
+ "field": "BBG Cunningham Econ, GRY Trauma Team, Rainbow Fixer Stuff, RRB Wakako Midrange, RRG Dexter Midrange, RRY Smasher Aggro, YYB Rogue Gear, Showdown Nov 29: Dexter / Jackie / Padre (RGG), Ladder S1 #3: Smasher / Dexter / Saburo (RRG), Ladder S1 #5: V / Smasher / Dum Dum (RRY), Smash the Curve, Showdown Dec 1: Smasher / Saburo / V (RRG), Ladder: V / Smasher / Saburo (RRG), Ladder S1 #4: V / Padre / Jackie (RGG) · bot lookahead · 112 games per test",
+ "adoption": {
+  "rule": "evidence",
+  "minGainPp": 1,
+  "packageMinGainPp": 1,
+  "alpha": 0.05,
+  "correction": "obrien-fleming",
+  "lookZ": [
+   4.3326,
+   2.9631,
+   2.359,
+   2.0141
+  ],
+  "capStages": 4,
+  "minGames": 200,
+  "firstStage": 224,
+  "nominees": 1,
+  "cardsPerChange": 1,
+  "packagesPerChange": 1,
+  "futilityAfterStages": 2,
+  "futilityMaxGainPp": 0,
+  "untilSettled": {
+   "reach": 10000
+  },
+  "text": "evidence: stages of 224 fresh paired games up to 896; adopt when the lower bound of the paired gain is above 1 point with at least 200 games, reject when the upper bound is below it, otherwise could not tell; a nominee with no gain after 2 stages (448 games) stops early as could not tell; α = 0.05 spent over 4 looks (O'Brien–Fleming-type, z = 4.33 / 2.96 / 2.36 / 2.01); until settled: a nominee still undecided at the cap goes on in stages of the same size, each followed by a look at all its held-out games pooled by the always-valid boundary (z = 3.04 at 2,240 games, 3.07 at 4,480), until adopted or rejected, until it would need more than 10,000 held-out games in all, until its pooled mean gain is at most 0 points, or until the run's seeds for it run out"
+ },
+ "gens": [
+  {
+   "gen": 1,
+   "baseline": 36.6,
+   "swaps": [
+    {
+     "swap": "-1 Bonnie and Clyde → +1 Yorinobu Arasaka: Steel Dragon",
+     "wr": 41.1,
+     "delta": 4.5
+    },
+    {
+     "swap": "-1 Bonnie and Clyde → +1 Swordwise Huscle",
+     "wr": 39.3,
+     "delta": 2.7
+    },
+    {
+     "swap": "-1 Trust No One → +1 Yorinobu Arasaka: Steel Dragon",
+     "wr": 37.5,
+     "delta": 0.9
+    },
+    {
+     "swap": "-1 Trust No One → +1 Gunpoint Diplomacy",
+     "wr": 35.7,
+     "delta": -0.9
+    },
+    {
+     "swap": "-1 Trust No One → +1 Swordwise Huscle",
+     "wr": 33.9,
+     "delta": -2.7
+    }
+   ],
+   "verdict": "adopted",
+   "settleStages": 21,
+   "nominees": [
+    {
+     "label": "-1 Bonnie and Clyde → +1 Yorinobu Arasaka: Steel Dragon",
+     "screen": {
+      "games": 112,
+      "mean": 0.0446,
+      "lower": -0.0074,
+      "upper": 0.0967
+     },
+     "heldOut": {
+      "games": 672,
+      "mean": 0.0432,
+      "lower": 0.0194,
+      "upper": 0.0669,
+      "z": 2.359,
+      "looks": 3,
+      "baseWr": 0.3958,
+      "candWr": 0.439
+     },
+     "outcome": "adopt",
+     "byOpp": [
+      {
+       "opp": "06552ee884386887",
+       "games": 48,
+       "mean": 0.0417,
+       "se": 0.0291
+      },
+      {
+       "opp": "078ce02dba6dd2c0",
+       "games": 48,
+       "mean": 0.0833,
+       "se": 0.0403
+      },
+      {
+       "opp": "0b6272134a22585c",
+       "games": 48,
+       "mean": 0.1042,
+       "se": 0.0446
+      },
+      {
+       "opp": "189f8a3b59f1117f",
+       "games": 48,
+       "mean": 0.0417,
+       "se": 0.0417
+      },
+      {
+       "opp": "3c962618a3babce7",
+       "games": 48,
+       "mean": 0,
+       "se": 0.0298
+      },
+      {
+       "opp": "3d6b0327f672d914",
+       "games": 48,
+       "mean": 0.0625,
+       "se": 0.0353
+      },
+      {
+       "opp": "51a1196a3827dcb4",
+       "games": 48,
+       "mean": -0.0208,
+       "se": 0.047
+      },
+      {
+       "opp": "550cfc2b7b685094",
+       "games": 48,
+       "mean": 0,
+       "se": 0
+      },
+      {
+       "opp": "58c0dce89f5900fd",
+       "games": 48,
+       "mean": 0.0208,
+       "se": 0.0363
+      },
+      {
+       "opp": "65f5f34a3783564e",
+       "games": 48,
+       "mean": 0,
+       "se": 0
+      },
+      {
+       "opp": "779315ff7aa233e2",
+       "games": 48,
+       "mean": 0.0417,
+       "se": 0.0417
+      },
+      {
+       "opp": "d615ca2a4ad09bf8",
+       "games": 48,
+       "mean": 0.1042,
+       "se": 0.0446
+      },
+      {
+       "opp": "e52b6c067e61d51b",
+       "games": 48,
+       "mean": 0.0625,
+       "se": 0.0353
+      },
+      {
+       "opp": "ee779ed4dea87217",
+       "games": 48,
+       "mean": 0.0625,
+       "se": 0.055
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 336,
+       "mean": 0.0446,
+       "se": 0.0147
+      },
+      {
+       "first": 1,
+       "games": 336,
+       "mean": 0.0417,
+       "se": 0.0138
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 9.7261,
+      "df": 11,
+      "p": 0.5559
+     }
+    }
+   ],
+   "confirm": "(672 fresh paired games): baseline 39.6% vs swap 43.9%; held-out gain +4.3 pts [+1.9, +6.7], 672 games → adopted",
+   "heldOutGain": {
+    "mean": 4.3,
+    "lower": 1.9,
+    "upper": 6.7,
+    "games": 672
+   }
+  }
+ ],
+ "summary": [
+  {
+   "gen": 1,
+   "wr": 43.9,
+   "change": "-1 Bonnie and Clyde → +1 Yorinobu Arasaka: Steel Dragon (moderate; held-out +4.3 pts [+1.9, +6.7], 672 games)"
+  }
+ ],
+ "untilSettled": {
+  "reach": 10000,
+  "maxStages": 21,
+  "maxExtraGames": 9408
+ },
+ "manifest": {
+  "schema": 1,
+  "runId": "forge:2026-12-02T06:25:22.516Z:1",
+  "createdAt": "2026-12-02T06:25:22.516Z",
+  "purpose": "forge",
+  "simVersion": 13,
+  "rulesVersion": "2026-10-29",
+  "faqVersion": "2026-11-09T15:28:32.570Z",
+  "errataVersion": null,
+  "bot": {
+   "level": "lookahead"
+  },
+  "decks": [
+   {
+    "id": "f25e2d05188d935b",
+    "name": "S4-20 Explorer (RRB)",
+    "file": "s4-20-explorer-rrb.txt"
+   },
+   {
+    "id": "0b6272134a22585c",
+    "name": "BBG Cunningham Econ",
+    "file": "meta-bbg-cunningham-econ.txt"
+   },
+   {
+    "id": "3d6b0327f672d914",
+    "name": "GRY Trauma Team",
+    "file": "meta-gry-trauma-team.txt"
+   },
+   {
+    "id": "189f8a3b59f1117f",
+    "name": "Rainbow Fixer Stuff",
+    "file": "meta-rainbow-fixer-stuff.txt"
+   },
+   {
+    "id": "06552ee884386887",
+    "name": "RRB Wakako Midrange",
+    "file": "meta-rrb-wakako-midrange.txt"
+   },
+   {
+    "id": "d615ca2a4ad09bf8",
+    "name": "RRG Dexter Midrange",
+    "file": "meta-rrg-dexter-midrange.txt"
+   },
+   {
+    "id": "ee779ed4dea87217",
+    "name": "RRY Smasher Aggro",
+    "file": "meta-rry-smasher-aggro.txt"
+   },
+   {
+    "id": "078ce02dba6dd2c0",
+    "name": "YYB Rogue Gear",
+    "file": "meta-yyb-rogue-gear.txt"
+   },
+   {
+    "id": "58c0dce89f5900fd",
+    "name": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+    "file": "import-showdown-2026-11-29-dexter-jackie-padre-rgg.txt"
+   },
+   {
+    "id": "14317c50c6ff7a60",
+    "name": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+    "file": "import-ladder-s1-3-smasher-dexter-saburo-rrg.txt"
+   },
+   {
+    "id": "550cfc2b7b685094",
+    "name": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+    "file": "import-ladder-s1-5-v-smasher-dum-dum-rry.txt"
+   },
+   {
+    "id": "6ec722391d7c9d82",
+    "name": "Smash the Curve",
+    "file": "RRG-smash-the-curve.txt"
+   },
+   {
+    "id": "65f5f34a3783564e",
+    "name": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+    "file": "import-showdown-2026-12-01-smasher-saburo-v-rrg.txt"
+   },
+   {
+    "id": "779315ff7aa233e2",
+    "name": "Ladder: V / Smasher / Saburo (RRG)",
+    "file": "ladder-rrg-v-smasher-saburo.txt"
+   },
+   {
+    "id": "3bb20c8187922721",
+    "name": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+    "file": "import-ladder-s1-4-v-padre-jackie-rgg.txt"
+   }
+  ],
+  "field": {
+   "mode": "meta+top7",
+   "deckIds": [
+    "0b6272134a22585c",
+    "3d6b0327f672d914",
+    "189f8a3b59f1117f",
+    "06552ee884386887",
+    "d615ca2a4ad09bf8",
+    "ee779ed4dea87217",
+    "078ce02dba6dd2c0",
+    "58c0dce89f5900fd",
+    "14317c50c6ff7a60",
+    "550cfc2b7b685094",
+    "6ec722391d7c9d82",
+    "65f5f34a3783564e",
+    "779315ff7aa233e2",
+    "3bb20c8187922721"
+   ]
+  },
+  "sample": {
+   "plannedGames": 2464,
+   "completedGames": 2016,
+   "gamesPerPair": null
+  },
+  "seedBase": 1,
+  "seatPolicy": "alternate",
+  "trace": true,
+  "adoption": {
+   "rule": "evidence",
+   "minGainPp": 1,
+   "packageMinGainPp": 1,
+   "alpha": 0.05,
+   "correction": "obrien-fleming",
+   "lookZ": [
+    4.3326,
+    2.9631,
+    2.359,
+    2.0141
+   ],
+   "capStages": 4,
+   "minGames": 200,
+   "firstStage": 224,
+   "nominees": 1,
+   "cardsPerChange": 1,
+   "packagesPerChange": 1,
+   "futilityAfterStages": 2,
+   "futilityMaxGainPp": 0,
+   "untilSettled": {
+    "reach": 10000
+   }
+  },
+  "cardDataVersion": "fnv1a64:93e933351cc80262"
+ }
+}

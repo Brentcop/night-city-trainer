@@ -1,0 +1,32 @@
+// S4-02 Mutant (RGG)
+// Origin: Night City Trainer bred deck (season 4, mutant)
+// Author: Night City Trainer breeder (automated, data-driven)
+// Parents: Showdown Nov 29: Dexter / Jackie / Padre (RGG)
+// Added: 2026-12-02
+// Idea: Mutant of Showdown Nov 29: Dexter / Jackie / Padre (RGG): Dexter DeShawn: Off the Grid → Adam Smasher: Ender of Legends; cards re-fitted to the new RAM limits, keeping the parent's best performers.
+// Format: Constructed
+
+// Legends
+1 Adam Smasher: Ender of Legends
+1 Jackie Welles: Mama's Favorite
+1 Padre: Man of the Cross
+
+// Main Deck
+3 Corpo Security
+1 Valentino Street Racer
+3 Meredith Stout: Stone Cold Corpo
+3 Pepe Najarro: Working Doubles
+3 MaxTac AV
+1 Johnny Silverhand: Never Stop Fighting
+2 Saul Bright: Stormrider
+2 Satori: Sword of Saburo
+3 Overwatch: Panam's Gift
+2 Synapse Burnout
+2 Corporate Surveillance
+1 Fool on the Hill
+2 Over the Edge
+2 Memory Relapse
+2 Shattered Memories
+2 We Gotta Live Together
+3 Wild in the Streets
+3 (Don't Fear) The Reaper

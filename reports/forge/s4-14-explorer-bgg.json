@@ -1,0 +1,355 @@
+{
+ "deck": "S4-14 Explorer (BGG)",
+ "file": "s4-14-explorer-bgg.txt",
+ "date": "2026-12-02",
+ "seed": 1,
+ "field": "BBG Cunningham Econ, GRY Trauma Team, Rainbow Fixer Stuff, RRB Wakako Midrange, RRG Dexter Midrange, RRY Smasher Aggro, YYB Rogue Gear, Showdown Nov 29: Dexter / Jackie / Padre (RGG), Ladder S1 #3: Smasher / Dexter / Saburo (RRG), Ladder S1 #5: V / Smasher / Dum Dum (RRY), Smash the Curve, Showdown Dec 1: Smasher / Saburo / V (RRG), Ladder: V / Smasher / Saburo (RRG), Ladder S1 #4: V / Padre / Jackie (RGG) · bot lookahead · 112 games per test",
+ "adoption": {
+  "rule": "evidence",
+  "minGainPp": 1,
+  "packageMinGainPp": 1,
+  "alpha": 0.05,
+  "correction": "obrien-fleming",
+  "lookZ": [
+   4.3326,
+   2.9631,
+   2.359,
+   2.0141
+  ],
+  "capStages": 4,
+  "minGames": 200,
+  "firstStage": 224,
+  "nominees": 1,
+  "cardsPerChange": 1,
+  "packagesPerChange": 1,
+  "futilityAfterStages": 2,
+  "futilityMaxGainPp": 0,
+  "untilSettled": {
+   "reach": 10000
+  },
+  "text": "evidence: stages of 224 fresh paired games up to 896; adopt when the lower bound of the paired gain is above 1 point with at least 200 games, reject when the upper bound is below it, otherwise could not tell; a nominee with no gain after 2 stages (448 games) stops early as could not tell; α = 0.05 spent over 4 looks (O'Brien–Fleming-type, z = 4.33 / 2.96 / 2.36 / 2.01); until settled: a nominee still undecided at the cap goes on in stages of the same size, each followed by a look at all its held-out games pooled by the always-valid boundary (z = 3.04 at 2,240 games, 3.07 at 4,480), until adopted or rejected, until it would need more than 10,000 held-out games in all, until its pooled mean gain is at most 0 points, or until the run's seeds for it run out"
+ },
+ "gens": [
+  {
+   "gen": 1,
+   "baseline": 42,
+   "swaps": [
+    {
+     "swap": "-1 Valentino Street Racer → +1 Psycho Squad",
+     "wr": 46.4,
+     "delta": 4.5
+    },
+    {
+     "swap": "-1 Valentino Street Racer → +1 We Gotta Live Together",
+     "wr": 42.9,
+     "delta": 0.9
+    },
+    {
+     "swap": "-1 Placide: Voodoo Sentinel → +1 Field Operator",
+     "wr": 42.9,
+     "delta": 0.9
+    },
+    {
+     "swap": "-1 Valentino Street Racer → +1 Field Operator",
+     "wr": 42,
+     "delta": 0
+    },
+    {
+     "swap": "-1 Placide: Voodoo Sentinel → +1 We Gotta Live Together",
+     "wr": 41.1,
+     "delta": -0.9
+    }
+   ],
+   "verdict": "inconclusive",
+   "settleStages": 21,
+   "nominees": [
+    {
+     "label": "-1 Valentino Street Racer → +1 Psycho Squad",
+     "screen": {
+      "games": 112,
+      "mean": 0.0446,
+      "lower": -0.0011,
+      "upper": 0.0904
+     },
+     "heldOut": {
+      "games": 1120,
+      "mean": 0.0134,
+      "lower": -0.008,
+      "upper": 0.0348,
+      "z": 3.0759,
+      "looks": 5,
+      "baseWr": 0.425,
+      "candWr": 0.4384
+     },
+     "outcome": "inconclusive",
+     "settle": {
+      "stages": 1,
+      "ended": "out-of-reach",
+      "toSettle": 53844,
+      "reach": 10000
+     },
+     "byOpp": [
+      {
+       "opp": "06552ee884386887",
+       "games": 80,
+       "mean": 0.0125,
+       "se": 0.0217
+      },
+      {
+       "opp": "078ce02dba6dd2c0",
+       "games": 80,
+       "mean": -0.0125,
+       "se": 0.0217
+      },
+      {
+       "opp": "0b6272134a22585c",
+       "games": 80,
+       "mean": 0.0625,
+       "se": 0.0325
+      },
+      {
+       "opp": "189f8a3b59f1117f",
+       "games": 80,
+       "mean": 0.025,
+       "se": 0.025
+      },
+      {
+       "opp": "3c962618a3babce7",
+       "games": 80,
+       "mean": -0.0375,
+       "se": 0.033
+      },
+      {
+       "opp": "3d6b0327f672d914",
+       "games": 80,
+       "mean": 0,
+       "se": 0.0252
+      },
+      {
+       "opp": "51a1196a3827dcb4",
+       "games": 80,
+       "mean": 0.05,
+       "se": 0.0303
+      },
+      {
+       "opp": "550cfc2b7b685094",
+       "games": 80,
+       "mean": 0.025,
+       "se": 0.0176
+      },
+      {
+       "opp": "58c0dce89f5900fd",
+       "games": 80,
+       "mean": 0.0125,
+       "se": 0.0217
+      },
+      {
+       "opp": "65f5f34a3783564e",
+       "games": 80,
+       "mean": 0.0125,
+       "se": 0.0333
+      },
+      {
+       "opp": "779315ff7aa233e2",
+       "games": 80,
+       "mean": 0.0125,
+       "se": 0.0217
+      },
+      {
+       "opp": "d615ca2a4ad09bf8",
+       "games": 80,
+       "mean": -0.0125,
+       "se": 0.0217
+      },
+      {
+       "opp": "e52b6c067e61d51b",
+       "games": 80,
+       "mean": 0.0375,
+       "se": 0.0214
+      },
+      {
+       "opp": "ee779ed4dea87217",
+       "games": 80,
+       "mean": 0,
+       "se": 0.0252
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 560,
+       "mean": 0.0036,
+       "se": 0.0095
+      },
+      {
+       "first": 1,
+       "games": 560,
+       "mean": 0.0232,
+       "se": 0.0099
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 11.4454,
+      "df": 13,
+      "p": 0.5742
+     }
+    }
+   ],
+   "confirm": "(1120 fresh paired games): baseline 42.5% vs swap 43.8%; held-out gain +1.3 pts [−0.8, +3.5], 1120 games → could not tell (kept confirming for 1 more stage, then stopped: out of reach, it would need about 53,844 held-out games in all (the reach is 10,000))"
+  }
+ ],
+ "summary": [
+  {
+   "gen": 1,
+   "wr": 42.5,
+   "change": "kept (could not tell: -1 Valentino Street Racer → +1 Psycho Squad, +1.3 pts [−0.8, +3.5], 1120 games; kept confirming for 1 more stage, then stopped: out of reach, it would need about 53,844 held-out games in all (the reach is 10,000))"
+  }
+ ],
+ "untilSettled": {
+  "reach": 10000,
+  "maxStages": 21,
+  "maxExtraGames": 9408
+ },
+ "manifest": {
+  "schema": 1,
+  "runId": "forge:2026-12-02T06:25:30.580Z:1",
+  "createdAt": "2026-12-02T06:25:30.580Z",
+  "purpose": "forge",
+  "simVersion": 13,
+  "rulesVersion": "2026-10-29",
+  "faqVersion": "2026-11-09T15:28:32.570Z",
+  "errataVersion": null,
+  "bot": {
+   "level": "lookahead"
+  },
+  "decks": [
+   {
+    "id": "e3a58adb5addfe26",
+    "name": "S4-14 Explorer (BGG)",
+    "file": "s4-14-explorer-bgg.txt"
+   },
+   {
+    "id": "0b6272134a22585c",
+    "name": "BBG Cunningham Econ",
+    "file": "meta-bbg-cunningham-econ.txt"
+   },
+   {
+    "id": "3d6b0327f672d914",
+    "name": "GRY Trauma Team",
+    "file": "meta-gry-trauma-team.txt"
+   },
+   {
+    "id": "189f8a3b59f1117f",
+    "name": "Rainbow Fixer Stuff",
+    "file": "meta-rainbow-fixer-stuff.txt"
+   },
+   {
+    "id": "06552ee884386887",
+    "name": "RRB Wakako Midrange",
+    "file": "meta-rrb-wakako-midrange.txt"
+   },
+   {
+    "id": "d615ca2a4ad09bf8",
+    "name": "RRG Dexter Midrange",
+    "file": "meta-rrg-dexter-midrange.txt"
+   },
+   {
+    "id": "ee779ed4dea87217",
+    "name": "RRY Smasher Aggro",
+    "file": "meta-rry-smasher-aggro.txt"
+   },
+   {
+    "id": "078ce02dba6dd2c0",
+    "name": "YYB Rogue Gear",
+    "file": "meta-yyb-rogue-gear.txt"
+   },
+   {
+    "id": "58c0dce89f5900fd",
+    "name": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+    "file": "import-showdown-2026-11-29-dexter-jackie-padre-rgg.txt"
+   },
+   {
+    "id": "14317c50c6ff7a60",
+    "name": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+    "file": "import-ladder-s1-3-smasher-dexter-saburo-rrg.txt"
+   },
+   {
+    "id": "550cfc2b7b685094",
+    "name": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+    "file": "import-ladder-s1-5-v-smasher-dum-dum-rry.txt"
+   },
+   {
+    "id": "6ec722391d7c9d82",
+    "name": "Smash the Curve",
+    "file": "RRG-smash-the-curve.txt"
+   },
+   {
+    "id": "65f5f34a3783564e",
+    "name": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+    "file": "import-showdown-2026-12-01-smasher-saburo-v-rrg.txt"
+   },
+   {
+    "id": "779315ff7aa233e2",
+    "name": "Ladder: V / Smasher / Saburo (RRG)",
+    "file": "ladder-rrg-v-smasher-saburo.txt"
+   },
+   {
+    "id": "3bb20c8187922721",
+    "name": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+    "file": "import-ladder-s1-4-v-padre-jackie-rgg.txt"
+   }
+  ],
+  "field": {
+   "mode": "meta+top7",
+   "deckIds": [
+    "0b6272134a22585c",
+    "3d6b0327f672d914",
+    "189f8a3b59f1117f",
+    "06552ee884386887",
+    "d615ca2a4ad09bf8",
+    "ee779ed4dea87217",
+    "078ce02dba6dd2c0",
+    "58c0dce89f5900fd",
+    "14317c50c6ff7a60",
+    "550cfc2b7b685094",
+    "6ec722391d7c9d82",
+    "65f5f34a3783564e",
+    "779315ff7aa233e2",
+    "3bb20c8187922721"
+   ]
+  },
+  "sample": {
+   "plannedGames": 2464,
+   "completedGames": 2912,
+   "gamesPerPair": null
+  },
+  "seedBase": 1,
+  "seatPolicy": "alternate",
+  "trace": true,
+  "adoption": {
+   "rule": "evidence",
+   "minGainPp": 1,
+   "packageMinGainPp": 1,
+   "alpha": 0.05,
+   "correction": "obrien-fleming",
+   "lookZ": [
+    4.3326,
+    2.9631,
+    2.359,
+    2.0141
+   ],
+   "capStages": 4,
+   "minGames": 200,
+   "firstStage": 224,
+   "nominees": 1,
+   "cardsPerChange": 1,
+   "packagesPerChange": 1,
+   "futilityAfterStages": 2,
+   "futilityMaxGainPp": 0,
+   "untilSettled": {
+    "reach": 10000
+   }
+  },
+  "cardDataVersion": "fnv1a64:93e933351cc80262"
+ }
+}

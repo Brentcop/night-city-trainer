@@ -1,0 +1,33 @@
+# S4-18 Explorer (RRG)
+
+// Legends (3)
+1 Adam Smasher: Ender of Legends
+1 Yorinobu Arasaka: Embracing Destruction
+1 Panam Palmer: Nomad Cavalry
+
+// Units (16)
+2 La Llorona: Ghost of the Past
+2 Valentino Street Racer
+3 6th Street Recruits
+3 Meredith Stout: Stone Cold Corpo
+1 MaxTac AV
+3 Animals Wrecker
+2 Yorinobu Arasaka: Steel Dragon
+
+// Gears (5)
+1 Mantis Blades
+2 Satori: Sword of Saburo
+2 Zetatech Berserk
+
+// Programs (19)
+2 Appetite for Destruction
+3 Bonnie and Clyde
+3 Over the Edge
+2 Gunpoint Diplomacy
+2 Memory Relapse
+2 Shattered Memories
+2 We Gotta Live Together
+3 Carnage at the Colosseum
+
+// Idea: Explorer (midrange): untested Legends Adam Smasher / Yorinobu Arasaka / Panam Palmer, filled by role and curve templates from format-wide card impact.
+// Author: Night City Trainer breeder (season 4, explorer)

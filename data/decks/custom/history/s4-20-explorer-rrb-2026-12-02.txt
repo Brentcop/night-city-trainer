@@ -1,0 +1,33 @@
+# S4-20 Explorer (RRB)
+
+// Legends (3)
+1 Adam Smasher: Ender of Legends
+1 Dexter DeShawn: Off the Grid
+1 V: Corporate Exile
+
+// Units (13)
+2 La Llorona: Ghost of the Past
+1 Swordwise Huscle
+1 6th Street Recruits
+3 Meredith Stout: Stone Cold Corpo
+3 Animals Wrecker
+3 Placide: Voodoo Sentinel
+
+// Gears (3)
+3 NetWatch Netdriver
+
+// Programs (24)
+1 Floor It
+2 Trust No One
+1 Reboot Optics
+2 Bonnie and Clyde
+2 Chrome Reverie
+3 Nocturne OP55 N1
+3 Over the Edge
+2 Gunpoint Diplomacy
+2 Shattered Memories
+3 Unlikely Bond
+3 Carnage at the Colosseum
+
+// Idea: Explorer (control): untested Legends Adam Smasher / Dexter DeShawn / V, filled by role and curve templates from format-wide card impact. Topped up from 12 to 13 Units: -1 Floor It → +1 Placide: Voodoo Sentinel.
+// Author: Night City Trainer breeder (season 4, explorer)

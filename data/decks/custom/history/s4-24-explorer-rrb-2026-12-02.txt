@@ -1,0 +1,33 @@
+# S4-24 Explorer (RRB)
+
+// Legends (3)
+1 V: Streetkid
+1 Sasha Yakovleva: Won't Let You Down
+1 Dexter DeShawn: Off the Grid
+
+// Units (19)
+2 La Llorona: Ghost of the Past
+2 Mox Inciters
+3 6th Street Recruits
+3 Meredith Stout: Stone Cold Corpo
+1 Psycho Squad
+3 Animals Wrecker
+2 Johnny Silverhand: Never Stop Fighting
+3 Placide: Voodoo Sentinel
+
+// Gears (3)
+1 Satori: Sword of Saburo
+2 NetWatch Netdriver
+
+// Programs (18)
+2 Bonnie and Clyde
+2 Chrome Reverie
+2 Nocturne OP55 N1
+2 Over the Edge
+2 Gunpoint Diplomacy
+2 Shattered Memories
+3 Unlikely Bond
+3 Carnage at the Colosseum
+
+// Idea: Explorer (aggro): untested Legends V / Sasha Yakovleva / Dexter DeShawn, filled by role and curve templates from format-wide card impact.
+// Author: Night City Trainer breeder (season 4, explorer)

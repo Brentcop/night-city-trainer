@@ -1,0 +1,199 @@
+{
+ "deck": "S4-19 Explorer (RRY)",
+ "date": "2026-12-02T06:36:17.336Z",
+ "games": 42,
+ "bot": "hard",
+ "seed": 36000,
+ "overall": 0.6122448979591837,
+ "rows": [
+  {
+   "a": "S4-19 Explorer (RRY)",
+   "b": "YYB Rogue Gear",
+   "games": 42,
+   "aWins": 31,
+   "bWins": 11,
+   "ties": 0,
+   "aFirstWins": 16,
+   "aFirstGames": 21,
+   "aSecondWins": 15,
+   "aSecondGames": 21,
+   "bFirstWins": 6,
+   "bSecondWins": 5,
+   "turns": 577,
+   "overtime": 28
+  },
+  {
+   "a": "S4-19 Explorer (RRY)",
+   "b": "GRY Trauma Team",
+   "games": 42,
+   "aWins": 30,
+   "bWins": 12,
+   "ties": 0,
+   "aFirstWins": 17,
+   "aFirstGames": 21,
+   "aSecondWins": 13,
+   "aSecondGames": 21,
+   "bFirstWins": 8,
+   "bSecondWins": 4,
+   "turns": 561,
+   "overtime": 19
+  },
+  {
+   "a": "S4-19 Explorer (RRY)",
+   "b": "Rainbow Fixer Stuff",
+   "games": 42,
+   "aWins": 29,
+   "bWins": 13,
+   "ties": 0,
+   "aFirstWins": 18,
+   "aFirstGames": 21,
+   "aSecondWins": 11,
+   "aSecondGames": 21,
+   "bFirstWins": 10,
+   "bSecondWins": 3,
+   "turns": 569,
+   "overtime": 24
+  },
+  {
+   "a": "S4-19 Explorer (RRY)",
+   "b": "RRB Wakako Midrange",
+   "games": 42,
+   "aWins": 28,
+   "bWins": 14,
+   "ties": 0,
+   "aFirstWins": 18,
+   "aFirstGames": 21,
+   "aSecondWins": 10,
+   "aSecondGames": 21,
+   "bFirstWins": 11,
+   "bSecondWins": 3,
+   "turns": 546,
+   "overtime": 11
+  },
+  {
+   "a": "S4-19 Explorer (RRY)",
+   "b": "RRY Smasher Aggro",
+   "games": 42,
+   "aWins": 25,
+   "bWins": 17,
+   "ties": 0,
+   "aFirstWins": 14,
+   "aFirstGames": 21,
+   "aSecondWins": 11,
+   "aSecondGames": 21,
+   "bFirstWins": 10,
+   "bSecondWins": 7,
+   "turns": 559,
+   "overtime": 19
+  },
+  {
+   "a": "S4-19 Explorer (RRY)",
+   "b": "BBG Cunningham Econ",
+   "games": 42,
+   "aWins": 22,
+   "bWins": 20,
+   "ties": 0,
+   "aFirstWins": 10,
+   "aFirstGames": 21,
+   "aSecondWins": 12,
+   "aSecondGames": 21,
+   "bFirstWins": 9,
+   "bSecondWins": 11,
+   "turns": 544,
+   "overtime": 13
+  },
+  {
+   "a": "S4-19 Explorer (RRY)",
+   "b": "RRG Dexter Midrange",
+   "games": 42,
+   "aWins": 15,
+   "bWins": 27,
+   "ties": 0,
+   "aFirstWins": 10,
+   "aFirstGames": 21,
+   "aSecondWins": 5,
+   "aSecondGames": 21,
+   "bFirstWins": 16,
+   "bSecondWins": 11,
+   "turns": 552,
+   "overtime": 18
+  }
+ ],
+ "manifest": {
+  "schema": 1,
+  "runId": "matchup:2026-12-02T06:36:17.316Z:36000",
+  "createdAt": "2026-12-02T06:36:17.316Z",
+  "purpose": "matchup",
+  "simVersion": 13,
+  "rulesVersion": "2026-10-29",
+  "faqVersion": "2026-11-09T15:28:32.570Z",
+  "errataVersion": null,
+  "bot": {
+   "level": "hard"
+  },
+  "decks": [
+   {
+    "id": "9caef9e0528b71a8",
+    "name": "S4-19 Explorer (RRY)",
+    "file": "s4-19-explorer-rry.txt"
+   },
+   {
+    "id": "0b6272134a22585c",
+    "name": "BBG Cunningham Econ",
+    "file": "meta-bbg-cunningham-econ.txt"
+   },
+   {
+    "id": "3d6b0327f672d914",
+    "name": "GRY Trauma Team",
+    "file": "meta-gry-trauma-team.txt"
+   },
+   {
+    "id": "189f8a3b59f1117f",
+    "name": "Rainbow Fixer Stuff",
+    "file": "meta-rainbow-fixer-stuff.txt"
+   },
+   {
+    "id": "06552ee884386887",
+    "name": "RRB Wakako Midrange",
+    "file": "meta-rrb-wakako-midrange.txt"
+   },
+   {
+    "id": "d615ca2a4ad09bf8",
+    "name": "RRG Dexter Midrange",
+    "file": "meta-rrg-dexter-midrange.txt"
+   },
+   {
+    "id": "ee779ed4dea87217",
+    "name": "RRY Smasher Aggro",
+    "file": "meta-rry-smasher-aggro.txt"
+   },
+   {
+    "id": "078ce02dba6dd2c0",
+    "name": "YYB Rogue Gear",
+    "file": "meta-yyb-rogue-gear.txt"
+   }
+  ],
+  "field": {
+   "mode": "meta",
+   "deckIds": [
+    "9caef9e0528b71a8",
+    "0b6272134a22585c",
+    "3d6b0327f672d914",
+    "189f8a3b59f1117f",
+    "06552ee884386887",
+    "d615ca2a4ad09bf8",
+    "ee779ed4dea87217",
+    "078ce02dba6dd2c0"
+   ]
+  },
+  "sample": {
+   "plannedGames": 294,
+   "completedGames": 294,
+   "gamesPerPair": 42
+  },
+  "seedBase": 36000,
+  "seatPolicy": "alternate",
+  "trace": false,
+  "cardDataVersion": "fnv1a64:93e933351cc80262"
+ }
+}

@@ -1,0 +1,30 @@
+// S4-14 Explorer (BGG)
+// Origin: Night City Trainer bred deck (season 4, explorer)
+// Author: Night City Trainer breeder (automated, data-driven)
+// Added: 2026-12-02
+// Idea: Explorer (control): untested Legends Saburo Arasaka / V / Goro Takemura, filled by role and curve templates from format-wide card impact. Topped up from 12 to 13 Units: -1 Fool on the Hill → +1 Placide: Voodoo Sentinel.
+// Format: Constructed
+
+// Legends
+1 Saburo Arasaka: Stubborn Patriarch
+1 V: Corporate Exile
+1 Goro Takemura: Hands Unclean
+
+// Main Deck
+1 Field Operator
+2 Valentino Street Racer
+3 Pepe Najarro: Working Doubles
+1 Psycho Squad
+3 MaxTac AV
+3 Placide: Voodoo Sentinel
+3 NetWatch Netdriver
+3 Overwatch: Panam's Gift
+2 Corporate Surveillance
+2 Fool on the Hill
+2 Chrome Reverie
+2 Nocturne OP55 N1
+2 Memory Relapse
+3 Unlikely Bond
+2 We Gotta Live Together
+3 Wild in the Streets
+3 (Don't Fear) The Reaper

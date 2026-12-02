@@ -1,0 +1,199 @@
+{
+ "deck": "S4-02 Mutant (RGG)",
+ "date": "2026-12-02T06:35:15.159Z",
+ "games": 42,
+ "bot": "hard",
+ "seed": 36000,
+ "overall": 0.5952380952380952,
+ "rows": [
+  {
+   "a": "S4-02 Mutant (RGG)",
+   "b": "GRY Trauma Team",
+   "games": 42,
+   "aWins": 33,
+   "bWins": 9,
+   "ties": 0,
+   "aFirstWins": 17,
+   "aFirstGames": 21,
+   "aSecondWins": 16,
+   "aSecondGames": 21,
+   "bFirstWins": 5,
+   "bSecondWins": 4,
+   "turns": 544,
+   "overtime": 12
+  },
+  {
+   "a": "S4-02 Mutant (RGG)",
+   "b": "Rainbow Fixer Stuff",
+   "games": 42,
+   "aWins": 27,
+   "bWins": 15,
+   "ties": 0,
+   "aFirstWins": 15,
+   "aFirstGames": 21,
+   "aSecondWins": 12,
+   "aSecondGames": 21,
+   "bFirstWins": 9,
+   "bSecondWins": 6,
+   "turns": 551,
+   "overtime": 11
+  },
+  {
+   "a": "S4-02 Mutant (RGG)",
+   "b": "RRB Wakako Midrange",
+   "games": 42,
+   "aWins": 26,
+   "bWins": 16,
+   "ties": 0,
+   "aFirstWins": 18,
+   "aFirstGames": 21,
+   "aSecondWins": 8,
+   "aSecondGames": 21,
+   "bFirstWins": 13,
+   "bSecondWins": 3,
+   "turns": 541,
+   "overtime": 12
+  },
+  {
+   "a": "S4-02 Mutant (RGG)",
+   "b": "RRY Smasher Aggro",
+   "games": 42,
+   "aWins": 25,
+   "bWins": 17,
+   "ties": 0,
+   "aFirstWins": 15,
+   "aFirstGames": 21,
+   "aSecondWins": 10,
+   "aSecondGames": 21,
+   "bFirstWins": 11,
+   "bSecondWins": 6,
+   "turns": 549,
+   "overtime": 14
+  },
+  {
+   "a": "S4-02 Mutant (RGG)",
+   "b": "YYB Rogue Gear",
+   "games": 42,
+   "aWins": 25,
+   "bWins": 17,
+   "ties": 0,
+   "aFirstWins": 15,
+   "aFirstGames": 21,
+   "aSecondWins": 10,
+   "aSecondGames": 21,
+   "bFirstWins": 11,
+   "bSecondWins": 6,
+   "turns": 570,
+   "overtime": 20
+  },
+  {
+   "a": "S4-02 Mutant (RGG)",
+   "b": "BBG Cunningham Econ",
+   "games": 42,
+   "aWins": 20,
+   "bWins": 22,
+   "ties": 0,
+   "aFirstWins": 10,
+   "aFirstGames": 21,
+   "aSecondWins": 10,
+   "aSecondGames": 21,
+   "bFirstWins": 11,
+   "bSecondWins": 11,
+   "turns": 547,
+   "overtime": 14
+  },
+  {
+   "a": "S4-02 Mutant (RGG)",
+   "b": "RRG Dexter Midrange",
+   "games": 42,
+   "aWins": 19,
+   "bWins": 23,
+   "ties": 0,
+   "aFirstWins": 11,
+   "aFirstGames": 21,
+   "aSecondWins": 8,
+   "aSecondGames": 21,
+   "bFirstWins": 13,
+   "bSecondWins": 10,
+   "turns": 558,
+   "overtime": 15
+  }
+ ],
+ "manifest": {
+  "schema": 1,
+  "runId": "matchup:2026-12-02T06:35:15.139Z:36000",
+  "createdAt": "2026-12-02T06:35:15.139Z",
+  "purpose": "matchup",
+  "simVersion": 13,
+  "rulesVersion": "2026-10-29",
+  "faqVersion": "2026-11-09T15:28:32.570Z",
+  "errataVersion": null,
+  "bot": {
+   "level": "hard"
+  },
+  "decks": [
+   {
+    "id": "d593de0a0c1c9195",
+    "name": "S4-02 Mutant (RGG)",
+    "file": "s4-02-mutant-rgg.txt"
+   },
+   {
+    "id": "0b6272134a22585c",
+    "name": "BBG Cunningham Econ",
+    "file": "meta-bbg-cunningham-econ.txt"
+   },
+   {
+    "id": "3d6b0327f672d914",
+    "name": "GRY Trauma Team",
+    "file": "meta-gry-trauma-team.txt"
+   },
+   {
+    "id": "189f8a3b59f1117f",
+    "name": "Rainbow Fixer Stuff",
+    "file": "meta-rainbow-fixer-stuff.txt"
+   },
+   {
+    "id": "06552ee884386887",
+    "name": "RRB Wakako Midrange",
+    "file": "meta-rrb-wakako-midrange.txt"
+   },
+   {
+    "id": "d615ca2a4ad09bf8",
+    "name": "RRG Dexter Midrange",
+    "file": "meta-rrg-dexter-midrange.txt"
+   },
+   {
+    "id": "ee779ed4dea87217",
+    "name": "RRY Smasher Aggro",
+    "file": "meta-rry-smasher-aggro.txt"
+   },
+   {
+    "id": "078ce02dba6dd2c0",
+    "name": "YYB Rogue Gear",
+    "file": "meta-yyb-rogue-gear.txt"
+   }
+  ],
+  "field": {
+   "mode": "meta",
+   "deckIds": [
+    "d593de0a0c1c9195",
+    "0b6272134a22585c",
+    "3d6b0327f672d914",
+    "189f8a3b59f1117f",
+    "06552ee884386887",
+    "d615ca2a4ad09bf8",
+    "ee779ed4dea87217",
+    "078ce02dba6dd2c0"
+   ]
+  },
+  "sample": {
+   "plannedGames": 294,
+   "completedGames": 294,
+   "gamesPerPair": 42
+  },
+  "seedBase": 36000,
+  "seatPolicy": "alternate",
+  "trace": false,
+  "cardDataVersion": "fnv1a64:93e933351cc80262"
+ }
+}

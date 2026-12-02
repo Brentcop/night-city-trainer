@@ -1,0 +1,4779 @@
+{
+ "season": 4,
+ "date": "2026-12-02T06:45:59.386Z",
+ "games": 16,
+ "bot": "hard",
+ "bred": [
+  {
+   "name": "S4-07 Cross (RRG)",
+   "method": "crossover",
+   "parents": [
+    "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+    "Smash the Curve"
+   ],
+   "idea": "Crossover of Showdown Nov 29: Dexter / Jackie / Padre (RGG) × Smash the Curve (midrange): strongest Legends of both, cards ranked by format-wide impact."
+  },
+  {
+   "name": "S4-02 Mutant (RGG)",
+   "method": "mutant",
+   "parents": [
+    "Showdown Nov 29: Dexter / Jackie / Padre (RGG)"
+   ],
+   "idea": "Mutant of Showdown Nov 29: Dexter / Jackie / Padre (RGG): Dexter DeShawn: Off the Grid → Adam Smasher: Ender of Legends; cards re-fitted to the new RAM limits, keeping the parent's best performers."
+  },
+  {
+   "name": "S4-19 Explorer (RRY)",
+   "method": "explorer",
+   "parents": [],
+   "idea": "Explorer (aggro): untested Legends Viktor Vektor / Adam Smasher / Dexter DeShawn, filled by role and curve templates from format-wide card impact."
+  },
+  {
+   "name": "S4-20 Explorer (RRB)",
+   "method": "explorer",
+   "parents": [],
+   "idea": "Explorer (control): untested Legends Adam Smasher / Dexter DeShawn / V, filled by role and curve templates from format-wide card impact. Topped up from 12 to 13 Units: -1 Floor It → +1 Placide: Voodoo Sentinel."
+  },
+  {
+   "name": "S4-14 Explorer (BGG)",
+   "method": "explorer",
+   "parents": [],
+   "idea": "Explorer (control): untested Legends Saburo Arasaka / V / Goro Takemura, filled by role and curve templates from format-wide card impact. Topped up from 12 to 13 Units: -1 Fool on the Hill → +1 Placide: Voodoo Sentinel."
+  },
+  {
+   "name": "S4-24 Explorer (RRB)",
+   "method": "explorer",
+   "parents": [],
+   "idea": "Explorer (aggro): untested Legends V / Sasha Yakovleva / Dexter DeShawn, filled by role and curve templates from format-wide card impact."
+  },
+  {
+   "name": "S4-05 Mutant (RGG)",
+   "method": "mutant",
+   "parents": [
+    "Showdown Nov 29: Dexter / Jackie / Padre (RGG)"
+   ],
+   "idea": "Mutant of Showdown Nov 29: Dexter / Jackie / Padre (RGG): Dexter DeShawn: Off the Grid → Yorinobu Arasaka: Embracing Destruction; cards re-fitted to the new RAM limits, keeping the parent's best performers."
+  },
+  {
+   "name": "S4-18 Explorer (RRG)",
+   "method": "explorer",
+   "parents": [],
+   "idea": "Explorer (midrange): untested Legends Adam Smasher / Yorinobu Arasaka / Panam Palmer, filled by role and curve templates from format-wide card impact."
+  }
+ ],
+ "gate": {
+  "bred": 8,
+  "entered": 8,
+  "simVersion": 13,
+  "settings": {
+   "bot": "medium",
+   "confirmBot": "hard",
+   "rounds": 10,
+   "stages": 5,
+   "confirmStages": 2,
+   "alpha": 0.05,
+   "seeds": {
+    "first": 4700000,
+    "confirm": 4800000
+   },
+   "reference": "parent",
+   "keepOut": "confirming",
+   "fieldTop": 7
+  },
+  "field": [
+   "BBG Cunningham Econ",
+   "GRY Trauma Team",
+   "Rainbow Fixer Stuff",
+   "RRB Wakako Midrange",
+   "RRG Dexter Midrange",
+   "RRY Smasher Aggro",
+   "YYB Rogue Gear",
+   "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+   "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+   "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+   "Smash the Curve",
+   "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+   "Ladder: V / Smasher / Saburo (RRG)",
+   "Ladder S1 #4: V / Padre / Jackie (RGG)"
+  ],
+  "words": {
+   "rule": "each bred deck plays its best parent (an explorer, which has none, plays the middle meta deck by strength) on the same games against the other decks of the field (the 7 meta decks and the library's top 7 lists by rating (one entry per list)), in stages of 10 double rounds (260 games with 13 opponents), up to 5 stages with the Medium bot (z 4.88, 3.36, 2.68, 2.29, 2.03); every deck then plays up to 2 stages with the Hard bot on its own seeds (z 2.96, 1.97), also a deck the Medium bot showed worse. After each stage the paired difference is judged with α 0.05 spent over the looks by an O'Brien–Fleming-type boundary: shown worse when its upper bound is below 0, shown better when its lower bound is above 0, could not tell at the cap. A deck enters unless the Hard bot shows it worse (the Medium bot's verdict is kept as information); could not tell enters",
+   "guarantee": "A bred deck that is truly no worse than its reference is kept out about 2.5% of the time or less: only the Hard bot can keep it out.",
+   "detect": "What it can detect: with 13 opponents (stages of 260 games) the Medium bot shows a deck worse 8 times in 10 when it is really 4.6 points worse, the Hard bot with its 2 stages when it is 7.4 points worse. It assumes a per-game spread of 0.59 with the Medium bot and 0.60 with the Hard bot for two different decks, measured on the recorded bred decks.",
+   "spread": "Spread seen: 0.64 per game with the Medium bot (median of 15 decks), 0.64 with the Hard bot (median of 15 decks)."
+  },
+  "spreadSeen": {
+   "first": 0.6392892215807112,
+   "firstDecks": 15,
+   "confirm": 0.6390763306487193,
+   "confirmDecks": 15
+  },
+  "decks": [
+   {
+    "method": "mutant",
+    "idea": "Mutant of Showdown Nov 29: Dexter / Jackie / Padre (RGG): Padre: Man of the Cross → Adam Smasher: Ender of Legends; cards re-fitted to the new RAM limits, keeping the parent's best performers.",
+    "name": "S4-01 Mutant (RRG)",
+    "listId": "fd4fac0abb962531",
+    "reference": {
+     "name": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+     "listId": "58c0dce89f5900fd",
+     "why": "best-parent"
+    },
+    "parents": [
+     "Showdown Nov 29: Dexter / Jackie / Padre (RGG)"
+    ],
+    "field": [
+     "BBG Cunningham Econ",
+     "GRY Trauma Team",
+     "Rainbow Fixer Stuff",
+     "RRB Wakako Midrange",
+     "RRG Dexter Midrange",
+     "RRY Smasher Aggro",
+     "YYB Rogue Gear",
+     "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+     "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+     "Smash the Curve",
+     "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+     "Ladder: V / Smasher / Saburo (RRG)",
+     "Ladder S1 #4: V / Padre / Jackie (RGG)"
+    ],
+    "first": {
+     "bot": "medium",
+     "seed0": 4700000,
+     "stageGames": 260,
+     "capStages": 5,
+     "verdict": "could-not-tell",
+     "looks": 5,
+     "judged": {
+      "games": 1300,
+      "mean": -0.029231,
+      "lower": -0.065242,
+      "upper": 0.006781,
+      "z": 2.031032,
+      "sd": 0.639289,
+      "deckWr": 0.513846,
+      "refWr": 0.543077
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 100,
+       "mean": -0.13,
+       "se": 0.066142
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 100,
+       "mean": -0.12,
+       "se": 0.059084
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 100,
+       "mean": -0.02,
+       "se": 0.056818
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 100,
+       "mean": 0.05,
+       "se": 0.065713
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 100,
+       "mean": -0.02,
+       "se": 0.066636
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 100,
+       "mean": -0.01,
+       "se": 0.064346
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 100,
+       "mean": 0,
+       "se": 0.055048
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 100,
+       "mean": -0.07,
+       "se": 0.067052
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 100,
+       "mean": -0.02,
+       "se": 0.065103
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 100,
+       "mean": -0.05,
+       "se": 0.065713
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 100,
+       "mean": 0.05,
+       "se": 0.068718
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 100,
+       "mean": 0,
+       "se": 0.060302
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 100,
+       "mean": -0.04,
+       "se": 0.069515
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 650,
+       "mean": 0.033846,
+       "se": 0.025076
+      },
+      {
+       "first": 1,
+       "games": 650,
+       "mean": -0.092308,
+       "se": 0.024848
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 8.62982,
+      "df": 12,
+      "p": 0.7352
+     }
+    },
+    "confirm": {
+     "bot": "hard",
+     "seed0": 4800000,
+     "stageGames": 260,
+     "capStages": 2,
+     "verdict": "shown-worse",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": -0.086538,
+      "lower": -0.14314,
+      "upper": -0.029937,
+      "z": 1.968596,
+      "sd": 0.655649,
+      "deckWr": 0.530769,
+      "refWr": 0.617308
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": 0.05,
+       "se": 0.094394
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.106217
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 40,
+       "mean": 0,
+       "se": 0.087706
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": -0.225,
+       "se": 0.110288
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.114284
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.175,
+       "se": 0.118145
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.11209
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": 0,
+       "se": 0.094733
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.09732
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": 0.075,
+       "se": 0.103698
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.09337
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.104697
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 40,
+       "mean": -0.2,
+       "se": 0.108604
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": -0.046154,
+       "se": 0.040315
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": -0.126923,
+       "se": 0.04093
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 9.97391,
+      "df": 12,
+      "p": 0.6191
+     }
+    },
+    "keepOut": "confirming",
+    "entered": false,
+    "words": "kept out: shown worse than Showdown Nov 29: Dexter / Jackie / Padre (RGG) (best parent) with the Hard bot (Medium: could not tell, −2.9 points [−6.5, +0.7] over 1,300 paired games (look 5 of 5); Hard: shown worse, −8.7 points [−14.3, −3.0] over 520 paired games (look 2 of 2))",
+    "list": "# S4-01 Mutant (RRG)\n\n// Legends (3)\n1 Dexter DeShawn: Off the Grid\n1 Jackie Welles: Mama's Favorite\n1 Adam Smasher: Ender of Legends\n\n// Units (16)\n2 Corpo Security\n2 Valentino Street Racer\n3 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n1 MaxTac AV\n3 Animals Wrecker\n2 Yorinobu Arasaka: Steel Dragon\n\n// Gears (4)\n2 Mantis Blades\n2 Satori: Sword of Saburo\n\n// Programs (20)\n2 Detonate\n1 Synapse Burnout\n3 Bonnie and Clyde\n3 Over the Edge\n2 Gunpoint Diplomacy\n2 Memory Relapse\n2 Shattered Memories\n2 We Gotta Live Together\n3 Carnage at the Colosseum",
+    "legends": [
+     "dexter_deshawn_off_the_grid",
+     "jackie_welles_mama_s_favorite",
+     "adam_smasher_ender_of_legends"
+    ]
+   },
+   {
+    "method": "mutant",
+    "idea": "Mutant of Ladder S1 #5: V / Smasher / Dum Dum (RRY): Adam Smasher: Ender of Legends → Dexter DeShawn: Off the Grid; cards re-fitted to the new RAM limits, keeping the parent's best performers.",
+    "name": "S4-06 Mutant (RRY)",
+    "listId": "f0a3632b2bce9519",
+    "reference": {
+     "name": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+     "listId": "550cfc2b7b685094",
+     "why": "best-parent"
+    },
+    "parents": [
+     "Ladder S1 #5: V / Smasher / Dum Dum (RRY)"
+    ],
+    "field": [
+     "BBG Cunningham Econ",
+     "GRY Trauma Team",
+     "Rainbow Fixer Stuff",
+     "RRB Wakako Midrange",
+     "RRG Dexter Midrange",
+     "RRY Smasher Aggro",
+     "YYB Rogue Gear",
+     "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+     "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+     "Smash the Curve",
+     "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+     "Ladder: V / Smasher / Saburo (RRG)",
+     "Ladder S1 #4: V / Padre / Jackie (RGG)"
+    ],
+    "first": {
+     "bot": "medium",
+     "seed0": 4700000,
+     "stageGames": 260,
+     "capStages": 5,
+     "verdict": "shown-worse",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": -0.123077,
+      "lower": -0.209321,
+      "upper": -0.036833,
+      "z": 3.357012,
+      "sd": 0.585836,
+      "deckWr": 0.501923,
+      "refWr": 0.625
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.106217
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.09732
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.09732
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.115955
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.081551
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": 0,
+       "se": 0.087706
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": -0.35,
+       "se": 0.104697
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.078446
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.091199
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": -0.25,
+       "se": 0.093026
+      },
+      {
+       "opp": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.063926
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": -0.175,
+       "se": 0.079158
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 40,
+       "mean": -0.175,
+       "se": 0.093969
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": -0.157692,
+       "se": 0.037468
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": -0.088462,
+       "se": 0.0351
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 11.758942,
+      "df": 12,
+      "p": 0.4655
+     }
+    },
+    "confirm": {
+     "bot": "hard",
+     "seed0": 4800000,
+     "stageGames": 260,
+     "capStages": 2,
+     "verdict": "shown-worse",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": -0.063462,
+      "lower": -0.118754,
+      "upper": -0.008169,
+      "z": 1.968596,
+      "sd": 0.640487,
+      "deckWr": 0.507692,
+      "refWr": 0.571154
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": 0.125,
+       "se": 0.125
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": -0.2,
+       "se": 0.089156
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.09337
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": 0.025,
+       "se": 0.091199
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.114284
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": -0.05,
+       "se": 0.107118
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": -0.05,
+       "se": 0.100957
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.102454
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.097976
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": 0.075,
+       "se": 0.090494
+      },
+      {
+       "opp": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.098384
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.106217
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.095993
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": -0.103846,
+       "se": 0.040453
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": -0.023077,
+       "se": 0.038893
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 10.17818,
+      "df": 12,
+      "p": 0.6012
+     }
+    },
+    "keepOut": "confirming",
+    "entered": false,
+    "words": "kept out: shown worse than Ladder S1 #5: V / Smasher / Dum Dum (RRY) (best parent) with the Hard bot (Medium: shown worse, −12.3 points [−20.9, −3.7] over 520 paired games (look 2 of 5); Hard: shown worse, −6.3 points [−11.9, −0.8] over 520 paired games (look 2 of 2))",
+    "list": "# S4-06 Mutant (RRY)\n\n// Legends (3)\n1 Dexter DeShawn: Off the Grid\n1 Dum Dum: Maelstrom Triggerman\n1 V: Streetkid\n\n// Units (16)\n3 Augmented Negotiators\n1 Dexter DeShawn: One Last Chance\n3 6th Street Recruits\n3 Meredith Stout: Stone Cold Corpo\n1 Rockn' Rockerboy\n3 Animals Wrecker\n2 Yorinobu Arasaka: Steel Dragon\n\n// Gears (6)\n2 Mantis Blades\n2 Satori: Sword of Saburo\n2 Zetatech Faceplate\n\n// Programs (18)\n2 All is Lost\n2 Industrial Assembly\n2 Appetite for Destruction\n3 Bonnie and Clyde\n3 Over the Edge\n2 Gunpoint Diplomacy\n1 Shattered Memories\n3 Carnage at the Colosseum",
+    "legends": [
+     "dexter_deshawn_off_the_grid",
+     "dum_dum_maelstrom_triggerman",
+     "v_streetkid"
+    ]
+   },
+   {
+    "method": "crossover",
+    "idea": "Crossover of Showdown Nov 29: Dexter / Jackie / Padre (RGG) × Smash the Curve (midrange): strongest Legends of both, cards ranked by format-wide impact.",
+    "name": "S4-07 Cross (RRG)",
+    "listId": "52039a0586e199e1",
+    "reference": {
+     "name": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+     "listId": "58c0dce89f5900fd",
+     "why": "best-parent"
+    },
+    "parents": [
+     "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+     "Smash the Curve"
+    ],
+    "field": [
+     "BBG Cunningham Econ",
+     "GRY Trauma Team",
+     "Rainbow Fixer Stuff",
+     "RRB Wakako Midrange",
+     "RRG Dexter Midrange",
+     "RRY Smasher Aggro",
+     "YYB Rogue Gear",
+     "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+     "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+     "Smash the Curve",
+     "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+     "Ladder: V / Smasher / Saburo (RRG)",
+     "Ladder S1 #4: V / Padre / Jackie (RGG)"
+    ],
+    "first": {
+     "bot": "medium",
+     "seed0": 4700000,
+     "stageGames": 260,
+     "capStages": 5,
+     "verdict": "could-not-tell",
+     "looks": 5,
+     "judged": {
+      "games": 1300,
+      "mean": 0.031538,
+      "lower": -0.005504,
+      "upper": 0.068581,
+      "z": 2.031032,
+      "sd": 0.657583,
+      "deckWr": 0.574615,
+      "refWr": 0.543077
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 100,
+       "mean": 0.08,
+       "se": 0.061431
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 100,
+       "mean": 0.01,
+       "se": 0.052214
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 100,
+       "mean": 0,
+       "se": 0.060302
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 100,
+       "mean": -0.01,
+       "se": 0.070345
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 100,
+       "mean": 0.02,
+       "se": 0.071038
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 100,
+       "mean": 0.05,
+       "se": 0.065713
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 100,
+       "mean": 0.09,
+       "se": 0.058767
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 100,
+       "mean": -0.06,
+       "se": 0.066393
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 100,
+       "mean": 0.03,
+       "se": 0.067353
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 100,
+       "mean": 0.17,
+       "se": 0.065219
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 100,
+       "mean": 0.08,
+       "se": 0.070611
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 100,
+       "mean": 0,
+       "se": 0.072474
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 100,
+       "mean": -0.05,
+       "se": 0.070173
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 650,
+       "mean": 0.035385,
+       "se": 0.025587
+      },
+      {
+       "first": 1,
+       "games": 650,
+       "mean": 0.027692,
+       "se": 0.026015
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 10.919484,
+      "df": 12,
+      "p": 0.5364
+     }
+    },
+    "confirm": {
+     "bot": "hard",
+     "seed0": 4800000,
+     "stageGames": 260,
+     "capStages": 2,
+     "verdict": "could-not-tell",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": -0.038462,
+      "lower": -0.095835,
+      "upper": 0.018911,
+      "z": 1.968596,
+      "sd": 0.664588,
+      "deckWr": 0.578846,
+      "refWr": 0.617308
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.115955
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": 0,
+       "se": 0.101274
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.121357
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.104314
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.102454
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.05,
+       "se": 0.107118
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": 0.025,
+       "se": 0.097976
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.10853
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": -0.05,
+       "se": 0.08734
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": 0.075,
+       "se": 0.103698
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": 0,
+       "se": 0.107417
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.110288
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.104697
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": -0.073077,
+       "se": 0.039225
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": -0.003846,
+       "se": 0.043084
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 4.459702,
+      "df": 12,
+      "p": 0.9731
+     }
+    },
+    "keepOut": "confirming",
+    "entered": true,
+    "words": "entered: not shown worse than Showdown Nov 29: Dexter / Jackie / Padre (RGG) (best parent) (Medium: could not tell, +3.2 points [−0.6, +6.9] over 1,300 paired games (look 5 of 5); Hard: could not tell, −3.8 points [−9.6, +1.9] over 520 paired games (look 2 of 2))",
+    "list": "# S4-07 Cross (RRG)\n\n// Legends (3)\n1 Jackie Welles: Mama's Favorite\n1 V: Streetkid\n1 Dexter DeShawn: Off the Grid\n\n// Units (16)\n2 Corpo Security\n2 Valentino Street Racer\n3 6th Street Recruits\n3 Pepe Najarro: Working Doubles\n1 MaxTac AV\n3 Animals Wrecker\n2 Yorinobu Arasaka: Steel Dragon\n\n// Gears (5)\n2 Mantis Blades\n3 Satori: Sword of Saburo\n\n// Programs (19)\n2 Detonate\n2 Peace Offering\n2 Synapse Burnout\n3 Bonnie and Clyde\n3 Over the Edge\n2 Gunpoint Diplomacy\n2 Shattered Memories\n3 Carnage at the Colosseum",
+    "legends": [
+     "jackie_welles_mama_s_favorite",
+     "v_streetkid",
+     "dexter_deshawn_off_the_grid"
+    ]
+   },
+   {
+    "method": "mutant",
+    "idea": "Mutant of Showdown Nov 29: Dexter / Jackie / Padre (RGG): Dexter DeShawn: Off the Grid → Adam Smasher: Ender of Legends; cards re-fitted to the new RAM limits, keeping the parent's best performers.",
+    "name": "S4-02 Mutant (RGG)",
+    "listId": "d593de0a0c1c9195",
+    "reference": {
+     "name": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+     "listId": "58c0dce89f5900fd",
+     "why": "best-parent"
+    },
+    "parents": [
+     "Showdown Nov 29: Dexter / Jackie / Padre (RGG)"
+    ],
+    "field": [
+     "BBG Cunningham Econ",
+     "GRY Trauma Team",
+     "Rainbow Fixer Stuff",
+     "RRB Wakako Midrange",
+     "RRG Dexter Midrange",
+     "RRY Smasher Aggro",
+     "YYB Rogue Gear",
+     "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+     "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+     "Smash the Curve",
+     "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+     "Ladder: V / Smasher / Saburo (RRG)",
+     "Ladder S1 #4: V / Padre / Jackie (RGG)"
+    ],
+    "first": {
+     "bot": "medium",
+     "seed0": 4700000,
+     "stageGames": 260,
+     "capStages": 5,
+     "verdict": "could-not-tell",
+     "looks": 5,
+     "judged": {
+      "games": 1300,
+      "mean": -0.002308,
+      "lower": -0.039458,
+      "upper": 0.034843,
+      "z": 2.031032,
+      "sd": 0.659503,
+      "deckWr": 0.540769,
+      "refWr": 0.543077
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 100,
+       "mean": -0.11,
+       "se": 0.070918
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 100,
+       "mean": -0.01,
+       "se": 0.05945
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 100,
+       "mean": 0.04,
+       "se": 0.063437
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 100,
+       "mean": 0,
+       "se": 0.066667
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 100,
+       "mean": 0.01,
+       "se": 0.068895
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 100,
+       "mean": 0.04,
+       "se": 0.058465
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 100,
+       "mean": -0.05,
+       "se": 0.057516
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 100,
+       "mean": -0.05,
+       "se": 0.059246
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 100,
+       "mean": 0.06,
+       "se": 0.074968
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 100,
+       "mean": 0.04,
+       "se": 0.069515
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 100,
+       "mean": -0.01,
+       "se": 0.073161
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 100,
+       "mean": 0,
+       "se": 0.063564
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 100,
+       "mean": 0.01,
+       "se": 0.070345
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 650,
+       "mean": -0.004615,
+       "se": 0.026354
+      },
+      {
+       "first": 1,
+       "games": 650,
+       "mean": 0,
+       "se": 0.025392
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 5.758497,
+      "df": 12,
+      "p": 0.9277
+     }
+    },
+    "confirm": {
+     "bot": "hard",
+     "seed0": 4800000,
+     "stageGames": 260,
+     "capStages": 2,
+     "verdict": "could-not-tell",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": -0.003846,
+      "lower": -0.057703,
+      "upper": 0.05001,
+      "z": 1.968596,
+      "sd": 0.623855,
+      "deckWr": 0.613462,
+      "refWr": 0.617308
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": 0.1,
+       "se": 0.106217
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": 0,
+       "se": 0.113228
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 40,
+       "mean": 0.125,
+       "se": 0.081551
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": 0.075,
+       "se": 0.09732
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 40,
+       "mean": 0,
+       "se": 0.113228
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.110651
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": -0.05,
+       "se": 0.094394
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.09337
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": 0.05,
+       "se": 0.079663
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": 0,
+       "se": 0.113228
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": -0.05,
+       "se": 0.08734
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.09732
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 40,
+       "mean": 0.025,
+       "se": 0.091199
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": 0.030769,
+       "se": 0.036913
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": -0.038462,
+       "se": 0.040346
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 8.480694,
+      "df": 12,
+      "p": 0.7476
+     }
+    },
+    "keepOut": "confirming",
+    "entered": true,
+    "words": "entered: not shown worse than Showdown Nov 29: Dexter / Jackie / Padre (RGG) (best parent) (Medium: could not tell, −0.2 points [−3.9, +3.5] over 1,300 paired games (look 5 of 5); Hard: could not tell, −0.4 points [−5.8, +5.0] over 520 paired games (look 2 of 2))",
+    "list": "# S4-02 Mutant (RGG)\n\n// Legends (3)\n1 Adam Smasher: Ender of Legends\n1 Jackie Welles: Mama's Favorite\n1 Padre: Man of the Cross\n\n// Units (16)\n3 Corpo Security\n1 Valentino Street Racer\n3 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n3 MaxTac AV\n1 Johnny Silverhand: Never Stop Fighting\n2 Saul Bright: Stormrider\n\n// Gears (5)\n2 Satori: Sword of Saburo\n3 Overwatch: Panam's Gift\n\n// Programs (19)\n2 Synapse Burnout\n2 Corporate Surveillance\n1 Fool on the Hill\n2 Over the Edge\n2 Memory Relapse\n2 Shattered Memories\n2 We Gotta Live Together\n3 Wild in the Streets\n3 (Don't Fear) The Reaper",
+    "legends": [
+     "adam_smasher_ender_of_legends",
+     "jackie_welles_mama_s_favorite",
+     "padre_man_of_the_cross"
+    ]
+   },
+   {
+    "method": "explorer",
+    "idea": "Explorer (aggro): untested Legends Viktor Vektor / Adam Smasher / Dexter DeShawn, filled by role and curve templates from format-wide card impact.",
+    "name": "S4-19 Explorer (RRY)",
+    "listId": "9caef9e0528b71a8",
+    "reference": {
+     "name": "YYB Rogue Gear",
+     "listId": "078ce02dba6dd2c0",
+     "why": "explorer"
+    },
+    "parents": [],
+    "field": [
+     "BBG Cunningham Econ",
+     "GRY Trauma Team",
+     "Rainbow Fixer Stuff",
+     "RRB Wakako Midrange",
+     "RRG Dexter Midrange",
+     "RRY Smasher Aggro",
+     "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+     "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+     "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+     "Smash the Curve",
+     "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+     "Ladder: V / Smasher / Saburo (RRG)",
+     "Ladder S1 #4: V / Padre / Jackie (RGG)"
+    ],
+    "first": {
+     "bot": "medium",
+     "seed0": 4700000,
+     "stageGames": 260,
+     "capStages": 5,
+     "verdict": "shown-better",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": 0.119231,
+      "lower": 0.025008,
+      "upper": 0.213454,
+      "z": 3.357012,
+      "sd": 0.640038,
+      "deckWr": 0.530769,
+      "refWr": 0.411538
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": 0.275,
+       "se": 0.101195
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": 0.25,
+       "se": 0.105915
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 40,
+       "mean": 0.15,
+       "se": 0.091638
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": 0.3,
+       "se": 0.108604
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 40,
+       "mean": 0.15,
+       "se": 0.098384
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.175,
+       "se": 0.093969
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": 0.025,
+       "se": 0.091199
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": 0.075,
+       "se": 0.120828
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.104314
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": 0.25,
+       "se": 0.105915
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": 0.075,
+       "se": 0.090494
+      },
+      {
+       "opp": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+       "games": 40,
+       "mean": 0.1,
+       "se": 0.106217
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": 0.1,
+       "se": 0.078446
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": 0.25,
+       "se": 0.040186
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": -0.011538,
+       "se": 0.037553
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 21.567312,
+      "df": 12,
+      "p": 0.04253
+     }
+    },
+    "confirm": {
+     "bot": "hard",
+     "seed0": 4800000,
+     "stageGames": 260,
+     "capStages": 2,
+     "verdict": "shown-better",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": 0.119231,
+      "lower": 0.064499,
+      "upper": 0.173962,
+      "z": 1.968596,
+      "sd": 0.633989,
+      "deckWr": 0.513462,
+      "refWr": 0.394231
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": 0.175,
+       "se": 0.106744
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": 0.15,
+       "se": 0.098384
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 40,
+       "mean": 0.025,
+       "se": 0.091199
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": 0.275,
+       "se": 0.101195
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 40,
+       "mean": 0.125,
+       "se": 0.095993
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": 0.125,
+       "se": 0.081551
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.091199
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": 0.125,
+       "se": 0.102454
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": 0.075,
+       "se": 0.103698
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": 0.075,
+       "se": 0.109705
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": 0.15,
+       "se": 0.098384
+      },
+      {
+       "opp": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+       "games": 40,
+       "mean": 0.125,
+       "se": 0.114284
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": 0.15,
+       "se": 0.110651
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": 0.234615,
+       "se": 0.040908
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": 0.003846,
+       "se": 0.036354
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 6.823967,
+      "df": 12,
+      "p": 0.8696
+     }
+    },
+    "keepOut": "confirming",
+    "entered": true,
+    "words": "entered: not shown worse than YYB Rogue Gear (explorer: the middle meta deck) (Medium: shown better, +11.9 points [+2.5, +21.3] over 520 paired games (look 2 of 5); Hard: shown better, +11.9 points [+6.4, +17.4] over 520 paired games (look 2 of 2))",
+    "list": "# S4-19 Explorer (RRY)\n\n// Legends (3)\n1 Viktor Vektor: Sit Down and Relax\n1 Adam Smasher: Ender of Legends\n1 Dexter DeShawn: Off the Grid\n\n// Units (19)\n1 Augmented Negotiators\n3 Dexter DeShawn: One Last Chance\n3 6th Street Recruits\n1 Kerry Eurodyne: The Last Rockerboy\n3 Meredith Stout: Stone Cold Corpo\n2 Rockn' Rockerboy\n3 Animals Wrecker\n3 Yorinobu Arasaka: Steel Dragon\n\n// Gears (4)\n2 Kiroshi Optics\n2 Satori: Sword of Saburo\n\n// Programs (17)\n2 Afterparty at Lizzie's\n2 Appetite for Destruction\n3 Bonnie and Clyde\n3 Over the Edge\n2 Gunpoint Diplomacy\n2 Shattered Memories\n3 Carnage at the Colosseum",
+    "legends": [
+     "viktor_vektor_sit_down_and_relax",
+     "adam_smasher_ender_of_legends",
+     "dexter_deshawn_off_the_grid"
+    ]
+   },
+   {
+    "method": "explorer",
+    "idea": "Explorer (control): untested Legends Adam Smasher / Dexter DeShawn / V, filled by role and curve templates from format-wide card impact. Topped up from 12 to 13 Units: -1 Floor It → +1 Placide: Voodoo Sentinel.",
+    "name": "S4-20 Explorer (RRB)",
+    "listId": "f25e2d05188d935b",
+    "reference": {
+     "name": "YYB Rogue Gear",
+     "listId": "078ce02dba6dd2c0",
+     "why": "explorer"
+    },
+    "parents": [],
+    "field": [
+     "BBG Cunningham Econ",
+     "GRY Trauma Team",
+     "Rainbow Fixer Stuff",
+     "RRB Wakako Midrange",
+     "RRG Dexter Midrange",
+     "RRY Smasher Aggro",
+     "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+     "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+     "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+     "Smash the Curve",
+     "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+     "Ladder: V / Smasher / Saburo (RRG)",
+     "Ladder S1 #4: V / Padre / Jackie (RGG)"
+    ],
+    "first": {
+     "bot": "medium",
+     "seed0": 4700000,
+     "stageGames": 260,
+     "capStages": 5,
+     "verdict": "could-not-tell",
+     "looks": 5,
+     "judged": {
+      "games": 1300,
+      "mean": -0.005385,
+      "lower": -0.039303,
+      "upper": 0.028534,
+      "z": 2.031032,
+      "sd": 0.602128,
+      "deckWr": 0.388462,
+      "refWr": 0.393846
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 100,
+       "mean": 0.08,
+       "se": 0.061431
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 100,
+       "mean": -0.06,
+       "se": 0.064854
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 100,
+       "mean": -0.05,
+       "se": 0.064157
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 100,
+       "mean": -0.01,
+       "se": 0.062757
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 100,
+       "mean": -0.06,
+       "se": 0.061661
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 100,
+       "mean": -0.03,
+       "se": 0.050161
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 100,
+       "mean": -0.05,
+       "se": 0.059246
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 100,
+       "mean": 0.1,
+       "se": 0.054123
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 100,
+       "mean": -0.08,
+       "se": 0.067689
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 100,
+       "mean": 0.05,
+       "se": 0.065713
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 100,
+       "mean": -0.02,
+       "se": 0.055011
+      },
+      {
+       "opp": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+       "games": 100,
+       "mean": -0.02,
+       "se": 0.060269
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 100,
+       "mean": 0.08,
+       "se": 0.05257
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 650,
+       "mean": 0.104615,
+       "se": 0.024094
+      },
+      {
+       "first": 1,
+       "games": 650,
+       "mean": -0.115385,
+       "se": 0.02233
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 13.143286,
+      "df": 12,
+      "p": 0.3585
+     }
+    },
+    "confirm": {
+     "bot": "hard",
+     "seed0": 4800000,
+     "stageGames": 260,
+     "capStages": 2,
+     "verdict": "could-not-tell",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": 0.007692,
+      "lower": -0.047478,
+      "upper": 0.062863,
+      "z": 1.968596,
+      "sd": 0.639076,
+      "deckWr": 0.401923,
+      "refWr": 0.394231
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": 0.125,
+       "se": 0.102454
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": 0.05,
+       "se": 0.107118
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.098384
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": 0.05,
+       "se": 0.118484
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 40,
+       "mean": 0,
+       "se": 0.101274
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.05,
+       "se": 0.08734
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": -0.2,
+       "se": 0.08165
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": 0.15,
+       "se": 0.1163
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": 0.05,
+       "se": 0.112944
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": 0.15,
+       "se": 0.091638
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.083876
+      },
+      {
+       "opp": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+       "games": 40,
+       "mean": 0.025,
+       "se": 0.104314
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.09732
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": 0.1,
+       "se": 0.041036
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": -0.084615,
+       "se": 0.037389
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 15.761817,
+      "df": 12,
+      "p": 0.2018
+     }
+    },
+    "keepOut": "confirming",
+    "entered": true,
+    "words": "entered: not shown worse than YYB Rogue Gear (explorer: the middle meta deck) (Medium: could not tell, −0.5 points [−3.9, +2.9] over 1,300 paired games (look 5 of 5); Hard: could not tell, +0.8 points [−4.7, +6.3] over 520 paired games (look 2 of 2))",
+    "list": "# S4-20 Explorer (RRB)\n\n// Legends (3)\n1 Adam Smasher: Ender of Legends\n1 Dexter DeShawn: Off the Grid\n1 V: Corporate Exile\n\n// Units (13)\n2 La Llorona: Ghost of the Past\n1 Swordwise Huscle\n1 6th Street Recruits\n3 Meredith Stout: Stone Cold Corpo\n3 Animals Wrecker\n3 Placide: Voodoo Sentinel\n\n// Gears (3)\n3 NetWatch Netdriver\n\n// Programs (24)\n1 Floor It\n2 Trust No One\n1 Reboot Optics\n2 Bonnie and Clyde\n2 Chrome Reverie\n3 Nocturne OP55 N1\n3 Over the Edge\n2 Gunpoint Diplomacy\n2 Shattered Memories\n3 Unlikely Bond\n3 Carnage at the Colosseum",
+    "legends": [
+     "adam_smasher_ender_of_legends",
+     "dexter_deshawn_off_the_grid",
+     "v_corporate_exile"
+    ]
+   },
+   {
+    "method": "crossover",
+    "idea": "Crossover of Showdown Nov 29: Dexter / Jackie / Padre (RGG) × Ladder S1 #3: Smasher / Dexter / Saburo (RRG) (midrange): strongest Legends of both, cards ranked by format-wide impact.",
+    "name": "S4-08 Cross (RGG)",
+    "listId": "0d4181c0e0ea134b",
+    "reference": {
+     "name": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+     "listId": "58c0dce89f5900fd",
+     "why": "best-parent"
+    },
+    "parents": [
+     "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+     "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)"
+    ],
+    "field": [
+     "BBG Cunningham Econ",
+     "GRY Trauma Team",
+     "Rainbow Fixer Stuff",
+     "RRB Wakako Midrange",
+     "RRG Dexter Midrange",
+     "RRY Smasher Aggro",
+     "YYB Rogue Gear",
+     "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+     "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+     "Smash the Curve",
+     "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+     "Ladder: V / Smasher / Saburo (RRG)",
+     "Ladder S1 #4: V / Padre / Jackie (RGG)"
+    ],
+    "first": {
+     "bot": "medium",
+     "seed0": 4700000,
+     "stageGames": 260,
+     "capStages": 5,
+     "verdict": "shown-worse",
+     "looks": 5,
+     "judged": {
+      "games": 1300,
+      "mean": -0.040769,
+      "lower": -0.078046,
+      "upper": -0.003493,
+      "z": 2.031032,
+      "sd": 0.661744,
+      "deckWr": 0.502308,
+      "refWr": 0.543077
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 100,
+       "mean": -0.12,
+       "se": 0.065567
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 100,
+       "mean": -0.08,
+       "se": 0.064636
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 100,
+       "mean": -0.04,
+       "se": 0.061824
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 100,
+       "mean": 0.01,
+       "se": 0.067412
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 100,
+       "mean": -0.04,
+       "se": 0.070953
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 100,
+       "mean": 0.01,
+       "se": 0.062757
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 100,
+       "mean": -0.06,
+       "se": 0.06
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 100,
+       "mean": -0.16,
+       "se": 0.056354
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 100,
+       "mean": 0,
+       "se": 0.07521
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 100,
+       "mean": 0.07,
+       "se": 0.068542
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 100,
+       "mean": 0,
+       "se": 0.068165
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 100,
+       "mean": 0,
+       "se": 0.065134
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 100,
+       "mean": -0.12,
+       "se": 0.071464
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 650,
+       "mean": -0.06,
+       "se": 0.026519
+      },
+      {
+       "first": 1,
+       "games": 650,
+       "mean": -0.021538,
+       "se": 0.025378
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 12.461329,
+      "df": 12,
+      "p": 0.4094
+     }
+    },
+    "confirm": {
+     "bot": "hard",
+     "seed0": 4800000,
+     "stageGames": 260,
+     "capStages": 2,
+     "verdict": "shown-worse",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": -0.073077,
+      "lower": -0.130947,
+      "upper": -0.015206,
+      "z": 1.968596,
+      "sd": 0.670351,
+      "deckWr": 0.544231,
+      "refWr": 0.617308
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.126021
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": 0.025,
+       "se": 0.097976
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 40,
+       "mean": 0.025,
+       "se": 0.091199
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": -0.175,
+       "se": 0.106744
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.10853
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.11767
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": -0.05,
+       "se": 0.100957
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.098384
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.09732
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": 0.075,
+       "se": 0.115401
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.1
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.09732
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.121687
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": -0.053846,
+       "se": 0.040278
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": -0.092308,
+       "se": 0.042874
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 6.122931,
+      "df": 12,
+      "p": 0.9099
+     }
+    },
+    "keepOut": "confirming",
+    "entered": false,
+    "words": "kept out: shown worse than Showdown Nov 29: Dexter / Jackie / Padre (RGG) (best parent) with the Hard bot (Medium: shown worse, −4.1 points [−7.8, −0.3] over 1,300 paired games (look 5 of 5); Hard: shown worse, −7.3 points [−13.1, −1.5] over 520 paired games (look 2 of 2))",
+    "list": "# S4-08 Cross (RGG)\n\n// Legends (3)\n1 Jackie Welles: Mama's Favorite\n1 Saburo Arasaka: Stubborn Patriarch\n1 Dexter DeShawn: Off the Grid\n\n// Units (16)\n3 Corpo Security\n1 Valentino Street Racer\n3 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n3 MaxTac AV\n1 Johnny Silverhand: Never Stop Fighting\n2 Saul Bright: Stormrider\n\n// Gears (5)\n2 Satori: Sword of Saburo\n3 Overwatch: Panam's Gift\n\n// Programs (19)\n2 Peace Offering\n2 Synapse Burnout\n2 Corporate Surveillance\n2 Over the Edge\n3 Memory Relapse\n1 Shattered Memories\n2 We Gotta Live Together\n2 Wild in the Streets\n3 (Don't Fear) The Reaper",
+    "legends": [
+     "jackie_welles_mama_s_favorite",
+     "saburo_arasaka_stubborn_patriarch",
+     "dexter_deshawn_off_the_grid"
+    ]
+   },
+   {
+    "method": "mutant",
+    "idea": "Mutant of Ladder S1 #5: V / Smasher / Dum Dum (RRY): V: Streetkid → Kerry Eurodyne: Axe, Attitude, Audience; cards re-fitted to the new RAM limits, keeping the parent's best performers.",
+    "name": "S4-04 Mutant (RYY)",
+    "listId": "9cd614c8ad8e5bb0",
+    "reference": {
+     "name": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+     "listId": "550cfc2b7b685094",
+     "why": "best-parent"
+    },
+    "parents": [
+     "Ladder S1 #5: V / Smasher / Dum Dum (RRY)"
+    ],
+    "field": [
+     "BBG Cunningham Econ",
+     "GRY Trauma Team",
+     "Rainbow Fixer Stuff",
+     "RRB Wakako Midrange",
+     "RRG Dexter Midrange",
+     "RRY Smasher Aggro",
+     "YYB Rogue Gear",
+     "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+     "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+     "Smash the Curve",
+     "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+     "Ladder: V / Smasher / Saburo (RRG)",
+     "Ladder S1 #4: V / Padre / Jackie (RGG)"
+    ],
+    "first": {
+     "bot": "medium",
+     "seed0": 4700000,
+     "stageGames": 260,
+     "capStages": 5,
+     "verdict": "shown-worse",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": -0.142308,
+      "lower": -0.230785,
+      "upper": -0.05383,
+      "z": 3.357012,
+      "sd": 0.601009,
+      "deckWr": 0.482692,
+      "refWr": 0.625
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": -0.175,
+       "se": 0.112589
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": -0.05,
+       "se": 0.08734
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.175,
+       "se": 0.08688
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": 0.05,
+       "se": 0.107118
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.098384
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.081551
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": -0.3,
+       "se": 0.096077
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.081551
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.110651
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": -0.225,
+       "se": 0.104314
+      },
+      {
+       "opp": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+       "games": 40,
+       "mean": -0.2,
+       "se": 0.07338
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": -0.225,
+       "se": 0.083876
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 40,
+       "mean": 0,
+       "se": 0.101274
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": -0.134615,
+       "se": 0.035379
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": -0.15,
+       "se": 0.039138
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 11.516982,
+      "df": 12,
+      "p": 0.4856
+     }
+    },
+    "confirm": {
+     "bot": "hard",
+     "seed0": 4800000,
+     "stageGames": 260,
+     "capStages": 2,
+     "verdict": "shown-worse",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": -0.115385,
+      "lower": -0.166377,
+      "upper": -0.064393,
+      "z": 1.968596,
+      "sd": 0.590674,
+      "deckWr": 0.455769,
+      "refWr": 0.571154
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.103698
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": -0.225,
+       "se": 0.07585
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.175,
+       "se": 0.08688
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": 0.025,
+       "se": 0.091199
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.225,
+       "se": 0.091199
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": -0.05,
+       "se": 0.094394
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": 0.05,
+       "se": 0.08734
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.106217
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": -0.05,
+       "se": 0.100957
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": 0.05,
+       "se": 0.094394
+      },
+      {
+       "opp": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.102454
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": -0.225,
+       "se": 0.07585
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 40,
+       "mean": -0.375,
+       "se": 0.085391
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": -0.107692,
+       "se": 0.036351
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": -0.123077,
+       "se": 0.036975
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 25.196896,
+      "df": 12,
+      "p": 0.01399
+     }
+    },
+    "keepOut": "confirming",
+    "entered": false,
+    "words": "kept out: shown worse than Ladder S1 #5: V / Smasher / Dum Dum (RRY) (best parent) with the Hard bot (Medium: shown worse, −14.2 points [−23.1, −5.4] over 520 paired games (look 2 of 5); Hard: shown worse, −11.5 points [−16.6, −6.4] over 520 paired games (look 2 of 2))",
+    "list": "# S4-04 Mutant (RYY)\n\n// Legends (3)\n1 Adam Smasher: Ender of Legends\n1 Dum Dum: Maelstrom Triggerman\n1 Kerry Eurodyne: Axe, Attitude, Audience\n\n// Units (16)\n3 Augmented Negotiators\n1 Dexter DeShawn: One Last Chance\n3 6th Street Recruits\n3 Meredith Stout: Stone Cold Corpo\n3 Rockn' Rockerboy\n1 Jackie Welles: Ride or Die Choom\n2 Minotaur\n\n// Gears (6)\n2 Mantis Blades\n2 Satori: Sword of Saburo\n2 Zetatech Faceplate\n\n// Programs (18)\n2 Afterparty at Lizzie's\n2 All is Lost\n2 Industrial Assembly\n2 Safety Override\n3 Live with the Aftermath\n3 Over the Edge\n2 Shattered Memories\n2 Bootleg Black Sapphire Show",
+    "legends": [
+     "adam_smasher_ender_of_legends",
+     "dum_dum_maelstrom_triggerman",
+     "kerry_eurodyne_axe_attitude_audience"
+    ]
+   },
+   {
+    "method": "crossover",
+    "idea": "Crossover of Showdown Nov 29: Dexter / Jackie / Padre (RGG) × Smash the Curve (midrange): strongest Legends of both, cards ranked by format-wide impact.",
+    "refill": 1,
+    "name": "S4-10 Cross (GGG)",
+    "listId": "6acaf8c62453b8d5",
+    "reference": {
+     "name": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+     "listId": "58c0dce89f5900fd",
+     "why": "best-parent"
+    },
+    "parents": [
+     "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+     "Smash the Curve"
+    ],
+    "field": [
+     "BBG Cunningham Econ",
+     "GRY Trauma Team",
+     "Rainbow Fixer Stuff",
+     "RRB Wakako Midrange",
+     "RRG Dexter Midrange",
+     "RRY Smasher Aggro",
+     "YYB Rogue Gear",
+     "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+     "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+     "Smash the Curve",
+     "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+     "Ladder: V / Smasher / Saburo (RRG)",
+     "Ladder S1 #4: V / Padre / Jackie (RGG)"
+    ],
+    "first": {
+     "bot": "medium",
+     "seed0": 4700000,
+     "stageGames": 260,
+     "capStages": 5,
+     "verdict": "shown-worse",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": -0.119231,
+      "lower": -0.216507,
+      "upper": -0.021955,
+      "z": 3.357012,
+      "sd": 0.660775,
+      "deckWr": 0.421154,
+      "refWr": 0.540385
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": -0.275,
+       "se": 0.101195
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.106217
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.25,
+       "se": 0.099679
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.115401
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.1
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.05,
+       "se": 0.094394
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.091199
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": -0.2,
+       "se": 0.108604
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": 0,
+       "se": 0.118754
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": -0.05,
+       "se": 0.100957
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.110651
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": -0.225,
+       "se": 0.110288
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 40,
+       "mean": -0.05,
+       "se": 0.100957
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": -0.119231,
+       "se": 0.042091
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": -0.119231,
+       "se": 0.039918
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 9.409113,
+      "df": 12,
+      "p": 0.6687
+     }
+    },
+    "confirm": {
+     "bot": "hard",
+     "seed0": 4800000,
+     "stageGames": 260,
+     "capStages": 2,
+     "verdict": "shown-worse",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": -0.121154,
+      "lower": -0.177534,
+      "upper": -0.064773,
+      "z": 1.968596,
+      "sd": 0.65309,
+      "deckWr": 0.496154,
+      "refWr": 0.617308
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": -0.05,
+       "se": 0.107118
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.11209
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 40,
+       "mean": 0.025,
+       "se": 0.091199
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": -0.25,
+       "se": 0.117397
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 40,
+       "mean": -0.05,
+       "se": 0.112944
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.225,
+       "se": 0.115955
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.09732
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": -0.175,
+       "se": 0.08688
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.084353
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.103698
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.104697
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": -0.2,
+       "se": 0.096077
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.11209
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": -0.092308,
+       "se": 0.039635
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": -0.15,
+       "se": 0.041352
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 7.152935,
+      "df": 12,
+      "p": 0.848
+     }
+    },
+    "keepOut": "confirming",
+    "entered": false,
+    "words": "kept out: shown worse than Showdown Nov 29: Dexter / Jackie / Padre (RGG) (best parent) with the Hard bot (Medium: shown worse, −11.9 points [−21.7, −2.2] over 520 paired games (look 2 of 5); Hard: shown worse, −12.1 points [−17.8, −6.5] over 520 paired games (look 2 of 2))",
+    "list": "# S4-10 Cross (GGG)\n\n// Legends (3)\n1 Jackie Welles: Mama's Favorite\n1 Saburo Arasaka: Stubborn Patriarch\n1 Padre: Man of the Cross\n\n// Units (16)\n3 Corpo Security\n1 Valentino Street Racer\n2 Goro Takemura: Losing His Way\n1 Pacifica Netrunner\n3 Pepe Najarro: Working Doubles\n3 MaxTac AV\n1 Nadia: Fighting Through Grief\n2 Saul Bright: Stormrider\n\n// Gears (5)\n2 Riot Shield\n3 Overwatch: Panam's Gift\n\n// Programs (19)\n3 Peace Offering\n2 Synapse Burnout\n2 Corporate Surveillance\n2 Fool on the Hill\n2 Memory Relapse\n2 We Gotta Live Together\n3 Wild in the Streets\n3 (Don't Fear) The Reaper",
+    "legends": [
+     "jackie_welles_mama_s_favorite",
+     "saburo_arasaka_stubborn_patriarch",
+     "padre_man_of_the_cross"
+    ]
+   },
+   {
+    "method": "explorer",
+    "idea": "Explorer (control): untested Legends Saburo Arasaka / V / Goro Takemura, filled by role and curve templates from format-wide card impact. Topped up from 12 to 13 Units: -1 Fool on the Hill → +1 Placide: Voodoo Sentinel.",
+    "refill": 1,
+    "name": "S4-14 Explorer (BGG)",
+    "listId": "e3a58adb5addfe26",
+    "reference": {
+     "name": "YYB Rogue Gear",
+     "listId": "078ce02dba6dd2c0",
+     "why": "explorer"
+    },
+    "parents": [],
+    "field": [
+     "BBG Cunningham Econ",
+     "GRY Trauma Team",
+     "Rainbow Fixer Stuff",
+     "RRB Wakako Midrange",
+     "RRG Dexter Midrange",
+     "RRY Smasher Aggro",
+     "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+     "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+     "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+     "Smash the Curve",
+     "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+     "Ladder: V / Smasher / Saburo (RRG)",
+     "Ladder S1 #4: V / Padre / Jackie (RGG)"
+    ],
+    "first": {
+     "bot": "medium",
+     "seed0": 4700000,
+     "stageGames": 260,
+     "capStages": 5,
+     "verdict": "could-not-tell",
+     "looks": 5,
+     "judged": {
+      "games": 1300,
+      "mean": 0.012308,
+      "lower": -0.021999,
+      "upper": 0.046614,
+      "z": 2.031032,
+      "sd": 0.609018,
+      "deckWr": 0.406154,
+      "refWr": 0.393846
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 100,
+       "mean": 0.17,
+       "se": 0.063652
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 100,
+       "mean": 0.03,
+       "se": 0.068836
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 100,
+       "mean": -0.1,
+       "se": 0.059459
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 100,
+       "mean": 0.09,
+       "se": 0.057022
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 100,
+       "mean": -0.07,
+       "se": 0.060728
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 100,
+       "mean": -0.16,
+       "se": 0.054532
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 100,
+       "mean": 0.02,
+       "se": 0.058569
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 100,
+       "mean": 0.02,
+       "se": 0.056818
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 100,
+       "mean": -0.22,
+       "se": 0.06754
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 100,
+       "mean": 0.17,
+       "se": 0.062044
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 100,
+       "mean": 0.01,
+       "se": 0.050242
+      },
+      {
+       "opp": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+       "games": 100,
+       "mean": 0.16,
+       "se": 0.067749
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 100,
+       "mean": 0.04,
+       "se": 0.049072
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 650,
+       "mean": 0.050769,
+       "se": 0.023918
+      },
+      {
+       "first": 1,
+       "games": 650,
+       "mean": -0.026154,
+       "se": 0.02378
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 46.830572,
+      "df": 12,
+      "p": 0.000006591
+     }
+    },
+    "confirm": {
+     "bot": "hard",
+     "seed0": 4800000,
+     "stageGames": 260,
+     "capStages": 2,
+     "verdict": "could-not-tell",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": 0.032692,
+      "lower": -0.019602,
+      "upper": 0.084987,
+      "z": 1.968596,
+      "sd": 0.605759,
+      "deckWr": 0.426923,
+      "refWr": 0.394231
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": 0.075,
+       "se": 0.090494
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": 0.15,
+       "se": 0.098384
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.09732
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": 0.025,
+       "se": 0.097976
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 40,
+       "mean": 0.15,
+       "se": 0.104697
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.067463
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.095993
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.086232
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": 0.175,
+       "se": 0.100559
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": 0.175,
+       "se": 0.112589
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": 0,
+       "se": 0.062017
+      },
+      {
+       "opp": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+       "games": 40,
+       "mean": 0.05,
+       "se": 0.100957
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": 0.075,
+       "se": 0.109705
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": 0.053846,
+       "se": 0.039156
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": 0.011538,
+       "se": 0.035937
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 19.718686,
+      "df": 12,
+      "p": 0.07226
+     }
+    },
+    "keepOut": "confirming",
+    "entered": true,
+    "words": "entered: not shown worse than YYB Rogue Gear (explorer: the middle meta deck) (Medium: could not tell, +1.2 points [−2.2, +4.7] over 1,300 paired games (look 5 of 5); Hard: could not tell, +3.3 points [−2.0, +8.5] over 520 paired games (look 2 of 2))",
+    "list": "# S4-14 Explorer (BGG)\n\n// Legends (3)\n1 Saburo Arasaka: Stubborn Patriarch\n1 V: Corporate Exile\n1 Goro Takemura: Hands Unclean\n\n// Units (13)\n1 Field Operator\n2 Valentino Street Racer\n3 Pepe Najarro: Working Doubles\n1 Psycho Squad\n3 MaxTac AV\n3 Placide: Voodoo Sentinel\n\n// Gears (6)\n3 NetWatch Netdriver\n3 Overwatch: Panam's Gift\n\n// Programs (21)\n2 Corporate Surveillance\n2 Fool on the Hill\n2 Chrome Reverie\n2 Nocturne OP55 N1\n2 Memory Relapse\n3 Unlikely Bond\n2 We Gotta Live Together\n3 Wild in the Streets\n3 (Don't Fear) The Reaper",
+    "legends": [
+     "saburo_arasaka_stubborn_patriarch",
+     "v_corporate_exile",
+     "goro_takemura_hands_unclean"
+    ]
+   },
+   {
+    "method": "crossover",
+    "idea": "Crossover of Ladder S1 #3: Smasher / Dexter / Saburo (RRG) × Ladder S1 #4: V / Padre / Jackie (RGG) (control): strongest Legends of both, cards ranked by format-wide impact. Topped up from 12 to 13 Units: -1 Synapse Burnout → +1 Saul Bright: Stormrider.",
+    "refill": 1,
+    "name": "S4-09 Cross (RGG)",
+    "listId": "7c4e16e72cdc9c06",
+    "reference": {
+     "name": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+     "listId": "3c962618a3babce7",
+     "why": "best-parent"
+    },
+    "parents": [
+     "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+     "Ladder S1 #4: V / Padre / Jackie (RGG)"
+    ],
+    "field": [
+     "BBG Cunningham Econ",
+     "GRY Trauma Team",
+     "Rainbow Fixer Stuff",
+     "RRB Wakako Midrange",
+     "RRG Dexter Midrange",
+     "RRY Smasher Aggro",
+     "YYB Rogue Gear",
+     "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+     "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+     "Smash the Curve",
+     "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+     "Ladder: V / Smasher / Saburo (RRG)",
+     "Ladder S1 #4: V / Padre / Jackie (RGG)"
+    ],
+    "first": {
+     "bot": "medium",
+     "seed0": 4700000,
+     "stageGames": 260,
+     "capStages": 5,
+     "verdict": "shown-worse",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": -0.125,
+      "lower": -0.212863,
+      "upper": -0.037137,
+      "z": 3.357012,
+      "sd": 0.596837,
+      "deckWr": 0.425,
+      "refWr": 0.55
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.10853
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": -0.325,
+       "se": 0.09732
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": 0.025,
+       "se": 0.104314
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.083109
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": 0.05,
+       "se": 0.079663
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": -0.225,
+       "se": 0.083876
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.09732
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.095993
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.102454
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": -0.175,
+       "se": 0.08688
+      },
+      {
+       "opp": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.106217
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": -0.25,
+       "se": 0.069338
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.1
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": -0.130769,
+       "se": 0.037273
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": -0.119231,
+       "se": 0.036822
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 16.807313,
+      "df": 12,
+      "p": 0.1564
+     }
+    },
+    "confirm": {
+     "bot": "hard",
+     "seed0": 4800000,
+     "stageGames": 260,
+     "capStages": 2,
+     "verdict": "shown-worse",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": -0.094231,
+      "lower": -0.147872,
+      "upper": -0.040589,
+      "z": 1.968596,
+      "sd": 0.621364,
+      "deckWr": 0.509615,
+      "refWr": 0.603846
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": 0,
+       "se": 0.094733
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.09732
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": -0.325,
+       "se": 0.09732
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.097976
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.2,
+       "se": 0.102532
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.098384
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": 0.075,
+       "se": 0.090494
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": -0.05,
+       "se": 0.094394
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": 0.05,
+       "se": 0.079663
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.091638
+      },
+      {
+       "opp": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.110651
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.119762
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.09337
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": -0.134615,
+       "se": 0.039353
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": -0.053846,
+       "se": 0.037609
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 16.087071,
+      "df": 12,
+      "p": 0.1867
+     }
+    },
+    "keepOut": "confirming",
+    "entered": false,
+    "words": "kept out: shown worse than Ladder S1 #3: Smasher / Dexter / Saburo (RRG) (best parent) with the Hard bot (Medium: shown worse, −12.5 points [−21.3, −3.7] over 520 paired games (look 2 of 5); Hard: shown worse, −9.4 points [−14.8, −4.1] over 520 paired games (look 2 of 2))",
+    "list": "# S4-09 Cross (RGG)\n\n// Legends (3)\n1 V: Streetkid\n1 Jackie Welles: Mama's Favorite\n1 Saburo Arasaka: Stubborn Patriarch\n\n// Units (13)\n3 Corpo Security\n1 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n3 MaxTac AV\n3 Saul Bright: Stormrider\n\n// Gears (5)\n2 Satori: Sword of Saburo\n3 Overwatch: Panam's Gift\n\n// Programs (22)\n2 Peace Offering\n1 Synapse Burnout\n2 Corporate Surveillance\n2 Fool on the Hill\n2 Over the Edge\n3 Memory Relapse\n2 Shattered Memories\n2 We Gotta Live Together\n3 Wild in the Streets\n3 (Don't Fear) The Reaper",
+    "legends": [
+     "v_streetkid",
+     "jackie_welles_mama_s_favorite",
+     "saburo_arasaka_stubborn_patriarch"
+    ]
+   },
+   {
+    "method": "explorer",
+    "idea": "Explorer (aggro): untested Legends V / Sasha Yakovleva / Dexter DeShawn, filled by role and curve templates from format-wide card impact.",
+    "refill": 1,
+    "name": "S4-24 Explorer (RRB)",
+    "listId": "20308d8b955a62bf",
+    "reference": {
+     "name": "YYB Rogue Gear",
+     "listId": "078ce02dba6dd2c0",
+     "why": "explorer"
+    },
+    "parents": [],
+    "field": [
+     "BBG Cunningham Econ",
+     "GRY Trauma Team",
+     "Rainbow Fixer Stuff",
+     "RRB Wakako Midrange",
+     "RRG Dexter Midrange",
+     "RRY Smasher Aggro",
+     "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+     "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+     "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+     "Smash the Curve",
+     "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+     "Ladder: V / Smasher / Saburo (RRG)",
+     "Ladder S1 #4: V / Padre / Jackie (RGG)"
+    ],
+    "first": {
+     "bot": "medium",
+     "seed0": 4700000,
+     "stageGames": 260,
+     "capStages": 5,
+     "verdict": "could-not-tell",
+     "looks": 5,
+     "judged": {
+      "games": 1300,
+      "mean": 0.010769,
+      "lower": -0.02361,
+      "upper": 0.045148,
+      "z": 2.031032,
+      "sd": 0.61031,
+      "deckWr": 0.404615,
+      "refWr": 0.393846
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 100,
+       "mean": 0.18,
+       "se": 0.057525
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 100,
+       "mean": 0.08,
+       "se": 0.064636
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 100,
+       "mean": -0.02,
+       "se": 0.060269
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 100,
+       "mean": 0.14,
+       "se": 0.061987
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 100,
+       "mean": -0.09,
+       "se": 0.055222
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 100,
+       "mean": -0.12,
+       "se": 0.057349
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 100,
+       "mean": 0.01,
+       "se": 0.05945
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 100,
+       "mean": -0.01,
+       "se": 0.05945
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 100,
+       "mean": -0.17,
+       "se": 0.062044
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 100,
+       "mean": 0,
+       "se": 0.065134
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 100,
+       "mean": -0.03,
+       "se": 0.062692
+      },
+      {
+       "opp": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+       "games": 100,
+       "mean": 0.12,
+       "se": 0.065567
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 100,
+       "mean": 0.05,
+       "se": 0.053889
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 650,
+       "mean": 0.08,
+       "se": 0.025198
+      },
+      {
+       "first": 1,
+       "games": 650,
+       "mean": -0.058462,
+       "se": 0.0223
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 35.291357,
+      "df": 12,
+      "p": 0.0004567
+     }
+    },
+    "confirm": {
+     "bot": "hard",
+     "seed0": 4800000,
+     "stageGames": 260,
+     "capStages": 2,
+     "verdict": "could-not-tell",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": -0.032692,
+      "lower": -0.085261,
+      "upper": 0.019876,
+      "z": 1.968596,
+      "sd": 0.608932,
+      "deckWr": 0.361538,
+      "refWr": 0.394231
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": 0.1,
+       "se": 0.106217
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.089066
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.089066
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": 0.175,
+       "se": 0.106744
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.073271
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.083876
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.086232
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": 0.025,
+       "se": 0.104314
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.10853
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": 0.125,
+       "se": 0.102454
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.069798
+      },
+      {
+       "opp": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.11209
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.104314
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": 0.023077,
+       "se": 0.040391
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": -0.088462,
+       "se": 0.034675
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 14.006695,
+      "df": 12,
+      "p": 0.2999
+     }
+    },
+    "keepOut": "confirming",
+    "entered": true,
+    "words": "entered: not shown worse than YYB Rogue Gear (explorer: the middle meta deck) (Medium: could not tell, +1.1 points [−2.4, +4.5] over 1,300 paired games (look 5 of 5); Hard: could not tell, −3.3 points [−8.5, +2.0] over 520 paired games (look 2 of 2))",
+    "list": "# S4-24 Explorer (RRB)\n\n// Legends (3)\n1 V: Streetkid\n1 Sasha Yakovleva: Won't Let You Down\n1 Dexter DeShawn: Off the Grid\n\n// Units (19)\n2 La Llorona: Ghost of the Past\n2 Mox Inciters\n3 6th Street Recruits\n3 Meredith Stout: Stone Cold Corpo\n1 Psycho Squad\n3 Animals Wrecker\n2 Johnny Silverhand: Never Stop Fighting\n3 Placide: Voodoo Sentinel\n\n// Gears (3)\n1 Satori: Sword of Saburo\n2 NetWatch Netdriver\n\n// Programs (18)\n2 Bonnie and Clyde\n2 Chrome Reverie\n2 Nocturne OP55 N1\n2 Over the Edge\n2 Gunpoint Diplomacy\n2 Shattered Memories\n3 Unlikely Bond\n3 Carnage at the Colosseum",
+    "legends": [
+     "v_streetkid",
+     "sasha_yakovleva_won_t_let_you_down",
+     "dexter_deshawn_off_the_grid"
+    ]
+   },
+   {
+    "method": "counter",
+    "idea": "Counter to the top decks (Showdown Nov 29: Dexter / Jackie / Padre (RGG), RRG Dexter Midrange, Ladder S1 #3: Smasher / Dexter / Saburo (RRG)): merges Showdown Nov 29: Dexter / Jackie / Padre (RGG) (53% vs them) and Ladder S1 #5: V / Smasher / Dum Dum (RRY) (48%), keeping the cards that win games for each.",
+    "refill": 2,
+    "name": "S4-13 Counter (GGY)",
+    "listId": "052dde695364c0f4",
+    "reference": {
+     "name": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+     "listId": "58c0dce89f5900fd",
+     "why": "best-parent"
+    },
+    "parents": [
+     "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+     "Ladder S1 #5: V / Smasher / Dum Dum (RRY)"
+    ],
+    "field": [
+     "BBG Cunningham Econ",
+     "GRY Trauma Team",
+     "Rainbow Fixer Stuff",
+     "RRB Wakako Midrange",
+     "RRG Dexter Midrange",
+     "RRY Smasher Aggro",
+     "YYB Rogue Gear",
+     "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+     "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+     "Smash the Curve",
+     "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+     "Ladder: V / Smasher / Saburo (RRG)",
+     "Ladder S1 #4: V / Padre / Jackie (RGG)"
+    ],
+    "first": {
+     "bot": "medium",
+     "seed0": 4700000,
+     "stageGames": 260,
+     "capStages": 5,
+     "verdict": "shown-worse",
+     "looks": 3,
+     "judged": {
+      "games": 780,
+      "mean": -0.079487,
+      "lower": -0.142989,
+      "upper": -0.015985,
+      "z": 2.68028,
+      "sd": 0.661689,
+      "deckWr": 0.475641,
+      "refWr": 0.555128
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 60,
+       "mean": -0.25,
+       "se": 0.087737
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 60,
+       "mean": -0.016667,
+       "se": 0.07699
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 60,
+       "mean": -0.033333,
+       "se": 0.082224
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 60,
+       "mean": -0.083333,
+       "se": 0.086657
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 60,
+       "mean": -0.066667,
+       "se": 0.09468
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 60,
+       "mean": 0,
+       "se": 0.082339
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 60,
+       "mean": -0.083333,
+       "se": 0.068444
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 60,
+       "mean": -0.116667,
+       "se": 0.079161
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 60,
+       "mean": -0.083333,
+       "se": 0.09884
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 60,
+       "mean": -0.033333,
+       "se": 0.08883
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 60,
+       "mean": 0,
+       "se": 0.088936
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 60,
+       "mean": -0.2,
+       "se": 0.08165
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 60,
+       "mean": -0.066667,
+       "se": 0.091647
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 390,
+       "mean": -0.097436,
+       "se": 0.034854
+      },
+      {
+       "first": 1,
+       "games": 390,
+       "mean": -0.061538,
+       "se": 0.03212
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 9.202217,
+      "df": 12,
+      "p": 0.6866
+     }
+    },
+    "confirm": {
+     "bot": "hard",
+     "seed0": 4800000,
+     "stageGames": 260,
+     "capStages": 2,
+     "verdict": "shown-worse",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": -0.115385,
+      "lower": -0.171473,
+      "upper": -0.059297,
+      "z": 1.968596,
+      "sd": 0.649703,
+      "deckWr": 0.501923,
+      "refWr": 0.617308
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.109705
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": 0,
+       "se": 0.101274
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 40,
+       "mean": 0.075,
+       "se": 0.103698
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": -0.25,
+       "se": 0.093026
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.091638
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.2,
+       "se": 0.114354
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.090494
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.084353
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.109705
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.11767
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": -0.175,
+       "se": 0.106744
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": -0.2,
+       "se": 0.096077
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.114284
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": -0.123077,
+       "se": 0.038548
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": -0.107692,
+       "se": 0.042035
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 9.18789,
+      "df": 12,
+      "p": 0.6878
+     }
+    },
+    "keepOut": "confirming",
+    "entered": false,
+    "words": "kept out: shown worse than Showdown Nov 29: Dexter / Jackie / Padre (RGG) (best parent) with the Hard bot (Medium: shown worse, −7.9 points [−14.3, −1.6] over 780 paired games (look 3 of 5); Hard: shown worse, −11.5 points [−17.1, −5.9] over 520 paired games (look 2 of 2))",
+    "list": "# S4-13 Counter (GGY)\n\n// Legends (3)\n1 Jackie Welles: Mama's Favorite\n1 Dum Dum: Maelstrom Triggerman\n1 Padre: Man of the Cross\n\n// Units (16)\n1 Corpo Security\n3 Augmented Negotiators\n2 Gilded Matón\n1 Goro Takemura: Losing His Way\n3 Pepe Najarro: Working Doubles\n1 MaxTac AV\n3 Rockn' Rockerboy\n2 Saul Bright: Stormrider\n\n// Gears (6)\n3 Zetatech Faceplate\n3 Overwatch: Panam's Gift\n\n// Programs (18)\n2 Afterparty at Lizzie's\n2 Synapse Burnout\n2 Corporate Surveillance\n2 Fool on the Hill\n2 Memory Relapse\n2 We Gotta Live Together\n3 Wild in the Streets\n3 (Don't Fear) The Reaper",
+    "legends": [
+     "jackie_welles_mama_s_favorite",
+     "dum_dum_maelstrom_triggerman",
+     "padre_man_of_the_cross"
+    ]
+   },
+   {
+    "method": "mutant",
+    "idea": "Mutant of Showdown Nov 29: Dexter / Jackie / Padre (RGG): Dexter DeShawn: Off the Grid → Yorinobu Arasaka: Embracing Destruction; cards re-fitted to the new RAM limits, keeping the parent's best performers.",
+    "refill": 2,
+    "name": "S4-05 Mutant (RGG)",
+    "listId": "f73bd6cdcb67142a",
+    "reference": {
+     "name": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+     "listId": "58c0dce89f5900fd",
+     "why": "best-parent"
+    },
+    "parents": [
+     "Showdown Nov 29: Dexter / Jackie / Padre (RGG)"
+    ],
+    "field": [
+     "BBG Cunningham Econ",
+     "GRY Trauma Team",
+     "Rainbow Fixer Stuff",
+     "RRB Wakako Midrange",
+     "RRG Dexter Midrange",
+     "RRY Smasher Aggro",
+     "YYB Rogue Gear",
+     "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+     "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+     "Smash the Curve",
+     "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+     "Ladder: V / Smasher / Saburo (RRG)",
+     "Ladder S1 #4: V / Padre / Jackie (RGG)"
+    ],
+    "first": {
+     "bot": "medium",
+     "seed0": 4700000,
+     "stageGames": 260,
+     "capStages": 5,
+     "verdict": "shown-worse",
+     "looks": 4,
+     "judged": {
+      "games": 1040,
+      "mean": -0.050962,
+      "lower": -0.097809,
+      "upper": -0.004114,
+      "z": 2.289817,
+      "sd": 0.659789,
+      "deckWr": 0.497115,
+      "refWr": 0.548077
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 80,
+       "mean": -0.2375,
+       "se": 0.075982
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 80,
+       "mean": -0.075,
+       "se": 0.070655
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 80,
+       "mean": -0.0625,
+       "se": 0.069682
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 80,
+       "mean": -0.1375,
+       "se": 0.077017
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 80,
+       "mean": -0.0375,
+       "se": 0.078442
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 80,
+       "mean": 0,
+       "se": 0.066561
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 80,
+       "mean": -0.0125,
+       "se": 0.062879
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 80,
+       "mean": -0.0875,
+       "se": 0.06702
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 80,
+       "mean": 0.05,
+       "se": 0.083249
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 80,
+       "mean": 0.0125,
+       "se": 0.076501
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 80,
+       "mean": 0,
+       "se": 0.077541
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 80,
+       "mean": -0.05,
+       "se": 0.070934
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 80,
+       "mean": -0.025,
+       "se": 0.079506
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 520,
+       "mean": -0.065385,
+       "se": 0.029432
+      },
+      {
+       "first": 1,
+       "games": 520,
+       "mean": -0.036538,
+       "se": 0.028441
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 11.417411,
+      "df": 12,
+      "p": 0.4939
+     }
+    },
+    "confirm": {
+     "bot": "hard",
+     "seed0": 4800000,
+     "stageGames": 260,
+     "capStages": 2,
+     "verdict": "could-not-tell",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": -0.048077,
+      "lower": -0.103485,
+      "upper": 0.007331,
+      "z": 1.968596,
+      "sd": 0.641827,
+      "deckWr": 0.569231,
+      "refWr": 0.617308
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": 0.075,
+       "se": 0.109705
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": 0.025,
+       "se": 0.110288
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 40,
+       "mean": 0.075,
+       "se": 0.09732
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.10853
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 40,
+       "mean": -0.05,
+       "se": 0.112944
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.175,
+       "se": 0.118145
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.1
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.091199
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.07585
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.110288
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.098384
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": -0.1,
+       "se": 0.09337
+      },
+      {
+       "opp": "YYB Rogue Gear",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.091199
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": -0.034615,
+       "se": 0.038668
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": -0.061538,
+       "se": 0.040967
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 6.862359,
+      "df": 12,
+      "p": 0.8671
+     }
+    },
+    "keepOut": "confirming",
+    "entered": true,
+    "words": "entered: not shown worse than Showdown Nov 29: Dexter / Jackie / Padre (RGG) (best parent) by the Hard bot, which alone can keep a deck out (Medium: shown worse, −5.1 points [−9.8, −0.4] over 1,040 paired games (look 4 of 5); Hard: could not tell, −4.8 points [−10.3, +0.7] over 520 paired games (look 2 of 2))",
+    "list": "# S4-05 Mutant (RGG)\n\n// Legends (3)\n1 Yorinobu Arasaka: Embracing Destruction\n1 Jackie Welles: Mama's Favorite\n1 Padre: Man of the Cross\n\n// Units (16)\n3 Corpo Security\n1 Valentino Street Racer\n3 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n3 MaxTac AV\n1 Johnny Silverhand: Never Stop Fighting\n2 Saul Bright: Stormrider\n\n// Gears (5)\n2 Satori: Sword of Saburo\n3 Overwatch: Panam's Gift\n\n// Programs (19)\n2 Synapse Burnout\n2 Corporate Surveillance\n1 Fool on the Hill\n2 Over the Edge\n2 Memory Relapse\n2 Shattered Memories\n2 We Gotta Live Together\n3 Wild in the Streets\n3 (Don't Fear) The Reaper",
+    "legends": [
+     "yorinobu_arasaka_embracing_destruction",
+     "jackie_welles_mama_s_favorite",
+     "padre_man_of_the_cross"
+    ]
+   },
+   {
+    "method": "explorer",
+    "idea": "Explorer (midrange): untested Legends Adam Smasher / Yorinobu Arasaka / Panam Palmer, filled by role and curve templates from format-wide card impact.",
+    "refill": 3,
+    "name": "S4-18 Explorer (RRG)",
+    "listId": "e55cdbbeb6654211",
+    "reference": {
+     "name": "YYB Rogue Gear",
+     "listId": "078ce02dba6dd2c0",
+     "why": "explorer"
+    },
+    "parents": [],
+    "field": [
+     "BBG Cunningham Econ",
+     "GRY Trauma Team",
+     "Rainbow Fixer Stuff",
+     "RRB Wakako Midrange",
+     "RRG Dexter Midrange",
+     "RRY Smasher Aggro",
+     "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+     "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+     "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+     "Smash the Curve",
+     "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+     "Ladder: V / Smasher / Saburo (RRG)",
+     "Ladder S1 #4: V / Padre / Jackie (RGG)"
+    ],
+    "first": {
+     "bot": "medium",
+     "seed0": 4700000,
+     "stageGames": 260,
+     "capStages": 5,
+     "verdict": "could-not-tell",
+     "looks": 5,
+     "judged": {
+      "games": 1300,
+      "mean": 0.020769,
+      "lower": -0.013773,
+      "upper": 0.055311,
+      "z": 2.031032,
+      "sd": 0.613198,
+      "deckWr": 0.414615,
+      "refWr": 0.393846
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 100,
+       "mean": 0.12,
+       "se": 0.060769
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 100,
+       "mean": 0.08,
+       "se": 0.070611
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 100,
+       "mean": 0.01,
+       "se": 0.064346
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 100,
+       "mean": 0.18,
+       "se": 0.060935
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 100,
+       "mean": -0.01,
+       "se": 0.062757
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 100,
+       "mean": -0.1,
+       "se": 0.052223
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 100,
+       "mean": 0,
+       "se": 0.065134
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 100,
+       "mean": 0.02,
+       "se": 0.056818
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 100,
+       "mean": -0.16,
+       "se": 0.059831
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 100,
+       "mean": 0.02,
+       "se": 0.069602
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 100,
+       "mean": 0.05,
+       "se": 0.059246
+      },
+      {
+       "opp": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+       "games": 100,
+       "mean": 0.04,
+       "se": 0.061824
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 100,
+       "mean": 0.02,
+       "se": 0.044902
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 650,
+       "mean": 0.150769,
+       "se": 0.024208
+      },
+      {
+       "first": 1,
+       "games": 650,
+       "mean": -0.109231,
+       "se": 0.022797
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 25.316875,
+      "df": 12,
+      "p": 0.01347
+     }
+    },
+    "confirm": {
+     "bot": "hard",
+     "seed0": 4800000,
+     "stageGames": 260,
+     "capStages": 2,
+     "verdict": "could-not-tell",
+     "looks": 2,
+     "judged": {
+      "games": 520,
+      "mean": -0.015385,
+      "lower": -0.067601,
+      "upper": 0.036832,
+      "z": 1.968596,
+      "sd": 0.604857,
+      "deckWr": 0.378846,
+      "refWr": 0.394231
+     },
+     "byOpp": [
+      {
+       "opp": "BBG Cunningham Econ",
+       "games": 40,
+       "mean": 0.05,
+       "se": 0.112944
+      },
+      {
+       "opp": "GRY Trauma Team",
+       "games": 40,
+       "mean": 0.025,
+       "se": 0.097976
+      },
+      {
+       "opp": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.075,
+       "se": 0.090494
+      },
+      {
+       "opp": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+       "games": 40,
+       "mean": 0.025,
+       "se": 0.083876
+      },
+      {
+       "opp": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.097976
+      },
+      {
+       "opp": "Ladder: V / Smasher / Saburo (RRG)",
+       "games": 40,
+       "mean": -0.05,
+       "se": 0.094394
+      },
+      {
+       "opp": "RRB Wakako Midrange",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.083876
+      },
+      {
+       "opp": "RRG Dexter Midrange",
+       "games": 40,
+       "mean": 0.05,
+       "se": 0.100957
+      },
+      {
+       "opp": "RRY Smasher Aggro",
+       "games": 40,
+       "mean": -0.025,
+       "se": 0.115955
+      },
+      {
+       "opp": "Rainbow Fixer Stuff",
+       "games": 40,
+       "mean": 0.075,
+       "se": 0.103698
+      },
+      {
+       "opp": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+       "games": 40,
+       "mean": -0.125,
+       "se": 0.073271
+      },
+      {
+       "opp": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+       "games": 40,
+       "mean": -0.15,
+       "se": 0.084353
+      },
+      {
+       "opp": "Smash the Curve",
+       "games": 40,
+       "mean": 0.05,
+       "se": 0.100957
+      }
+     ],
+     "bySeat": [
+      {
+       "first": 0,
+       "games": 260,
+       "mean": 0.080769,
+       "se": 0.040289
+      },
+      {
+       "first": 1,
+       "games": 260,
+       "mean": -0.111538,
+       "se": 0.033543
+      }
+     ],
+     "heterogeneity": {
+      "chi2": 7.518931,
+      "df": 12,
+      "p": 0.8223
+     }
+    },
+    "keepOut": "confirming",
+    "entered": true,
+    "words": "entered: not shown worse than YYB Rogue Gear (explorer: the middle meta deck) (Medium: could not tell, +2.1 points [−1.4, +5.5] over 1,300 paired games (look 5 of 5); Hard: could not tell, −1.5 points [−6.8, +3.7] over 520 paired games (look 2 of 2))",
+    "list": "# S4-18 Explorer (RRG)\n\n// Legends (3)\n1 Adam Smasher: Ender of Legends\n1 Yorinobu Arasaka: Embracing Destruction\n1 Panam Palmer: Nomad Cavalry\n\n// Units (16)\n2 La Llorona: Ghost of the Past\n2 Valentino Street Racer\n3 6th Street Recruits\n3 Meredith Stout: Stone Cold Corpo\n1 MaxTac AV\n3 Animals Wrecker\n2 Yorinobu Arasaka: Steel Dragon\n\n// Gears (5)\n1 Mantis Blades\n2 Satori: Sword of Saburo\n2 Zetatech Berserk\n\n// Programs (19)\n2 Appetite for Destruction\n3 Bonnie and Clyde\n3 Over the Edge\n2 Gunpoint Diplomacy\n2 Memory Relapse\n2 Shattered Memories\n2 We Gotta Live Together\n3 Carnage at the Colosseum",
+    "legends": [
+     "adam_smasher_ender_of_legends",
+     "yorinobu_arasaka_embracing_destruction",
+     "panam_palmer_nomad_cavalry"
+    ]
+   }
+  ],
+  "refills": 7
+ },
+ "screen": {
+  "breedCount": 24,
+  "screenGames": 70,
+  "screened": [
+   {
+    "name": "S4-01 Mutant (RRG)",
+    "method": "mutant",
+    "wr": 0.6428571428571429,
+    "games": 70
+   },
+   {
+    "name": "S4-06 Mutant (RRY)",
+    "method": "mutant",
+    "wr": 0.5857142857142857,
+    "games": 70
+   },
+   {
+    "name": "S4-07 Cross (RRG)",
+    "method": "crossover",
+    "wr": 0.5857142857142857,
+    "games": 70
+   },
+   {
+    "name": "S4-02 Mutant (RGG)",
+    "method": "mutant",
+    "wr": 0.5571428571428572,
+    "games": 70
+   },
+   {
+    "name": "S4-19 Explorer (RRY)",
+    "method": "explorer",
+    "wr": 0.5571428571428572,
+    "games": 70
+   },
+   {
+    "name": "S4-20 Explorer (RRB)",
+    "method": "explorer",
+    "wr": 0.5428571428571428,
+    "games": 70
+   },
+   {
+    "name": "S4-08 Cross (RGG)",
+    "method": "crossover",
+    "wr": 0.5285714285714286,
+    "games": 70
+   },
+   {
+    "name": "S4-04 Mutant (RYY)",
+    "method": "mutant",
+    "wr": 0.4857142857142857,
+    "games": 70
+   },
+   {
+    "name": "S4-10 Cross (GGG)",
+    "method": "crossover",
+    "wr": 0.4857142857142857,
+    "games": 70
+   },
+   {
+    "name": "S4-14 Explorer (BGG)",
+    "method": "explorer",
+    "wr": 0.4857142857142857,
+    "games": 70
+   },
+   {
+    "name": "S4-09 Cross (RGG)",
+    "method": "crossover",
+    "wr": 0.4714285714285714,
+    "games": 70
+   },
+   {
+    "name": "S4-24 Explorer (RRB)",
+    "method": "explorer",
+    "wr": 0.45714285714285713,
+    "games": 70
+   },
+   {
+    "name": "S4-13 Counter (GGY)",
+    "method": "counter",
+    "wr": 0.44285714285714284,
+    "games": 70
+   },
+   {
+    "name": "S4-05 Mutant (RGG)",
+    "method": "mutant",
+    "wr": 0.42857142857142855,
+    "games": 70
+   },
+   {
+    "name": "S4-18 Explorer (RRG)",
+    "method": "explorer",
+    "wr": 0.42857142857142855,
+    "games": 70
+   },
+   {
+    "name": "S4-03 Mutant (RGG)",
+    "method": "mutant",
+    "wr": 0.4142857142857143,
+    "games": 70
+   },
+   {
+    "name": "S4-15 Explorer (BBY)",
+    "method": "explorer",
+    "wr": 0.4142857142857143,
+    "games": 70
+   },
+   {
+    "name": "S4-16 Explorer (BGG)",
+    "method": "explorer",
+    "wr": 0.4142857142857143,
+    "games": 70
+   },
+   {
+    "name": "S4-17 Explorer (BGG)",
+    "method": "explorer",
+    "wr": 0.4142857142857143,
+    "games": 70
+   },
+   {
+    "name": "S4-22 Explorer (RYY)",
+    "method": "explorer",
+    "wr": 0.4142857142857143,
+    "games": 70
+   },
+   {
+    "name": "S4-11 Cross (RRG)",
+    "method": "crossover",
+    "wr": 0.4,
+    "games": 70
+   },
+   {
+    "name": "S4-12 Cross (RGG)",
+    "method": "crossover",
+    "wr": 0.37142857142857144,
+    "games": 70
+   },
+   {
+    "name": "S4-23 Explorer (GYY)",
+    "method": "explorer",
+    "wr": 0.32857142857142857,
+    "games": 70
+   },
+   {
+    "name": "S4-21 Explorer (GYY)",
+    "method": "explorer",
+    "wr": 0.3,
+    "games": 70
+   }
+  ]
+ },
+ "standings": [
+  {
+   "name": "RRG Dexter Midrange",
+   "file": "meta-rrg-dexter-midrange.txt",
+   "kind": "meta",
+   "wr": 0.6590909090909091,
+   "isNew": false
+  },
+  {
+   "name": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+   "file": "import-showdown-2026-11-29-dexter-jackie-padre-rgg.txt",
+   "kind": "shared",
+   "wr": 0.5852272727272727,
+   "isNew": false
+  },
+  {
+   "name": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+   "file": "import-ladder-s1-5-v-smasher-dum-dum-rry.txt",
+   "kind": "shared",
+   "wr": 0.5852272727272727,
+   "isNew": false
+  },
+  {
+   "name": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+   "file": "import-showdown-2026-12-01-smasher-saburo-v-rrg.txt",
+   "kind": "shared",
+   "wr": 0.5852272727272727,
+   "isNew": false
+  },
+  {
+   "name": "S4-07 Cross (RRG)",
+   "file": "s4-07-cross-rrg.txt",
+   "kind": "original",
+   "wr": 0.5852272727272727,
+   "isNew": true
+  },
+  {
+   "name": "Smash the Curve",
+   "file": "RRG-smash-the-curve.txt",
+   "kind": "guide",
+   "wr": 0.5738636363636364,
+   "isNew": false
+  },
+  {
+   "name": "S4-05 Mutant (RGG)",
+   "file": "s4-05-mutant-rgg.txt",
+   "kind": "original",
+   "wr": 0.5625,
+   "isNew": true
+  },
+  {
+   "name": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+   "file": "import-ladder-s1-4-v-padre-jackie-rgg.txt",
+   "kind": "shared",
+   "wr": 0.5539772727272727,
+   "isNew": false
+  },
+  {
+   "name": "Showdown Dec 1: Jackie / Padre / V (RGG)",
+   "file": "import-showdown-2026-12-01-jackie-padre-v-rgg.txt",
+   "kind": "shared",
+   "wr": 0.5511363636363636,
+   "isNew": false
+  },
+  {
+   "name": "S4-02 Mutant (RGG)",
+   "file": "s4-02-mutant-rgg.txt",
+   "kind": "original",
+   "wr": 0.5482954545454546,
+   "isNew": true
+  },
+  {
+   "name": "Ladder: V / Smasher / Saburo (RRG)",
+   "file": "ladder-rrg-v-smasher-saburo.txt",
+   "kind": "ladder",
+   "wr": 0.5340909090909091,
+   "isNew": false
+  },
+  {
+   "name": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+   "file": "import-ladder-s1-3-smasher-dexter-saburo-rrg.txt",
+   "kind": "shared",
+   "wr": 0.53125,
+   "isNew": false
+  },
+  {
+   "name": "S4-19 Explorer (RRY)",
+   "file": "s4-19-explorer-rry.txt",
+   "kind": "original",
+   "wr": 0.5284090909090909,
+   "isNew": true
+  },
+  {
+   "name": "BBG Cunningham Econ",
+   "file": "meta-bbg-cunningham-econ.txt",
+   "kind": "meta",
+   "wr": 0.48863636363636365,
+   "isNew": false
+  },
+  {
+   "name": "RRY Smasher Aggro",
+   "file": "meta-rry-smasher-aggro.txt",
+   "kind": "meta",
+   "wr": 0.4772727272727273,
+   "isNew": false
+  },
+  {
+   "name": "S4-24 Explorer (RRB)",
+   "file": "s4-24-explorer-rrb.txt",
+   "kind": "original",
+   "wr": 0.4744318181818182,
+   "isNew": true
+  },
+  {
+   "name": "S4-20 Explorer (RRB)",
+   "file": "s4-20-explorer-rrb.txt",
+   "kind": "original",
+   "wr": 0.4318181818181818,
+   "isNew": true
+  },
+  {
+   "name": "S4-14 Explorer (BGG)",
+   "file": "s4-14-explorer-bgg.txt",
+   "kind": "original",
+   "wr": 0.42045454545454547,
+   "isNew": true
+  },
+  {
+   "name": "S4-18 Explorer (RRG)",
+   "file": "s4-18-explorer-rrg.txt",
+   "kind": "original",
+   "wr": 0.4119318181818182,
+   "isNew": true
+  },
+  {
+   "name": "YYB Rogue Gear",
+   "file": "meta-yyb-rogue-gear.txt",
+   "kind": "meta",
+   "wr": 0.4034090909090909,
+   "isNew": false
+  },
+  {
+   "name": "GRY Trauma Team",
+   "file": "meta-gry-trauma-team.txt",
+   "kind": "meta",
+   "wr": 0.36363636363636365,
+   "isNew": false
+  },
+  {
+   "name": "RRB Wakako Midrange",
+   "file": "meta-rrb-wakako-midrange.txt",
+   "kind": "meta",
+   "wr": 0.32954545454545453,
+   "isNew": false
+  },
+  {
+   "name": "Rainbow Fixer Stuff",
+   "file": "meta-rainbow-fixer-stuff.txt",
+   "kind": "meta",
+   "wr": 0.3153409090909091,
+   "isNew": false
+  }
+ ],
+ "leaderTop": [
+  {
+   "name": "S2-07 Explorer (RRB)",
+   "vsMeta": 0.7465986394557823,
+   "percentile": 100
+  },
+  {
+   "name": "S2-03 Cross (RGY)",
+   "vsMeta": 0.7295918367346939,
+   "percentile": 98
+  },
+  {
+   "name": "S1-01 Mutant (RRY)",
+   "vsMeta": 0.7142857142857143,
+   "percentile": 96
+  },
+  {
+   "name": "RRG Dexter Midrange",
+   "vsMeta": 0.7054398148148148,
+   "percentile": 94
+  },
+  {
+   "name": "S2-05 Counter (RRG)",
+   "vsMeta": 0.717687074829932,
+   "percentile": 92
+  },
+  {
+   "name": "S2-02 Mutant (RGG)",
+   "vsMeta": 0.708994708994709,
+   "percentile": 90
+  },
+  {
+   "name": "S1-03 Mutant (RBG)",
+   "vsMeta": 0.6997354497354498,
+   "percentile": 88
+  },
+  {
+   "name": "Ladder: V / Smasher / Saburo (RRG)",
+   "vsMeta": 0.6797235023041475,
+   "percentile": 86
+  },
+  {
+   "name": "S2-06 Counter (RGG)",
+   "vsMeta": 0.6802721088435374,
+   "percentile": 84
+  },
+  {
+   "name": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+   "vsMeta": 0.6650246305418719,
+   "percentile": 82
+  },
+  {
+   "name": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+   "vsMeta": 0.6600985221674877,
+   "percentile": 80
+  },
+  {
+   "name": "S4-07 Cross (RRG)",
+   "vsMeta": 0.6527093596059114,
+   "percentile": 78
+  }
+ ],
+ "ratingRun": "run-11",
+ "tuningField": [
+  "BBG Cunningham Econ",
+  "GRY Trauma Team",
+  "Rainbow Fixer Stuff",
+  "RRB Wakako Midrange",
+  "RRG Dexter Midrange",
+  "RRY Smasher Aggro",
+  "YYB Rogue Gear",
+  "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+  "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+  "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+  "Smash the Curve",
+  "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+  "Ladder: V / Smasher / Saburo (RRG)",
+  "Ladder S1 #4: V / Padre / Jackie (RGG)"
+ ],
+ "manifest": {
+  "schema": 1,
+  "runId": "season:2026-12-02T06:05:14.007Z:4000000",
+  "createdAt": "2026-12-02T06:05:14.007Z",
+  "purpose": "season",
+  "simVersion": 13,
+  "rulesVersion": "2026-10-29",
+  "faqVersion": "2026-11-09T15:28:32.570Z",
+  "errataVersion": null,
+  "bot": {
+   "level": "hard"
+  },
+  "decks": [
+   {
+    "id": "0b6272134a22585c",
+    "name": "BBG Cunningham Econ",
+    "file": "meta-bbg-cunningham-econ.txt"
+   },
+   {
+    "id": "3d6b0327f672d914",
+    "name": "GRY Trauma Team",
+    "file": "meta-gry-trauma-team.txt"
+   },
+   {
+    "id": "189f8a3b59f1117f",
+    "name": "Rainbow Fixer Stuff",
+    "file": "meta-rainbow-fixer-stuff.txt"
+   },
+   {
+    "id": "06552ee884386887",
+    "name": "RRB Wakako Midrange",
+    "file": "meta-rrb-wakako-midrange.txt"
+   },
+   {
+    "id": "d615ca2a4ad09bf8",
+    "name": "RRG Dexter Midrange",
+    "file": "meta-rrg-dexter-midrange.txt"
+   },
+   {
+    "id": "ee779ed4dea87217",
+    "name": "RRY Smasher Aggro",
+    "file": "meta-rry-smasher-aggro.txt"
+   },
+   {
+    "id": "078ce02dba6dd2c0",
+    "name": "YYB Rogue Gear",
+    "file": "meta-yyb-rogue-gear.txt"
+   },
+   {
+    "id": "58c0dce89f5900fd",
+    "name": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+    "file": "import-showdown-2026-11-29-dexter-jackie-padre-rgg.txt"
+   },
+   {
+    "id": "14317c50c6ff7a60",
+    "name": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
+    "file": "import-ladder-s1-3-smasher-dexter-saburo-rrg.txt"
+   },
+   {
+    "id": "550cfc2b7b685094",
+    "name": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
+    "file": "import-ladder-s1-5-v-smasher-dum-dum-rry.txt"
+   },
+   {
+    "id": "6ec722391d7c9d82",
+    "name": "Smash the Curve",
+    "file": "RRG-smash-the-curve.txt"
+   },
+   {
+    "id": "65f5f34a3783564e",
+    "name": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
+    "file": "import-showdown-2026-12-01-smasher-saburo-v-rrg.txt"
+   },
+   {
+    "id": "779315ff7aa233e2",
+    "name": "Ladder: V / Smasher / Saburo (RRG)",
+    "file": "ladder-rrg-v-smasher-saburo.txt"
+   },
+   {
+    "id": "3bb20c8187922721",
+    "name": "Ladder S1 #4: V / Padre / Jackie (RGG)",
+    "file": "import-ladder-s1-4-v-padre-jackie-rgg.txt"
+   },
+   {
+    "id": "a32762cac2547cc9",
+    "name": "Showdown Dec 1: Jackie / Padre / V (RGG)",
+    "file": "import-showdown-2026-12-01-jackie-padre-v-rgg.txt"
+   },
+   {
+    "id": "b26854b8e54dd557",
+    "name": "S4-07 Cross (RRG)",
+    "file": "s4-07-cross-rrg.txt"
+   },
+   {
+    "id": "d593de0a0c1c9195",
+    "name": "S4-02 Mutant (RGG)",
+    "file": "s4-02-mutant-rgg.txt"
+   },
+   {
+    "id": "9caef9e0528b71a8",
+    "name": "S4-19 Explorer (RRY)",
+    "file": "s4-19-explorer-rry.txt"
+   },
+   {
+    "id": "a2d36249a5892e92",
+    "name": "S4-20 Explorer (RRB)",
+    "file": "s4-20-explorer-rrb.txt"
+   },
+   {
+    "id": "e3a58adb5addfe26",
+    "name": "S4-14 Explorer (BGG)",
+    "file": "s4-14-explorer-bgg.txt"
+   },
+   {
+    "id": "42c4736fc1de7d5e",
+    "name": "S4-24 Explorer (RRB)",
+    "file": "s4-24-explorer-rrb.txt"
+   },
+   {
+    "id": "f73bd6cdcb67142a",
+    "name": "S4-05 Mutant (RGG)",
+    "file": "s4-05-mutant-rgg.txt"
+   },
+   {
+    "id": "e21030f7dbeb0cad",
+    "name": "S4-18 Explorer (RRG)",
+    "file": "s4-18-explorer-rrg.txt"
+   }
+  ],
+  "field": {
+   "mode": "season-4",
+   "deckIds": [
+    "0b6272134a22585c",
+    "3d6b0327f672d914",
+    "189f8a3b59f1117f",
+    "06552ee884386887",
+    "d615ca2a4ad09bf8",
+    "ee779ed4dea87217",
+    "078ce02dba6dd2c0",
+    "58c0dce89f5900fd",
+    "14317c50c6ff7a60",
+    "550cfc2b7b685094",
+    "6ec722391d7c9d82",
+    "65f5f34a3783564e",
+    "779315ff7aa233e2",
+    "3bb20c8187922721",
+    "a32762cac2547cc9",
+    "b26854b8e54dd557",
+    "d593de0a0c1c9195",
+    "9caef9e0528b71a8",
+    "a2d36249a5892e92",
+    "e3a58adb5addfe26",
+    "42c4736fc1de7d5e",
+    "f73bd6cdcb67142a",
+    "e21030f7dbeb0cad"
+   ]
+  },
+  "sample": {
+   "plannedGames": 4048,
+   "completedGames": 4048,
+   "gamesPerPair": 16
+  },
+  "seedBase": 4000000,
+  "seatPolicy": "alternate",
+  "trace": true,
+  "adoption": {
+   "rule": "evidence",
+   "minGainPp": 1,
+   "packageMinGainPp": 1,
+   "alpha": 0.05,
+   "correction": "obrien-fleming",
+   "lookZ": [
+    4.3326,
+    2.9631,
+    2.359,
+    2.0141
+   ],
+   "capStages": 4,
+   "minGames": 200,
+   "firstStage": 224,
+   "nominees": 1,
+   "cardsPerChange": 1,
+   "packagesPerChange": 1,
+   "futilityAfterStages": 2,
+   "futilityMaxGainPp": 0,
+   "untilSettled": {
+    "reach": 10000
+   }
+  },
+  "cardDataVersion": "fnv1a64:93e933351cc80262"
+ }
+}
