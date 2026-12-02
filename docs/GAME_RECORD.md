@@ -10,9 +10,11 @@ Code: `src/lib/gameRecord/` (pure: no Node APIs, so a page can load it): `notati
 `describe.ts` (what each option of an engine decision is, in record terms), `instrument.ts` (hooks on a running game,
 from outside the engine), `exporter.ts`, `replay.ts`, `compare.ts` (the round-trip check), `sample.ts` (hidden cards),
 `loose.ts` (records as people type them), `hide.ts` (a record with what a camera does not see hidden, for measuring),
-`coachCompare.ts` (the comparison with the coach and the bots), `show.ts` (the table before a line). Command line:
-`scripts/record.ts` (`npm run record`). Tests: `tests/game-record.test.ts`, `tests/game-record-compare.test.ts`,
-`tests/game-record-sample.test.ts`. Videos to type from: [VIDEO.md](VIDEO.md).
+`coachCompare.ts` (the comparison with the coach and the bots), `show.ts` (the table before a line), `simFile.ts`,
+`simImport.ts` and `simImportGame.ts` (a game from cyberpunk-tcg-sim.online), `recordReview.ts` and `recordFrames.ts`
+(the Game review of a record). Command line: `scripts/record.ts` (`npm run record`). Tests: `tests/game-record.test.ts`,
+`tests/game-record-compare.test.ts`, `tests/game-record-sample.test.ts`, `tests/sim-import.test.ts`,
+`tests/sim-import-ui.test.tsx`. Videos to type from: [VIDEO.md](VIDEO.md).
 
 ## A first look
 
@@ -227,6 +229,7 @@ npm run record -- draft <video id> --at mm:ss [--to mm:ss] [--format F] [--out F
 npm run record -- roundtrip [--games N] [--bot easy] [--seed N]
 npm run record -- compare <record file> [--seat p1|p2|both] [--bots medium,hard|none] [--seeds N | --samples N] [--seed N] [--bot-seed N] [--loose] [--pool ...] [--json] [--out FILE] [--force]
 npm run record -- show <record file> --line N [--seed N] [--loose] [--pool ...]
+npm run record -- import-sim <replay .json> [--out FILE] [--force]
 ```
 
 `export` prints the record (nothing is written without `--out`, and an existing file is replaced only with `--force`).
@@ -238,7 +241,9 @@ library decks and measures the round trip (below); it writes nothing. `compare` 
 with hidden cards is sampled: `check` deals 3 samples and says whether they replay and what was assumed, `compare` 5 (the
 report says which decisions were made with a hand partly dealt), `show` draws one. `--pool` names what a deck written `?`
 may hold: `library` (every library list, the default), `set` (the booster set, commoner cards likelier; the default when
-the header gives a sealed format) or a deck, per seat with `p1=`. `read` and `--loose` read a record as people type it.
+the header gives a sealed format) or a deck, per seat with `p1=`. Since 2026-12-01 `library` is the library lists whose
+Legends include every Legend the record shows for that seat (pooled; `legendPool` in `simImport.ts`), else every library
+list; the assumptions say which. `import-sim` is described under "A game from cyberpunk-tcg-sim.online". `read` and `--loose` read a record as people type it.
 `draft` prints an empty record with a timestamp per still frame of a video ([VIDEO.md](VIDEO.md)).
 `--help`; exit 2 on a bad command line.
 
@@ -464,6 +469,92 @@ because the rest of the game depends on where they are; a typed one writes `?` o
 first player starts with every Legend but the right-most spent. The sealed records of the tests (both timings, 0
 to 3 Legends) round-trip exactly. A constructed record has none of this and is, character for character, what it was (checked against
 the code before: three exports with the Easy, Medium and Hard bots).
+
+## A game from cyberpunk-tcg-sim.online
+
+That site saves a replay file of a finished game: JSON, `"format": "cyberpunk-tcg-replay"`, `"schemaVersion": 2`. The
+file's player can turn it into a record (`npm run record -- import-sim <file>`) or open it on Profile → Game history
+("Import a game from cyberpunk-tcg-sim.online…") and get the Game review of their own moves.
+
+**What the file holds.** The match (both players' names, ids, the times, the result and who saved it, `perspective`),
+the board as that player saw it before the first action (`timeline.initialSnapshot`), and one frame per action: who
+acted, a label ("Played Detonate", "Sold a card into Eddies", "Declared an attack", "Resolved an action", "Ended the
+turn"), and patches (`set`, `splice`, `delete`) that turn the board before it into the board after it. The board has the
+game's log (`history`, new lines spliced in at the top), and each side's hand, field (cards with `cardId`, spent, Gear),
+trash, Eddies (face down), Legends (`slotIndex` left to right, `cardId` once called), Gigs (size, value, who rolled it
+in), the fixer area, and hand and deck counts. The `cardId`s are our card ids.
+
+**What it hides.** The rival's hand and draws ("drew a card"), and both players' Legends until they are called. Sold
+cards, plays, attacks, steals, dice and discards are named for both. The file's own player's whole deck shows only in
+the last frame.
+
+**Reading it** (`simFile.ts`, `readSimText` / `readSimFile`) is reading untrusted input: the text, the frames (4,000),
+the patch operations (4,000 a frame, 200,000 in all), the values copied out and their depth are capped; a path may not
+name `__proto__`, `constructor` or `prototype`; another `format`, or a schema other than 2, is refused in one sentence (a
+newer one says so); a card id is kept only when it is ours (the others are listed, never used); every string goes through
+`cleanText`. The players' names are taken out at once: each log line has them replaced by `<p1>` / `<p2>` (the file's
+player1 and player2, our seats p1 and p2); of the match only the day it was played is kept, and the file's own player's
+deck name. Nothing is ever fetched (the file's card pictures, `/media/...`, are never requested).
+
+**Converting it** (`simImport.ts`, `convertSimGame`): our engine plays the game alongside the file, written by the
+exporter as it goes, so every line is one the replay reads back.
+
+- Main-phase actions, the mulligan and the die to roll in come from the frame's label and log lines. A "Resolved an
+  action" where a main-phase action is asked is an ability, of the card the log says was used.
+- **Choices inside effects are matched by the board.** At each main-phase action the game is copied and the action played
+  out in the copy, one answer at a time (depth first, the answers the log hints at first: a card or a Gig it names, the die
+  it rolled), up to that player's next main-phase action. An answer whose board (each side's field, Legends, trash and
+  Gigs by card, spent and owner, Eddies and spent Eddies, hand and deck sizes, the fixer area, and the file's own player's
+  hand by card) equals the file's board after one of the action's frames is taken, the latest frame first. So a question
+  our engine asks that the other site does not show (an optional part of an ability, which of a player's own two effects
+  resolves first) is answered the way that keeps the file's board.
+- Payments: the sources that leave the Eddies and Legends spent as the file shows them (written as `pays` lines only for a
+  seat that ever paid otherwise than the automatic pick). Dice: our engine's die is made to show the file's result.
+- Draws of the file's own player are the cards the log names; a card a mill, a reveal or a look puts in sight is the one
+  the file's board then shows.
+- The rival's hidden cards: their deck in the copy is the cards the file shows them use, then the likeliest cards of the
+  library lists with their Legends, then a card with no text (Psycho Squad), which a hidden draw takes first. When they use
+  a card their hand in our engine does not hold, it is put into one of their hidden cards and the game played again from
+  the start (about a dozen starts a game, half a second in all).
+- The record writes `?` for the rival's opening hand and draws, their Legends never called, and a card they took from
+  their hand or deck that the log does not name; the rival's deck is `?`. The header names the seats `you` and `rival`;
+  the file's own player's deck is its list (a Legend never called is taken from the library lists with the others, and
+  said so).
+- **Assumed, and what differs.** The conversion lists what it assumed (the rival's deck and where a reader fills it from,
+  Legends not shown, how payments and choices were matched) and, when an action's board matches none of its frames, the
+  first turn where our engine's board differs from the file's, in one sentence naming the part ("From turn 9 our engine's
+  board differs from the file's: p1's trash: ours …; the file's …"); it goes on from the nearest board. At the end our
+  engine's last board and result are compared with the file's.
+
+`import-sim` prints the record (nothing is written without `--out`, nothing replaced without `--force`), and on stderr the
+assumptions, the counts (main-phase actions read from the log, choices matched by the board, actions that matched no
+frame), the first difference, and whether 3 samples of the hidden cards replay; `check` and `compare` take the record as
+it is.
+
+**Measured** (2026-12-01): a real game saved there (kept out of the repository) converts in half a second with every
+board matched, our engine ends it as the file does, and its samples replay. On invented files (`tests/simFixture.ts`: games of our Easy bots written in that site's shape, so
+every hidden card is known), 5 of 10 converted with every board matched; the others parted where the rival's hidden cards
+decide what the public board shows (V: Streetkid's Call trashing three cards and taking one back to the hand, a search of
+the deck for a card the file never names), and said from which turn.
+
+**The Game review of a record.** A record's replay puts the recorded cards on a deck just before they are read and makes
+each die show its result, so the game can't be played from a seed and answers the way a practice game is. The reviewer
+takes a driver instead (`ReviewSpec.driver` in `src/ai/reviewer.ts`, `recordDriver` in `recordReview.ts`): the record's
+replay hands every decision to the review's agents with its hooks off and the state plain data, and the answer they give
+must be the record's. The oracle, the confirmation, the Hard check, the check to the end and the win-chance line (its
+points taken before each turn's start phase: after the mulligans and after each end phase) run unchanged on that replay;
+without a driver every review is as before. A bot game exported as a record is rated decision for decision like the same
+game from its seed (tested). The review worker takes `record` and `recordChance` jobs (`runRecordReview` /
+`runRecordChance` in `src/sim/gameReviewRun.ts`), and the board at each move is the record replayed with the visual
+replay's frames (`recordFrames.ts`). On that real game the review took 9 s and the win-chance line 9 s on one thread.
+
+**On the site** (Profile → Game history, `src/ui/components/SimImport.tsx`, lazy): the file is read and converted in the
+browser (`simImportGame.ts`), one sample of the rival's hidden cards is dealt (seed 1, their deck from the bundled library
+lists with their Legends), and the game is kept in this browser with its review (`src/lib/importedGames.ts`,
+`nct.importedGames.v1`, at most 12 games and 1.5 million characters, the oldest dropped first; never in the practice log,
+a profile figure, a bot statistic, a rating or a shared profile). Only the file's own player's seat is rated: the rival's
+hand was never seen, so the review plays one sample of it, and rating their moves would rate that guess; the screen says
+so, and its costliest move is yours. The list marks each game imported.
 
 ## Still to do
 
