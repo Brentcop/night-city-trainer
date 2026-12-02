@@ -18,7 +18,7 @@ import { recordReviewSpec } from '../src/lib/gameRecord/recordReview';
 import { replayRecord } from '../src/lib/gameRecord/replay';
 import { sampleRecord } from '../src/lib/gameRecord/sample';
 import { readSimFile, readSimText, SIM_LIMITS } from '../src/lib/gameRecord/simFile';
-import { convertSimGame, legendPool, resolveInline } from '../src/lib/gameRecord/simImport';
+import { convertSimGame, legendPool, nameList, namedReads, resolveInline } from '../src/lib/gameRecord/simImport';
 import { importSimGame, RIVAL_NOT_RATED } from '../src/lib/gameRecord/simImportGame';
 import { importedText, parseImported, IMPORTED_MAX } from '../src/lib/importedGames';
 import { runRecordChance, runRecordReview } from '../src/sim/recordReviewRun';
@@ -126,6 +126,29 @@ describe('converting to a record', () => {
       expect(again.ok).toBe(true);
       expect(again.state!.winner).toBe(inv.final.winner);
     }, 60_000);
+
+  it('reads a draw, a reveal or a mill wherever a log line says it', () => {
+    expect(namedReads('Psycho Squad won the fight with Mantis Blades equipped and <p1> drew Bonnie and Clyde.')).toEqual([{ seat: 0, verb: 'drew', ids: ['bonnie_and_clyde'], hidden: 0 }]);
+    expect(namedReads('<p2> discarded for Some Effect and drew 2 cards for 2 friendly face-up Legends.')).toEqual([{ seat: 1, verb: 'drew', ids: null, hidden: 2 }]);
+    expect(namedReads('<p1> drew Detonate with Dexter DeShawn: Off the Grid.')).toEqual([{ seat: 0, verb: 'drew', ids: ['detonate'], hidden: 0 }]);
+    expect(namedReads('<p2> revealed Mantis Blades, Three Mouths, One Desire with Fool on the Hill. <p1> chooses.')).toEqual([{ seat: 1, verb: 'revealed', ids: ['mantis_blades', 'three_mouths_one_desire'], hidden: 0 }]);
+    expect(namedReads('<p2> called a Legend by spending 1 Eddie. Padre: Man of the Cross was revealed.')).toEqual([]);
+    expect(namedReads('<p1> drew 6 opening cards.')).toEqual([{ seat: 0, verb: 'drew', ids: null, hidden: 0, opening: true }]);
+    expect(nameList('Bonnie and Clyde and Detonate')).toEqual(['bonnie_and_clyde', 'detonate']);
+    expect(nameList('Live with the Aftermath')).toEqual(['live_with_the_aftermath']);
+  });
+
+  it('steers a draw of the file’s player that the log names inside another line', async () => {
+    const seed = CLEAN[0]!;
+    const inv = await inventReplay(pairOf(seed), seed, ((seed - 500) % 2) as PlayerId, 'easy', { drawLine: (who, card) => `Something happened on the table and ${who} drew ${card}.` });
+    const r = readSimFile(fileOf(inv));
+    if (!r.ok) throw new Error(r.error);
+    expect(r.game.steps.some((s) => s.msgs.some((m) => /^Something happened .* drew /.test(m)))).toBe(true);
+    const c = await convertSimGame(r.game, { pool });
+    expect(c.difference).toBeNull();
+    expect(c.matched.unmatched).toBe(0);
+    expect(c.result.winner).toBe(inv.final.winner);
+  }, 60_000);
 
   it('says where our engine’s board parts from the file’s', async () => {
     const f = fileOf(await invent(CLEAN[0]!));

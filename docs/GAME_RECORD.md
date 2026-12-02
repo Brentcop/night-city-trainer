@@ -510,8 +510,12 @@ exporter as it goes, so every line is one the replay reads back.
   resolves first) is answered the way that keeps the file's board.
 - Payments: the sources that leave the Eddies and Legends spent as the file shows them (written as `pays` lines only for a
   seat that ever paid otherwise than the automatic pick). Dice: our engine's die is made to show the file's result.
-- Draws of the file's own player are the cards the log names; a card a mill, a reveal or a look puts in sight is the one
-  the file's board then shows.
+- Draws of the file's own player are the cards the log names, wherever a line names them (`namedReads`: "<p1> drew X.",
+  "… drew X with Y.", and inside another line, "… won the fight with Z equipped and <p1> drew X."; "drew 2 cards for …" is
+  two hidden draws), each for the player named last before the verb; a card a mill, a reveal or a look puts in sight is
+  the one a line says was revealed or milled, else the one the file's board then shows. A card a line says the rival
+  played or discarded (a reaction's Program too) is dealt to their hand first when it lacks it. Payments match Legends
+  by their place in the row as the game began, so a Legend gone solo leaves the others' places as they were.
 - The rival's hidden cards: their deck in the copy is the cards the file shows them use, then the likeliest cards of the
   library lists with their Legends, then a card with no text (Psycho Squad), which a hidden draw takes first. When they use
   a card their hand in our engine does not hold, it is put into one of their hidden cards and the game played again from

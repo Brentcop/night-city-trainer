@@ -46,7 +46,7 @@ export interface Invented {
 }
 
 /** Play a bot game and write it as that site's replay file seen from seat `me`. */
-export async function inventReplay(decks: [DeckList, DeckList], seed: number, me: PlayerId, bot = 'easy'): Promise<Invented> {
+export async function inventReplay(decks: [DeckList, DeckList], seed: number, me: PlayerId, bot = 'easy', o: { drawLine?: (who: string, card: string) => string } = {}): Promise<Invented> {
   const frames: Record<string, unknown>[] = [];
   const answers: string[] = [];
   let hist = 0;
@@ -113,7 +113,11 @@ export async function inventReplay(decks: [DeckList, DeckList], seed: number, me
   inst = instrument(g, {
     afterRead(p, kind, uids) {
       if (kind !== 'draw' || g.s.turn === 0) return;
-      for (const u of uids) say(p, p === me ? `drew ${disp(g.s.cards[u]!.defId)}.` : 'drew a card.');
+      for (const u of uids) {
+        const card = disp(g.s.cards[u]!.defId);
+        if (p === me && o.drawLine) buffer.push(o.drawLine(NAMES[p], card));
+        else say(p, p === me ? `drew ${card}.` : 'drew a card.');
+      }
     },
     die(gig) {
       say(gig.owner, `rolled d${gig.sides} for ${gig.value} and finished the Start Phase.`);

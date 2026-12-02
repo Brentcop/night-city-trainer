@@ -123,8 +123,12 @@ interface Facts {
   rolls: { seat: PlayerId; sides: number; value: number }[];
   /** draws in order: a card, or null for a hidden one */
   draws: { seat: PlayerId; id: string | null }[];
+  /** cards a line says were revealed or milled from a deck, in order */
+  shows: { seat: PlayerId; ids: string[] }[];
   sells: { seat: PlayerId; id: string }[];
   discards: { seat: PlayerId; id: string }[];
+  /** cards a line says were played ("<p2> played Synapse Burnout by spending 1 Legend."), a reaction's too */
+  plays: { seat: PlayerId; id: string }[];
   used: { seat: PlayerId; ids: string[] }[];
   /** the cards a "declared … attack" line names */
   attack: { seat: PlayerId; id: string | null; target: 'gigs' | string | null } | null;
@@ -133,8 +137,105 @@ interface Facts {
 const SEAT_RE = '<p([12])>';
 const seatOf = (s: string): PlayerId => (s === '1' ? 0 : 1);
 
+/** The cards a list names ("A, B and C"), a name with a comma or "and" in it kept whole; null when a part is not a card of ours. */
+export function nameList(text: string): string[] | null {
+  const one = cardByName(text);
+  if (one) return [one];
+  // split at every ", " and " and ", then take the longest run of pieces that is a card's name, with its own separators
+  const pieces: { word: string; sep: string }[] = [];
+  let rest = text;
+  for (;;) {
+    const m = rest.match(/, | and /);
+    if (!m) {
+      pieces.push({ word: rest, sep: '' });
+      break;
+    }
+    pieces.push({ word: rest.slice(0, m.index), sep: m[0] });
+    rest = rest.slice(m.index! + m[0].length);
+  }
+  const out: string[] = [];
+  for (let i = 0; i < pieces.length; ) {
+    let hit = -1;
+    for (let j = pieces.length; j > i && hit < 0; j--) {
+      const name = pieces
+        .slice(i, j)
+        .map((x, k) => x.word + (i + k < j - 1 ? x.sep : ''))
+        .join('');
+      const id = cardByName(name);
+      if (id) {
+        out.push(id);
+        hit = j;
+      }
+    }
+    if (hit < 0) return null;
+    i = hit;
+  }
+  return out.length ? out : null;
+}
+
+/** The cards a phrase names, a trailing clause cut off when needed ("X with Dexter DeShawn", "X from their deck"). */
+function namedObject(text: string): string[] | null {
+  const t = text.trim();
+  const whole = nameList(t);
+  if (whole) return whole;
+  const cuts = [...t.matchAll(/ (?:with|for|from|to|into|on|and) /g)].map((x) => x.index!).sort((a, b) => b - a);
+  for (const at of cuts) {
+    const ids = nameList(t.slice(0, at));
+    if (ids) return ids;
+  }
+  return null;
+}
+
+/** A draw, reveal or mill a log line says. */
+export interface NamedRead {
+  seat: PlayerId;
+  verb: 'drew' | 'revealed' | 'milled';
+  /** the cards named, in order (null: not named) */
+  ids: string[] | null;
+  /** cards drawn without a name ("drew a card", "drew 2 cards for 2 friendly face-up Legends") */
+  hidden: number;
+  /** the opening hand ("drew 6 opening cards"): read from the board */
+  opening?: true;
+}
+
+/**
+ * Every draw, reveal and mill a log line says, wherever in the line it stands ("… won the fight with Satori equipped and
+ * <p1> drew Bonnie and Clyde."), each the seat named last before its verb ("<p2> discarded … and drew 2 cards"). A
+ * Legend "was revealed" by a Call is not a read of the deck.
+ */
+export function namedReads(msg: string): NamedRead[] {
+  const out: NamedRead[] = [];
+  for (const m of msg.matchAll(/\b(drew|revealed|milled)\b ?/g)) {
+    const before = msg.slice(0, m.index);
+    if (/\bwas $/.test(before)) continue;
+    const seats = [...before.matchAll(/<p([12])>/g)];
+    const last = seats[seats.length - 1];
+    if (!last) continue;
+    const seat = seatOf(last[1]!);
+    const rest = msg.slice(m.index! + m[0].length);
+    const stop = rest.search(/\.(?:\s|$)|; /);
+    const obj = (stop < 0 ? rest : rest.slice(0, stop)).trim();
+    const verb = m[1] as NamedRead['verb'];
+    if (verb === 'drew') {
+      if (/^\d+ opening cards/.test(obj)) {
+        out.push({ seat, verb, ids: null, hidden: 0, opening: true });
+        continue;
+      }
+      const n = obj.match(/^(a|\d+) cards?\b/);
+      if (n) {
+        out.push({ seat, verb, ids: null, hidden: n[1] === 'a' ? 1 : Number(n[1]) });
+        continue;
+      }
+    }
+    const ids = namedObject(obj);
+    if (ids) out.push({ seat, verb, ids, hidden: 0 });
+    else if (verb === 'drew') out.push({ seat, verb, ids: null, hidden: 1 });
+  }
+  return out;
+}
+
 function factsOf(step: SimStep): Facts {
-  const f: Facts = { intent: { k: 'other' }, named: new Set(), gigs: new Set(), changes: new Set(), pays: [false, false], rolls: [], draws: [], sells: [], discards: [], used: [], attack: null };
+  const f: Facts = { intent: { k: 'other' }, named: new Set(), gigs: new Set(), changes: new Set(), pays: [false, false], rolls: [], draws: [], shows: [], sells: [], discards: [], plays: [], used: [], attack: null };
   const L = step.label;
   let m: RegExpMatchArray | null;
   if ((m = L.match(/^Played (.+)$/))) f.intent = { k: 'play', id: cardByName(m[1]!) };
@@ -160,20 +261,21 @@ function factsOf(step: SimStep): Facts {
       if (f.intent.k === 'sell') f.intent = { k: 'sell', id };
     }
     if ((m = msg.match(new RegExp(`^${SEAT_RE} rolled d(\\d+) for (\\d+)`)))) f.rolls.push({ seat: seatOf(m[1]!), sides: Number(m[2]), value: Number(m[3]) });
-    if ((m = msg.match(new RegExp(`^${SEAT_RE} drew (.+?)\\.?$`)))) {
-      const seat = seatOf(m[1]!);
-      const what = m[2]!.replace(/ with .+$/, '');
-      const n = what.match(/^(\d+) cards$/);
-      if (/opening cards/.test(what)) {
-        /* the opening hand: read from the board */
-      } else if (what === 'a card') f.draws.push({ seat, id: null });
-      else if (n) for (let i = 0; i < Number(n[1]); i++) f.draws.push({ seat, id: null });
-      else f.draws.push({ seat, id: cardByName(what) });
+    for (const r of namedReads(msg)) {
+      if (r.opening) continue; // the opening hand: read from the board
+      if (r.verb === 'drew') {
+        if (r.ids) for (const id of r.ids) f.draws.push({ seat: r.seat, id });
+        else for (let i = 0; i < r.hidden; i++) f.draws.push({ seat: r.seat, id: null });
+      } else if (r.ids) f.shows.push({ seat: r.seat, ids: r.ids });
     }
     if ((m = msg.match(new RegExp(`^${SEAT_RE} (?:played|called) .*by spending`)))) f.pays[seatOf(m[1]!)] = true;
     if ((m = msg.match(new RegExp(`^${SEAT_RE} discarded (.+?)\\.`)))) {
       const id = cardByName(m[2]!);
       if (id) f.discards.push({ seat: seatOf(m[1]!), id });
+    }
+    if ((m = msg.match(new RegExp(`^${SEAT_RE} played (.+?)(?: by spending| for free|\\.|$)`)))) {
+      const id = cardByName(m[2]!);
+      if (id) f.plays.push({ seat: seatOf(m[1]!), id });
     }
     if ((m = msg.match(new RegExp(`^${SEAT_RE} used (.+?) to `)))) f.used.push({ seat: seatOf(m[1]!), ids: cardsByName(m[2]!) });
     if ((m = msg.match(new RegExp(`^${SEAT_RE} declared a Gig attack with (.+?)\\.`)))) f.attack = { seat: seatOf(m[1]!), id: cardByName(m[2]!), target: 'gigs' };
@@ -300,6 +402,9 @@ interface Cursor {
   hidden: number;
   /** dice rolled so far (of all the file's rolls) */
   roll: number;
+  /** the frames whose named reveals and mills are being placed (their first), and how many are placed */
+  showWin: number;
+  showUsed: number;
 }
 
 interface Ctx {
@@ -314,6 +419,8 @@ interface Ctx {
   decks: [DeckList, DeckList];
   legends: [string[], string[]];
   pins: Map<number, string>;
+  /** each Legend's uid → its place in the row as the game began (laid out by arrange) */
+  legendSlot: Map<number, number>;
 }
 
 /** One play of the game alongside the file (a fresh start after each Restart). */
@@ -336,10 +443,11 @@ interface Run {
   hideNext: boolean;
 }
 
-const copyCursor = (c: Cursor): Cursor => ({ draws: [c.draws[0], c.draws[1]], hidden: c.hidden, roll: c.roll });
+const copyCursor = (c: Cursor): Cursor => ({ draws: [c.draws[0], c.draws[1]], hidden: c.hidden, roll: c.roll, showWin: c.showWin, showUsed: c.showUsed });
 
 /** The steering hooks of one game (the real one or a copy): known draws on top, the file's dice, the rival's hidden cards. */
-function hooksFor(ctx: Ctx, getGame: () => Game, cur: Cursor, slotOf: Map<number, number>, windowEnd: () => number): InstrumentHooks {
+function hooksFor(ctx: Ctx, getGame: () => Game, cur: Cursor, slotOf: Map<number, number>, win: () => [number, number]): InstrumentHooks {
+  const windowEnd = () => win()[1];
   const due = () => {
     const r = ctx.rolls[cur.roll];
     if (!r) return null;
@@ -388,9 +496,24 @@ function hooksFor(ctx: Ctx, getGame: () => Game, cur: Cursor, slotOf: Map<number
           for (const c of Object.values(g.s.cards)) if (c.owner === p && !['deck', 'eddies', 'legends', 'removed'].includes(c.zone) && (p === ctx.me || c.zone !== 'hand')) add(c.defId, -1);
         }
       }
+      // the cards the log names as revealed or milled in these frames, in order
+      const [from, end] = win();
+      if (cur.showWin !== from) {
+        cur.showWin = from;
+        cur.showUsed = 0;
+      }
+      const named = kind === 'draw' ? [] : ctx.facts.slice(from, end).flatMap((f) => f.shows.filter((x) => x.seat === p).flatMap((x) => x.ids));
       for (let t = 0; t < count; t++) {
         let want: string | null = null;
         let slot = -1;
+        if (kind !== 'draw' && cur.showUsed < named.length) {
+          const id = named[cur.showUsed]!;
+          if (bring(t, (x) => x === id)) {
+            cur.showUsed++;
+            shown.set(id, (shown.get(id) ?? 0) - 1);
+            continue;
+          }
+        }
         if (kind !== 'draw') {
           const id = [...shown.entries()].find(([x, k]) => k > 0 && deck.slice(t).some((u) => card(u).defId === x))?.[0];
           if (id && bring(t, (x) => x === id)) {
@@ -424,7 +547,7 @@ function hooksFor(ctx: Ctx, getGame: () => Game, cur: Cursor, slotOf: Map<number
 }
 
 /** Which source to pay with: the one that leaves the Eddies and Legends spent as the file shows them. */
-function payPick(g: Game, d: Decision, target: SimSide | null): number {
+function payPick(ctx: Ctx, g: Game, d: Decision, target: SimSide | null): number {
   if (!target) return 0;
   const ps = g.P(d.player);
   const spentEddies = ps.eddies.filter((u) => g.s.cards[u]!.spent).length;
@@ -433,8 +556,9 @@ function payPick(g: Game, d: Decision, target: SimSide | null): number {
   for (let i = 0; i < d.options.length; i++) {
     const u = d.options[i]!.uid;
     if (u === undefined) continue;
-    const slot = ps.legends.indexOf(u);
-    if (slot >= 0 && target.legends[slot]?.spent && !g.s.cards[u]!.spent) return i;
+    // a Legend by its place in the row as the game began (one gone solo leaves the row, and the places stay)
+    const slot = ctx.legendSlot.get(u);
+    if (slot !== undefined && target.legends.find((l) => l.slot === slot)?.spent && !g.s.cards[u]!.spent) return i;
   }
   return e >= 0 && spentEddies < ps.eddies.length ? e : 0;
 }
@@ -454,6 +578,7 @@ function innerCands(ctx: Ctx, g: Game, d: Decision, from: number, end: number): 
     f.changes.forEach((x) => changes.add(x));
     f.discards.forEach((x) => discards.add(x.id));
     if ((f.intent.k === 'call' || f.intent.k === 'play') && ctx.sim.steps[i]!.actor === d.player && f.intent.id) hinted.add(`${f.intent.k}:${f.intent.id}`);
+    for (const x of f.plays) if (x.seat === d.player) hinted.add(`play:${x.id}`);
   }
   const roll = isRollIn(d) ? ctx.rolls.find((r, k) => k >= 0 && r.seat === d.player && r.step >= from && r.step < end) : undefined;
   const score = (k: number): number => {
@@ -633,7 +758,7 @@ function rivalDeckOf(sim: SimGame, facts: Facts[], rival: PlayerId, pool: Likely
 
 async function attempt(ctx: Ctx, o: SimConvertOptions): Promise<{ run: Run; ex: Awaited<ReturnType<typeof exportGame>>; partial: string | null }> {
   const { sim, me, rival, facts } = ctx;
-  const run: Run = { cur: { draws: [0, 0], hidden: 0, roll: 0 }, slotOf: new Map(), ptr: 0, windowStart: 0, windowEnd: 0, queue: [], byState: 0, byLog: 0, unmatched: 0, difference: null, notes: [], hide: new Set(), hideNext: false };
+  const run: Run = { cur: { draws: [0, 0], hidden: 0, roll: 0, showWin: -1, showUsed: 0 }, slotOf: new Map(), ptr: 0, windowStart: 0, windowEnd: 0, queue: [], byState: 0, byLog: 0, unmatched: 0, difference: null, notes: [], hide: new Set(), hideNext: false };
   let game!: Game;
   let halted: string | null = null;
   const firstStep = facts.findIndex((f) => f.intent.k !== 'order');
@@ -656,7 +781,7 @@ async function attempt(ctx: Ctx, o: SimConvertOptions): Promise<{ run: Run; ex: 
       confirmsEndTurn: true,
       async decide(x: Game, q: Decision) {
         if (q.kind === 'action' || (q.kind === 'yesno' && q.tag === 'mulligan')) throw new Done();
-        if (q.kind === 'pay') return [payPick(x, q, payTarget(ctx, q.player, from, end))];
+        if (q.kind === 'pay') return [payPick(ctx, x, q, payTarget(ctx, q.player, from, end))];
         if (q.options.length <= 1) return q.min > 0 || q.options.length ? [0] : [];
         if (i < path.length) return [path[i++]!];
         const need = rivalNeed(x, q, from, end);
@@ -668,7 +793,7 @@ async function attempt(ctx: Ctx, o: SimConvertOptions): Promise<{ run: Run; ex: 
       },
     });
     cg = g.clone([agent(0), agent(1)]);
-    const inst = instrument(cg, hooksFor(ctx, () => cg, cur, slotOf, () => end));
+    const inst = instrument(cg, hooksFor(ctx, () => cg, cur, slotOf, () => [from, end]));
     try {
       const a = d.options[path[0]!]!.action as Action;
       if (a.type === 'pass') {
@@ -713,8 +838,9 @@ async function attempt(ctx: Ctx, o: SimConvertOptions): Promise<{ run: Run; ex: 
     }
     const end = nextAnchor(ctx, at, d.player);
     // a card the log says the rival discards in these frames, which their hand in our engine lacks: dealt to them first
+    const fromTrash = (id: string) => g.P(rival).trash.some((u) => g.s.cards[u]!.defId === id);
     for (let k = at; k < end; k++)
-      for (const x of facts[k]!.discards)
+      for (const x of [...facts[k]!.discards, ...facts[k]!.plays.filter((y) => !fromTrash(y.id))])
         if (x.seat === rival && !g.P(rival).hand.some((u) => g.s.cards[u]!.defId === x.id)) {
           const r = pinFor(ctx, run, g, x.id);
           if (r) throw r;
@@ -773,7 +899,7 @@ async function attempt(ctx: Ctx, o: SimConvertOptions): Promise<{ run: Run; ex: 
     }
     if (d.kind === 'action') return [await plan(g, d)];
     run.hideNext = false;
-    if (d.kind === 'pay') return [payPick(g, d, payTarget(ctx, d.player, run.windowStart, Math.max(run.windowStart + 1, run.windowEnd)))];
+    if (d.kind === 'pay') return [payPick(ctx, g, d, payTarget(ctx, d.player, run.windowStart, Math.max(run.windowStart + 1, run.windowEnd)))];
     if (d.options.length <= 1) return d.min > 0 || d.options.length ? [0] : [];
     let k: number;
     if (run.queue.length) k = run.queue.shift()!;
@@ -820,7 +946,7 @@ async function attempt(ctx: Ctx, o: SimConvertOptions): Promise<{ run: Run; ex: 
         }
         return false;
       },
-      ...hooksFor(ctx, () => game, run.cur, run.slotOf, () => run.windowEnd),
+      ...hooksFor(ctx, () => game, run.cur, run.slotOf, () => [run.windowStart, run.windowEnd]),
     },
   });
   return { run, ex, partial: halted };
@@ -839,6 +965,7 @@ function arrange(ctx: Ctx, run: Run, g: Game) {
     }
     laid.push(...pool);
     ps.legends = laid;
+    laid.forEach((u, i) => ctx.legendSlot.set(u, i));
     laid.forEach((u, i) => (s.cards[u]!.spent = p === s.first && i < 2));
     const all = [...ps.hand, ...ps.deck];
     const hand: number[] = [];
@@ -907,6 +1034,7 @@ export async function convertSimGame(sim: SimGame, o: SimConvertOptions): Promis
     decks: me === 0 ? [myDriver, theirs.deck] : [theirs.deck, myDriver],
     legends: me === 0 ? [myDriver.legends, theirs.deck.legends] : [theirs.deck.legends, myDriver.legends],
     pins: new Map(),
+    legendSlot: new Map(),
   };
   const empty: SimConversion = {
     ok: false,
