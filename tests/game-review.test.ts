@@ -31,8 +31,21 @@ import {
   MISTAKE_GIGS,
   RATING_INFO,
   rateMeasured,
+  rateChecked,
   rateOracle,
   ratingStep,
+  afterToEnd,
+  counts,
+  DECIDED_SHARE,
+  GAME_REVIEW_TO_END,
+  isCostly,
+  measuredAsNow,
+  moveToEnd,
+  REVIEW_MEASURE,
+  TO_END_POINTS,
+  toEndFlag,
+  toEndOf,
+  toEndVerdict,
   reviewCounts,
   rivalFollowUps,
   seatSummary,
@@ -418,6 +431,134 @@ describe('the stored record', () => {
   });
 });
 
+// ---------------------------------------------------------------------------------------------------- to the end
+describe('the check to the end (REVIEW_2026-12-01 R1): a Mistake or Blunder stays costly only when it shows in games won', () => {
+  const t = (worlds: number, best: number, made: number, se = 5) => ({ worlds, best, made, se });
+
+  it('kept from TO_END_POINTS (3) points of win chance, else no cost found; decided when both moves win at most 5% or at least 95%', () => {
+    expect([GAME_REVIEW_TO_END, TO_END_POINTS, DECIDED_SHARE]).toEqual([32, 3, 0.05]);
+    // the boundary at 3: exactly 3 in 100 is kept, 2.5 is not; in 32 games one more game (3.125 points) is kept, half a game is not
+    expect(toEndVerdict(t(100, 53, 50))).toBe('kept');
+    expect(toEndVerdict(t(100, 52.5, 50))).toBe('nocost');
+    expect(toEndVerdict(t(32, 20, 19))).toBe('kept');
+    expect(toEndVerdict(t(32, 19.5, 19))).toBe('nocost');
+    expect(toEndVerdict(t(32, 12, 12))).toBe('nocost');
+    expect(toEndVerdict(t(32, 10, 14))).toBe('nocost'); // the move made won more
+    // decided, whatever the gap: both lost at least 95% (1.6 games of 32 or fewer won), or both won at least 95%
+    expect(toEndVerdict(t(32, 1.5, 0))).toBe('decided');
+    expect(toEndVerdict(t(32, 32, 30.5))).toBe('decided');
+    expect(toEndVerdict(t(32, 2, 0))).toBe('kept'); // 2 of 32 is over 5%
+    expect(toEndOf(t(32, 20, 12, 7.5))).toEqual({ worlds: 32, best: 20, made: 12, gap: 25, se: 7.5, decided: false });
+  });
+
+  it('only a Mistake or Blunder is judged by it; a Slip, a close call or an unchecked move keeps its rating', () => {
+    expect(afterToEnd('mistake', t(32, 20, 10))).toBe('mistake');
+    expect(afterToEnd('blunder', t(32, 11, 11))).toBe('nocost');
+    expect(afterToEnd('mistake', t(32, 0, 0))).toBe('nocost');
+    expect(afterToEnd('mistake', undefined)).toBe('mistake');
+    expect(afterToEnd('slip', t(32, 11, 11))).toBe('slip');
+    expect(afterToEnd('close', t(32, 11, 11))).toBe('close');
+    const blunder = review({ regret: 130, raw: 130, se: 3, others: [[130, 3]] });
+    expect(rateOracle(blunder)).toBe('blunder');
+    expect(toEndFlag(blunder)).toBe(true);
+    expect(toEndFlag(review({ regret: 24, se: 4, others: [[24, 4]] }))).toBe(false); // a Slip is not checked
+    expect(rateChecked({ ...blunder, toEnd: t(32, 14, 13) })).toBe('blunder');
+    expect(rateChecked({ ...blunder, toEnd: t(32, 13, 13) })).toBe('nocost');
+    expect(counts('nocost')).toBe(true); // accuracy keeps its definition
+    expect(isCostly('nocost')).toBe(false);
+  });
+
+  // a flagged move as the review measures it: confirmed on fresh worlds and, a seat's one or two, checked with Hard (the same figures here)
+  const flagged = (o: Partial<DecisionReview> & Pick<DecisionReview, 'regret' | 'raw' | 'se'>) =>
+    review({ top: false, ...o, confirmed: 16, first: { regret: o.regret, raw: o.raw, se: o.se, gameLosing: false }, hard: { worlds: 16, regret: o.regret, raw: o.raw!, se: o.se!, gameLosing: false } });
+  // a game with a kept Mistake of the loser, a larger Blunder of the loser with no cost found to the end, and a rival
+  // Blunder in a decided game
+  const g: GameReview = {
+    version: 1,
+    seed: 3,
+    first: 0,
+    winner: 1,
+    reason: 'r',
+    turns: 9,
+    names: ['A', 'B'],
+    rollouts: 8,
+    seats: [],
+    timeline: [],
+    swings: [],
+    decisions: [
+      flagged({ seq: 0, at: 0, player: 0, turn: 2, regret: 60, raw: 60, se: 3, others: [[60, 3]], toEnd: t(32, 20, 13, 9.4) }),
+      flagged({ seq: 1, at: 1, player: 0, turn: 4, regret: 120, raw: 150, se: 4, others: [[150, 4]], toEnd: t(32, 9, 9, 6.2) }),
+      flagged({ seq: 2, at: 0, player: 1, turn: 5, regret: 120, raw: 140, se: 4, others: [[140, 4]], toEnd: t(32, 32, 31.5, 2.1) }),
+      review({ seq: 3, at: 2, player: 0, turn: 6, regret: 0, raw: 0, se: 0, top: true, others: [[80, 4]] }),
+    ],
+    ms: 5,
+    forced: [0, 0],
+    answers: [{ choices: [[0], [1], [0]], pay: false, order: false }, { choices: [[0]], pay: false, order: false }],
+  };
+
+  it('a move with no cost found is out of every costly count, the turning point and the lists, and still counts in accuracy', () => {
+    const rec = buildReviewRecord(g, [], { id: 'x', made: 'now' });
+    expect(rec.toEnd).toBe(GAME_REVIEW_TO_END);
+    expect(rec.moves.map((m) => m.r)).toEqual(['mistake', 'nocost', 'nocost', 'best']);
+    expect(rec.moves[0]!.ms!.e).toEqual([40, 26, 32, 940]);
+    expect(moveToEnd(rec.moves[1]!)).toEqual({ worlds: 32, best: 9, made: 9, gap: 0, se: 6.2, decided: false });
+    expect(moveToEnd(rec.moves[2]!)!.decided).toBe(true);
+    // accuracy as before: the gaps count (1.5 and 3 Gigs over three counted moves)
+    const s = seatSummary(rec.moves, 0);
+    expect(s.counted).toBe(3);
+    expect(s.accuracy).toBe(accuracyOf((1.5 + 3) / 3));
+    expect([s.n.mistake, s.n.blunder, s.n.nocost]).toEqual([1, 0, 1]);
+    // the practice log's counts (seven, in RATINGS order) and their words leave it out
+    expect(reviewCounts(rec).n).toEqual([0, 0, 1, 0, 0, 1, 0]);
+    expect(costlyText(reviewCounts(rec).n)).toBe('1 mistake');
+    // the turning point is the kept Mistake, not the larger gap that cost nothing found
+    expect(turningPoint(rec.moves, 1)?.seq).toBe(0);
+    expect(turningPoint(rec.moves.map((m) => (m.seq === 0 ? { ...m, r: 'best' as const } : m)), 1)).toBeNull();
+    // the rival's Blunder in a decided game is not a relevant rival move, a missed chance or a key moment
+    expect(rivalFollowUps(rec.moves, 0).size).toBe(0);
+    expect(listed(rec.moves[2]!, 0, null)).toBe(false);
+    expect(isKeyMoment(rec.moves[1]!, 0, null)).toBe(false);
+    // the words: what was found, the gap in games with its ±, never a cost figure for the move itself
+    expect(explain(rec.moves[0]!)).toBe(`The review preferred B. ${costSentence('review', 'mistake')} ${HARD_CHECK_TEXT} Played on to the end of the game 32 times each, the better move won 7 more of the 32 games than this move (± 3).`);
+    expect(explain(rec.moves[1]!)).toBe("No cost found when played to the end. The review's play-outs of a turn preferred B, but played on to the end of the game 32 times each, the better move won as many of the 32 games as this move (9). Not counted as a costly move.");
+    expect(explain(rec.moves[2]!)).toBe("Game already decided. The review's play-outs of a turn preferred B, but played on to the end of the game 32 times each, both moves won almost every time (the better move won 32, this move 31.5). Not counted as a costly move.");
+    expect(RATING_INFO.nocost.label).toBe('No cost found');
+    expect(ratingStep('nocost')).toBe(3.5);
+    // kept with the review and read back; re-rated under the same rules, the same record
+    expect(asReviewRecord(JSON.parse(JSON.stringify(rec)))).toEqual(rec);
+    expect(asReviewRecord({ ...rec, moves: rec.moves.map((m) => (m.seq === 0 ? { ...m, ms: { ...m.ms, e: [1, 2] } } : m)) })!.moves[0]!.ms).toBeUndefined();
+    const again = rerateRecord(rec);
+    expect(again.ok && again.rec).toEqual(rec);
+    // rated again under other rules from the kept measurements, with the same verdicts
+    const older = rerateRecord({ ...rec, rules: 5 });
+    expect(older.ok && older.rec.moves.map((m) => m.r)).toEqual(['mistake', 'nocost', 'nocost', 'best']);
+  });
+
+  it('a stored review without the check is never rated as if checked: it is run again', () => {
+    const rec = buildReviewRecord(g, [], { id: 'x', made: 'now' });
+    // a Mistake or Blunder with no check to the end kept: refused, the move named
+    const unchecked = { ...rec, rules: 5, moves: rec.moves.map((m) => (m.seq === 1 ? { ...m, ms: { ...m.ms!, e: undefined } } : m)) };
+    expect(rerateRecord(unchecked)).toMatchObject({ ok: false, why: 'unconfirmed', moves: [1] });
+    // a review of REVIEW_MEASURE 6 (before the check): measured another way, so stale whatever its moves keep
+    const { toEnd: _t, ...before } = { ...rec, measure: 6, rules: 5 };
+    expect(measuredAsNow(before)).toBe(false);
+    expect(measuredAsNow(rec)).toBe(true);
+    expect(measuredAsNow({ ...rec, toEnd: 16 })).toBe(false);
+    const store: Record<string, string> = {};
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => void (store[k] = v), removeItem: (k: string) => void delete store[k] });
+    try {
+      saveGameReview(before as typeof rec);
+      const back = loadGameReview('x', g.answers![0].choices)!;
+      expect(back.review).toBeUndefined();
+      expect(back.stale).toEqual(before);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(REVIEW_RULES).toBe(6);
+    expect(REVIEW_MEASURE).toBe(7);
+  });
+});
+
 // ---------------------------------------------------------------------------------------------------- a real game
 function anyDeck(name: string, colors: string[]): DeckList {
   const legends = CARDS.filter((c) => c.type === 'Legend' && colors.includes(c.color)).slice(0, 3).map((c) => c.id);
@@ -451,8 +592,8 @@ describe('a seeded game, reviewed as the browser and the CLI review it', () => {
     const me = new Recorder(makeTierBot('easy', 5));
     const played = await Game.create(decks, [me, makeTierBot('easy', 9, 'Bot')], { seed: 42, first: 0, log: false }).run();
     const spec: PracticeReviewSpec = { decks, seed: 42, first: 0, botLevel: 'easy', botSeed: 9, choices: me.choices };
-    const a = await runGameReview({ id: 'g', spec, coach: [], rollouts: 2, confirm: 2, hard: 2, made: 'm' });
-    const b = await runGameReview({ id: 'g', spec, coach: [], rollouts: 2, confirm: 2, hard: 2, made: 'm' });
+    const a = await runGameReview({ id: 'g', spec, coach: [], rollouts: 2, confirm: 2, hard: 2, toEnd: 2, made: 'm' });
+    const b = await runGameReview({ id: 'g', spec, coach: [], rollouts: 2, confirm: 2, hard: 2, toEnd: 2, made: 'm' });
     expect({ ...b, ms: 0 }).toEqual({ ...a, ms: 0 });
     expect(a.winner).toBe(played.winner);
     expect(a.turns).toBe(played.turn);
@@ -469,10 +610,10 @@ describe('a seeded game, reviewed as the browser and the CLI review it', () => {
     // with the coach's grade kept beside them; with another oracle seed, the same decisions are rated again
     const mine = a.moves.filter((m) => m.p === 0 && m.r !== 'unrated').slice(0, 2);
     const coach: CoachRating[] = mine.map((m, k) => ({ at: m.at, turn: m.turn, chose: 0, coach: k, chosen: 'Mine', best: 'Coach pick', why: 'Reason.', verdict: k ? 'mistake' : 'agree', gap: k ? 0.5 : 0, se: 0.1, alts: [[1, 0.05, 0.02]] }));
-    const sameSeed = await runGameReview({ id: 'g', spec, coach, rollouts: 2, confirm: 2, hard: 2, made: 'm' });
+    const sameSeed = await runGameReview({ id: 'g', spec, coach, rollouts: 2, confirm: 2, hard: 2, toEnd: 2, made: 'm' });
     expect(sameSeed.moves.map(({ said: _s, ...m }) => m)).toEqual(a.moves);
     expect(sameSeed.moves.filter((m) => m.said).map((m) => m.at)).toEqual(mine.map((m) => m.at));
-    const withCoach = await runGameReview({ id: 'g', spec, coach, rollouts: 2, confirm: 2, hard: 2, made: 'm', oracleSeed: 7 });
+    const withCoach = await runGameReview({ id: 'g', spec, coach, rollouts: 2, confirm: 2, hard: 2, toEnd: 2, made: 'm', oracleSeed: 7 });
     expect(withCoach.oracleSeed).toBe(7);
     expect(withCoach.moves.map((m) => `${m.p}:${m.at}`)).toEqual(a.moves.map((m) => `${m.p}:${m.at}`));
     const kept = withCoach.moves.find((x) => x.p === 0 && x.at === mine[0]!.at)!;
@@ -487,6 +628,46 @@ describe('a seeded game, reviewed as the browser and the CLI review it', () => {
     expect(f.at[0]).toHaveLength(me.choices.length);
     for (const m of a.moves) expect(f.at[m.p][m.at]).toBeGreaterThanOrEqual(-1);
     expect(f.at[0][f.at[0].length - 1]).toBeLessThan(f.data.frames.length);
+  }, 120_000);
+
+  it('plays every Mistake and Blunder of both seats on to the end: some stay costly, some show no cost (REVIEW_2026-12-01 R1)', async () => {
+    const decks: [DeckList, DeckList] = [anyDeck('A', ['Red', 'Yellow']), anyDeck('B', ['Blue', 'Green'])];
+    const me = new Recorder(makeTierBot('easy', 5));
+    await Game.create(decks, [me, makeTierBot('medium', 9, 'Bot')], { seed: 51, first: 0, log: false }).run();
+    const spec: PracticeReviewSpec = { decks, seed: 51, first: 0, botLevel: 'medium', botSeed: 9, choices: me.choices };
+    const checks: [number, number][] = [];
+    const rec = await runGameReview({ id: 'g', spec, coach: [], rollouts: 2, confirm: 2, hard: 2, toEnd: 8, made: 'm' }, (_n, _t, c) => void (c && checks.push(c)));
+    expect(rec.toEnd).toBe(8);
+    const checked = rec.moves.filter((m) => m.ms?.e);
+    // every Mistake and Blunder, and every move with no cost found, was played on to the end; nothing else was
+    for (const m of rec.moves) expect(!!m.ms?.e, `${m.seq} ${m.r}`).toBe(m.r === 'mistake' || m.r === 'blunder' || m.r === 'nocost');
+    expect(checked.every((m) => m.ms!.e![2] === 8)).toBe(true);
+    // at least one kept and one dropped, by the rule
+    const kept = checked.filter((m) => m.r === 'mistake' || m.r === 'blunder');
+    const dropped = checked.filter((m) => m.r === 'nocost');
+    expect(kept.length).toBeGreaterThan(0);
+    expect(dropped.length).toBeGreaterThan(0);
+    for (const m of kept) expect(moveToEnd(m)!.gap).toBeGreaterThanOrEqual(TO_END_POINTS);
+    for (const m of dropped) {
+      const t = moveToEnd(m)!;
+      expect(t.decided || t.gap < TO_END_POINTS).toBe(true);
+      expect(explain(m)).toMatch(/^(No cost found when played to the end|Game already decided)\./);
+    }
+    // both seats are checked the same way (this game has Mistakes and Blunders on both sides)
+    expect(new Set(checked.map((m) => m.p))).toEqual(new Set([0, 1]));
+    // the progress counted every checked move, from 0 to all of them
+    expect(checks[0]).toEqual([0, checked.length]);
+    expect(checks[checks.length - 1]).toEqual([checked.length, checked.length]);
+    // the turning point and the costly counts leave the dropped moves out; accuracy counts them
+    const tp = turningPoint(rec.moves, rec.winner);
+    expect(tp?.r).not.toBe('nocost');
+    const s0 = seatSummary(rec.moves, 0);
+    expect(s0.counted).toBe(rec.moves.filter((m) => m.p === 0 && counts(m.r)).length);
+    // the same review again, and rated again from its kept measurements, gives the same ratings
+    const again = await runGameReview({ id: 'g', spec, coach: [], rollouts: 2, confirm: 2, hard: 2, toEnd: 8, made: 'm' });
+    expect({ ...again, ms: 0 }).toEqual({ ...rec, ms: 0 });
+    const rerated = rerateRecord({ ...rec, rules: 5 });
+    expect(rerated.ok && rerated.rec.moves.map((m) => m.r)).toEqual(rec.moves.map((m) => m.r));
   }, 120_000);
 });
 
@@ -571,7 +752,7 @@ describe('mulligans are not rated (R3, 2026-11-25); Gig choices are graded (D25)
     const me = new Recorder(makeTierBot('easy', 5));
     await Game.create(decks, [me, makeTierBot('easy', 9, 'Bot')], { seed: 42, first: 0, log: false }).run();
     const spec: PracticeReviewSpec = { decks, seed: 42, first: 0, botLevel: 'easy', botSeed: 9, choices: me.choices };
-    const rec = await runGameReview({ id: 'g', spec, coach: [], rollouts: 2, confirm: 2, hard: 2, made: 'm' });
+    const rec = await runGameReview({ id: 'g', spec, coach: [], rollouts: 2, confirm: 2, hard: 2, toEnd: 2, made: 'm' });
     const mulligans = rec.moves.filter((m) => m.cat === 'mulligan');
     expect(mulligans.length).toBeGreaterThanOrEqual(1);
     for (const m of mulligans) {

@@ -3,13 +3,14 @@
 // rateOracle: the same noise test, never a second grade or "accuracy" of its own), the moves its play-outs liked least,
 // decision types and momentum. A recorded game that no longer replays is refused in a plain sentence. Gaps stay in Gigs
 // here on purpose (the measurement itself), with REVIEW_GIG_NOTE saying a Gig is not win chance; the Game review tab says
-// what a rating costs in win chance instead (src/lib/ratingCost.ts).
+// what a rating costs in win chance instead (src/lib/ratingCost.ts). A Mistake or Blunder played on to the end of the
+// game (DecisionReview.toEnd, since 2026-12-01) shows what that found, and the rating after it (rateChecked).
 import { useEffect, useState } from 'react';
 import type { DecisionReview, GameReview, SeatReview } from '../../ai/reviewer';
 import { DECIDED_EVAL, GIG_SWING } from '../../ai/eval';
-import { counts, lossOf, RATINGS, rateOracle, type Rating } from '../../lib/gameReview';
+import { counts, lossOf, RATINGS, rateChecked, toEndOf, type Rating } from '../../lib/gameReview';
 import { behindText, gapFigure, gapSize, shownLabel } from '../../lib/coachWords';
-import { failedText, REVIEW_GIG_NOTE } from '../../lib/reviewWords';
+import { failedText, REVIEW_GIG_NOTE, toEndProgressText } from '../../lib/reviewWords';
 import type { ReviewRequest } from '../../sim/review.worker';
 import { useReviewHost, WAITING_TEXT, type ReviewWorkerHost } from '../reviewWorkerHost';
 import { RatingPill } from './RatingPill';
@@ -44,14 +45,14 @@ export function FailedMoves({ moves, who }: { moves: readonly { seq: number; tur
  */
 function useReview(req: ReviewRequest | null, shared?: ReviewWorkerHost) {
   const host = useReviewHost(shared);
-  const [state, setState] = useState<{ progress: number; review?: GameReview; error?: string; refused?: string; busy: boolean; waiting?: boolean }>({ progress: 0, busy: false });
+  const [state, setState] = useState<{ progress: number; check?: [number, number]; review?: GameReview; error?: string; refused?: string; busy: boolean; waiting?: boolean }>({ progress: 0, busy: false });
   useEffect(() => {
     if (!req) return;
     setState({ progress: 0, busy: true, ...(host.busy ? { waiting: true } : {}) });
     return host.run(req, {
       start: () => setState({ progress: 0, busy: true }),
       reply: (m) => {
-        if ('progress' in m) setState((s) => ({ ...s, progress: m.progress }));
+        if ('progress' in m) setState((s) => ({ ...s, progress: m.progress, ...(m.check ? { check: m.check } : {}) }));
         else if ('review' in m) setState({ progress: m.review.decisions.length, review: m.review, busy: false });
         else if ('refused' in m) setState({ progress: 0, refused: m.refused, busy: false });
         else if ('error' in m) setState({ progress: 0, error: m.error, busy: false });
@@ -70,7 +71,7 @@ interface Rated {
   loss: number;
 }
 const rate = (d: DecisionReview): Rated => {
-  const r = rateOracle(d);
+  const r = rateChecked(d);
   return { d, r, loss: lossOf({ r, gap: gigs(d.regret) }) };
 };
 
@@ -90,7 +91,7 @@ export function ReviewPanel({ req, title, mySeat, expect, checked, host }: { req
   if (!st.review)
     return (
       <div className="review-busy">
-        <span className="spinner" /> {st.waiting ? WAITING_TEXT : `Reviewing… ${st.progress} decisions scored`}
+        <span className="spinner" /> {st.waiting ? WAITING_TEXT : st.check ? toEndProgressText(st.check[0], st.check[1]) : `Reviewing… ${st.progress} decisions scored`}
         <div className="small muted">Each move is compared with the alternatives by playing them out for about a turn.</div>
       </div>
     );
@@ -113,8 +114,8 @@ export function ReviewPanel({ req, title, mySeat, expect, checked, host }: { req
       )}
       {checked && (
         <p className="small muted">
-          Every move of your seat measured again by the review's play-outs, with costly moves confirmed on fresh worlds as on the Game review tab, in its
-          rating names. This view also plays out the coach's pick, so a move near a boundary can land one step apart from the Game review tab; that tab is the verdict kept
+          Every move of your seat measured again by the review's play-outs, with costly moves confirmed on fresh worlds and Mistakes and Blunders played on to the end
+          of the game as on the Game review tab, in its rating names. This view also plays out the coach's pick, so a move near a boundary can land one step apart from the Game review tab; that tab is the verdict kept
           with the game.
         </p>
       )}
@@ -137,7 +138,7 @@ export function ReviewPanel({ req, title, mySeat, expect, checked, host }: { req
 }
 
 function SeatCard({ s, you, rated }: { s: SeatReview; you?: boolean; rated: Rated[] }) {
-  const n = Object.fromEntries([...RATINGS, 'unclear', 'forced'].map((k) => [k, 0])) as Record<Rating, number>;
+  const n = Object.fromEntries([...RATINGS, 'nocost', 'unclear', 'forced', 'unrated'].map((k) => [k, 0])) as Record<Rating, number>;
   for (const x of rated) n[x.r]++;
   const counted = rated.filter((x) => counts(x.r));
   const avg = counted.length ? counted.reduce((a, x) => a + x.loss, 0) / counted.length : 0;
@@ -152,7 +153,7 @@ function SeatCard({ s, you, rated }: { s: SeatReview; you?: boolean; rated: Rate
           {s.gameLosing ? ` · ${s.gameLosing} that also lost more play-outs` : ''}
         </div>
         <div className="gr-counts">
-          {RATINGS.filter((k) => n[k] > 0).map((k) => (
+          {([...RATINGS, 'nocost'] as Rating[]).filter((k) => n[k] > 0).map((k) => (
             <RatingPill key={k} r={k} n={n[k]} />
           ))}
         </div>
@@ -243,9 +244,26 @@ function Categories({ seats, rated, names }: { seats: SeatReview[]; rated: Rated
   );
 }
 
-/** The moves these play-outs liked least: rated Slip or worse (outside the noise), biggest loss first. */
+/**
+ * What playing a Mistake or Blunder on to the end found (DecisionReview.toEnd), in this tab's plain figures: games won by
+ * each move and the gap in points of win chance with its paired standard error.
+ */
+export function ToEndFigures({ d }: { d: DecisionReview }) {
+  if (!d.toEnd) return null;
+  const t = toEndOf(d.toEnd);
+  const g = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
+  return (
+    <span className="small muted gr-to-end">
+      {' '}
+      · to the end: better move won {g(t.best)} of {t.worlds}, this move {g(t.made)} ({t.gap >= 0 ? '+' : '−'}
+      {Math.abs(t.gap).toFixed(1)} ± {t.se.toFixed(1)} points of win chance{t.decided ? ', game already decided' : ''})
+    </span>
+  );
+}
+
+/** The moves these play-outs liked least: rated Slip or worse (outside the noise), or no cost found to the end, biggest loss first. */
 function Costly({ r, rated }: { r: GameReview; rated: Rated[] }) {
-  const worst = rated.filter((x) => x.r === 'slip' || x.r === 'mistake' || x.r === 'blunder').sort((a, b) => b.loss - a.loss || (b.d.raw ?? b.d.regret) - (a.d.raw ?? a.d.regret)).slice(0, 6);
+  const worst = rated.filter((x) => x.r === 'slip' || x.r === 'mistake' || x.r === 'blunder' || x.r === 'nocost').sort((a, b) => b.loss - a.loss || (b.d.raw ?? b.d.regret) - (a.d.raw ?? a.d.regret)).slice(0, 6);
   if (!worst.length) return <p className="small">No move came out clearly behind the best one found (nothing rated Slip or worse).</p>;
   return (
     <div>
@@ -260,6 +278,7 @@ function Costly({ r, rated }: { r: GameReview; rated: Rated[] }) {
             </b>{' '}
             <span className="num neg">{behindText(gigs(d.raw ?? d.regret), d.se !== undefined ? gigs(d.se) : undefined)}</span>
             {d.gameLosing && <span className="verdict neg">lost more play-outs</span>}
+            <ToEndFigures d={d} />
           </li>
         ))}
       </ol>

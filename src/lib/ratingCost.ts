@@ -21,6 +21,13 @@
 // Blunder about 15 or 12. Not covered: a rating whose move or better move is a Call of a face-down Legend (it cannot be
 // played both ways), about a quarter of the sample.
 //
+// Since 2026-12-01 (docs/REVIEW_2026-12-01.md R1, reports/review-filter-2026-12-01.md) the review plays every Mistake and
+// Blunder on to the end of the game and keeps it costly only when the better move won 3 or more points of win chance
+// more (src/lib/gameReview.ts toEndVerdict). The review's Mistake and Blunder figures are the kept moves' costs, measured
+// on SIM_VERSION 13 with the Hard bot playing on to the end (RATING_COST_SOURCES.filter); its Slip figure and all the
+// coach's are the measurement of 2026-11-25 (RATING_COST_SOURCES.raised): the coach does not run that check, and Slips are
+// not checked. Each band names its own measurement (BandCost.source).
+//
 // Pure data and words, no imports: src/lib/gameReview.ts (the legend), src/lib/coachWords.ts and src/lib/reviewWords.ts
 // read it, and the review worker carries it.
 
@@ -28,6 +35,35 @@
 export type CostBand = 'slip' | 'mistake' | 'blunder';
 /** Who rated the move: the live coach during play, or the Game review after it. */
 export type CostInstrument = 'coach' | 'review';
+
+/** The measurements a band's cost comes from: what each was, when, on which simulator version and with which bot playing on. */
+export const RATING_COST_SOURCES = {
+  /** the measurement of 2026-11-25 behind the raised lines (the coach's bands and the review's Slip) */
+  raised: {
+    date: '2026-11-25',
+    simVersion: 9,
+    bot: 'hard',
+    games: 240,
+    report: 'reports/review-validity-2026-11-25.md',
+    /** the report's section with the figures of the current bands */
+    section: '## Raising the Mistake line',
+    /** the bands' lines in Gigs (src/lib/gameReview.ts MISTAKE_GIGS, BLUNDER_GIGS; tests/rating-cost.test.ts checks they agree) */
+    lines: { mistake: 1, blunder: 3 },
+  },
+  /** the review's Mistakes and Blunders kept by the check to the end (src/lib/gameReview.ts TO_END_POINTS) */
+  filter: {
+    date: '2026-12-01',
+    simVersion: 13,
+    bot: 'hard',
+    games: 133,
+    report: 'reports/review-filter-2026-12-01.md',
+    section: '## The costs',
+    lines: { mistake: 1, blunder: 3 },
+  },
+} as const;
+export type CostSourceKey = keyof typeof RATING_COST_SOURCES;
+/** The measurement of 2026-11-25 (the coach's bands and the review's Slip). */
+export const RATING_COST_SOURCE = RATING_COST_SOURCES.raised;
 
 export interface BandCost {
   /** mean gain of the recommended move over the move made, points of win chance (0–100 scale) */
@@ -38,33 +74,25 @@ export interface BandCost {
   /** ratings measured, and ratings of the band in the games */
   measured: number;
   ratings: number;
+  /** which measurement (RATING_COST_SOURCES) */
+  source: CostSourceKey;
 }
-
-/** The measurement: what it was, when, on which simulator version and with which bot playing on. */
-export const RATING_COST_SOURCE = {
-  date: '2026-11-25',
-  simVersion: 9,
-  bot: 'hard',
-  games: 240,
-  report: 'reports/review-validity-2026-11-25.md',
-  /** the report's section with the figures of the current bands */
-  section: '## Raising the Mistake line',
-  /** the bands' lines in Gigs (src/lib/gameReview.ts MISTAKE_GIGS, BLUNDER_GIGS; tests/rating-cost.test.ts checks they agree) */
-  lines: { mistake: 1, blunder: 3 },
-} as const;
 
 export const RATING_COST: Record<CostInstrument, Record<CostBand, BandCost>> = {
   coach: {
-    slip: { mean: 1.8, lo: -0.1, hi: 3.6, measured: 169, ratings: 343 },
-    mistake: { mean: 4.1, lo: 1.9, hi: 6.3, measured: 183, ratings: 726 },
-    blunder: { mean: 15.0, lo: 9.8, hi: 20.2, measured: 57, ratings: 437 },
+    slip: { mean: 1.8, lo: -0.1, hi: 3.6, measured: 169, ratings: 343, source: 'raised' },
+    mistake: { mean: 4.1, lo: 1.9, hi: 6.3, measured: 183, ratings: 726, source: 'raised' },
+    blunder: { mean: 15.0, lo: 9.8, hi: 20.2, measured: 57, ratings: 437, source: 'raised' },
   },
   review: {
-    slip: { mean: 1.1, lo: -1.1, hi: 3.4, measured: 141, ratings: 251 },
-    mistake: { mean: 7.4, lo: 4.9, hi: 9.9, measured: 151, ratings: 614 },
-    blunder: { mean: 12.0, lo: 7.1, hi: 16.9, measured: 58, ratings: 363 },
+    slip: { mean: 1.1, lo: -1.1, hi: 3.4, measured: 141, ratings: 251, source: 'raised' },
+    mistake: { mean: 10.0, lo: 7.2, hi: 12.6, measured: 130, ratings: 227, source: 'filter' },
+    blunder: { mean: 23.2, lo: 17.9, hi: 29.2, measured: 98, ratings: 126, source: 'filter' },
   },
 };
+
+/** The measurement a band's cost comes from. */
+export const costSource = (inst: CostInstrument, band: CostBand) => RATING_COST_SOURCES[RATING_COST[inst][band].source];
 
 const LABEL: Record<CostBand, string> = { slip: 'Slip', mistake: 'Mistake', blunder: 'Blunder' };
 
@@ -80,8 +108,8 @@ export function costWords(inst: CostInstrument, band: CostBand): string {
   return n === null ? 'often nothing measurable' : `about ${n}% win chance on average`;
 }
 
-/** How it was measured, for the end of a sentence: "when the Hard bot played on from them to the end (measured 2026-11-25)". */
-export const COST_MEASURED = `when the Hard bot played on from them to the end (measured ${RATING_COST_SOURCE.date})`;
+/** How a band's cost was measured, for the end of a sentence: "when the Hard bot played on from them to the end (measured 2026-11-25)". */
+export const costMeasured = (inst: CostInstrument, band: CostBand) => `when the Hard bot played on from them to the end (measured ${costSource(inst, band).date})`;
 
 /**
  * One sentence for a rated move: "Moves the review rates Mistake cost about 6% win chance on average when the Hard bot
@@ -91,7 +119,7 @@ export function costSentence(inst: CostInstrument, band: CostBand): string {
   const n = shownCost(inst, band);
   const who = inst === 'coach' ? 'the coach rates' : 'the review rates';
   const what = n === null ? 'often cost nothing measurable' : `cost about ${n}% win chance on average`;
-  return `Moves ${who} ${LABEL[band]} ${what} ${COST_MEASURED}.`;
+  return `Moves ${who} ${LABEL[band]} ${what} ${costMeasured(inst, band)}.`;
 }
 
 /** A short tag after a grade: "about 6% win chance" / "often costs nothing measurable". */
@@ -111,9 +139,19 @@ export function costLine(inst: CostInstrument): string {
 
 /**
  * A footnote naming the measurement: "What the coach's grades cost in win chance on average, when the Hard bot played on
- * from such moves to the end (measured 2026-11-25 on 240 bot games): Slip …, Mistake …, Blunder …."
+ * from such moves to the end (measured 2026-11-25 on 240 bot games): Slip …, Mistake …, Blunder …." When the bands come
+ * from more than one measurement, each is named after its bands.
  */
 export function costNote(inst: CostInstrument): string {
   const whose = inst === 'coach' ? "the coach's grades" : "the review's ratings";
-  return `What ${whose} cost in win chance on average, when the Hard bot played on from such moves to the end (measured ${RATING_COST_SOURCE.date} on ${RATING_COST_SOURCE.games} bot games): ${costLine(inst)}.`;
+  const bands: CostBand[] = ['slip', 'mistake', 'blunder'];
+  const keys = [...new Set(bands.map((b) => RATING_COST[inst][b].source))];
+  const named = (k: CostSourceKey) => `measured ${RATING_COST_SOURCES[k].date} on ${RATING_COST_SOURCES[k].games} bot games`;
+  if (keys.length === 1) return `What ${whose} cost in win chance on average, when the Hard bot played on from such moves to the end (${named(keys[0]!)}): ${costLine(inst)}.`;
+  const part = (b: CostBand) => {
+    const n = shownCost(inst, b);
+    return n === null ? `${LABEL[b]} often nothing measurable` : `${LABEL[b]} about ${n}%`;
+  };
+  const groups = keys.map((k) => `${bands.filter((b) => RATING_COST[inst][b].source === k).map(part).join(', ')} (${named(k)})`);
+  return `What ${whose} cost in win chance on average, when the Hard bot played on from such moves to the end: ${groups.join('; ')}.`;
 }

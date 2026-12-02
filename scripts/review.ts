@@ -21,7 +21,7 @@ import { GIG_SWING } from '../src/ai/eval';
 import type { ReviewJob } from './review-worker';
 import { COACHED_REPLAY_KIND, coachedReviewSpec, parseCoachedReplay } from '../src/lib/coachedReplay';
 import { reviewExpect } from '../src/lib/practiceReplays';
-import { coachRatingsFrom, RATING_INFO, RATINGS, rateOracle, seatSummary, turningName, turningPoint, type GameReviewRecord, type Rating } from '../src/lib/gameReview';
+import { coachRatingsFrom, RATING_INFO, RATINGS, rateChecked, seatSummary, turningName, turningPoint, type GameReviewRecord, type Rating } from '../src/lib/gameReview';
 import { explain, gapTag, moveName, saidText } from '../src/lib/reviewWords';
 import { shownLabel } from '../src/lib/coachWords';
 import { runGameReview } from '../src/sim/gameReviewRun';
@@ -243,13 +243,13 @@ export function aggregate(done: Done[]) {
       }
     }
   }
-  /** The Game review's ratings per bot (src/lib/gameReview.ts rateOracle; decisions reviewed before its fields count as far as they can). */
+  /** The Game review's ratings per bot (src/lib/gameReview.ts rateChecked: a Mistake or Blunder played on to the end that cost nothing found is No cost found; decisions reviewed before its fields count as far as they can). */
 function ratingsTable(rows: [string, DecisionReview[]][]): string[] {
-  const cols: Rating[] = [...RATINGS, 'unclear'];
+  const cols: Rating[] = [...RATINGS, 'nocost', 'unclear'];
   const out = [`| | ${cols.map((k) => RATING_INFO[k].label).join(' | ')} |`, `|---|${'---|'.repeat(cols.length)}`];
   for (const [k, ds] of rows) {
     const n = new Map<Rating, number>();
-    for (const d of ds) n.set(rateOracle(d), (n.get(rateOracle(d)) ?? 0) + 1);
+    for (const d of ds) n.set(rateChecked(d), (n.get(rateChecked(d)) ?? 0) + 1);
     out.push(`| ${k} | ${cols.map((c) => `${n.get(c) ?? 0} (${pc((n.get(c) ?? 0) / Math.max(1, ds.length))})`).join(' | ')} |`);
   }
   return out;
@@ -458,7 +458,7 @@ function gameReviewText(rec: GameReviewRecord): string {
   const lines = [`## Game review (${rec.rollouts} play-outs per candidate, oracle seed ${rec.oracleSeed})`, ''];
   for (const p of [rec.me, 1 - rec.me] as const) {
     const s = seatSummary(rec.moves, p as 0 | 1, rec.forced[p]);
-    lines.push(`${who(p)}: accuracy ${s.accuracy ?? '—'} over ${s.counted} counted moves; ${RATINGS.filter((k) => s.n[k]).map((k) => `${RATING_INFO[k].label} ${s.n[k]}`).join(', ')}${s.n.unclear ? `; no clear difference ${s.n.unclear}` : ''}`);
+    lines.push(`${who(p)}: accuracy ${s.accuracy ?? '—'} over ${s.counted} counted moves; ${RATINGS.filter((k) => s.n[k]).map((k) => `${RATING_INFO[k].label} ${s.n[k]}`).join(', ')}${s.n.nocost ? `; no cost found to the end ${s.n.nocost}` : ''}${s.n.unclear ? `; no clear difference ${s.n.unclear}` : ''}`);
   }
   const tp = turningPoint(rec.moves, rec.winner);
   lines.push(tp ? `${turningName(rec.winner)}: turn ${tp.turn}, ${who(tp.p)}: ${moveName(tp)} (${RATING_INFO[tp.r].label}, ${gapTag(tp)})` : 'No turning point.', '');

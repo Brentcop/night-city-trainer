@@ -8,7 +8,9 @@
 // second tab, "Play-out details", is the match reviewer's view of the same game in the same rating names. The dialog is
 // rendered at the document body, so the Play board's styles never reach it. A rating is never sized in Gigs on this tab:
 // a costly one says what moves of its band cost in win chance (src/lib/ratingCost.ts, docs/REVIEW_2026-11-25.md row 6);
-// the Gig thresholds are given once, under "What the ratings mean", and the gaps in Play-out details.
+// the Gig thresholds are given once, under "What the ratings mean", and the gaps in Play-out details. Since 2026-12-01
+// every Mistake and Blunder is also played on to the end of the game (docs/REVIEW_2026-12-01.md R1): one that shows no
+// cost there is "No cost found", out of the turning point, the costly lists and the counts (the progress says so while it runs).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -16,14 +18,17 @@ import {
   CAP_GIGS,
   CHECK_GIGS,
   CLOSE_GIGS,
+  GAME_REVIEW_TO_END,
   GIG,
   isKeyMoment,
   listed,
   MISTAKE_GIGS,
+  type Rating,
   RATING_INFO,
   RATINGS,
   rivalFollowUps,
   seatSummary,
+  TO_END_POINTS,
   turningName,
   turningPoint,
   type CoachRating,
@@ -35,7 +40,7 @@ import { currentRules, keepReview, loadGameReview } from '../../lib/gameReviewSt
 import { mySeat, practiceRequest, practiceSpec, replayVersionProblem, reviewExpect, type PracticeReplay } from '../../lib/practiceReplays';
 import { otherVersionText, replayedFromOtherVersion, sessionEnding } from '../../lib/practiceVerdict';
 import { reviewFrames, type ReviewFrames } from '../../lib/reviewFrames';
-import { ACCURACY_TEXT, costTagOf, explain, FOLLOW_TEXT, moveName, RERATED_TEXT, REVIEW_BASIS, REVIEW_RUNNING_TEXT, saidText, sameInstrumentText, staleText } from '../../lib/reviewWords';
+import { ACCURACY_TEXT, costTagOf, explain, FOLLOW_TEXT, moveName, NOT_TO_END_TEXT, RERATED_TEXT, REVIEW_BASIS, REVIEW_RUNNING_TEXT, saidText, sameInstrumentText, staleText, toEndProgressText } from '../../lib/reviewWords';
 import { shownLabel, verdictRating } from '../../lib/coachWords';
 import { costLine } from '../../lib/ratingCost';
 import type { ReviewRequest } from '../../sim/review.worker';
@@ -60,8 +65,11 @@ export interface GameReviewSource {
 }
 
 type RunState =
-  /** `waiting`: queued behind the other tab's review on the shared worker */
-  | { status: 'running'; decisions: number; turn: number; waiting?: boolean }
+  /**
+   * `waiting`: queued behind the other tab's review on the shared worker; `check`: Mistakes and Blunders being played on
+   * to the end, [checked, to check]
+   */
+  | { status: 'running'; decisions: number; turn: number; waiting?: boolean; check?: [number, number] }
   | { status: 'stopped' }
   | { status: 'error'; error: string }
   /** the game can't be replayed as it was played: `why` is a plain sentence; `stale`, a review kept from older rules */
@@ -108,7 +116,7 @@ function useGameReview(src: GameReviewSource, shared?: ReviewWorkerHost): { st: 
     const off = host.run(q, {
       start: () => setSt({ status: 'running', decisions: 0, turn: 0 }),
       reply: (m) => {
-        if ('progress' in m) setSt({ status: 'running', decisions: m.progress, turn: m.turn ?? 0 });
+        if ('progress' in m) setSt({ status: 'running', decisions: m.progress, turn: m.turn ?? 0, ...(m.check ? { check: m.check } : {}) });
         else if ('game' in m) {
           if (src.persist) keepReview(m.game, coach);
           setSt({ status: 'done', rec: m.game });
@@ -261,9 +269,22 @@ export function GameReviewView({ src, active = true, host }: { src: GameReviewSo
     return (
       <div className="review-busy" aria-live="polite">
         <span>
-          <span className="spinner" /> {st.waiting ? WAITING_TEXT : <>Reviewing… {st.decisions} decisions rated{st.turn ? `, turn ${st.turn}${src.turns ? ` of ${src.turns}` : ''}` : ''}</>}
+          <span className="spinner" />{' '}
+          {st.waiting ? (
+            WAITING_TEXT
+          ) : st.check ? (
+            toEndProgressText(st.check[0], st.check[1])
+          ) : (
+            <>
+              Reviewing… {st.decisions} decisions rated{st.turn ? `, turn ${st.turn}${src.turns ? ` of ${src.turns}` : ''}` : ''}
+            </>
+          )}
         </span>
-        {src.turns ? <progress max={src.turns} value={Math.min(st.turn, src.turns)} aria-label="Review progress by turn" /> : null}
+        {st.check ? (
+          <progress max={st.check[1]} value={st.check[0]} aria-label="Costly moves checked to the end" />
+        ) : src.turns ? (
+          <progress max={src.turns} value={Math.min(st.turn, src.turns)} aria-label="Review progress by turn" />
+        ) : null}
         <div className="small muted">{REVIEW_RUNNING_TEXT}</div>
         <div>
           <button type="button" className="ghost" onClick={stop}>
@@ -381,12 +402,13 @@ export function ReviewResult({ rec, replay, active = true, frames: given }: { re
         <summary>What the ratings mean</summary>
         <ul className="gr-legend">
           {/* Sharp and Inspired are listed only for an older review that has them (none given since 2026-11-25) */}
-          {[...RATINGS.filter((r) => (r !== 'sharp' && r !== 'inspired') || rec.moves.some((m) => m.r === r)), 'unclear' as const, 'unrated' as const].map((r) => (
+          {[...RATINGS.filter((r) => (r !== 'sharp' && r !== 'inspired') || rec.moves.some((m) => m.r === r)), 'nocost' as const, 'unclear' as const, 'unrated' as const].map((r) => (
             <li key={r}>
               <RatingPill r={r} /> {RATING_INFO[r].means}
             </li>
           ))}
         </ul>
+        <p className="muted gr-not-to-end">{NOT_TO_END_TEXT}</p>
         <p className="muted">
           How the ratings are set: each option is played out in {rec.rollouts} shared worlds and scored in Gigs, the bots' own unit of value (one Gig = {GIG} points of their
           evaluation), not Gigs on the board. A close call is under {CLOSE_GIGS} Gigs from the best move found or within 2 standard errors (a gap about the same in every
@@ -395,7 +417,9 @@ export function ReviewResult({ rec, replay, active = true, frames: given }: { re
           where, played on to the end, a move starts to cost win chance measurably: below {MISTAKE_GIGS} Gigs it did not on average. A Gig is not win chance, and a bigger gap is not reliably a costlier move, so the ratings
           above say what each band cost on average when the Hard bot played on from such moves to the end ({costLine('review')}), not their gap. Accuracy = 100 ×
           e^(−average Gigs lost per counted move), where moves inside the noise lose 0 and a loss counts at most {CAP_GIGS} Gigs. A Slip or worse is played out again on
-          fresh worlds before it is shown, and a side's one or two moves {CHECK_GIGS} Gigs or more behind again with the Hard bot playing on. Your moves and the rival's are rated the same
+          fresh worlds before it is shown, and a side's one or two moves {CHECK_GIGS} Gigs or more behind again with the Hard bot playing on. Then every Mistake and Blunder is played
+          on to the end of the game {GAME_REVIEW_TO_END} times, its better move and the move made in the same deals with the Medium bot on both sides: it stays costly only when the
+          better move won {TO_END_POINTS} or more games in 100 more and the game was not already decided, else it is No cost found (still counted in accuracy). Your moves and the rival's are rated the same
           way, by these play-outs; where the coach graded one of your moves during play, its grade is shown beside the review's for reference (the coach measured fewer
           play-outs, so the two can differ). The turning point is the losing side's costliest move.
         </p>
@@ -469,7 +493,7 @@ function SeatCard({ who, s, note }: { who: string; s: SeatSummary; note?: string
           {note ? ` (${note})` : ''}
         </div>
         <div className="gr-counts">
-          {RATINGS.filter((r) => s.n[r] > 0).map((r) => (
+          {([...RATINGS, 'nocost'] as Rating[]).filter((r) => s.n[r] > 0).map((r) => (
             <RatingPill key={r} r={r} n={s.n[r]} />
           ))}
         </div>

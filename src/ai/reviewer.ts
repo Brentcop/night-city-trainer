@@ -101,6 +101,24 @@ export interface DecisionReview {
    * Game review rates the move from these when they are present (src/lib/gameReview.ts oracleMeasured).
    */
   hard?: { worlds: number; regret: number; raw: number; se: number; gameLosing: boolean };
+  /**
+   * A Mistake or Blunder played on to the end of the game (ReviewOptions.toEnd, 2026-12-01, docs/REVIEW_2026-12-01.md R1):
+   * the best move found and the move made, each played to the end in the same `worlds` fresh worlds with the Medium bot
+   * on both seats. The Game review keeps the move costly only when the gap is large enough (src/lib/gameReview.ts
+   * toEndVerdict).
+   */
+  toEnd?: ToEndResult;
+}
+
+/** What playing the best move found and the move made on to the end of the game gave (DecisionReview.toEnd). */
+export interface ToEndResult {
+  worlds: number;
+  /** games won by the best move found, a tie counting half */
+  best: number;
+  /** games won by the move made, a tie counting half */
+  made: number;
+  /** paired standard error of (best − made) per world, points of win chance (0–100), to 0.01 */
+  se: number;
 }
 
 /**
@@ -216,6 +234,15 @@ const oracleBot = (seed: number): Agent => new HeuristicAgent({ lookahead: true,
  */
 const hardBot = (seed: number): Agent => {
   const { profiles, ...rest } = TIER_SETTINGS.hard;
+  return new HeuristicAgent({ ...rest, profiles: profiles === 'best' ? BEST_PROFILES : null, seed, quiet: true });
+};
+
+/**
+ * The bots a Mistake or Blunder is played on to the end with (ReviewOptions.toEnd): the Medium bot's own settings
+ * (src/ai/tiers.ts TIER_SETTINGS.medium), quiet like every play-out copy, as the check was measured (docs/REVIEW_2026-12-01.md R1).
+ */
+const mediumBot = (seed: number): Agent => {
+  const { profiles, ...rest } = TIER_SETTINGS.medium;
   return new HeuristicAgent({ ...rest, profiles: profiles === 'best' ? BEST_PROFILES : null, seed, quiet: true });
 };
 
@@ -450,6 +477,15 @@ export interface ReviewOptions {
    * ratings (docs/REVIEW_2026-11-25.md R2); capped at `maxFlags` a seat for its cost (reports/review-validity-2026-11-25.md).
    */
   hardCheck?: { worlds: number; maxFlags: number; flag: (d: DecisionReview) => boolean };
+  /**
+   * After the confirmation and the Hard check, every decision `flag` picks (the Game review's Mistakes and Blunders, both
+   * seats alike) is played on to the end of the game: the move made and the best one found, each in the same `worlds`
+   * fresh worlds with the Medium bot on both seats (DecisionReview.toEnd; docs/REVIEW_2026-12-01.md R1). The Gig oracle
+   * still finds the move and sets the bands; this only says whether the gap shows in games won.
+   */
+  toEnd?: { worlds: number; flag: (d: DecisionReview) => boolean };
+  /** the check to the end: called with 0 and the number of moves to check when it starts, then after each move */
+  onCheck?: (done: number, total: number) => void;
   /** called with the game's final state once it is over (the strict replay checks the position: src/sim/practiceReview.ts) */
   onEnd?: (s: GameState) => void;
 }
@@ -745,6 +781,40 @@ export interface ReviewSpec {
 class ReplayDone extends Error {}
 
 /**
+ * Replay a reviewed game from the seats' recorded answers (no bot thinks) and call `check` at each decision in `todo`
+ * (keyed `seat:at`), stopping once the last one is passed. Shared by the Hard check and the check to the end, which both
+ * run once the game is over.
+ */
+async function replayChecks(spec: ReviewSpec, ra: [ReviewAgent, ReviewAgent], todo: Map<string, DecisionReview>, check: (g: Game, d: Decision, a: ReviewAgent, at: number, rec: DecisionReview) => Promise<void>) {
+  if (!todo.size) return;
+  let left = todo.size;
+  const seat = (a: ReviewAgent): Agent => {
+    const script = new ScriptedAgent(a.name, a.answers, null, !!a.choosesPayment, !!a.choosesOrder, !!a.confirmsEndTurn);
+    let k = 0;
+    return {
+      name: a.name,
+      choosesPayment: a.choosesPayment,
+      choosesOrder: a.choosesOrder,
+      confirmsEndTurn: a.confirmsEndTurn,
+      decide: async (g: Game, d: Decision) => {
+        const at = k++;
+        const rec = todo.get(`${a.seat}:${at}`);
+        if (rec) {
+          await check(g, d, a, at, rec);
+          if (--left === 0) throw new ReplayDone();
+        }
+        return script.decide(g, d);
+      },
+    };
+  };
+  try {
+    await Game.create(spec.decks, [seat(ra[0]), seat(ra[1])], { seed: spec.seed, first: spec.first, log: false, blankEddies: spec.blankEddies }).run();
+  } catch (e) {
+    if (!(e instanceof ReplayDone)) throw e;
+  }
+}
+
+/**
  * ReviewOptions.hardCheck, once the game is over: in each reviewed seat whose costly ratings number 1 to `maxFlags`, its
  * costly main-phase moves and reactions are measured again with the Hard bot on both seats. The game is replayed from
  * the seats' recorded answers (no bot thinks) to each such decision, where the move made and the best one found are
@@ -761,33 +831,78 @@ async function hardChecks(spec: ReviewSpec, ra: [ReviewAgent, ReviewAgent], opts
     if (!costly.length || costly.length > h.maxFlags) continue;
     for (const d of costly) if (d.category !== 'gig dice' && !d.decided && d.at !== undefined && a.bestAt.has(d.at)) todo.set(`${a.seat}:${d.at}`, d);
   }
-  if (!todo.size) return;
-  let left = todo.size;
   const streams = [0, 1].map((p) => rng(oracleSeed * 31 + p * 7 + 1 + 0x27d4eb2d));
-  const seat = (a: ReviewAgent): Agent => {
-    const script = new ScriptedAgent(a.name, a.answers, null, !!a.choosesPayment, !!a.choosesOrder, !!a.confirmsEndTurn);
-    let k = 0;
-    return {
-      name: a.name,
-      choosesPayment: a.choosesPayment,
-      choosesOrder: a.choosesOrder,
-      confirmsEndTurn: a.confirmsEndTurn,
-      decide: async (g: Game, d: Decision) => {
-        const at = k++;
-        const rec = todo.get(`${a.seat}:${at}`);
-        if (rec) {
-          if (!opts.shouldStop?.()) await hardCheckOne(g, d, a, at, rec, h.worlds, streams[a.seat]!, opts.rolloutWins ?? false).catch(() => undefined);
-          if (--left === 0) throw new ReplayDone();
-        }
-        return script.decide(g, d);
-      },
-    };
-  };
-  try {
-    await Game.create(spec.decks, [seat(ra[0]), seat(ra[1])], { seed: spec.seed, first: spec.first, log: false, blankEddies: spec.blankEddies }).run();
-  } catch (e) {
-    if (!(e instanceof ReplayDone)) throw e;
+  await replayChecks(spec, ra, todo, async (g, d, a, at, rec) => {
+    if (!opts.shouldStop?.()) await hardCheckOne(g, d, a, at, rec, h.worlds, streams[a.seat]!, opts.rolloutWins ?? false).catch(() => undefined);
+  });
+}
+
+/**
+ * ReviewOptions.toEnd, after the Hard check: every flagged decision of the reviewed seats (the Game review's Mistakes and
+ * Blunders, rated after the confirmation and the Hard check) is played on to the end of the game, the move made against
+ * the best one found, in fresh worlds from a stream of the seat's own (DecisionReview.toEnd). A check that throws, or is
+ * stopped, leaves the move without it.
+ */
+async function toEndChecks(spec: ReviewSpec, ra: [ReviewAgent, ReviewAgent], opts: ReviewOptions, oracleSeed: number) {
+  const t = opts.toEnd;
+  if (!t || t.worlds <= 0 || opts.shouldStop?.()) return;
+  const todo = new Map<string, DecisionReview>();
+  for (const a of ra) {
+    if (!a.review) continue;
+    for (const d of a.out.filter(t.flag)) if (!d.decided && d.at !== undefined && a.bestAt.has(d.at)) todo.set(`${a.seat}:${d.at}`, d);
   }
+  if (!todo.size) return;
+  const total = todo.size;
+  let done = 0;
+  opts.onCheck?.(0, total);
+  const streams = [0, 1].map((p) => rng(oracleSeed * 31 + p * 7 + 1 + 0x165667b1));
+  await replayChecks(spec, ra, todo, async (g, d, a, at, rec) => {
+    if (!opts.shouldStop?.()) await toEndOne(g, d, a, at, rec, t.worlds, streams[a.seat]!, opts.shouldStop).catch(() => undefined);
+    opts.onCheck?.(++done, total);
+  });
+}
+
+/** The decider's score of a finished game: 1 won, 0.5 tie, 0 lost. */
+const scoreOf = (s: GameState, p: PlayerId) => (s.winner === p ? 1 : s.winner === 'tie' ? 0.5 : 0);
+
+/**
+ * Option `i` of decision `d`, played in a clone of `g` in world `w` and on to the end of the game with the Medium bot on
+ * both seats (hidden cards re-dealt from p's view, as the oracle does): p's score of the finished game.
+ */
+async function playToEnd(g: Game, d: Decision, p: PlayerId, i: number, w: World): Promise<number> {
+  const cg = g.clone([mediumBot(w.a), mediumBot(w.b)]);
+  cg.s.rng = w.rng;
+  hideInfo(cg, p);
+  try {
+    if (d.kind === 'gigValue') {
+      const opt = d.options[i];
+      const going = opt.gig !== undefined && opt.n !== undefined ? await applyOutside(cg, () => cg.setGigValue(opt.gig!, opt.n!, p, gigChangeKind(d))) : true;
+      if (going) await playOut(cg, p, { rest: true });
+    } else if (d.kind === 'reaction') await playOut(cg, p, { reaction: d.options[i].action as Reaction, attacker: g.s.attack!.attacker });
+    else await playOut(cg, p, { action: d.options[i].action as Action });
+    // the play-out stops after the next turn's end phase: play on turn by turn, as the engine does
+    while (cg.s.winner === null) await cg.playTurn();
+  } catch (e) {
+    if (!(e instanceof GameOverSignal)) throw e;
+  }
+  return scoreOf(cg.s, p);
+}
+
+/** One Mistake or Blunder played on to the end (toEndChecks): the best move found against the move made, in the same worlds. */
+async function toEndOne(g: Game, d: Decision, a: ReviewAgent, at: number, rec: DecisionReview, n: number, stream: () => number, stop?: () => boolean) {
+  const chosen = a.answers[at]![0]!;
+  const best = a.bestAt.get(at)!;
+  if (best === chosen) return;
+  const worlds = makeWorlds(n, stream);
+  const b: number[] = [];
+  const m: number[] = [];
+  for (const w of worlds) {
+    if (stop?.()) return;
+    b.push(await playToEnd(g, d, a.seat, best, w));
+    m.push(await playToEnd(g, d, a.seat, chosen, w));
+  }
+  const sum = (xs: number[]) => xs.reduce((x, y) => x + y, 0);
+  rec.toEnd = { worlds: n, best: sum(b), made: sum(m), se: round2(100 * standardError(b.map((x, k) => x - m[k]!))) };
 }
 
 /** One costly decision measured again with Hard play-outs (hardChecks): the best move found against the move made. */
@@ -826,6 +941,7 @@ export async function reviewGame(spec: ReviewSpec, opts: ReviewOptions = {}): Pr
   const s = await g.run();
   opts.onEnd?.(s);
   await hardChecks(spec, ra, opts, oracleSeed);
+  await toEndChecks(spec, ra, opts, oracleSeed);
   const timeline = [...ra[0].timeline, ...ra[1].timeline].sort((a, b) => a.turn - b.turn);
   const swings = timeline
     .slice(1)

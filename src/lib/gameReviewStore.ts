@@ -4,7 +4,7 @@
 // review rates your moves by its own play-outs, as the rival's). Keyed by the replay's id, newest last, capped like the replays. Versioned
 // (`nct.gameReviews.v1`, records carry `schema`, and `rules`: a review made under other rating rules than REVIEW_RULES is
 // rated again from the measurements kept with it (rerateRecord) when it can be, else handed back as `stale`, to be run
-// again; one measured another way, `measure` / `rollouts` / `confirm`, or with other bots, `simVersion` (absent: before
+// again; one measured another way, `measure` / `rollouts` / `confirm` / `hard` / `toEnd`, or with other bots, `simVersion` (absent: before
 // 2026-11-25, version 9), is always stale); an unreadable entry is dropped, never thrown.
 import { measuredAsNow, REVIEW_KIND, REVIEW_RULES, REVIEW_SCHEMA, RATINGS, rerateRecord, reviewCounts, type CoachRating, type GameReviewRecord, type KeptMeasure, type Rating, type ReviewMove } from './gameReview';
 import { annotateReview } from './practiceLog';
@@ -20,7 +20,7 @@ export interface StoredReviewEntry {
 }
 
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
-const RATING_SET = new Set<string>([...RATINGS, 'forced', 'unclear', 'unrated']);
+const RATING_SET = new Set<string>([...RATINGS, 'forced', 'unclear', 'unrated', 'nocost']);
 const VERDICTS = new Set(['agree', 'best', 'close', 'inaccuracy', 'mistake']);
 
 function isCoachRating(x: unknown): x is CoachRating {
@@ -77,19 +77,27 @@ const ints = (x: unknown, n?: number) => Array.isArray(x) && (n === undefined ||
 /** A pass [gap, SE ×100 or null]: the gap in points (≥ 0), the SE a whole number (KeptMeasure). */
 const isPass = (x: unknown) => Array.isArray(x) && x.length === 2 && isNum(x[0]) && x[0] >= 0 && (x[1] === null || (isInt(x[1]) && x[1] >= 0));
 
+/** A check to the end [won ×2 by the better move, by the move made, worlds, SE ×100]: whole numbers, the games within the worlds. */
+const isToEnd = (x: unknown) => {
+  if (!ints(x, 4)) return false;
+  const [b, m, n, se] = x as number[];
+  return n! > 0 && b! >= 0 && m! >= 0 && b! <= 2 * n! && m! <= 2 * n! && se! >= 0;
+};
+
 /** A move's kept measurements are readable for its kind (oracle or coach); anything else is dropped, never trusted. */
 function isKept(x: unknown, src: ReviewMove['src']): x is KeptMeasure {
   const k = x as Record<string, unknown> | null;
   if (!k || typeof k !== 'object' || Array.isArray(k)) return false;
   if (src === 'coach') return Object.keys(k).every((f) => f === 's') && (k.s === undefined || ints(k.s, 2));
   return (
-    Object.keys(k).every((f) => f === 'f' || f === 'c' || f === 'h' || f === 'b' || f === 'o' || f === 's') &&
+    Object.keys(k).every((f) => f === 'f' || f === 'c' || f === 'h' || f === 'b' || f === 'o' || f === 's' || f === 'e') &&
     isPass(k.f) &&
     (k.c === undefined || isPass(k.c)) &&
     (k.h === undefined || isPass(k.h)) &&
     (k.b === undefined || (isInt(k.b) && k.b >= 0 && k.b < 32)) &&
     (k.o === undefined || (ints(k.o) && (k.o as number[]).length % 2 === 0)) &&
-    (k.s === undefined || ints(k.s, 3))
+    (k.s === undefined || ints(k.s, 3)) &&
+    (k.e === undefined || isToEnd(k.e))
   );
 }
 
@@ -128,6 +136,7 @@ export function asReviewRecord(x: unknown): GameReviewRecord | null {
     (r.measure === undefined || isInt(r.measure)) &&
     (r.confirm === undefined || (isInt(r.confirm) && r.confirm >= 0)) &&
     (r.hard === undefined || (isInt(r.hard) && r.hard >= 0)) &&
+    (r.toEnd === undefined || (isInt(r.toEnd) && r.toEnd >= 0)) &&
     (r.rerated === undefined || isNum(r.rerated)) &&
     // the simulator version that measured it, and the game's own when another (absent in reviews stored before 2026-11-25)
     (r.simVersion === undefined || (isInt(r.simVersion) && r.simVersion > 0)) &&

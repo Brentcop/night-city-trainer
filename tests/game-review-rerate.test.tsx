@@ -15,6 +15,7 @@ import {
   GAME_REVIEW_CONFIRM,
   GAME_REVIEW_HARD,
   GAME_REVIEW_ROLLOUTS,
+  GAME_REVIEW_TO_END,
   measuredAsNow,
   rateOracle,
   rerateRecord,
@@ -29,7 +30,7 @@ import {
 import { asReviewRecord, GAME_REVIEWS_KEY, keepReview, loadGameReview, parseGameReviews, saveGameReview } from '../src/lib/gameReviewStore';
 import { loadPractice, recordPractice } from '../src/lib/practiceLog';
 import { RERATED_TEXT, staleText } from '../src/lib/reviewWords';
-import { runGameReview, GAME_REVIEW_CONFIRM as RUN_CONFIRM, GAME_REVIEW_HARD as RUN_HARD, GAME_REVIEW_ROLLOUTS as RUN_ROLLOUTS } from '../src/sim/gameReviewRun';
+import { runGameReview, GAME_REVIEW_CONFIRM as RUN_CONFIRM, GAME_REVIEW_HARD as RUN_HARD, GAME_REVIEW_ROLLOUTS as RUN_ROLLOUTS, GAME_REVIEW_TO_END as RUN_TO_END } from '../src/sim/gameReviewRun';
 import type { PracticeReviewSpec } from '../src/sim/practiceReview';
 import type { PracticeReplay } from '../src/lib/practiceReplays';
 import { GameReviewView } from '../src/ui/components/GameReview';
@@ -83,7 +84,7 @@ async function played(seed: number, level: string, withCoach: boolean): Promise<
   await Game.create(decks, [me, makeTierBot(level, 9, 'Bot')], { seed, first: 0, log: false }).run();
   const spec: PracticeReviewSpec = { decks, seed, first: 0, botLevel: level, botSeed: 9, choices: me.choices };
   const coach = withCoach ? coachFor(me.choices.length) : [];
-  const rec = await runGameReview({ id: `g${seed}`, spec, coach, rollouts: 2, confirm: 2, hard: 2, made: 'm' });
+  const rec = await runGameReview({ id: `g${seed}`, spec, coach, rollouts: 2, confirm: 2, hard: 2, toEnd: 2, made: 'm' });
   return { spec, coach, rec };
 }
 
@@ -155,8 +156,9 @@ describe('re-rating a real stored review from its kept measurements is exact', (
     expect(rateOracle({ ...d, regret: 4 })).toBe('best');
     const again = rerateRecord({ ...rec, rules: 1 });
     expect(again.ok && again.rec.moves[0]!.r).toBe('close');
-    // past the cap the raw gap is kept (the gap counted is the cap); reviewed with no confirmation, so none is needed
-    const big = buildReviewRecord(review([decision({ regret: 120, raw: 333.33, se: 40, others: [[333.33, 40]] })]), [], { id: 'x', made: 'm', confirm: 0, hard: 0 });
+    // past the cap the raw gap is kept (the gap counted is the cap); reviewed with no confirmation, Hard check or check to
+    // the end, so none is needed
+    const big = buildReviewRecord(review([decision({ regret: 120, raw: 333.33, se: 40, others: [[333.33, 40]] })]), [], { id: 'x', made: 'm', confirm: 0, hard: 0, toEnd: 0 });
     expect(big.moves[0]!.ms!.f).toEqual([333.33, 4000]);
     expect(rerateRecord({ ...big, rules: 1 })).toMatchObject({ ok: true, rec: { moves: [{ r: 'blunder', gap: 3, raw: 8.33 }] } });
   });
@@ -216,7 +218,8 @@ describe('the two awkward cases of confirmation', () => {
     const conf = (raw: number, at: number) => decision({ seq: at, at, regret: cap(raw), raw, se: 2, others: [[raw, 2]], confirmed: 16, first: { regret: cap(raw + 2), raw: raw + 2, se: 2, gameLosing: false } });
     // seat 1: its only costly move, checked with Hard play-outs (CHECK_GIGS counts it, as the old Mistake line did)
     const lone = decision({ seq: 9, at: 0, player: 1, regret: 30, raw: 30, se: 2, others: [[30, 2]], confirmed: 16, first: { regret: 32, raw: 32, se: 2, gameLosing: false }, hard: { worlds: 16, regret: 50, raw: 50, se: 3, gameLosing: false } });
-    const rec = buildReviewRecord(review([conf(30, 0), conf(60, 1), conf(140, 2), lone]), [], { id: 'x', made: 'm' });
+    // measured without the check to the end (toEnd 0), as reviews of rules 4 were: the raised lines alone re-rate it
+    const rec = buildReviewRecord(review([conf(30, 0), conf(60, 1), conf(140, 2), lone]), [], { id: 'x', made: 'm', toEnd: 0 });
     expect(rec.moves.map((m) => [m.r, m.gap])).toEqual([
       ['slip', 0.75],
       ['mistake', 1.5],
@@ -230,7 +233,7 @@ describe('the two awkward cases of confirmation', () => {
     if (!again.ok) return;
     expect(again.rec).toMatchObject({ rules: REVIEW_RULES, rerated: 4 });
     expect(again.rec.moves).toEqual(rec.moves);
-    expect(REVIEW_RULES).toBe(5);
+    expect(REVIEW_RULES).toBe(6);
   });
 
   it('(b) a move the current rules confirm that was not confirmed: never made up, the review comes back stale', () => {
@@ -266,14 +269,15 @@ describe('the loader, with a real stored review', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
   // the reviews above were measured with fewer play-outs to keep the test fast; the loader reads only these fields
-  const asNow = (rec: GameReviewRecord): GameReviewRecord => ({ ...rec, rollouts: GAME_REVIEW_ROLLOUTS, confirm: GAME_REVIEW_CONFIRM, hard: GAME_REVIEW_HARD });
+  const asNow = (rec: GameReviewRecord): GameReviewRecord => ({ ...rec, rollouts: GAME_REVIEW_ROLLOUTS, confirm: GAME_REVIEW_CONFIRM, hard: GAME_REVIEW_HARD, toEnd: GAME_REVIEW_TO_END });
 
   it('the measurement constants are one set (the store reads them without loading the oracle)', () => {
     expect(RUN_ROLLOUTS).toBe(GAME_REVIEW_ROLLOUTS);
     expect(RUN_CONFIRM).toBe(GAME_REVIEW_CONFIRM);
     expect(RUN_HARD).toBe(GAME_REVIEW_HARD);
+    expect(RUN_TO_END).toBe(GAME_REVIEW_TO_END);
     // changing either changes how a review is measured: bump REVIEW_MEASURE with it (this pin is the reminder)
-    expect([REVIEW_MEASURE, GAME_REVIEW_ROLLOUTS, GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD]).toEqual([6, 8, 16, 16]);
+    expect([REVIEW_MEASURE, GAME_REVIEW_ROLLOUTS, GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_TO_END]).toEqual([7, 8, 16, 16, 32]);
   });
 
   it('other rules: the ratings come back as rated from the measurements, saved under the current rules with the log’s counts', () => {
@@ -304,7 +308,7 @@ describe('the loader, with a real stored review', () => {
   it('measured another way: stale, whatever the rules', () => {
     const { rec, coach, spec } = games[1]!;
     const now = asNow(rec);
-    for (const other of [{ measure: REVIEW_MEASURE + 1 }, { rollouts: 4 }, { confirm: 0 }, { confirm: 32 }, { hard: 0 }, { hard: 8 }]) {
+    for (const other of [{ measure: REVIEW_MEASURE + 1 }, { rollouts: 4 }, { confirm: 0 }, { confirm: 32 }, { hard: 0 }, { hard: 8 }, { toEnd: 0 }, { toEnd: 16 }]) {
       for (const rules of [REVIEW_RULES, 1]) {
         const r = { ...now, ...other, rules };
         expect(measuredAsNow(r)).toBe(false);
@@ -381,7 +385,7 @@ describe('the review screen', () => {
   afterEach(() => vi.unstubAllGlobals());
   const replayOf = (p: Played, o: Partial<PracticeReplay> = {}): PracticeReplay => ({ id: p.rec.id, date: 'd', decks, seed: p.spec.seed, botLevel: p.spec.botLevel, botSeed: p.spec.botSeed, choices: p.spec.choices, result: 'loss', ...o });
   const html = (p: Played, o?: Partial<PracticeReplay>) => renderToStaticMarkup(<GameReviewView src={{ replay: replayOf(p, o), coach: [], persist: true }} />);
-  const stored = (p: Played, rec: GameReviewRecord) => saveGameReview({ ...rec, rollouts: GAME_REVIEW_ROLLOUTS, confirm: GAME_REVIEW_CONFIRM, hard: GAME_REVIEW_HARD }, p.coach);
+  const stored = (p: Played, rec: GameReviewRecord) => saveGameReview({ ...rec, rollouts: GAME_REVIEW_ROLLOUTS, confirm: GAME_REVIEW_CONFIRM, hard: GAME_REVIEW_HARD, toEnd: GAME_REVIEW_TO_END }, p.coach);
 
   it('a review rated again says so in one muted line, and is shown at once', () => {
     const p = games[1]!;
@@ -412,7 +416,7 @@ describe('the review screen', () => {
     expect(o).toContain(staleText(true));
     expect(o).not.toContain(RERATED_TEXT);
     // measured another way, under the current rules: shown as it was, in those words
-    saveGameReview({ ...p.rec, rollouts: 4, confirm: GAME_REVIEW_CONFIRM, hard: GAME_REVIEW_HARD }, p.coach);
+    saveGameReview({ ...p.rec, rollouts: 4, confirm: GAME_REVIEW_CONFIRM, hard: GAME_REVIEW_HARD, toEnd: GAME_REVIEW_TO_END }, p.coach);
     expect(html(p, { simVersion: 3 })).toContain(staleText(false));
   });
 });

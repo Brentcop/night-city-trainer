@@ -19,6 +19,8 @@ reports/*-20*.md
 !reports/eval-refit-2026-11-25.md
 # ...and LUCK-3's measurement (docs/ROADMAP3.md)
 !reports/rng-streams-2026-12-01.md
+# ...and the Game review's check to the end, the costs it pins (docs/REVIEW_2026-12-01.md row 1, tests/rating-cost.test.ts)
+!reports/review-filter-2026-12-01.md
 reports-run*.log
 reports/*.out
 coverage/

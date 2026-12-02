@@ -4,11 +4,12 @@
 // step on the re-run, and what a learner reads: how many Mistakes and Blunders, and Sharp / Inspired moves, keep their
 // rating, how far accuracy moves, and whether the turning point is the same move (docs/BOT_TOOLKIT.md §8).
 //
-//   npx tsx scripts/game-review-check.ts [--games 20] [--rollouts 8] [--confirm 16] [--hard 16] [--seed 1] [--threads N] [--out DIR]
+//   npx tsx scripts/game-review-check.ts [--games 20] [--rollouts 8] [--confirm 16] [--hard 16] [--to-end 32] [--seed 1] [--threads N] [--out DIR]
 //
 // --confirm: fresh worlds each Slip-or-worse is confirmed on (the Game review's GAME_REVIEW_CONFIRM; 0 = off).
 // --hard: fresh worlds a seat's Mistakes and Blunders are checked on with Hard play-outs when it has at most 2 of them
 // (GAME_REVIEW_HARD; 0 = off).
+// --to-end: fresh worlds every Mistake and Blunder is played on to the end of the game in (GAME_REVIEW_TO_END; 0 = off).
 //
 // --out writes the reviews as JSON into DIR (nothing is written otherwise).
 import fs from 'node:fs';
@@ -28,6 +29,7 @@ const { values: V } = cli(import.meta.url, {
   rollouts: int(8, { min: 1 }),
   confirm: int(16, { min: 0 }),
   hard: int(16, { min: 0 }),
+  'to-end': int(32, { min: 0 }),
   seed: int(1, { min: 0 }),
   threads: threadsOpt(),
   out: str(),
@@ -82,7 +84,7 @@ async function main() {
     bots: ['you', 'hard'],
     rollouts: V.rollouts,
     withCoach: false,
-    game: { id: g.id, spec: g.spec, coach: [], rollouts: V.rollouts, confirm: V.confirm, hard: V.hard, made, ...(oracleSeed !== undefined ? { oracleSeed } : {}) },
+    game: { id: g.id, spec: g.spec, coach: [], rollouts: V.rollouts, confirm: V.confirm, hard: V.hard, toEnd: V['to-end'], made, ...(oracleSeed !== undefined ? { oracleSeed } : {}) },
   });
   let done = 0;
   const t0 = Date.now();
@@ -107,7 +109,7 @@ async function main() {
   const first = pairs.map((p) => p[0]);
   // distribution per side (first run)
   const tally = (p: 0 | 1) => {
-    const n = Object.fromEntries([...RATINGS, 'forced', 'unclear'].map((k) => [k, 0])) as Record<Rating, number>;
+    const n = Object.fromEntries([...RATINGS, 'nocost', 'forced', 'unclear', 'unrated'].map((k) => [k, 0])) as Record<Rating, number>;
     const acc: number[] = [];
     for (const r of first) {
       const s = seatSummary(r.moves, p, r.forced[p]);
@@ -116,11 +118,11 @@ async function main() {
     }
     return { n, acc };
   };
-  const lines = [`| | ${[...RATINGS, 'unclear', 'forced'].map((k) => RATING_INFO[k as Rating].label).join(' | ')} | accuracy (mean) |`, `|---|${'---|'.repeat(RATINGS.length + 3)}`];
+  const lines = [`| | ${[...RATINGS, 'nocost', 'unclear', 'forced'].map((k) => RATING_INFO[k as Rating].label).join(' | ')} | accuracy (mean) |`, `|---|${'---|'.repeat(RATINGS.length + 4)}`];
   for (const p of [0, 1] as const) {
     const { n, acc } = tally(p);
-    const total = RATINGS.reduce((a, k) => a + n[k], 0) + n.unclear;
-    lines.push(`| ${p === 0 ? 'Player (Medium)' : 'Rival (Hard)'} | ${[...RATINGS, 'unclear', 'forced'].map((k) => `${n[k as Rating]}${k !== 'forced' ? ` (${((100 * n[k as Rating]) / Math.max(1, total)).toFixed(1)}%)` : ''}`).join(' | ')} | ${(acc.reduce((a, x) => a + x, 0) / Math.max(1, acc.length)).toFixed(1)} |`);
+    const total = RATINGS.reduce((a, k) => a + n[k], 0) + n.nocost + n.unclear;
+    lines.push(`| ${p === 0 ? 'Player (Medium)' : 'Rival (Hard)'} | ${[...RATINGS, 'nocost', 'unclear', 'forced'].map((k) => `${n[k as Rating]}${k !== 'forced' ? ` (${((100 * n[k as Rating]) / Math.max(1, total)).toFixed(1)}%)` : ''}`).join(' | ')} | ${(acc.reduce((a, x) => a + x, 0) / Math.max(1, acc.length)).toFixed(1)} |`);
   }
   console.log(lines.join('\n'));
   const per = (p: 0 | 1, ks: Rating[]) => first.reduce((a, r) => a + r.moves.filter((m) => m.p === p && ks.includes(m.r)).length, 0) / first.length;

@@ -5,7 +5,7 @@
 // board and the coach name them. Kept apart from gameReview.ts because coachWords.ts reads gameReview.ts's constants when
 // it loads.
 import { behindText, gapSize, shownLabel, verdictName } from './coachWords';
-import { CLOSE_GIGS, fixedTerms, RATING_INFO, type CoachSaid, type ReviewMove } from './gameReview';
+import { CLOSE_GIGS, fixedTerms, moveToEnd, RATING_INFO, TO_END_POINTS, type CoachSaid, type ReviewMove, type ToEnd } from './gameReview';
 import { costNote, costSentence, costTag, type CostBand } from './ratingCost';
 
 /**
@@ -74,6 +74,12 @@ export function explain(m: ReviewMove): string {
     case 'forced':
       s = 'The only option.';
       break;
+    case 'nocost': {
+      const t = moveToEnd(m);
+      const head = t?.decided ? 'Game already decided.' : 'No cost found when played to the end.';
+      s = `${head} The review's play-outs of a turn preferred ${better}${t ? `, but ${toEndText(t)}` : ''}. Not counted as a costly move.`;
+      break;
+    }
     default: {
       const band = costBand(m.r);
       s =
@@ -82,9 +88,43 @@ export function explain(m: ReviewMove): string {
         (band ? ` ${costSentence(m.src === 'coach' ? 'coach' : 'review', band)}` : '');
     }
   }
-  if (m.src === 'oracle' && m.ms?.h) s += ` ${HARD_CHECK_TEXT}`;
+  // a move rated No cost found is rated by its check to the end, not by its Hard check
+  if (m.src === 'oracle' && m.ms?.h && m.r !== 'nocost') s += ` ${HARD_CHECK_TEXT}`;
+  // a kept Mistake or Blunder: what playing on to the end found, last
+  const end = (m.r === 'mistake' || m.r === 'blunder') && m.src === 'oracle' ? moveToEnd(m) : null;
+  if (end) s += ` ${upper(toEndText(end))}.`;
   return m.why && m.src === 'coach' ? `${s} Coach: ${m.why}` : s;
 }
+
+const upper = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+/** Games as a person reads them: whole, or with a half for a tie ("6.5"). */
+const games = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
+
+/**
+ * What a check to the end found (src/lib/gameReview.ts ToEnd), as a clause: "played on to the end of the game 32 times
+ * each, the better move won 7 more of the 32 games than this move (± 3)", or both moves' counts when the game was decided. The gap is
+ * given in games with its ± (one paired standard error in games), never as a cost figure.
+ */
+export function toEndText(t: ToEnd): string {
+  const where = `played on to the end of the game ${t.worlds} times each`;
+  if (t.decided) {
+    const both = t.best + t.made > t.worlds ? 'won' : 'lost';
+    return `${where}, both moves ${both} almost every time (the better move won ${games(t.best)}, this move ${games(t.made)})`;
+  }
+  const d = t.best - t.made;
+  const pm = `± ${games(Math.round((t.se * t.worlds) / 100 * 2) / 2)}`;
+  const diff = d === 0 ? `won as many of the ${t.worlds} games as this move (${games(t.best)})` : `won ${games(Math.abs(d))} ${d > 0 ? 'more' : 'fewer'} of the ${t.worlds} games than this move (${pm})`;
+  return `${where}, the better move ${diff}`;
+}
+
+/**
+ * Under the legend: Slips and close calls are not played on to the end (REVIEW_2026-12-01 R1 measured the check on
+ * Mistakes and Blunders only).
+ */
+export const NOT_TO_END_TEXT = `Slips and close calls are rated by the play-outs of a turn alone. Only Mistakes and Blunders are also played on to the end of the game, and stay costly only when the better move won ${TO_END_POINTS} or more games in 100 more.`;
+
+/** The review's progress while it plays Mistakes and Blunders on to the end. */
+export const toEndProgressText = (done: number, total: number) => `Checking costly moves to the end… ${done} of ${total}`;
 
 /** After a move rated from its Hard check (ReviewMove.ms.h; src/ai/reviewer.ts ReviewOptions.hardCheck). */
 export const HARD_CHECK_TEXT = "Measured again with the Hard bot playing on for both sides, as a side's rare costly moves are: this rating is from that check.";

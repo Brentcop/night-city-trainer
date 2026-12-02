@@ -29,7 +29,7 @@ import { buildSave, parseSavedGame, type SavedGame } from '../src/lib/savedGames
 import { timedOutRecords, BOT_MD_KIND, type BotMultiDay } from '../src/lib/multiDay';
 import { otherVersionText, replayedFromOtherVersion, MAX_RECORDED_ANSWERS } from '../src/lib/practiceVerdict';
 import { asReviewRecord, loadGameReview, saveGameReview } from '../src/lib/gameReviewStore';
-import { GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_ROLLOUTS, measuredAsNow, REVIEW_MEASURE, REVIEW_RULES, REVIEW_SIM_BEFORE_KEPT, type CoachRating, type GameReviewRecord } from '../src/lib/gameReview';
+import { GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_ROLLOUTS, GAME_REVIEW_TO_END, measuredAsNow, REVIEW_MEASURE, REVIEW_RULES, REVIEW_SIM_BEFORE_KEPT, type CoachRating, type GameReviewRecord } from '../src/lib/gameReview';
 import { parseCoachedReplay, buildCoachedReplay, COACHED_REPLAY_KIND } from '../src/lib/coachedReplay';
 import { playWatchGame, WatchRefused } from '../src/lib/watchGame';
 import { recordTarget } from '../src/lib/watchRecord';
@@ -338,6 +338,7 @@ describe('review records name the simulator version that measured them', () => {
     measure: REVIEW_MEASURE,
     confirm: GAME_REVIEW_CONFIRM,
     hard: GAME_REVIEW_HARD,
+    toEnd: GAME_REVIEW_TO_END,
     simVersion: CURRENT_SIM_VERSION,
     id: 'g1',
     made: 'm',

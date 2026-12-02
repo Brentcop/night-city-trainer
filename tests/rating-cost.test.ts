@@ -1,8 +1,10 @@
 // What a costly rating costs in win chance (src/lib/ratingCost.ts, docs/REVIEW_2026-11-25.md row 6): the figures are the
-// report's, the shown words follow the rule written before the measurement, and no verdict a player reads is sized in Gigs.
+// reports', the shown words follow the rule written before the measurement, and no verdict a player reads is sized in Gigs.
+// Each band names its measurement: the coach's bands and the review's Slip are 2026-11-25's, the review's Mistake and
+// Blunder the moves the check to the end keeps (2026-12-01, reports/review-filter-2026-12-01.md, docs/REVIEW_2026-12-01.md R1).
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { costLine, costNote, costSentence, costTag, costWords, RATING_COST, RATING_COST_SOURCE, shownCost, type CostBand, type CostInstrument } from '../src/lib/ratingCost';
+import { costLine, costNote, costSentence, costSource, costTag, costWords, RATING_COST, RATING_COST_SOURCE, RATING_COST_SOURCES, shownCost, type CostBand, type CostInstrument, type CostSourceKey } from '../src/lib/ratingCost';
 import { COACH_COST_NOTE, coachCostWords, GIG_NOTE } from '../src/lib/coachWords';
 import { BLUNDER_GIGS, MISTAKE_GIGS, RATING_INFO, type ReviewMove } from '../src/lib/gameReview';
 import { ACCURACY_TEXT, costTagOf, explain, REVIEW_GIG_NOTE, saidText } from '../src/lib/reviewWords';
@@ -13,33 +15,49 @@ const INSTS: CostInstrument[] = ['coach', 'review'];
 const BANDS: CostBand[] = ['slip', 'mistake', 'blunder'];
 
 describe('rating cost figures', () => {
-  const report = fs.readFileSync(RATING_COST_SOURCE.report, 'utf8');
-  // the current bands' figures (Mistake from 1 Gig, Blunder from 3 since 2026-11-25), not Row 6's under the old lines
-  const section = report.slice(report.indexOf(RATING_COST_SOURCE.section));
+  // each measurement's section (2026-11-25: the current bands' figures, Mistake from 1 Gig and Blunder from 3, not Row 6's
+  // under the old lines; 2026-12-01: the Mistakes and Blunders the check to the end keeps)
+  const sectionOf = (k: CostSourceKey) => {
+    const src = RATING_COST_SOURCES[k];
+    const report = fs.readFileSync(src.report, 'utf8');
+    expect(report.indexOf(src.section), src.report).toBeGreaterThan(0);
+    return report.slice(report.indexOf(src.section));
+  };
+  // each report's table: | inst | band | ratings | measured | … with the mean, its 90% interval and "shown as" in these cells
+  const COLS: Record<CostSourceKey, { mean: number; ci: number; shown: number }> = { raised: { mean: 6, ci: 7, shown: 9 }, filter: { mean: 5, ci: 6, shown: 8 } };
 
-  it('are the report’s table for the current bands, figure for figure, measured on the current lines', () => {
-    expect(report.indexOf(RATING_COST_SOURCE.section)).toBeGreaterThan(0);
-    expect(RATING_COST_SOURCE.lines).toEqual({ mistake: MISTAKE_GIGS, blunder: BLUNDER_GIGS });
+  it('are the reports’ tables, figure for figure, measured on the current lines', () => {
     for (const inst of INSTS)
       for (const band of BANDS) {
         const c = RATING_COST[inst][band];
-        const row = section.split('\n').find((l) => l.startsWith(`| ${inst} | ${band} |`));
+        expect(RATING_COST_SOURCES[c.source].lines).toEqual({ mistake: MISTAKE_GIGS, blunder: BLUNDER_GIGS });
+        const row = sectionOf(c.source)
+          .split('\n')
+          .find((l) => l.startsWith(`| ${inst} | ${band} |`));
         expect(row, `${inst} ${band}`).toBeDefined();
         const cells = row!.split('|').map((x) => x.trim());
-        // | inst | band | ratings | measured | gap | mean ± se | [lo, hi] | …
+        const col = COLS[c.source];
         expect(Number(cells[3])).toBe(c.ratings);
         expect(Number(cells[4])).toBe(c.measured);
-        expect(cells[6]).toMatch(new RegExp(`^${c.mean.toFixed(1)} ± `));
-        expect(cells[7]).toBe(`[${c.lo.toFixed(1)}, ${c.hi.toFixed(1)}]`);
+        expect(cells[col.mean]).toMatch(new RegExp(`^${c.mean.toFixed(1)}( ± |$)`));
+        expect(cells[col.ci]).toBe(`[${c.lo.toFixed(1)}, ${c.hi.toFixed(1)}]`);
         // the report's "shown as" column is the rule's output
         const n = shownCost(inst, band);
-        expect(cells[9]).toBe(n === null ? 'often costs nothing measurable' : `about ${n} points`);
+        expect(cells[col.shown]).toBe(n === null ? 'often costs nothing measurable' : `about ${n} points`);
       }
   });
 
   it('name the measurement', () => {
     expect(RATING_COST_SOURCE).toMatchObject({ date: '2026-11-25', simVersion: 9, bot: 'hard' });
-    expect(section).toContain(`${RATING_COST_SOURCE.games} games`);
+    expect(sectionOf('raised')).toContain(`${RATING_COST_SOURCE.games} games`);
+    // the review's Mistakes and Blunders: the moves the check to the end keeps, on SIM_VERSION 13 with Hard to the end
+    expect(RATING_COST_SOURCES.filter).toMatchObject({ date: '2026-12-01', simVersion: 13, bot: 'hard', games: 133 });
+    expect(sectionOf('filter')).toContain(`${RATING_COST_SOURCES.filter.games} games`);
+    expect(costSource('review', 'mistake')).toBe(RATING_COST_SOURCES.filter);
+    expect(costSource('review', 'blunder')).toBe(RATING_COST_SOURCES.filter);
+    // Slips are not checked to the end, and the coach does not run the check: both keep 2026-11-25's figures
+    expect(costSource('review', 'slip')).toBe(RATING_COST_SOURCE);
+    for (const band of BANDS) expect(costSource('coach', band)).toBe(RATING_COST_SOURCE);
   });
 
   it('follow the rule written first: a whole-point mean when the 90% interval is above 0, else no figure', () => {
@@ -52,7 +70,7 @@ describe('rating cost figures', () => {
         if (c.lo > 0) {
           expect(n).toBe(Math.round(c.mean));
           expect(costWords(inst, band)).toBe(`about ${n}% win chance on average`);
-          expect(costSentence(inst, band)).toMatch(new RegExp(`cost about ${n}% win chance on average when the Hard bot played on from them to the end \\(measured 2026-11-25\\)\\.$`));
+          expect(costSentence(inst, band)).toMatch(new RegExp(`cost about ${n}% win chance on average when the Hard bot played on from them to the end \\(measured ${costSource(inst, band).date}\\)\\.$`));
         } else {
           expect(n).toBeNull();
           expect(costTag(inst, band)).toBe('often costs nothing measurable');
@@ -61,6 +79,9 @@ describe('rating cost figures', () => {
       }
     expect(costNote('coach')).toContain(costLine('coach'));
     expect(costNote('review')).toContain('Hard bot');
+    // the review's bands come from two measurements: each is named after its bands
+    expect(costNote('review')).toContain('Slip often nothing measurable (measured 2026-11-25 on 240 bot games)');
+    expect(costNote('review')).toContain('Mistake about 10%, Blunder about 23% (measured 2026-12-01 on 133 bot games)');
   });
 });
 
@@ -119,7 +140,7 @@ describe('ratings worded in win chance, not Gigs', () => {
 
   it('Play-out details keeps Gigs and says they are not win chance', () => {
     expect(REVIEW_GIG_NOTE).toContain('not win chance');
-    expect(REVIEW_GIG_NOTE).toContain(costLine('review'));
+    expect(REVIEW_GIG_NOTE).toContain(costNote('review'));
   });
 
   it('accuracy is not claimed to pick the better of two strong players', () => {

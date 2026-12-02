@@ -5,7 +5,7 @@
 //
 // Every number is in Gigs (one Gig = GIG evaluation points, GIG_SWING in src/ai/eval.ts) with the paired standard error
 // of the measurement, so that noise is never called a mistake. docs/BOT_TOOLKIT.md §8 has the definitions in words.
-import type { DecisionReview, GameReview, SeatAnswers } from '../ai/reviewer';
+import type { DecisionReview, GameReview, SeatAnswers, ToEndResult } from '../ai/reviewer';
 import type { PlayerId } from '../engine/types';
 import { CURRENT_SIM_VERSION } from './playedRecord';
 import { costSentence } from './ratingCost';
@@ -70,9 +70,13 @@ export const FIXED_GAP_SE_GIGS = 0.25;
  * from their Hard check (hardFlag, HARD_CHECK_MAX_FLAGS). 5 (2026-11-25, the owner's decision "Raise it"): the Mistake
  * line raised from 0.375 to MISTAKE_GIGS and the Blunder line from 1 to BLUNDER_GIGS, so that a Mistake marks a measurable
  * cost in win chance (reports/review-validity-2026-11-25.md, "Raising the Mistake line"); what is confirmed and Hard-checked
- * is unchanged (CHECK_GIGS), so every review of rules 2 to 4 with kept measurements is rated again from them.
+ * is unchanged (CHECK_GIGS), so every review of rules 2 to 4 with kept measurements is rated again from them. 6
+ * (2026-12-01, docs/REVIEW_2026-12-01.md R1): a Mistake or Blunder stays costly only when, played on to the end of the
+ * game, the better move won TO_END_POINTS or more points of win chance more and the game was not already decided
+ * (toEndVerdict); else it is 'nocost', out of every costly count. A review of older rules has no such measurement and is
+ * run again (rerateRecord's `unconfirmed`, and measuredAsNow by REVIEW_MEASURE 7).
  */
-export const REVIEW_RULES = 5;
+export const REVIEW_RULES = 6;
 /**
  * How a review is measured, kept apart from how it is rated (REVIEW_RULES): the oracle (src/ai/reviewer.ts: its
  * play-outs, worlds, quick screen, candidates and confirmation stream), the play-outs per option (GAME_REVIEW_ROLLOUTS),
@@ -86,9 +90,11 @@ export const REVIEW_RULES = 5;
  * HARD_CHECK_MAX_FLAGS Mistakes and Blunders checked with Hard play-outs (GAME_REVIEW_HARD) (2026-11-25). 5: the oracle's
  * play-out bots, its screen and its Hard check without the matchup profiles, as Medium and Hard play since SIM_VERSION 12
  * (src/ai/reviewer.ts; 2026-11-26). 6: the oracle's re-deal keeps the cards both players know are in the rival's hand,
- * as the bots do since SIM_VERSION 13 (hideInfo; 2026-11-26).
+ * as the bots do since SIM_VERSION 13 (hideInfo; 2026-11-26). 7: every Mistake and Blunder of both seats played on to
+ * the end of the game in GAME_REVIEW_TO_END worlds, the move made against the better move (2026-12-01,
+ * docs/REVIEW_2026-12-01.md R1).
  */
-export const REVIEW_MEASURE = 6;
+export const REVIEW_MEASURE = 7;
 /**
  * The simulator version (SIM_VERSION) a stored review without `simVersion` was measured with: every review stored before
  * the field was kept (2026-11-25) ran on version 9, or on 8 under an older REVIEW_MEASURE (stale anyway).
@@ -116,15 +122,38 @@ export const GAME_REVIEW_CONFIRM = 16;
  */
 export const GAME_REVIEW_HARD = 16;
 export const HARD_CHECK_MAX_FLAGS = 2;
+/**
+ * Fresh worlds every Mistake and Blunder (after the confirmation and the Hard check, both seats alike) is played on to
+ * the end of the game in: the move made and the better move (the oracle's pick), each to the end in the same worlds, with
+ * the Medium bot on both seats (ReviewOptions.toEnd). REVIEW_2026-12-01 R1, measured on 133 fresh reviewed games on
+ * SIM_VERSION 13 against 12 worlds of Hard on both seats to the end: this splits the flagged moves into the two thirds
+ * that cost win chance and the third that cost nothing; 16 worlds are nearly as good, 64 no better
+ * (reports/review-filter-2026-12-01.md). 0 turns it off. Part of the measurement, like the play-outs.
+ */
+export const GAME_REVIEW_TO_END = 32;
+/**
+ * A Mistake or Blunder stays costly only when, played on to the end in GAME_REVIEW_TO_END worlds, the better move won at
+ * least this many points of win chance (0 to 100) more than the move made (REVIEW_2026-12-01 R1: the moves at 3 or more
+ * cost 15.8 points [12.9, 18.5] when Hard played on, the rest −1.5 [−3.6, 0.3]).
+ */
+export const TO_END_POINTS = 3;
+/**
+ * Played on to the end, both moves winning at most this share of the games, or both at least 1 minus it, is a game
+ * already decided: not costly whatever the gap (REVIEW_2026-12-01 R1b: such moves, 24% of the Mistakes and Blunders, cost
+ * 0.0 [−0.9, 1.0]).
+ */
+export const DECIDED_SHARE = 0.05;
 
 /** The seven ratings, best first. */
 export const RATINGS = ['inspired', 'sharp', 'best', 'close', 'slip', 'mistake', 'blunder'] as const;
 export type RatingKey = (typeof RATINGS)[number];
 /**
  * A rating, or a decision that does not count: one option (forced), no measurable difference between the options, or a
- * kind of decision the review does not rate (`unrated`: the mulligan, since 2026-11-25).
+ * kind of decision the review does not rate (`unrated`: the mulligan, since 2026-11-25). `nocost` (since 2026-12-01,
+ * REVIEW_RULES 6): a Mistake or Blunder by the turn's play-outs that cost nothing found when played on to the end
+ * (toEndVerdict); not costly, while its gap still counts in accuracy (a measure of play, by the turn's play-outs).
  */
-export type Rating = RatingKey | 'forced' | 'unclear' | 'unrated';
+export type Rating = RatingKey | 'forced' | 'unclear' | 'unrated' | 'nocost';
 
 export interface RatingInfo {
   label: string;
@@ -145,22 +174,34 @@ export const RATING_INFO: Record<Rating, RatingInfo> = {
   best: { label: 'Best', mark: '●', tone: 'good', means: 'The best move found, or as good: no measurable difference.' },
   close: { label: 'Close call', mark: '○', tone: 'fine', means: 'Behind the best move found, but by too little, or too uncertainly, to call. Not counted as a loss.' },
   slip: { label: 'Slip', mark: '▽', tone: 'warn', means: `Clearly behind the best move found in the play-outs, by less than a Mistake. ${costSentence('review', 'slip')}` },
-  mistake: { label: 'Mistake', mark: '▼', tone: 'bad', means: `Clearly behind the best move found. ${costSentence('review', 'mistake')}` },
-  blunder: { label: 'Blunder', mark: '▼▼', tone: 'bad', means: `Clearly behind by a large margin, often one that decides the game in the play-outs. ${costSentence('review', 'blunder')}` },
+  mistake: { label: 'Mistake', mark: '▼', tone: 'bad', means: `Clearly behind the best move found, and the better move also won clearly more games when both were played on to the end. ${costSentence('review', 'mistake')}` },
+  blunder: { label: 'Blunder', mark: '▼▼', tone: 'bad', means: `Clearly behind by a large margin, and the better move also won clearly more games when both were played on to the end. ${costSentence('review', 'blunder')}` },
   forced: { label: 'Forced', mark: '–', tone: 'none', means: 'Only one option. Not counted.' },
   unclear: { label: 'No clear difference', mark: '=', tone: 'none', means: 'Every option measured comes out about the same, or the game was already decided. Not counted.' },
   unrated: { label: 'Not rated', mark: '·', tone: 'none', means: 'A kind of move the review does not rate: the mulligan, whose difference stays inside the noise even over whole games. Not counted.' },
+  nocost: {
+    label: 'No cost found',
+    mark: '△',
+    tone: 'fine',
+    means: `Clearly behind by the play-outs of a turn, but when both moves were played on to the end of the game the better move did not win ${TO_END_POINTS} or more games in 100 more, or the game was already decided. Not counted as a costly move; it still counts in accuracy.`,
+  },
 };
 
-/** A rating's place on the scale (0 = Inspired … 6 = Blunder); No clear difference sits between Best and Close call. */
+/**
+ * A rating's place on the scale (0 = Inspired … 6 = Blunder); No clear difference sits between Best and Close call, and
+ * No cost found between Close call and Slip (clearly behind by the turn's play-outs, no cost found to the end).
+ */
 export function ratingStep(r: Rating): number | null {
   if (r === 'forced' || r === 'unrated') return null;
   if (r === 'unclear') return 2.5;
+  if (r === 'nocost') return 3.5;
   return RATINGS.indexOf(r);
 }
 
-/** Ratings that count toward accuracy. */
-export const counts = (r: Rating): r is RatingKey => r !== 'forced' && r !== 'unclear' && r !== 'unrated';
+/** Ratings that count toward accuracy (No cost found too: accuracy keeps its definition by the turn's play-outs). */
+export const counts = (r: Rating): boolean => r !== 'forced' && r !== 'unclear' && r !== 'unrated';
+/** Costly ratings: Slip, Mistake and Blunder (never No cost found). */
+export const isCostly = (r: Rating): boolean => r === 'slip' || r === 'mistake' || r === 'blunder';
 /** Ratings inside the noise (no loss counted). */
 const FINE: ReadonlySet<Rating> = new Set(['inspired', 'sharp', 'best', 'close']);
 
@@ -257,8 +298,62 @@ export function oracleMeasured(dd: DecisionReview): Measured {
   };
 }
 
-/** The rating of a decision the oracle graded. */
+/** The rating of a decision the oracle graded, by the turn's play-outs (before the check to the end). */
 export const rateOracle = (d: DecisionReview): Rating => rateMeasured(oracleMeasured(d));
+
+// ---------------------------------------------------------------------------------------------------- to the end
+
+/**
+ * A Mistake or Blunder played on to the end of the game (DecisionReview.toEnd, KeptMeasure.e), read for the rule and the
+ * words: games won by the better move and by the move made (a tie half), out of `worlds`, the gap in points of win chance
+ * (0 to 100) with its paired standard error, and whether the game was already decided.
+ */
+export interface ToEnd {
+  worlds: number;
+  best: number;
+  made: number;
+  /** (best − made) / worlds × 100 */
+  gap: number;
+  se: number;
+  decided: boolean;
+}
+
+/** What a check to the end found: the move stays costly ('kept'), cost nothing found ('nocost'), or the game was decided. */
+export type ToEndVerdict = 'kept' | 'nocost' | 'decided';
+
+/** The figures of a check to the end, from what the reviewer measured. */
+export function toEndOf(t: ToEndResult): ToEnd {
+  const lo = DECIDED_SHARE * t.worlds;
+  const hi = t.worlds - lo;
+  const decided = (t.best <= lo && t.made <= lo) || (t.best >= hi && t.made >= hi);
+  return { worlds: t.worlds, best: t.best, made: t.made, gap: ((t.best - t.made) / t.worlds) * 100, se: t.se, decided };
+}
+
+/**
+ * The rule of REVIEW_2026-12-01 R1: decided when both moves won at most DECIDED_SHARE of the games or both at least 1 minus
+ * it; else kept when the better move won TO_END_POINTS or more points of win chance more; else no cost found.
+ */
+export function toEndVerdict(t: ToEndResult): ToEndVerdict {
+  const e = toEndOf(t);
+  if (e.decided) return 'decided';
+  // in whole games, so a gap of exactly TO_END_POINTS is not lost to rounding (3 points of 32 games is 0.96 of a game)
+  return (t.best - t.made) * 100 >= TO_END_POINTS * t.worlds - 1e-9 ? 'kept' : 'nocost';
+}
+
+/** A rating after the check to the end: a Mistake or Blunder that was checked and not kept is No cost found. */
+export function afterToEnd(r: Rating, t: ToEndResult | undefined): Rating {
+  if ((r !== 'mistake' && r !== 'blunder') || !t) return r;
+  return toEndVerdict(t) === 'kept' ? r : 'nocost';
+}
+
+/** The rating of a decision the oracle graded and, when a Mistake or Blunder, played on to the end (the Game review's rating). */
+export const rateChecked = (d: DecisionReview): Rating => afterToEnd(rateOracle(d), d.toEnd);
+
+/** The decisions played on to the end (ReviewOptions.toEnd.flag): those rated Mistake or Blunder after the confirmation and the Hard check. */
+export const toEndFlag = (d: DecisionReview): boolean => {
+  const r = rateOracle(d);
+  return r === 'mistake' || r === 'blunder';
+};
 
 /** Ratings a move is confirmed on fresh worlds for (REV-4). */
 const COSTLY: ReadonlySet<Rating> = new Set(['slip', 'mistake', 'blunder']);
@@ -460,6 +555,17 @@ export interface ReviewMove {
   ms?: KeptMeasure;
 }
 
+/** A stored move's check to the end (KeptMeasure.e), or null when it was not played on to the end. */
+export function moveToEnd(m: Pick<ReviewMove, 'ms'>): ToEnd | null {
+  const e = m.ms?.e;
+  return e ? toEndOf(toEndFromKept(e)) : null;
+}
+
+/** KeptMeasure.e read back as the reviewer's figures. */
+const toEndFromKept = (e: readonly number[]): ToEndResult => ({ worlds: e[2]!, best: e[0]! / 2, made: e[1]! / 2, se: e[3]! / 100 });
+/** The reviewer's figures as KeptMeasure.e: games won ×2 (ties count half), worlds, SE in points ×100, all whole numbers. */
+const keptToEnd = (t: ToEndResult): number[] => [Math.round(t.best * 2), Math.round(t.made * 2), t.worlds, Math.round(t.se * 100)];
+
 /**
  * What a move's rating reads, kept with it so that when the rating rules change the stored review is rated again from
  * storage (rerateRecord) instead of being played out again. Compact: arrays, gaps and SEs in evaluation points × 100 as
@@ -478,6 +584,9 @@ export interface ReviewMove {
  *      confirmation's, 16 the Hard check's
  *   o  every other graded option, flat [gap, SE, gap, SE, …] ×100, smallest gap first
  *   s  the quick screen's first choice: [gap ×100, SE ×100, the move made's rank in its order]
+ *   e  the check to the end (DecisionReview.toEnd, since 2026-12-01): [games the better move won ×2, games the move made
+ *      won ×2 (a tie counts half), worlds, paired SE in points of win chance ×100] (absent: not played on to the end).
+ *      Which moves are checked is a rating rule (toEndFlag), like the confirmation's
  * A coach-graded move of a review stored before 2026-11-25 (the CoachRating itself is in the store entry's `coach` list):
  *   s  the review's quick screen: [its first choice's option index, the move made's rank] (absent: no screen)
  */
@@ -488,6 +597,7 @@ export interface KeptMeasure {
   b?: number;
   o?: number[];
   s?: number[];
+  e?: number[];
 }
 
 export const REVIEW_KIND = 'nct-game-review';
@@ -504,6 +614,8 @@ export interface GameReviewRecord {
   confirm?: number;
   /** fresh worlds a Mistake or Blunder was checked on with Hard play-outs (GAME_REVIEW_HARD; 0 or absent: none) */
   hard?: number;
+  /** fresh worlds every Mistake and Blunder was played on to the end in (GAME_REVIEW_TO_END; 0 or absent: none) */
+  toEnd?: number;
   /** rated again from its kept measurements (rerateRecord) under newer rules: the rules it was first rated with */
   rerated?: number;
   /**
@@ -553,14 +665,14 @@ export interface FailedMove {
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
 /** The parts of an oracle grade a rating reads (DecisionReview), in the reviewer's points. */
-type OraclePass = Pick<DecisionReview, 'category' | 'regret' | 'raw' | 'se' | 'gameLosing' | 'top' | 'others' | 'screen' | 'decided'>;
+type OraclePass = Pick<DecisionReview, 'category' | 'regret' | 'raw' | 'se' | 'gameLosing' | 'top' | 'others' | 'screen' | 'decided' | 'toEnd'>;
 
 /** An oracle-graded move's rating and its figures in Gigs, from one pass of measurements (shared by the build and the re-rating). */
 function oracleRated(d: OraclePass): Pick<ReviewMove, 'r' | 'gap' | 'raw' | 'se' | 'lost'> {
   const gap = r2(gigs(d.regret));
   const raw = d.raw !== undefined ? r2(gigs(d.raw)) : gap;
   return {
-    r: rateMeasured(oracleMeasured(d as DecisionReview)),
+    r: afterToEnd(rateMeasured(oracleMeasured(d as DecisionReview)), d.toEnd),
     gap,
     ...(raw !== gap ? { raw } : {}),
     ...(d.se !== undefined ? { se: r2(gigs(d.se)) } : {}),
@@ -648,11 +760,13 @@ function keepOracle(d: DecisionReview): KeptMeasure | undefined {
     ...(b ? { b } : {}),
     ...(first.others?.length ? { o: first.others.flatMap(([g, se]) => [cp(g), cp(se)]) } : {}),
     ...(first.screen ? { s: [cp(first.screen.gap), cp(first.screen.se), first.screen.chosenRank] } : {}),
+    ...(d.toEnd ? { e: keptToEnd(d.toEnd) } : {}),
   };
   const same = (x: OraclePass | null, y: OraclePass) => !!x && passKey(x) === passKey({ ...y, others: y.others ?? [] });
   if (!same(passFrom(ms, d.category, 'f'), first)) return undefined;
   if (d.confirmed !== undefined && !same(passFrom(ms, d.category, 'c'), d)) return undefined;
   if (d.hard && !same(passFrom(ms, d.category, 'h'), hardPass(d))) return undefined;
+  if (d.toEnd && JSON.stringify(toEndFromKept(ms.e!)) !== JSON.stringify(d.toEnd)) return undefined;
   return ms;
 }
 
@@ -660,14 +774,15 @@ function keepOracle(d: DecisionReview): KeptMeasure | undefined {
  * The stored review of a game: the oracle's grades of both seats, measured the same way (since 2026-11-25), each of your
  * moves with the coach's grade from play beside it when the coach graded it (`coach`, ReviewMove.said: for reference
  * only). Mulligans are listed unrated. A move checked with Hard play-outs is rated from that check. Every rated move keeps
- * what its rating was computed from (ReviewMove.ms), so rerateRecord can rate it again under newer rules. `confirm` and
- * `hard`: the fresh worlds the review confirmed flagged moves on and checked costly ones with Hard on (defaults
- * GAME_REVIEW_CONFIRM and GAME_REVIEW_HARD, as runGameReview).
+ * what its rating was computed from (ReviewMove.ms), so rerateRecord can rate it again under newer rules. `confirm`,
+ * `hard` and `toEnd`: the fresh worlds the review confirmed flagged moves on, checked costly ones with Hard on and played
+ * Mistakes and Blunders on to the end in (defaults GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD and GAME_REVIEW_TO_END, as
+ * runGameReview). A Mistake or Blunder played on to the end and not kept by the rule is No cost found (afterToEnd).
  */
 export function buildReviewRecord(
   review: GameReview,
   coach: readonly CoachRating[],
-  meta: { id: string; made: string; me?: PlayerId; confirm?: number; hard?: number; gameSimVersion?: number },
+  meta: { id: string; made: string; me?: PlayerId; confirm?: number; hard?: number; toEnd?: number; gameSimVersion?: number },
 ): GameReviewRecord {
   const me = meta.me ?? 0;
   const byAt = new Map(coach.map((c) => [c.at, c]));
@@ -687,6 +802,7 @@ export function buildReviewRecord(
     measure: REVIEW_MEASURE,
     confirm: meta.confirm ?? GAME_REVIEW_CONFIRM,
     hard: meta.hard ?? GAME_REVIEW_HARD,
+    toEnd: meta.toEnd ?? GAME_REVIEW_TO_END,
     simVersion: CURRENT_SIM_VERSION,
     ...(meta.gameSimVersion !== undefined && meta.gameSimVersion !== CURRENT_SIM_VERSION ? { gameSimVersion: meta.gameSimVersion } : {}),
     id: meta.id,
@@ -712,16 +828,16 @@ export function buildReviewRecord(
 
 /**
  * The stored review was measured the way a review is measured now (REVIEW_MEASURE, GAME_REVIEW_ROLLOUTS,
- * GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD): only then may it be rated again from its kept measurements. A review stored
+ * GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_TO_END): only then may it be rated again from its kept measurements. A review stored
  * before these were kept (no `measure`) counts as measured now, so nothing changes for it: it has no measurements to
  * re-rate anyway. The bots that measured it are part of the measurement too: a review whose simulator version
  * (`simVersion`, absent: REVIEW_SIM_BEFORE_KEPT) is not the current one was measured with other bots, and is run again
  * (2026-11-25).
  */
-export function measuredAsNow(rec: Pick<GameReviewRecord, 'measure' | 'rollouts' | 'confirm' | 'hard' | 'simVersion'>, now = CURRENT_SIM_VERSION): boolean {
+export function measuredAsNow(rec: Pick<GameReviewRecord, 'measure' | 'rollouts' | 'confirm' | 'hard' | 'toEnd' | 'simVersion'>, now = CURRENT_SIM_VERSION): boolean {
   if ((rec.simVersion ?? REVIEW_SIM_BEFORE_KEPT) !== now) return false;
   if (rec.measure === undefined) return true;
-  return rec.measure === REVIEW_MEASURE && rec.rollouts === GAME_REVIEW_ROLLOUTS && rec.confirm === GAME_REVIEW_CONFIRM && (rec.hard ?? 0) === GAME_REVIEW_HARD;
+  return rec.measure === REVIEW_MEASURE && rec.rollouts === GAME_REVIEW_ROLLOUTS && rec.confirm === GAME_REVIEW_CONFIRM && (rec.hard ?? 0) === GAME_REVIEW_HARD && (rec.toEnd ?? 0) === GAME_REVIEW_TO_END;
 }
 
 /** Why a stored review cannot be rated again from storage, and which moves (by seq). */
@@ -729,8 +845,8 @@ export type RerateRefusal = {
   ok: false;
   /**
    * not-kept: a move has no kept measurements (a review stored before they were kept, or one the reviewer did not
-   * measure in full); unconfirmed: the current rules confirm a move on fresh worlds (or check it with Hard play-outs)
-   * that was not so measured (a measurement is never made up); coach: a move rated by the coach's grade from play
+   * measure in full); unconfirmed: the current rules confirm a move on fresh worlds (or check it with Hard play-outs, or
+   * play it on to the end) that was not so measured (a measurement is never made up); coach: a move rated by the coach's grade from play
    * (reviews stored before 2026-11-25), which the review no longer does
    */
   why: 'not-kept' | 'unconfirmed' | 'coach';
@@ -743,8 +859,11 @@ export type RerateRefusal = {
  * its screening pass, as runGameReview would: a flagged move is rated from its confirmation, any other from its
  * screening pass (a move confirmed under older rules that the current ones would not flag goes back to its screening
  * figures). Then, as the Hard check does (ReviewOptions.hardCheck), in a seat whose Mistakes and Blunders so rated number
- * 1 to HARD_CHECK_MAX_FLAGS, each of them but a Gig choice is rated from its Hard check. The coach's grade kept beside a
- * move (`said`) stays as it is. An unrated move stays unrated.
+ * 1 to HARD_CHECK_MAX_FLAGS, each of them but a Gig choice is rated from its Hard check. Then, when the review played
+ * Mistakes and Blunders on to the end (`toEnd`), every move so rated Mistake or Blunder is judged by its check to the end
+ * (KeptMeasure.e, afterToEnd); one without it was not so measured (`unconfirmed`: a review of REVIEW_RULES 5 or older is
+ * run again, never rated as if checked). The coach's grade kept beside a move (`said`) stays as it is. An unrated move
+ * stays unrated.
  *
  * The result equals a review run afresh (same game, oracle seed and measurement) whenever the same moves are flagged for
  * confirmation (and the Hard check) as when it was measured: always under the rules it was made with, and under new
@@ -786,6 +905,21 @@ export function rerateRecord(rec: GameReviewRecord): { ok: true; rec: GameReview
         passes[i] = h;
       }
     }
+  // the check to the end: every Mistake and Blunder so rated, judged by what it found
+  if ((rec.toEnd ?? 0) > 0)
+    rec.moves.forEach((m, i) => {
+      const pass = passes[i];
+      if (!pass) return;
+      const r = rateMeasured(oracleMeasured(pass as DecisionReview));
+      if (r !== 'mistake' && r !== 'blunder') return;
+      const e = m.ms?.e;
+      if (!e) {
+        unconfirmed.push(m.seq);
+        passes[i] = null;
+        return;
+      }
+      passes[i] = { ...pass, toEnd: toEndFromKept(e) };
+    });
   const moves = rec.moves.map((m, i): ReviewMove => (passes[i] ? oracleMove(m, passes[i]!, m.ms) : m));
   // a decision the review could not measure has nothing to rate again: run the review again
   for (const f of rec.failed ?? []) missing.push(f.seq);
@@ -807,7 +941,10 @@ export interface SeatSummary {
   counted: number;
 }
 
-/** The Gigs a rated move counts as lost: 0 inside the noise (Inspired, Sharp, Best, Close call), else its gap, capped. */
+/**
+ * The Gigs a rated move counts as lost: 0 inside the noise (Inspired, Sharp, Best, Close call), else its gap, capped (No
+ * cost found too: accuracy keeps its definition by the turn's play-outs, a measure of play that tells the tiers apart).
+ */
 export function lossOf(m: Pick<ReviewMove, 'r' | 'gap'>): number {
   if (!counts(m.r) || FINE.has(m.r)) return 0;
   return Math.min(CAP_GIGS, Math.max(0, m.gap ?? 0));
@@ -817,7 +954,7 @@ export function lossOf(m: Pick<ReviewMove, 'r' | 'gap'>): number {
 export const accuracyOf = (avgLoss: number) => Math.round(100 * Math.exp(-avgLoss / ACCURACY_SCALE_GIGS));
 
 export function seatSummary(moves: readonly ReviewMove[], p: PlayerId, forced = 0): SeatSummary {
-  const n = Object.fromEntries([...RATINGS, 'forced', 'unclear', 'unrated'].map((k) => [k, 0])) as Record<Rating, number>;
+  const n = Object.fromEntries([...RATINGS, 'forced', 'unclear', 'unrated', 'nocost'].map((k) => [k, 0])) as Record<Rating, number>;
   const mine = moves.filter((m) => m.p === p);
   for (const m of mine) n[m.r]++;
   n.forced += forced;
@@ -830,8 +967,8 @@ export function seatSummary(moves: readonly ReviewMove[], p: PlayerId, forced = 
 const rawOf = (m: Pick<ReviewMove, 'gap' | 'raw'>) => m.raw ?? m.gap ?? 0;
 
 /**
- * The turning point: the losing side's costliest move outside the noise (a Slip or worse), so it is where the loser's
- * game turned, never a mistake the winner got away with. Ties (two losses at the cap) go to the larger raw gap, then
+ * The turning point: the losing side's costliest move outside the noise (a Slip or worse; never No cost found, which
+ * played on to the end cost nothing found), so it is where the loser's game turned, never a mistake the winner got away with. Ties (two losses at the cap) go to the larger raw gap, then
  * to the earlier move. With no winner (a draw, an abandoned game, or `winner` not given) either side's costliest move
  * counts: the biggest error. Null when the losing side made no move outside the noise.
  */
@@ -839,7 +976,7 @@ export function turningPoint(moves: readonly ReviewMove[], winner?: PlayerId | '
   const loser = winner === 0 || winner === 1 ? ((1 - winner) as PlayerId) : null;
   let best: ReviewMove | null = null;
   for (const m of moves) {
-    if (!counts(m.r) || FINE.has(m.r) || (loser !== null && m.p !== loser)) continue;
+    if (!isCostly(m.r) || (loser !== null && m.p !== loser)) continue;
     if (!best || lossOf(m) > lossOf(best) || (lossOf(m) === lossOf(best) && rawOf(m) > rawOf(best))) best = m;
   }
   return best;
