@@ -21,7 +21,7 @@ import { readSimFile, readSimText, SIM_LIMITS } from '../src/lib/gameRecord/simF
 import { convertSimGame, legendPool, resolveInline } from '../src/lib/gameRecord/simImport';
 import { importSimGame, RIVAL_NOT_RATED } from '../src/lib/gameRecord/simImportGame';
 import { importedText, parseImported, IMPORTED_MAX } from '../src/lib/importedGames';
-import { runRecordChance, runRecordReview } from '../src/sim/gameReviewRun';
+import { runRecordChance, runRecordReview } from '../src/sim/recordReviewRun';
 import { loadLibrary } from '../scripts/lib-node';
 import { inventReplay, NAMES } from './simFixture';
 

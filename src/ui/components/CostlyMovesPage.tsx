@@ -3,10 +3,12 @@
 // move in one fixed order, then each reviewed game with its moves, each opening that game's review at the move. Each
 // move's cost is its band's average (reviewWords.ts costTagOf → src/lib/ratingCost.ts), never a gap in Gigs, never summed
 // or ranked (REVIEW_2026-12-01 R4). Reviews from older rules are counted apart, to be opened and rated again. Never part of
-// a shared profile; nothing leaves the browser.
-import { useCallback, useMemo, useState } from 'react';
+// a shared profile; nothing leaves the browser. Games imported from cyberpunk-tcg-sim.online count once reviewed, and
+// open in their own review (components/SimImport.tsx ImportedReviewModal, loaded on demand).
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { loadStoredReviews } from '../../lib/gameReviewStore';
 import { loadReplays } from '../../lib/practiceReplays';
+import { loadImported } from '../../lib/importedGames';
 import { TO_END_POINTS } from '../../lib/gameReview';
 import { costTagOf } from '../../lib/reviewWords';
 import { costlyMoves, perGame, type CostlyMove, type ReviewedGame } from '../../lib/costlyMoves';
@@ -14,6 +16,8 @@ import { GameReviewModal } from './GameReview';
 import { RatingPill } from './RatingPill';
 import { formatRecorded } from './RecordedAt';
 import { MentionText } from './CardMention';
+
+const ImportedReviewModal = lazy(() => import('./SimImport').then((m) => ({ default: m.ImportedReviewModal })));
 
 /** What the page says first: what is listed, and what the counts are not. */
 export const COSTLY_MOVES_INTRO = `Your Mistakes and Blunders in the games you have reviewed in this browser. A move is listed only when the review also played it and the better move on to the end of the game, and the better move won ${TO_END_POINTS} or more games in 100 more. The counts are counts, not costs, and too few to rank one kind of move against another.`;
@@ -30,7 +34,8 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** "My deck vs Their deck", or a plain name for a game whose replay is no longer kept. */
 const gameName = (g: ReviewedGame) => (g.mine !== null && g.theirs !== null ? `${g.mine} vs ${g.theirs}` : 'A game no longer kept');
-const gameFacts = (g: ReviewedGame) => [formatRecorded(g.date), RESULT[g.result], g.onPlay ? 'on the play' : 'on the draw'].filter(Boolean).join(' · ');
+const gameFacts = (g: ReviewedGame) =>
+  [g.imported ? (g.day ? `played ${g.day}` : null) : formatRecorded(g.date), RESULT[g.result], g.onPlay ? 'on the play' : 'on the draw', g.imported ? 'imported from cyberpunk-tcg-sim.online' : null].filter(Boolean).join(' · ');
 const NOT_KEPT_TITLE = 'This game is no longer kept, so its review cannot be opened';
 
 function bandCounts(moves: readonly CostlyMove[]): string {
@@ -45,10 +50,14 @@ export function CostlyMovesPage() {
     void v;
     return loadReplays();
   }, [v]);
+  const imported = useMemo(() => {
+    void v;
+    return loadImported();
+  }, [v]);
   const data = useMemo(() => {
     void v;
-    return costlyMoves(loadStoredReviews(), replays);
-  }, [v, replays]);
+    return costlyMoves(loadStoredReviews(), replays, imported);
+  }, [v, replays, imported]);
   // the review opened from here: at a costly move, or an older review to rate again (no move)
   const [open, setOpen] = useState<{ game: ReviewedGame; at?: number } | null>(null);
   // a review opened here may be rated again or run again: read the store afresh when it closes
@@ -56,7 +65,8 @@ export function CostlyMovesPage() {
     setOpen(null);
     setV((n) => n + 1);
   }, []);
-  const replay = open ? replays.find((r) => r.id === open.game.id) : undefined;
+  const replay = open && !open.game.imported ? replays.find((r) => r.id === open.game.id) : undefined;
+  const importedGame = open && open.game.imported ? imported.find((g) => g.id === open.game.id) : undefined;
   const shownKinds = data.byKind.filter((k) => k.rated > 0);
 
   const older = data.older.length ? (
@@ -120,7 +130,7 @@ export function CostlyMovesPage() {
       )}
       {older}
       {data.byGame.map(({ game, moves }) => (
-        <section key={game.id} className="costly-game" aria-label={`${gameName(game)}, ${formatRecorded(game.date)}`}>
+        <section key={game.id} className="costly-game" aria-label={`${gameName(game)}, ${gameFacts(game)}`}>
           <h3>
             {gameName(game)} <span className="muted small">{gameFacts(game)}</span>
           </h3>
@@ -148,6 +158,11 @@ export function CostlyMovesPage() {
           </ol>
         </section>
       ))}
+      {open && importedGame && (
+        <Suspense fallback={null}>
+          <ImportedReviewModal game={importedGame} onClose={close} {...(open.at !== undefined ? { at: open.at } : {})} />
+        </Suspense>
+      )}
       {open && replay && (
         <GameReviewModal
           src={{ replay, coach: [], persist: true, fromCostly: true, turns: open.game.turns || undefined, ...(open.at !== undefined ? { at: open.at } : {}) }}

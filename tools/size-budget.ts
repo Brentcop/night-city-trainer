@@ -27,7 +27,11 @@
 // row of the card table to every worker (about 0.66 kB), the review worker had 1.4 kB left (333.6), so the weekly
 // deck-finding job could have added two decks before the rating series' commit failed the build. 11 kB is room for the 16
 // decks a run may add; the job itself stops where the next deck would not fit (scripts/deck-import-add-run.ts).
-export const WORKER_BUDGET_KB: Readonly<Record<string, number>> = { game: 326, coach: 341, review: 346, watch: 331, bot: 326, playout: 326 };
+// Added 2026-12-02: the record review worker (src/sim/recordReview.worker.ts: the Game review of a game imported from
+// cyberpunk-tcg-sim.online), 373.3 kB when added: the review worker's oracle plus the game record's parser and replay
+// (src/lib/gameRecord/), which the practice review worker no longer carries (it stays at 339.7 kB). It loads only when
+// an imported game is reviewed; its budget has the 11 kB of room the others were given for new decks on 2026-12-01.
+export const WORKER_BUDGET_KB: Readonly<Record<string, number>> = { game: 326, coach: 341, review: 346, watch: 331, bot: 326, playout: 326, recordReview: 385 };
 
 /** "game.worker-CqcC5VWM.js" → "game"; null for a file that is not a worker bundle. */
 export function workerName(file: string): string | null {

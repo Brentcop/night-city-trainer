@@ -126,6 +126,21 @@ describe('your costly moves, from the stored reviews', () => {
     expect([kindOf('react: program'), kindOf('gig dice'), kindOf('mulligan')]).toEqual(['reaction or block', 'Gig choice', null]);
   });
 
+  it('a reviewed game imported from cyberpunk-tcg-sim.online counts too, as your own seat; an unreviewed one does not', () => {
+    const sim = review('sim-1', { me: 1, first: 1, winner: 1, moves: [mv({ seq: 0, p: 1, r: 'mistake', turn: 8, cat: 'end turn', chosen: 'End turn' }), mv({ seq: 1, p: 0, r: 'blunder', turn: 9 })] });
+    const imported = [
+      { id: 'sim-1', review: sim, deck: 'My sim deck', day: '2026-12-02', imported: '2026-12-02T05:00:00Z', result: 'win' as const, turns: 14 },
+      { id: 'sim-2', deck: 'Not reviewed', day: null, imported: '2026-12-02T06:00:00Z', result: 'loss' as const, turns: 9 },
+    ];
+    const withSim = costlyMoves([a], replays, imported);
+    expect(withSim.games).toBe(2);
+    // newest game first: played on Dec 2, after game a
+    expect(withSim.byGame[0]!.game).toMatchObject({ id: 'sim-1', mine: 'My sim deck', imported: true, day: '2026-12-02', onPlay: true, canOpen: true, result: 'win' });
+    // only your seat's move, never the rival's
+    expect(withSim.byGame[0]!.moves.map((m) => `${m.turn}:${m.r}`)).toEqual(['8:mistake']);
+    expect(withSim.byGame[1]!.game).toMatchObject({ id: 'a', imported: false });
+  });
+
   it('a review measured another way is older too; nothing at all gives an empty result', () => {
     expect(costlyMoves([review('x', { toEnd: 0 })], []).older).toHaveLength(1);
     expect(costlyMoves([review('y', { simVersion: CURRENT_SIM_VERSION - 1 })], []).older).toHaveLength(1);

@@ -544,8 +544,9 @@ replay hands every decision to the review's agents with its hooks off and the st
 must be the record's. The oracle, the confirmation, the Hard check, the check to the end and the win-chance line (its
 points taken before each turn's start phase: after the mulligans and after each end phase) run unchanged on that replay;
 without a driver every review is as before. A bot game exported as a record is rated decision for decision like the same
-game from its seed (tested). The review worker takes `record` and `recordChance` jobs (`runRecordReview` /
-`runRecordChance` in `src/sim/gameReviewRun.ts`), and the board at each move is the record replayed with the visual
+game from its seed (tested). A worker of its own, `src/sim/recordReview.worker.ts`, takes the `record` and `recordChance`
+jobs (`runRecordReview` / `runRecordChance` in `src/sim/recordReviewRun.ts`), so the practice review worker carries none
+of the record's code (373 kB against 340 kB; loaded only when an imported game is reviewed), and the board at each move is the record replayed with the visual
 replay's frames (`recordFrames.ts`). On that real game the review took 9 s and the win-chance line 9 s on one thread.
 
 **On the site** (Profile → Game history, `src/ui/components/SimImport.tsx`, lazy): the file is read and converted in the

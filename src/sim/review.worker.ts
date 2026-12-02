@@ -3,7 +3,7 @@ import { ReplayDiverged, reviewGame, winChanceLine, type GameReview } from '../a
 import { makeTierBot } from '../ai/tiers';
 import { makeCoach } from '../ai/coach';
 import { checkReplayed, practiceAgents, refuseOtherVersion, replayedEnd, type ReplayedEnd, type ReviewRequest } from './practiceReview';
-import { runGameReview, runRecordChance, runRecordReview, runWinChance } from './gameReviewRun';
+import { runGameReview, runWinChance } from './gameReviewRun';
 import { confirmFlag, GAME_REVIEW_CHANCE, GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_TO_END, HARD_CHECK_MAX_FLAGS, hardFlag, toEndFlag, type GameReviewRecord } from '../lib/gameReview';
 
 export type { ReviewRequest };
@@ -46,15 +46,9 @@ self.onmessage = async (e: MessageEvent<ReviewRequest>) => {
       post({ game: await runWinChance(q.job, rated, (k, n) => post({ progress: rated.moves.length, chance: [k, n] })) });
       return;
     }
-    if (q.kind === 'record') {
-      const rated = await runRecordReview(q.job, (n, turn, check) => post({ progress: n, turn, ...(check ? { check } : {}) }));
-      for (const f of rated.failed ?? []) console.warn(`Game review: turn ${f.turn}, seat ${f.p}, "${f.chosen}" not measured: ${f.why}`);
-      post({ rated });
-      post({ game: await runRecordChance(q.job, rated, (k, n) => post({ progress: rated.moves.length, chance: [k, n] })) });
-      return;
-    }
-    if (q.kind === 'recordChance') {
-      post({ game: await runRecordChance(q.job, q.rec, (k, n) => post({ progress: q.rec.moves.length, chance: [k, n] })) });
+    // an imported game record is reviewed in its own worker (recordReview.worker.ts), so this one stays without its parser
+    if (q.kind === 'record' || q.kind === 'recordChance') {
+      post({ error: 'An imported game is reviewed in its own worker (recordReview.worker.ts).' });
       return;
     }
     if (q.kind === 'chance') {

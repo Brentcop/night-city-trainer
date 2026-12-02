@@ -453,7 +453,15 @@ describe('what stays on this computer', () => {
   it('the store is ignored by git, and no page or game code reaches the tool', () => {
     expect(fs.readFileSync('.gitignore', 'utf8').split(/\r?\n/)).toContain('data/raw/');
     const files = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []));
-    for (const d of ['src/ui', 'src/engine', 'src/ai', 'src/sim']) for (const f of files(d)) expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/from '[^']*lib\/(video|gameRecord)\//);
+    // the video tool is never reached; game records only by the imported game's own review (src/sim/recordReviewRun.ts,
+    // in its own worker since 2026-12-02; the page loads the record code on demand, never in a static import)
+    const RECORD_REVIEW = new Set([path.join('src', 'sim', 'recordReviewRun.ts')]);
+    for (const d of ['src/ui', 'src/engine', 'src/ai', 'src/sim'])
+      for (const f of files(d)) {
+        const text = fs.readFileSync(f, 'utf8');
+        expect(text, f).not.toMatch(/from '[^']*lib\/video\//);
+        if (!RECORD_REVIEW.has(f)) expect(text, f).not.toMatch(/from '[^']*lib\/gameRecord\//);
+      }
     // the pure half asks nothing of the network or the disk
     for (const f of files('src/lib/video')) expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/from 'node:|\bfetch\(/);
   });

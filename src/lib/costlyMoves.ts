@@ -11,13 +11,16 @@
 //
 // Your seat is the record's own `me` (src/sim/gameReviewRun.ts: the replay's online seat, else 0, as the review screen
 // shows it). Only reviews rated under the current rules (REVIEW_RULES) and measured as reviews are now (measuredAsNow)
-// count; the others are returned apart (`older`), to be opened and rated again, never mixed in. A review of other answers
+// count; the others are returned apart (`older`), to be opened and rated again, never mixed in. Games imported from
+// cyberpunk-tcg-sim.online (src/lib/importedGames.ts, Profile → Game history) count too, once reviewed: their reviews
+// rate your seat only, and they are your games against people. A review of other answers
 // than its kept replay (the game was finished again after Undo) is left out: it is not that game any more.
 import { counts, measuredAsNow, type GameReviewRecord, type ReviewMove } from './gameReview';
 import { currentRules, reviewMatches } from './gameReviewStore';
 import { moveName } from './reviewWords';
 import type { PlayerId } from '../engine/types';
 import type { PracticeReplay } from './practiceReplays';
+import type { ImportedGame } from './importedGames';
 
 /** The kinds a move is counted under, from the review's categories (ReviewMove.cat), in a fixed order (never ranked). */
 export const MOVE_KINDS = ['play a card', 'call or go solo', 'use an ability', 'attack the Gigs', 'attack a Unit', 'sell', 'end turn', 'reaction or block', 'Gig choice'] as const;
@@ -72,6 +75,10 @@ export interface ReviewedGame {
   canOpen: boolean;
   /** the game's turns, for the review's progress bar */
   turns: number;
+  /** a game imported from cyberpunk-tcg-sim.online (its review opens from src/lib/importedGames.ts, not a practice replay) */
+  imported: boolean;
+  /** the day it was played (YYYY-MM-DD) as the imported file gives it; absent for a practice game */
+  day?: string;
 }
 
 /** One of your kept Mistakes and Blunders. */
@@ -136,13 +143,36 @@ function gameOf(rec: GameReviewRecord, replay: PracticeReplay | undefined): Revi
     onPlay: rec.first === me,
     canOpen: !!replay,
     turns: rec.turns,
+    imported: false,
+  };
+}
+
+/** The fields of an imported game this reads (src/lib/importedGames.ts). */
+export type ImportedReviewed = Pick<ImportedGame, 'id' | 'review' | 'deck' | 'day' | 'imported' | 'result' | 'turns'>;
+
+/** The rival of an imported game, whose deck the file does not give. */
+export const IMPORTED_RIVAL = 'a rival on cyberpunk-tcg-sim.online';
+
+function importedGameOf(g: ImportedReviewed, rec: GameReviewRecord): ReviewedGame {
+  return {
+    id: g.id,
+    mine: g.deck,
+    theirs: IMPORTED_RIVAL,
+    // sorted with the practice games by when it was played (noon UTC of that day), else when it was imported
+    date: g.day ? `${g.day}T12:00:00.000Z` : g.imported,
+    result: g.result,
+    onPlay: rec.first === rec.me,
+    canOpen: true,
+    turns: g.turns,
+    imported: true,
+    ...(g.day ? { day: g.day } : {}),
   };
 }
 
 const newestFirst = (a: ReviewedGame, b: ReviewedGame) => (a.date === b.date ? (a.id < b.id ? 1 : a.id > b.id ? -1 : 0) : a.date < b.date ? 1 : -1);
 
-/** Your costly moves in `reviews` (the stored records), for your own seat only. */
-export function costlyMoves(reviews: readonly GameReviewRecord[], replays: readonly PracticeReplay[]): CostlyMoves {
+/** Your costly moves in `reviews` (the stored records) and in the reviewed games of `imported`, for your own seat only. */
+export function costlyMoves(reviews: readonly GameReviewRecord[], replays: readonly PracticeReplay[], imported: readonly ImportedReviewed[] = []): CostlyMoves {
   const byId = new Map(replays.map((r) => [r.id, r]));
   const kinds = new Map<MoveKind, KindRow>(MOVE_KINDS.map((k) => [k, { kind: k, mistakes: 0, blunders: 0, rated: 0 }]));
   const byGame: GameMoves[] = [];
@@ -150,11 +180,16 @@ export function costlyMoves(reviews: readonly GameReviewRecord[], replays: reado
   let games = 0;
   let total = 0;
   let noCost = 0;
+  const reviewed: [GameReviewRecord, ReviewedGame][] = [];
   for (const rec of reviews) {
     const replay = byId.get(rec.id);
     // a review of other answers than the kept replay is not that game any more
     if (replay && !reviewMatches(rec, replay.choices)) continue;
-    const game = gameOf(rec, replay);
+    reviewed.push([rec, gameOf(rec, replay)]);
+  }
+  // an imported game counts once it has been reviewed
+  for (const g of imported) if (g.review) reviewed.push([g.review, importedGameOf(g, g.review)]);
+  for (const [rec, game] of reviewed) {
     if (!currentRules(rec) || !measuredAsNow(rec)) {
       older.push(game);
       continue;

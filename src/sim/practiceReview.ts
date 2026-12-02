@@ -15,7 +15,8 @@ import type { GameOptions } from '../engine/engine';
 import type { Agent, DeckList, GameState, PlayerId } from '../engine/types';
 import { stateHash } from '../lib/stateHash';
 import { CONCEDED_REASON, replayVersionProblem, sessionEnding, type SessionEnding } from '../lib/practiceVerdict';
-import type { GameReviewJob, RecordReviewJob } from './gameReviewRun';
+import type { GameReviewJob } from './gameReviewRun';
+import type { RecordReviewJob } from './recordReviewRun';
 import type { GameReviewRecord } from '../lib/gameReview';
 
 /** An online game against a person (src/net/): your engine seat, the rival's name and answers, how it ended. */
@@ -84,7 +85,7 @@ export type ReviewRequest =
   | { kind: 'game'; job: GameReviewJob }
   /** the win-chance line alone, for a stored review kept before its line was worked out (src/sim/gameReviewRun.ts runWinChance) */
   | { kind: 'chance'; job: GameReviewJob; rec: GameReviewRecord }
-  /** the Game review of an imported game record (src/sim/gameReviewRun.ts runRecordReview): one seat rated */
+  /** the Game review of an imported game record (src/sim/recordReviewRun.ts runRecordReview, in src/sim/recordReview.worker.ts): one seat rated */
   | { kind: 'record'; job: RecordReviewJob }
   /** the win-chance line alone, for a stored review of an imported record */
   | { kind: 'recordChance'; job: RecordReviewJob; rec: GameReviewRecord };

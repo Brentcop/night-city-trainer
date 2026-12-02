@@ -33,6 +33,9 @@ export interface ReviewJobHandlers {
 
 const makeReviewWorker = (): ReviewWorkerLike => new Worker(new URL('../sim/review.worker.ts', import.meta.url), { type: 'module' }) as unknown as ReviewWorkerLike;
 
+/** The worker for an imported game record's review (src/sim/recordReview.worker.ts): `new ReviewWorkerHost(makeRecordReviewWorker)`. */
+export const makeRecordReviewWorker = (): ReviewWorkerLike => new Worker(new URL('../sim/recordReview.worker.ts', import.meta.url), { type: 'module' }) as unknown as ReviewWorkerLike;
+
 interface Job {
   req: ReviewRequest;
   h: ReviewJobHandlers;

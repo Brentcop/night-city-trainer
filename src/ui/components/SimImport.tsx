@@ -2,7 +2,7 @@
 // cyberpunk-tcg-sim.online"): pick a replay file saved there, and the game is converted here in this browser to a game
 // record (src/lib/gameRecord/simImportGame.ts, loaded only when a file is picked), one sample of the rival's hidden cards
 // dealt, and kept in this browser (src/lib/importedGames.ts: never in the practice log, a profile figure or a shared
-// profile). Its Game review runs in the review worker on that record (src/sim/gameReviewRun.ts runRecordReview) and rates
+// profile). Its Game review runs in its own worker on that record (src/sim/recordReview.worker.ts, src/sim/recordReviewRun.ts runRecordReview) and rates
 // your seat only; the rival's hand was never seen, so their moves are not rated, and the screen says so. Nothing is
 // requested from that site (the file's card pictures are never loaded); the rival's name is never read out of the file.
 // Text from the file (your deck's name) is shown as text only; card names only where they are our card ids.
@@ -12,9 +12,9 @@ import { BUILTIN } from '../../lib/browserLibrary';
 import { costlyText, measuredAsNow, REVIEW_RULES, rerateRecord, reviewCounts, type GameReviewRecord } from '../../lib/gameReview';
 import { addImported, deleteImported, IMPORTED_CHANGED, IMPORTED_KEY, keepImportedReview, loadImported, type ImportedGame } from '../../lib/importedGames';
 import { toEndProgressText } from '../../lib/reviewWords';
-import type { RecordReviewJob } from '../../sim/gameReviewRun';
+import type { RecordReviewJob } from '../../sim/recordReviewRun';
 import type { ReviewRequest } from '../../sim/review.worker';
-import { ReviewWorkerHost } from '../reviewWorkerHost';
+import { makeRecordReviewWorker, ReviewWorkerHost } from '../reviewWorkerHost';
 import { CardMention } from './CardMention';
 import { ConfirmDialog } from './SavedGames';
 import { Modal } from './Modal';
@@ -197,8 +197,8 @@ type RunState =
   | { status: 'done'; rec: GameReviewRecord };
 
 /** The Game review of an imported game: kept with it once made, run again when the rating rules or measurement changed. */
-export function ImportedReviewModal({ game, onClose }: { game: ImportedGame; onClose: () => void }) {
-  const [host] = useState(() => new ReviewWorkerHost());
+export function ImportedReviewModal({ game, onClose, at }: { game: ImportedGame; onClose: () => void; /** the move shown first (ReviewMove.seq; Profile → Your costly moves) */ at?: number }) {
+  const [host] = useState(() => new ReviewWorkerHost(makeRecordReviewWorker));
   useEffect(() => () => host.dispose(), [host]);
   const stored = useMemo(() => usable(game.review), [game]);
   const [st, setSt] = useState<RunState>(() => (stored ? { status: 'done', rec: stored } : { status: 'running', decisions: 0, turn: 0 }));
@@ -328,7 +328,7 @@ export function ImportedReviewModal({ game, onClose }: { game: ImportedGame; onC
         </div>
       )}
       {st.status === 'done' && (
-        <ReviewResult rec={st.rec} loadFrames={loadFrames} rivalNote={RIVAL_NOTE} chance={chance} onChance={() => setChanceRuns((n) => n + 1)} onStopChance={stop} />
+        <ReviewResult rec={st.rec} loadFrames={loadFrames} rivalNote={RIVAL_NOTE} chance={chance} onChance={() => setChanceRuns((n) => n + 1)} onStopChance={stop} at={at} />
       )}
     </Modal>
   );
