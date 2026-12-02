@@ -780,7 +780,27 @@ export interface ReviewSpec {
   blankEddies?: GameOptions['blankEddies'];
   agents: [Agent, Agent];
   agentNames?: [string, string];
+  /**
+   * How the game is played, when not from `seed` and the agents' answers (Game.create(decks, …, { seed }).run()): a game
+   * record's replay (src/lib/gameRecord/recordReview.ts), whose draws and dice come from the record. Absent: as always.
+   */
+  driver?: GameDriver;
 }
+
+/**
+ * Plays a reviewed game in place of Game.create(spec.decks, agents, { seed }).run(): every decision of the game is handed
+ * to `agents` in order (the state plain data while they decide, so they may copy it), and the answer they give must be
+ * the one the driver's own record gives (else a ReplayDiverged). `beforeTurn` is called with the game before each turn's
+ * start phase (after the mulligans, and after each turn's end phase), where the win-chance line takes its snapshots.
+ * Errors the agents throw come out of `play` as they were thrown.
+ */
+export interface GameDriver {
+  play(agents: [Agent, Agent], o?: { beforeTurn?: (g: Game) => void }): Promise<GameState>;
+}
+
+/** The spec's game played with these agents: by its driver, or created from its seed as always. */
+const playSpec = (spec: Pick<ReviewSpec, 'decks' | 'seed' | 'first' | 'blankEddies' | 'driver'>, agents: [Agent, Agent]): Promise<GameState> =>
+  spec.driver ? spec.driver.play(agents) : Game.create(spec.decks, agents, { seed: spec.seed, first: spec.first, log: false, blankEddies: spec.blankEddies }).run();
 
 /** Thrown to end a replay once its last checked decision is passed. */
 class ReplayDone extends Error {}
@@ -813,7 +833,7 @@ async function replayChecks(spec: ReviewSpec, ra: [ReviewAgent, ReviewAgent], to
     };
   };
   try {
-    await Game.create(spec.decks, [seat(ra[0]), seat(ra[1])], { seed: spec.seed, first: spec.first, log: false, blankEddies: spec.blankEddies }).run();
+    await playSpec(spec, [seat(ra[0]), seat(ra[1])]);
   } catch (e) {
     if (!(e instanceof ReplayDone)) throw e;
   }
@@ -960,16 +980,23 @@ async function playOnNeutral(snap: Game, w: World): Promise<number> {
  * 0's score, so it can be shown with its band for either seat. A replay that ends early (the session ended the game) ends
  * the line there. Null when stopped.
  */
-export async function winChanceLine(spec: Pick<ReviewSpec, 'decks' | 'seed' | 'first' | 'blankEddies'>, answers: [SeatAnswers, SeatAnswers], o: WinChanceOptions): Promise<WinChance | null> {
-  const g = Game.create(spec.decks, [answering(answers[0], 'seat 0'), answering(answers[1], 'seat 1')], { seed: spec.seed, first: spec.first, log: false, blankEddies: spec.blankEddies });
+export async function winChanceLine(spec: Pick<ReviewSpec, 'decks' | 'seed' | 'first' | 'blankEddies' | 'driver'>, answers: [SeatAnswers, SeatAnswers], o: WinChanceOptions): Promise<WinChance | null> {
+  const seats: [Agent, Agent] = [answering(answers[0], 'seat 0'), answering(answers[1], 'seat 1')];
   const snaps: { turn: number; g: Game }[] = [];
-  const snap = () => snaps.push({ turn: g.s.turn, g: g.clone([idle, idle]) });
+  const snapOf = (g: Game) => snaps.push({ turn: g.s.turn, g: g.clone([idle, idle]) });
   try {
-    await g.mulligans();
-    snap();
-    while (g.s.winner === null) {
-      await g.playTurn();
-      if (g.s.winner === null) snap();
+    if (spec.driver) {
+      // a record's replay: the same points, taken before each turn's start phase (= after the mulligans, after each end phase)
+      await spec.driver.play(seats, { beforeTurn: snapOf });
+    } else {
+      const g = Game.create(spec.decks, seats, { seed: spec.seed, first: spec.first, log: false, blankEddies: spec.blankEddies });
+      const snap = () => snapOf(g);
+      await g.mulligans();
+      snap();
+      while (g.s.winner === null) {
+        await g.playTurn();
+        if (g.s.winner === null) snap();
+      }
     }
   } catch (e) {
     if (!(e instanceof GameOverSignal) && !(e instanceof OutOfAnswers)) throw e;
@@ -1038,8 +1065,7 @@ export async function reviewGame(spec: ReviewSpec, opts: ReviewOptions = {}): Pr
   const shared = { n: 0, lastTurn: -1, seq: 0 };
   const oracleSeed = opts.oracleSeed ?? spec.seed;
   const ra = [0, 1].map((p) => new ReviewAgent(spec.agents[p], p as PlayerId, seats.includes(p as PlayerId), opts, oracleSeed, shared)) as [ReviewAgent, ReviewAgent];
-  const g = Game.create(spec.decks, ra, { seed: spec.seed, first: spec.first, log: false, blankEddies: spec.blankEddies });
-  const s = await g.run();
+  const s = await playSpec(spec, ra);
   opts.onEnd?.(s);
   await hardChecks(spec, ra, opts, oracleSeed);
   await toEndChecks(spec, ra, opts, oracleSeed);

@@ -39,6 +39,12 @@ export interface ReplayOptions {
    * a die rolled with no choice to make, at the first random number drawn for it.
    */
   beforeLine?(x: { game: Game; line: RecordLine }): void;
+  /**
+   * Called once, with the game set up and its hooks on, before it starts (the Game review of a record wraps the game's
+   * start phase and log here: src/lib/gameRecord/recordReview.ts). `hooks.pause()` / `resume()` take the hooks off and
+   * on again around anything that reads the state (it must stay plain data then).
+   */
+  onCreate?(game: Game, hooks: { pause(): void; resume(): void }): void;
 }
 
 export interface ReplayStop {
@@ -402,6 +408,8 @@ export async function replayRecord(rec: GameRecord, o: ReplayOptions): Promise<R
     },
   });
 
+  const hooks = inst;
+  o.onCreate?.(g, { pause: () => hooks.pause(), resume: () => hooks.resume() });
   try {
     await g.run();
   } catch (e) {
