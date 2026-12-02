@@ -42,6 +42,12 @@ const FILLER_KEEP = 14;
 const MAX_STARTS = 80;
 /** Copies of the game played out for one main-phase action before the best so far is taken. */
 const MAX_RUNS = 600;
+/**
+ * The same once a board has matched none of the file's frames: from there the copies rarely match again, and every one
+ * of up to 600 copies of every later action, played again at each fresh start, made a game that parts early take
+ * seconds instead of half of one.
+ */
+const MAX_RUNS_ADRIFT = 40;
 
 export interface SimConvertOptions {
   /** what the rival's deck may hold, from the Legends the file shows them with (legendPool) */
@@ -854,7 +860,7 @@ async function attempt(ctx: Ctx, o: SimConvertOptions): Promise<{ run: Run; ex: 
     let best: { path: number[]; k: number; like: number; board: Board } | null = null;
     let runs = 0;
     const explore = async (path: number[]): Promise<boolean> => {
-      if (runs++ >= MAX_RUNS) return true;
+      if (runs++ >= (run.unmatched ? MAX_RUNS_ADRIFT : MAX_RUNS)) return true;
       const r = await playOut(g, d, path, at, end);
       if ('branch' in r) {
         for (const c of r.branch) if (await explore([...path, c])) return true;

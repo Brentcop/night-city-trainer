@@ -229,7 +229,7 @@ npm run record -- draft <video id> --at mm:ss [--to mm:ss] [--format F] [--out F
 npm run record -- roundtrip [--games N] [--bot easy] [--seed N]
 npm run record -- compare <record file> [--seat p1|p2|both] [--bots medium,hard|none] [--seeds N | --samples N] [--seed N] [--bot-seed N] [--loose] [--pool ...] [--json] [--out FILE] [--force]
 npm run record -- show <record file> --line N [--seed N] [--loose] [--pool ...]
-npm run record -- import-sim <replay .json> [--out FILE] [--force]
+npm run record -- import-sim <replay .json> [--pool library|set|<deck>] [--out FILE] [--force]
 ```
 
 `export` prints the record (nothing is written without `--out`, and an existing file is replaced only with `--force`).
@@ -530,7 +530,9 @@ exporter as it goes, so every line is one the replay reads back.
   board differs from the file's: p1's trash: ours …; the file's …"); it goes on from the nearest board. At the end our
   engine's last board and result are compared with the file's.
 
-`import-sim` prints the record (nothing is written without `--out`, nothing replaced without `--force`), and on stderr the
+`import-sim` fills the rival's deck from `--pool` (default `library`: the library lists with their Legends; or `set`, or
+one deck), which the page does from the bundled library and the tests from a fixed list, so a deck the library gains
+later can't change a test. It prints the record (nothing is written without `--out`, nothing replaced without `--force`), and on stderr the
 assumptions, the counts (main-phase actions read from the log, choices matched by the board, actions that matched no
 frame), the first difference, and whether 3 samples of the hidden cards replay; `check` and `compare` take the record as
 it is.

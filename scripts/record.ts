@@ -10,7 +10,7 @@
 //   npm run record -- roundtrip [--games N] [--bot easy] [--seed N]
 //   npm run record -- compare <record file> [--seat p1|p2|both] [--bots medium,hard|none] [--seeds N] [--seed N] [--bot-seed N] [--loose] [--samples N] [--pool ...] [--json] [--out FILE] [--force]
 //   npm run record -- show <record file> --line N [--seed N] [--loose] [--pool ...]
-//   npm run record -- import-sim <replay .json> [--out FILE] [--force]
+//   npm run record -- import-sim <replay .json> [--pool library|set|<deck>] [--out FILE] [--force]
 //
 // export   plays the game and prints its full-information record (or writes it to --out FILE; an existing file is
 //          replaced only with --force). A deck is named by its library file when the list and name match one, otherwise
@@ -47,7 +47,8 @@
 //          rival's hand, draws and deck); on stderr what it assumed, how the choices inside effects were matched, the
 //          first difference from the file's game if any, and whether samples of the hidden cards replay (check and
 //          compare take the record as it is). The players' names are left out (p1 and p2 are "you" and "rival").
-//          Nothing is requested from that site. Exit 1 when the file can't be read or followed.
+//          Nothing is requested from that site. --pool: what the rival's deck is filled from (default library: the
+//          library lists with their Legends). Exit 1 when the file can't be read or followed.
 // Hidden cards: check says whether samples can be dealt (default 3), show draws the table of one sample. --pool says what a deck
 //          written ? may hold, and may be given per seat: library (constructed: the library lists whose Legends include
 //          every Legend the record shows for that seat, pooled, else every library list; the default), set
@@ -469,7 +470,8 @@ async function readCmd() {
 }
 
 async function importSimCmd() {
-  allow(['out', 'force']);
+  allow(['out', 'force', 'pool']);
+  if (V.pool.length > 1 || V.pool.some((x) => /^p[12]=/i.test(x))) usage("import-sim takes one --pool, for the rival's deck (the one not known)");
   const file = positionals[1]!;
   let text: string;
   try {
@@ -483,9 +485,11 @@ async function importSimCmd() {
     console.log(read.error);
     process.exit(1);
   }
+  // what the rival's deck may hold: the library lists with their Legends (the default), or --pool (set, or a deck)
   const decks = lib().map((x) => x.deck);
+  const given = V.pool[0] && V.pool[0] !== 'library' ? poolFor({ header: { players: [null, null], decks: [{ kind: 'unknown' }, { kind: 'unknown' }], first: 0 }, lines: [] })(0) : null;
   const t0 = Date.now();
-  const c = await convertSimGame(read.game, { pool: (legends) => legendPool(decks, legends) });
+  const c = await convertSimGame(read.game, { pool: (legends) => given ?? legendPool(decks, legends) });
   if (!c.record) {
     console.log(c.stop ?? 'The game could not be followed.');
     process.exit(1);

@@ -24,13 +24,23 @@ import { importedText, parseImported, IMPORTED_MAX } from '../src/lib/importedGa
 import { runRecordChance, runRecordReview } from '../src/sim/recordReviewRun';
 import { loadLibrary } from '../scripts/lib-node';
 import { inventReplay, NAMES } from './simFixture';
+import { steady } from './steadyLibrary';
 
+// A library deck added later must never change these tests (CLAUDE.md, tests/steadyLibrary.ts): the invented games play
+// decks named by file, and the converter's guess of a rival's deck is filled from the steady library, not the whole one.
 const lib = loadLibrary();
-const decks = lib.map((x) => x.deck);
+const decks = steady(lib).map((x) => x.deck);
 const copy = (d: DeckList): DeckList => ({ ...d, legends: [...d.legends], main: [...d.main], sideboard: [] });
-/** The fixture's deck pair for a seed (any library lists). */
-const pairOf = (seed: number): [DeckList, DeckList] => [copy(decks[seed % decks.length]!), copy(decks[(seed * 13 + 5) % decks.length]!)];
+const byFile = (file: string): DeckList => copy(lib.find((x) => x.file === file)!.deck);
+/** The deck pair of each invented game, by file. */
+const PAIRS: Record<number, [string, string]> = {
+  3: ['GYY-keep-em-guessing.txt', 'nc-04-chrome-rockers-yyr.txt'],
+  501: ['RBY-samurai.txt', 's2-01-mutant-ryy.txt'],
+  509: ['import-discord-5k-2-jackie-alt-hanako-bbg.txt', 'import-ladder-s1-1-v-smasher-padre-rrg.txt'],
+};
+const pairOf = (seed: number): [DeckList, DeckList] => [byFile(PAIRS[seed]![0]), byFile(PAIRS[seed]![1])];
 const pool = (legends: readonly string[]) => legendPool(decks, legends);
+
 /** Seeds whose invented games the converter follows to the end with every board matched (checked 2026-12-01, Easy bots). */
 const CLEAN = [501, 509];
 
@@ -227,7 +237,10 @@ describe('npm run record -- import-sim', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sim-import-'));
     const file = path.join(dir, 'replay.json');
     fs.writeFileSync(file, JSON.stringify(inv.file));
-    const r = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/record.ts', 'import-sim', file], { encoding: 'utf8' });
+    // the rival's deck is filled from a fixed list (--pool), so a deck the library gains later can't change the run
+    const seed = CLEAN[0]!;
+    const rivalFile = PAIRS[seed]![inv.me === 0 ? 1 : 0];
+    const r = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/record.ts', 'import-sim', file, '--pool', rivalFile], { encoding: 'utf8' });
     expect(r.status).toBe(0);
     expect(r.stdout).toMatch(/^nct-record 1\n/);
     expect(r.stderr).toMatch(/Our engine's board matched the file's after every action and at the end\./);
