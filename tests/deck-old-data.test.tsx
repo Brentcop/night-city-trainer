@@ -153,7 +153,8 @@ describe('the page, as recorded', () => {
     // matchups: the current head-to-heads, with their estimate, games and name
     const pairs = blocks(open).find((b) => b.title === 'Matchups against the meta decks')!;
     expect(text(pairs.html)).toMatch(/estimate; raw \d+% in \d+ games/);
-    expect(pairs.html).toMatch(/Hard bot · simulator v13 · 2026-11-26/);
+    // the head-to-heads' own day: a new rating run moves it, so the test reads no fixed date
+    expect(pairs.html).toMatch(/Hard bot · simulator v13 · \d{4}-\d{2}-\d{2}/);
     expect(text(open)).toMatch(/Best matchup .*\(estimate; raw .*from the current head-to-heads/);
     // the seats come from the current telemetry, not the older finals
     expect(text(open)).toMatch(/Going first \/ second .*560 games of telemetry across both seats/);

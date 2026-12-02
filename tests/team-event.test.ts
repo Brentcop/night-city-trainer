@@ -622,7 +622,8 @@ describe('check:data', async () => {
     expect(edited('chooms', (e) => (m(e).pick!.pairs[0] = [0, 0]))).toMatch(/picks are not/);
     expect(edited('chooms', (e) => (m(e).pick!.first = (1 - m(e).pick!.first) as 0 | 1))).toContain("its picks are not the captains'");
     expect(edited('chooms', (e) => (m(e).winner = m(e).winner === m(e).a ? m(e).b! : m(e).a))).toContain('its winner is not who won more games');
-    expect(edited('chooms', (e) => (m(e).score = [3, 0]))).toContain('its score is not');
+    // one more than its games won: wrong whatever the games were (a set score could equal them)
+    expect(edited('chooms', (e) => (m(e).score = [m(e).score[0] + 1, m(e).score[1]]))).toContain('its score is not');
     expect(edited('chooms', (e) => (m(e).a = 'Nobody'))).toContain('a side is not a team of the event');
     expect(edited('chooms', (e) => void Object.values(e.decks)[0]!.main.splice(0, 8))).toContain('Main deck must be 40');
     // other estimates would have given other picks
