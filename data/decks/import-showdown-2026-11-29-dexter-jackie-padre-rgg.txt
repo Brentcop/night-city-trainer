@@ -1,0 +1,31 @@
+// Showdown Nov 29: Dexter / Jackie / Padre (RGG)
+// Origin: Imported from melee.gg (won a Night City Showdown store event; read from its deck page by the owner)
+// Via: a Night City Showdown on melee.gg, played 2026-11-29; read by the owner from the event's deck page on 2026-12-02 (player and store names are not kept)
+// Added: 2026-12-02
+// Format: Constructed
+
+// Legends
+1 Dexter DeShawn: Off the Grid
+1 Jackie Welles: Mama's Favorite
+1 Padre: Man of the Cross
+
+// Main Deck
+3 (Don't Fear) The Reaper
+2 Corpo Security
+2 Detonate
+2 Fool on the Hill
+2 Johnny Silverhand: Never Stop Fighting
+3 Mantis Blades
+3 MaxTac AV
+2 MaxTac Squadron
+3 Memory Relapse
+2 Meredith Stout: Stone Cold Corpo
+2 Overwatch: Panam's Gift
+1 Panam Palmer: Strength Through Family
+2 Pepe Najarro: Working Doubles
+1 Riot Shield
+3 Sandevistan
+3 Satori: Sword of Saburo
+1 Saul Bright: Stormrider
+2 Synapse Burnout
+2 Wild in the Streets

@@ -622,5 +622,11 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
     status: 'draft',
     synergies: ['min-gig', 'braindance', 'low-cred'],
   },
+  'import-showdown-2026-12-01-smasher-saburo-v-rrg.txt': importedPlaceholder('65f5f34a3783564e', ['adam_smasher_ender_of_legends', 'saburo_arasaka_stubborn_patriarch', 'v_streetkid']),
+  'import-showdown-2026-12-01-jackie-padre-v-rgg.txt': importedPlaceholder('a32762cac2547cc9', ['jackie_welles_mama_s_favorite', 'padre_man_of_the_cross', 'v_streetkid']),
+  'import-showdown-2026-11-30-river-rogue-v-byy.txt': importedPlaceholder('a1bfe3037cae96cb', ['river_ward_detective_on_the_hunt', 'rogue_amendiares_preem_solo', 'v_corporate_exile']),
+  'import-showdown-2026-11-29-smasher-saburo-v-rrg.txt': importedPlaceholder('9b9dc6b4592dfd00', ['adam_smasher_ender_of_legends', 'saburo_arasaka_stubborn_patriarch', 'v_streetkid']),
+  'import-showdown-2026-12-01-alt-hanako-jackie-bbg.txt': importedPlaceholder('2d3847327ab17904', ['alt_cunningham_soulkiller_architect', 'hanako_arasaka_daughter_of_the_emperor', 'jackie_welles_pour_one_out_for_me']),
+  'import-showdown-2026-11-29-dexter-jackie-padre-rgg.txt': importedPlaceholder('58c0dce89f5900fd', ['dexter_deshawn_off_the_grid', 'jackie_welles_mama_s_favorite', 'padre_man_of_the_cross']),
   // new imported decks are added above this line (scripts/import-links.ts)
 };

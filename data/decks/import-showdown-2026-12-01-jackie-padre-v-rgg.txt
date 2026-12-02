@@ -1,0 +1,28 @@
+// Showdown Dec 1: Jackie / Padre / V (RGG)
+// Origin: Imported from melee.gg (won a Night City Showdown store event; read from its deck page by the owner)
+// Via: a Night City Showdown on melee.gg, played 2026-12-01; read by the owner from the event's deck page on 2026-12-02 (player and store names are not kept)
+// Added: 2026-12-02
+// Format: Constructed
+
+// Legends
+1 Jackie Welles: Mama's Favorite
+1 Padre: Man of the Cross
+1 V: Streetkid
+
+// Main Deck
+3 (Don't Fear) The Reaper
+3 Corpo Security
+2 Industrial Assembly
+2 Johnny Silverhand: Never Stop Fighting
+3 Mantis Blades
+2 MaxTac AV
+3 MaxTac Squadron
+3 Memory Relapse
+3 Meredith Stout: Stone Cold Corpo
+3 Overwatch: Panam's Gift
+3 Peace Offering
+1 Pepe Najarro: Working Doubles
+2 Royce: Don't Call Me Simon
+3 Sandevistan
+2 Satori: Sword of Saburo
+2 Wild in the Streets

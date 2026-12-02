@@ -1,0 +1,30 @@
+// Showdown Nov 30: River / Rogue / V (BYY)
+// Origin: Imported from melee.gg (won a Night City Showdown store event; read from its deck page by the owner)
+// Via: a Night City Showdown on melee.gg, played 2026-11-30; read by the owner from the event's deck page on 2026-12-02 (player and store names are not kept)
+// Added: 2026-12-02
+// Format: Constructed
+
+// Legends
+1 River Ward: Detective on the Hunt
+1 Rogue Amendiares: Preem Solo
+1 V: Corporate Exile
+
+// Main Deck
+3 Adrenaline Converter
+3 Augmented Negotiators
+3 Bootleg Black Sapphire Show
+2 Caliber: Totentanz's Top Dog
+2 Dexter DeShawn: One Last Chance
+3 Dying Night: V's Pistol
+2 Gorilla Arms
+3 Live with the Aftermath
+2 Mandibular Upgrade
+1 Offduty Malfini
+2 Placide: Voodoo Sentinel
+2 Psycho Squad
+3 Reboot Optics
+1 Rita Wheeler: No Stupid Questions
+3 Safety Override
+2 Secondhand Bombus
+1 Tetratronic Rippler
+3 Zetatech Faceplate
