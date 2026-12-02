@@ -2349,6 +2349,60 @@ ol.costly {
 .gr-adv-key span {
   margin-right: 10px;
 }
+/* the win-chance graph (WinChanceChart): the band, the costly moves' ticks, the axes as text beside the stretched plot */
+.wc-plot {
+  position: relative;
+  padding: 0 0 16px 38px;
+}
+.wc-plot svg {
+  height: 110px;
+}
+.wc .wc-band {
+  fill: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.wc .wc-mark {
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.wc .wc-mine {
+  stroke: var(--red);
+}
+.wc .wc-rival {
+  stroke: var(--muted);
+}
+.wc-y span {
+  position: absolute;
+  left: 0;
+  transform: translateY(-50%);
+  line-height: 1;
+}
+.wc-y {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 20px;
+  width: 36px;
+}
+.wc-x {
+  position: absolute;
+  left: 38px;
+  right: 0;
+  bottom: 0;
+  height: 14px;
+}
+.wc-x span {
+  position: absolute;
+  transform: translateX(-50%);
+  line-height: 1;
+  white-space: nowrap;
+}
+.wc-swings {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+.wc-note {
+  margin: 4px 0 0;
+}
 .gr-legend {
   padding-left: 0;
   list-style: none;

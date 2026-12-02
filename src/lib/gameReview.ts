@@ -5,7 +5,7 @@
 //
 // Every number is in Gigs (one Gig = GIG evaluation points, GIG_SWING in src/ai/eval.ts) with the paired standard error
 // of the measurement, so that noise is never called a mistake. docs/BOT_TOOLKIT.md §8 has the definitions in words.
-import type { DecisionReview, GameReview, SeatAnswers, ToEndResult } from '../ai/reviewer';
+import type { DecisionReview, GameReview, SeatAnswers, ToEndResult, WinChance } from '../ai/reviewer';
 import type { PlayerId } from '../engine/types';
 import { CURRENT_SIM_VERSION } from './playedRecord';
 import { costSentence } from './ratingCost';
@@ -92,9 +92,10 @@ export const REVIEW_RULES = 6;
  * (src/ai/reviewer.ts; 2026-11-26). 6: the oracle's re-deal keeps the cards both players know are in the rival's hand,
  * as the bots do since SIM_VERSION 13 (hideInfo; 2026-11-26). 7: every Mistake and Blunder of both seats played on to
  * the end of the game in GAME_REVIEW_TO_END worlds, the move made against the better move (2026-12-01,
- * docs/REVIEW_2026-12-01.md R1).
+ * docs/REVIEW_2026-12-01.md R1). 8: the win-chance line, every turn end played on to the end in GAME_REVIEW_CHANCE
+ * worlds, in place of the evaluation read at the first action of each turn (2026-12-01, docs/REVIEW_2026-12-01.md R2).
  */
-export const REVIEW_MEASURE = 7;
+export const REVIEW_MEASURE = 8;
 /**
  * The simulator version (SIM_VERSION) a stored review without `simVersion` was measured with: every review stored before
  * the field was kept (2026-11-25) ran on version 9, or on 8 under an older REVIEW_MEASURE (stale anyway).
@@ -143,6 +144,16 @@ export const TO_END_POINTS = 3;
  * 0.0 [−0.9, 1.0]).
  */
 export const DECIDED_SHARE = 0.05;
+/**
+ * Worlds each point of the win-chance line is played on to the end in (src/ai/reviewer.ts winChanceLine): the start of
+ * the game and every turn end, with the Medium bot on both seats, from a neutral view (REVIEW_2026-12-01 R2: play-outs to
+ * the end pick the winner 81% of the time, the old line read at the first action of a turn 63%). 32, not 16: on 24
+ * Medium-vs-Medium games the line was unbiased (the mover's mean change across a turn +2.9 ± 3.6 and +3.8 ± 3.4) but at 16
+ * worlds a point (±12 points) consecutive changes correlated −0.27 to −0.34, as noise alone does, and the largest changes
+ * listed were that noise (chanceSwings now lists only changes beyond it). Part of the measurement: a stored line of other
+ * worlds is run again. 0 turns the line off.
+ */
+export const GAME_REVIEW_CHANCE = 32;
 
 /** The seven ratings, best first. */
 export const RATINGS = ['inspired', 'sharp', 'best', 'close', 'slip', 'mistake', 'blunder'] as const;
@@ -616,6 +627,12 @@ export interface GameReviewRecord {
   hard?: number;
   /** fresh worlds every Mistake and Blunder was played on to the end in (GAME_REVIEW_TO_END; 0 or absent: none) */
   toEnd?: number;
+  /**
+   * the win-chance line (src/ai/reviewer.ts winChanceLine; since 2026-12-01, REVIEW_MEASURE 8): `n` worlds a point, and
+   * each point as [turns played (0: the start, after the mulligans), seat 0's score ×2 (a won game 2, a tie 1)]. Absent:
+   * not worked out yet (the ratings are kept as soon as they are ready, the line after them).
+   */
+  chance?: RecordChance;
   /** rated again from its kept measurements (rerateRecord) under newer rules: the rules it was first rated with */
   rerated?: number;
   /**
@@ -638,7 +655,10 @@ export interface GameReviewRecord {
   first: PlayerId;
   /** the seat reviewed as "you" */
   me: PlayerId;
-  /** [turn, evaluation from seat 0's side at the start of that turn] (points, rounded) */
+  /**
+   * [turn, evaluation from seat 0's side at the first action of that turn] (points, rounded). Not drawn since 2026-12-01
+   * (docs/REVIEW_2026-12-01.md R2: read before the mover has moved, it misreads who is ahead); `chance` replaced it.
+   */
   timeline: [number, number][];
   moves: ReviewMove[];
   /** forced decisions per seat (one option; not counted, not listed) */
@@ -820,24 +840,129 @@ export function buildReviewRecord(
     forced: review.forced ?? [0, 0],
     ...(review.failed?.length ? { failed: review.failed.map((f): FailedMove => ({ seq: f.seq, p: f.player, at: f.at, turn: f.turn, cat: f.category, chosen: f.chosen, why: f.reason })) } : {}),
     ...(review.answers ? { answers: review.answers } : {}),
+    ...(review.chance ? { chance: chanceOfLine(review.chance) } : {}),
     ms: review.ms,
   };
 }
+
+// ---------------------------------------------------------------------------------------------------- win chance
+
+/** The win-chance line as stored (GameReviewRecord.chance). */
+export interface RecordChance {
+  n: number;
+  p: [number, number][];
+}
+
+/** The reviewer's line as stored: scores ×2 as whole numbers. */
+export const chanceOfLine = (w: WinChance): RecordChance => ({ n: w.worlds, p: w.points.map((x) => [x.turn, Math.round(x.w * 2)]) });
+
+/** A point of the line as drawn, for one seat: the win chance and its 90% band, in percent; `played` false for the result. */
+export interface ChanceShown {
+  turn: number;
+  pct: number;
+  lo: number;
+  hi: number;
+  /** a measured point (false: the game's result, drawn at its last turn) */
+  played: boolean;
+  /** the point's binomial standard error, in points of win chance (0 for the result) */
+  se: number;
+}
+
+/** z for a two-sided 90% interval. */
+const Z90 = 1.645;
+/** A Wilson 90% interval for a score of `x` in `n` games (a tie counts half), in percent. */
+export function chanceBand(x: number, n: number): { lo: number; hi: number } {
+  if (n <= 0) return { lo: 0, hi: 100 };
+  const p = x / n;
+  const z2 = Z90 * Z90;
+  const mid = (p + z2 / (2 * n)) / (1 + z2 / n);
+  const half = (Z90 * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n))) / (1 + z2 / n);
+  return { lo: Math.max(0, 100 * (mid - half)), hi: Math.min(100, 100 * (mid + half)) };
+}
+
+/**
+ * The line for `viewer`'s seat: each stored point's win chance with its band, then the result at the game's last turn
+ * (100%, 0%, or 50% for a draw) when the game had one. Empty when the review has no line.
+ */
+export function chanceLine(rec: Pick<GameReviewRecord, 'chance' | 'winner' | 'turns'>, viewer: PlayerId): ChanceShown[] {
+  const c = rec.chance;
+  if (!c || !c.p.length) return [];
+  const out: ChanceShown[] = c.p.map(([turn, w2]) => {
+    const x = viewer === 0 ? w2 / 2 : c.n - w2 / 2;
+    const { lo, hi } = chanceBand(x, c.n);
+    const p = x / c.n;
+    return { turn, pct: 100 * p, lo, hi, played: true, se: 100 * Math.sqrt((p * (1 - p)) / c.n) };
+  });
+  const last = out[out.length - 1]!;
+  if (rec.winner !== null && rec.turns > last.turn) {
+    const pct = rec.winner === 'tie' ? 50 : rec.winner === viewer ? 100 : 0;
+    out.push({ turn: rec.turns, pct, lo: pct, hi: pct, played: false, se: 0 });
+  }
+  return out;
+}
+
+/** The line as stored, from a match reviewer's GameReview (the Play-out details tab). */
+export const chanceOfReview = (r: Pick<GameReview, 'chance' | 'winner' | 'turns'>, viewer: PlayerId): ChanceShown[] =>
+  chanceLine({ chance: r.chance ? chanceOfLine(r.chance) : undefined, winner: r.winner, turns: r.turns }, viewer);
+
+/** A change of win chance between two turn ends: during `turn`, from `from`% to `to`% (the viewer's). */
+export interface ChanceSwing {
+  turn: number;
+  from: number;
+  to: number;
+}
+
+/** A change between two points is listed only past this many standard errors of the difference (the noise rule). */
+export const SWING_SE = 2;
+
+/**
+ * Up to `k` changes of win chance between consecutive measured points, largest first, each larger than SWING_SE
+ * standard errors of the difference (the two points' binomial SEs combined): smaller ones are what the play-outs' noise
+ * alone gives (consecutive changes of a 16-world line correlated −0.27 to −0.34, docs/BOT_TOOLKIT.md §8). The game's
+ * result is not a point of change (it is known, not estimated). Empty when none stands out. Says how much the chance
+ * moved during a turn, never who caused it.
+ */
+export function chanceSwings(points: readonly ChanceShown[], k = 3): ChanceSwing[] {
+  const played = points.filter((x) => x.played);
+  const all: (ChanceSwing & { d: number })[] = [];
+  for (let i = 1; i < played.length; i++) {
+    const a = played[i - 1]!;
+    const b = played[i]!;
+    const d = Math.abs(b.pct - a.pct);
+    if (d > SWING_SE * Math.hypot(a.se, b.se)) all.push({ turn: b.turn, from: a.pct, to: b.pct, d });
+  }
+  return all
+    .sort((x, y) => y.d - x.d || x.turn - y.turn)
+    .slice(0, k)
+    .map(({ turn, from, to }) => ({ turn, from, to }));
+}
+
+/** The costly moves marked on the line: kept Mistakes and Blunders (the check to the end kept them). */
+export const markedOnLine = (m: Pick<ReviewMove, 'r'>) => m.r === 'mistake' || m.r === 'blunder';
 
 // ---------------------------------------------------------------------------------------------------- rated again
 
 /**
  * The stored review was measured the way a review is measured now (REVIEW_MEASURE, GAME_REVIEW_ROLLOUTS,
- * GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_TO_END): only then may it be rated again from its kept measurements. A review stored
+ * GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_TO_END, and a win-chance line of GAME_REVIEW_CHANCE worlds when it
+ * has one): only then may it be rated again from its kept measurements. A review stored
  * before these were kept (no `measure`) counts as measured now, so nothing changes for it: it has no measurements to
  * re-rate anyway. The bots that measured it are part of the measurement too: a review whose simulator version
  * (`simVersion`, absent: REVIEW_SIM_BEFORE_KEPT) is not the current one was measured with other bots, and is run again
  * (2026-11-25).
  */
-export function measuredAsNow(rec: Pick<GameReviewRecord, 'measure' | 'rollouts' | 'confirm' | 'hard' | 'toEnd' | 'simVersion'>, now = CURRENT_SIM_VERSION): boolean {
+export function measuredAsNow(rec: Pick<GameReviewRecord, 'measure' | 'rollouts' | 'confirm' | 'hard' | 'toEnd' | 'chance' | 'simVersion'>, now = CURRENT_SIM_VERSION): boolean {
   if ((rec.simVersion ?? REVIEW_SIM_BEFORE_KEPT) !== now) return false;
   if (rec.measure === undefined) return true;
-  return rec.measure === REVIEW_MEASURE && rec.rollouts === GAME_REVIEW_ROLLOUTS && rec.confirm === GAME_REVIEW_CONFIRM && (rec.hard ?? 0) === GAME_REVIEW_HARD && (rec.toEnd ?? 0) === GAME_REVIEW_TO_END;
+  return (
+    rec.measure === REVIEW_MEASURE &&
+    rec.rollouts === GAME_REVIEW_ROLLOUTS &&
+    rec.confirm === GAME_REVIEW_CONFIRM &&
+    (rec.hard ?? 0) === GAME_REVIEW_HARD &&
+    (rec.toEnd ?? 0) === GAME_REVIEW_TO_END &&
+    // a line of other worlds is measured another way; no line yet is a review whose line is still to be worked out
+    (rec.chance === undefined || rec.chance.n === GAME_REVIEW_CHANCE)
+  );
 }
 
 /** Why a stored review cannot be rated again from storage, and which moves (by seq). */
@@ -982,8 +1107,13 @@ export function turningPoint(moves: readonly ReviewMove[], winner?: PlayerId | '
   return best;
 }
 
-/** What the turning point is called: "Turning point" when the game had a winner, else "Biggest error". */
-export const turningName = (winner: PlayerId | 'tie' | null | undefined) => (winner === 0 || winner === 1 ? 'Turning point' : 'Biggest error');
+/**
+ * What the turning point is called on the screen and in exported text: "Costliest move", game won or not (since
+ * 2026-12-01, docs/REVIEW_2026-12-01.md R2: the losing side's costliest move is its largest one-turn drop in win chance in
+ * only 18 of 106 games, so it is not called where the game turned; it was "Turning point", or "Biggest error" with no
+ * winner).
+ */
+export const turningName = (_winner?: PlayerId | 'tie' | null) => 'Costliest move';
 
 /** What you did after a rival Mistake or Blunder: on your next turn you made a Mistake or Blunder (missed), or nothing worse than a Close call (followed up). */
 export type RivalFollow = 'missed' | 'followed';

@@ -16,6 +16,7 @@ import type { Agent, DeckList, GameState, PlayerId } from '../engine/types';
 import { stateHash } from '../lib/stateHash';
 import { CONCEDED_REASON, replayVersionProblem, sessionEnding, type SessionEnding } from '../lib/practiceVerdict';
 import type { GameReviewJob } from './gameReviewRun';
+import type { GameReviewRecord } from '../lib/gameReview';
 
 /** An online game against a person (src/net/): your engine seat, the rival's name and answers, how it ended. */
 export interface PvpReplay {
@@ -80,7 +81,9 @@ export type ReviewRequest =
   | { kind: 'bots'; decks: [DeckList, DeckList]; seed: number; first: PlayerId; bot: string; blankEddies?: GameOptions['blankEddies']; rollouts: number; withCoach: boolean }
   | ({ kind: 'practice'; rollouts: number; withCoach: boolean } & PracticeReviewSpec)
   /** the Game review of a practice game (src/sim/gameReviewRun.ts): both seats rated, your coach grades kept */
-  | { kind: 'game'; job: GameReviewJob };
+  | { kind: 'game'; job: GameReviewJob }
+  /** the win-chance line alone, for a stored review kept before its line was worked out (src/sim/gameReviewRun.ts runWinChance) */
+  | { kind: 'chance'; job: GameReviewJob; rec: GameReviewRecord };
 
 /** An agent whose first decision ends the game: you (seat 0) concede, the bot wins. */
 export const conceding: Agent = {

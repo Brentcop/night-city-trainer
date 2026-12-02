@@ -1,5 +1,6 @@
 // The Game review of a finished practice game: a rating for every decision (src/lib/gameReview.ts), a summary per side,
-// the turning point and the advantage over the turns, and a move list that shows the board at each decision. The
+// the costliest move and the win chance over the turns (WinChanceChart, since 2026-12-01 in place of the Advantage line:
+// docs/REVIEW_2026-12-01.md R2; worked out after the ratings, which show first), and a move list that shows the board at each decision. The
 // review runs in the review worker (src/sim/gameReviewRun.ts) with progress and a Stop button, and an own game's review
 // is kept (src/lib/gameReviewStore.ts) so reopening it is instant; one made under older rating rules is run again. A
 // game this code no longer replays as it was played is refused in a plain sentence (src/sim/practiceReview.ts), with
@@ -10,7 +11,7 @@
 // a costly one says what moves of its band cost in win chance (src/lib/ratingCost.ts, docs/REVIEW_2026-11-25.md row 6);
 // the Gig thresholds are given once, under "What the ratings mean", and the gaps in Play-out details. Since 2026-12-01
 // every Mistake and Blunder is also played on to the end of the game (docs/REVIEW_2026-12-01.md R1): one that shows no
-// cost there is "No cost found", out of the turning point, the costly lists and the counts (the progress says so while it runs).
+// cost there is "No cost found", out of the costliest move, the costly lists and the counts (the progress says so while it runs).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -18,10 +19,12 @@ import {
   CAP_GIGS,
   CHECK_GIGS,
   CLOSE_GIGS,
+  chanceLine,
   GAME_REVIEW_TO_END,
   GIG,
   isKeyMoment,
   listed,
+  markedOnLine,
   MISTAKE_GIGS,
   type Rating,
   RATING_INFO,
@@ -40,7 +43,24 @@ import { currentRules, keepReview, loadGameReview } from '../../lib/gameReviewSt
 import { mySeat, practiceRequest, practiceSpec, replayVersionProblem, reviewExpect, type PracticeReplay } from '../../lib/practiceReplays';
 import { otherVersionText, replayedFromOtherVersion, sessionEnding } from '../../lib/practiceVerdict';
 import { reviewFrames, type ReviewFrames } from '../../lib/reviewFrames';
-import { ACCURACY_TEXT, costTagOf, explain, FOLLOW_TEXT, moveName, NOT_TO_END_TEXT, RERATED_TEXT, REVIEW_BASIS, REVIEW_RUNNING_TEXT, saidText, sameInstrumentText, staleText, toEndProgressText } from '../../lib/reviewWords';
+import {
+  ACCURACY_TEXT,
+  CHANCE_PENDING_TEXT,
+  CHANCE_STOPPED_TEXT,
+  chanceProgressText,
+  costTagOf,
+  explain,
+  FOLLOW_TEXT,
+  moveName,
+  NOT_TO_END_TEXT,
+  RERATED_TEXT,
+  REVIEW_BASIS,
+  REVIEW_RUNNING_TEXT,
+  saidText,
+  sameInstrumentText,
+  staleText,
+  toEndProgressText,
+} from '../../lib/reviewWords';
 import { shownLabel, verdictRating } from '../../lib/coachWords';
 import { costLine } from '../../lib/ratingCost';
 import type { ReviewRequest } from '../../sim/review.worker';
@@ -50,6 +70,7 @@ import { MentionText } from './CardMention';
 import { RatingPill } from './RatingPill';
 import { FailedMoves, ReviewPanel } from './ReviewPanel';
 import { FrameBoard } from './ReplayBoard';
+import { WinChanceChart } from './WinChanceChart';
 import { useNarrow } from './board/useNarrow';
 
 export { RatingPill };
@@ -77,12 +98,18 @@ type RunState =
   | { status: 'done'; rec: GameReviewRecord };
 
 /**
+ * The win-chance line after the ratings: being worked out (`k` of `n` turn ends; `n` 0 until the replay has counted them),
+ * stopped (a button starts it again), or nothing to do (null: the record has its line, or none is being made).
+ */
+export type ChanceRun = { k: number; n: number } | 'stopped' | null;
+
+/**
  * The stored review of an own game, or a new one run in the review worker (Stop terminates it). A stored review made
  * under older rating rules is rated again from the measurements kept with it when it can be (shown at once, then kept
  * with its counts by the effect below: the load runs during render and only reads); otherwise it is run again, and if
  * the game can't be replayed any more, it is shown as it was, with the refusal.
  */
-function useGameReview(src: GameReviewSource, shared?: ReviewWorkerHost): { st: RunState; stop: () => void; start: () => void; coach: readonly CoachRating[] } {
+function useGameReview(src: GameReviewSource, shared?: ReviewWorkerHost): { st: RunState; stop: () => void; start: () => void; coach: readonly CoachRating[]; chance: ChanceRun; startChance: () => void } {
   const host = useReviewHost(shared);
   const stored = useMemo(() => (src.persist ? loadGameReview(src.replay.id, src.replay.choices) : null), [src]);
   // your moves the coach graded during play: given with the game, else kept with it (shown when the review is refused)
@@ -102,6 +129,12 @@ function useGameReview(src: GameReviewSource, shared?: ReviewWorkerHost): { st: 
   );
   const cancel = useRef<(() => void) | null>(null);
   const [runs, setRuns] = useState(stored?.review || versionWhy ? 0 : 1);
+  // the win-chance line: worked out after the ratings in the same job, or alone for a review kept before its line was
+  // (the dialog closed while it was worked out); `phase` says what Stop stops, `shown` the record on screen
+  const [chance, setChance] = useState<ChanceRun>(null);
+  const phase = useRef<'ratings' | 'chance' | null>(null);
+  const shown = useRef<GameReviewRecord | null>(stored?.review ?? null);
+  const [chanceRuns, setChanceRuns] = useState(stored?.review && !stored.review.chance ? 1 : 0);
   useEffect(() => {
     if (!runs) return;
     const stale = stored?.stale;
@@ -113,17 +146,39 @@ function useGameReview(src: GameReviewSource, shared?: ReviewWorkerHost): { st: 
     const coach = src.coach.length ? src.coach : (stored?.coach ?? []);
     const q: ReviewRequest = { kind: 'game', job: { id: src.replay.id, spec: practiceSpec(src.replay, src.turns), coach, made: new Date().toISOString() } };
     setSt({ status: 'running', decisions: 0, turn: 0, ...(host.busy ? { waiting: true } : {}) });
+    setChance(null);
+    phase.current = 'ratings';
+    // once the ratings are shown, an error while the line is worked out only stops the line
+    const failed = (error: string) => {
+      if (phase.current === 'chance') setChance('stopped');
+      else setSt({ status: 'error', error });
+      phase.current = null;
+    };
     const off = host.run(q, {
       start: () => setSt({ status: 'running', decisions: 0, turn: 0 }),
       reply: (m) => {
-        if ('progress' in m) setSt({ status: 'running', decisions: m.progress, turn: m.turn ?? 0, ...(m.check ? { check: m.check } : {}) });
-        else if ('game' in m) {
+        if ('progress' in m) {
+          if (m.chance) setChance({ k: m.chance[0], n: m.chance[1] });
+          else setSt({ status: 'running', decisions: m.progress, turn: m.turn ?? 0, ...(m.check ? { check: m.check } : {}) });
+        } else if ('rated' in m) {
+          // the ratings, at once: shown and kept; the line follows
+          if (src.persist) keepReview(m.rated, coach);
+          shown.current = m.rated;
+          phase.current = 'chance';
+          setSt({ status: 'done', rec: m.rated });
+          setChance({ k: 0, n: 0 });
+        } else if ('game' in m) {
           if (src.persist) keepReview(m.game, coach);
+          shown.current = m.game;
+          phase.current = null;
           setSt({ status: 'done', rec: m.game });
-        } else if ('refused' in m) setSt({ status: 'refused', why: m.refused, ...(stale ? { stale } : {}) });
-        else if ('error' in m) setSt({ status: 'error', error: m.error });
+          setChance(null);
+        } else if ('refused' in m) {
+          phase.current = null;
+          setSt({ status: 'refused', why: m.refused, ...(stale ? { stale } : {}) });
+        } else if ('error' in m) failed(m.error);
       },
-      fail: (error) => setSt({ status: 'error', error }),
+      fail: failed,
     });
     cancel.current = off;
     return () => {
@@ -131,13 +186,48 @@ function useGameReview(src: GameReviewSource, shared?: ReviewWorkerHost): { st: 
       if (cancel.current === off) cancel.current = null;
     };
   }, [runs, src, stored, versionWhy, host]);
+  // the line alone, for a review shown without one (kept before its line was worked out, or stopped)
+  useEffect(() => {
+    const rec = shown.current;
+    if (!chanceRuns || !rec || rec.chance) return;
+    const coach = src.coach.length ? src.coach : (stored?.coach ?? []);
+    const q: ReviewRequest = { kind: 'chance', job: { id: src.replay.id, spec: practiceSpec(src.replay, src.turns), coach, made: rec.made }, rec };
+    phase.current = 'chance';
+    setChance({ k: 0, n: 0 });
+    const end = () => {
+      phase.current = null;
+      setChance('stopped');
+    };
+    const off = host.run(q, {
+      reply: (m) => {
+        if ('progress' in m && m.chance) setChance({ k: m.chance[0], n: m.chance[1] });
+        else if ('game' in m) {
+          if (src.persist) keepReview(m.game, coach);
+          shown.current = m.game;
+          phase.current = null;
+          setSt({ status: 'done', rec: m.game });
+          setChance(null);
+        } else if ('refused' in m || 'error' in m) end();
+      },
+      fail: end,
+    });
+    cancel.current = off;
+    return () => {
+      off();
+      if (cancel.current === off) cancel.current = null;
+    };
+  }, [chanceRuns, src, stored, host]);
   const stop = useCallback(() => {
     cancel.current?.();
     cancel.current = null;
-    setSt({ status: 'stopped' });
+    // during the line the ratings stay on screen; only the line stops
+    if (phase.current === 'chance') setChance('stopped');
+    else setSt({ status: 'stopped' });
+    phase.current = null;
   }, []);
   const start = useCallback(() => setRuns((n) => n + 1), []);
-  return { st, stop, start, coach: coachGrades };
+  const startChance = useCallback(() => setChanceRuns((n) => n + 1), []);
+  return { st, stop, start, coach: coachGrades, chance, startChance };
 }
 
 /**
@@ -233,7 +323,7 @@ export function GameReviewModal({ src: given, title, onClose, backdropClassName 
 
 /** The Game review itself: running, stopped, failed, or the summary and move list. */
 export function GameReviewView({ src, active = true, host }: { src: GameReviewSource; active?: boolean; host?: ReviewWorkerHost }) {
-  const { st, stop, start, coach } = useGameReview(src, host);
+  const { st, stop, start, coach, chance, startChance } = useGameReview(src, host);
   // a game from another simulator version that still replays (both seats' answers kept): said once, above the review
   const other = replayedFromOtherVersion(src.replay);
   const otherNote = other !== null ? <p className="small muted gr-other-version">{otherVersionText(other, { pvp: !!src.replay.pvp })}</p> : null;
@@ -297,15 +387,34 @@ export function GameReviewView({ src, active = true, host }: { src: GameReviewSo
     <>
       {otherNote}
       {st.rec.rerated !== undefined && <p className="small muted">{RERATED_TEXT}</p>}
-      <ReviewResult rec={st.rec} replay={src.replay} active={active} />
+      <ReviewResult rec={st.rec} replay={src.replay} active={active} chance={chance} onChance={startChance} onStopChance={stop} />
     </>
   );
 }
 
 type Filter = 'all' | 'mine' | 'key';
 
-/** The finished review: summary, advantage chart and the move list with the board. Exported for the render test. */
-export function ReviewResult({ rec, replay, active = true, frames: given }: { rec: GameReviewRecord; replay: PracticeReplay; active?: boolean; frames?: ReviewFrames | null }) {
+/**
+ * The finished review: summary, the win-chance graph (or its progress while it is worked out after the ratings) and the
+ * move list with the board. Exported for the render test.
+ */
+export function ReviewResult({
+  rec,
+  replay,
+  active = true,
+  frames: given,
+  chance = null,
+  onChance,
+  onStopChance,
+}: {
+  rec: GameReviewRecord;
+  replay: PracticeReplay;
+  active?: boolean;
+  frames?: ReviewFrames | null;
+  chance?: ChanceRun;
+  onChance?: () => void;
+  onStopChance?: () => void;
+}) {
   const me = rec.me;
   const rival = (1 - me) as 0 | 1;
   const sums = useMemo(() => [seatSummary(rec.moves, me, rec.forced[me]), seatSummary(rec.moves, rival, rec.forced[rival])] as const, [rec, me, rival]);
@@ -369,8 +478,10 @@ export function ReviewResult({ rec, replay, active = true, frames: given }: { re
   const noTurning = !rec.moves.length
     ? 'No moves were rated.'
     : decided
-      ? `No turning point: ${rec.winner === me ? 'the rival' : 'you'} made no move that cost more than the noise of the measurement.`
+      ? `No costliest move: ${rec.winner === me ? 'the rival' : 'you'} made no move that cost more than the noise of the measurement.`
       : 'No move by either side cost more than the noise of the measurement.';
+  const line = useMemo(() => chanceLine(rec, me), [rec, me]);
+  const marks = useMemo(() => rec.moves.filter(markedOnLine).map((m) => ({ turn: m.turn, mine: m.p === me, label: `Turn ${m.turn}, ${m.p === me ? 'you' : 'the rival'}: ${moveName(m)} (${RATING_INFO[m.r].label})` })), [rec, me]);
   return (
     <div className="gr">
       <div className="small muted">
@@ -397,7 +508,11 @@ export function ReviewResult({ rec, replay, active = true, frames: given }: { re
       ) : (
         <p className="gr-turning small">{noTurning}</p>
       )}
-      <Advantage rec={rec} me={me} turning={turning} at={cur} />
+      {line.length >= 2 ? (
+        <WinChanceChart points={line} whose="your" marks={marks} costliest={turning?.turn ?? null} at={cur?.turn ?? null} />
+      ) : (
+        <ChanceProgress run={chance} onStart={onChance} onStop={onStopChance} />
+      )}
       <details className="small">
         <summary>What the ratings mean</summary>
         <ul className="gr-legend">
@@ -421,7 +536,8 @@ export function ReviewResult({ rec, replay, active = true, frames: given }: { re
           on to the end of the game {GAME_REVIEW_TO_END} times, its better move and the move made in the same deals with the Medium bot on both sides: it stays costly only when the
           better move won {TO_END_POINTS} or more games in 100 more and the game was not already decided, else it is No cost found (still counted in accuracy). Your moves and the rival's are rated the same
           way, by these play-outs; where the coach graded one of your moves during play, its grade is shown beside the review's for reference (the coach measured fewer
-          play-outs, so the two can differ). The turning point is the losing side's costliest move.
+          play-outs, so the two can differ). The costliest move is the losing side's costliest move by these ratings (with no winner, either side's); it is not always where
+          the game turned.
         </p>
       </details>
       <div className="gr-moves">
@@ -539,41 +655,33 @@ function MoveBoard({ m, frames, names, viewer }: { m: ReviewMove; frames: Review
   );
 }
 
-/** Advantage over the turns from your side (the evaluation at the start of each turn, in Gigs), with the turning point and the selected move marked. */
-function Advantage({ rec, me, turning, at }: { rec: GameReviewRecord; me: 0 | 1; turning: ReviewMove | null; at: ReviewMove | null }) {
-  // an advantage past CAP_GIGS reads as "more than 3 Gigs": the line is clipped there (a decided position is left out)
-  const pts = rec.timeline
-    .map(([t, v]) => ({ t, g: ((me === 0 ? v : -v) / GIG) as number }))
-    .filter((p) => Math.abs(p.g) < 40)
-    .map((p) => ({ t: p.t, g: Math.max(-CAP_GIGS, Math.min(CAP_GIGS, p.g)) }));
-  if (pts.length < 2) return null;
-  const W = 600;
-  const H = 100;
-  const max = Math.max(1, ...pts.map((p) => Math.abs(p.g)));
-  const fig = (g: number) => (Math.abs(g) >= CAP_GIGS ? `${g < 0 ? 'below −' : 'above '}${CAP_GIGS}` : g.toFixed(1));
-  const t0 = pts[0]!.t;
-  const t1 = pts[pts.length - 1]!.t;
-  const x = (t: number) => ((t - t0) / Math.max(1, t1 - t0)) * W;
-  const y = (g: number) => H / 2 - (g / max) * (H / 2 - 6);
-  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.g).toFixed(1)}`).join(' ');
-  const best = pts.reduce((a, p) => (p.g > a.g ? p : a));
-  const worst = pts.reduce((a, p) => (p.g < a.g ? p : a));
-  const label = `Advantage over the game from your side, in Gigs: from ${fig(pts[0]!.g)} at turn ${t0} to ${fig(pts[pts.length - 1]!.g)} at turn ${t1}; best ${fig(best.g)} (turn ${best.t}), worst ${fig(worst.g)} (turn ${worst.t}).`;
+/** The win-chance graph while it is worked out after the ratings, or stopped (with a button to start it again). */
+function ChanceProgress({ run, onStart, onStop }: { run: ChanceRun; onStart?: () => void; onStop?: () => void }) {
+  if (run === null) return null;
+  if (run === 'stopped')
+    return (
+      <p className="small muted gr-chance">
+        {CHANCE_STOPPED_TEXT}{' '}
+        {onStart && (
+          <button type="button" className="ghost" onClick={onStart}>
+            Work out win chance
+          </button>
+        )}
+      </p>
+    );
   return (
-    <div className="momentum gr-adv">
-      <div className="small muted">
-        Advantage at the start of each turn (up = you ahead, down = the rival), ±{max.toFixed(1)} Gigs at the edges{max >= CAP_GIGS ? ' (or more)' : ''}
-      </div>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={label}>
-        <line x1="0" x2={W} y1={H / 2} y2={H / 2} className="mz" />
-        {turning && turning.turn >= t0 && turning.turn <= t1 && <line x1={x(turning.turn)} x2={x(turning.turn)} y1="0" y2={H} className="gr-tp" />}
-        {at && at.turn >= t0 && at.turn <= t1 && <line x1={x(at.turn)} x2={x(at.turn)} y1="0" y2={H} className="gr-at" />}
-        <path d={`${path} L${W},${H / 2} L0,${H / 2} Z`} className="mfill" />
-        <path d={path} className="mline" />
-      </svg>
-      <div className="small muted gr-adv-key">
-        {turning && <span>┊ dashed: turning point (turn {turning.turn})</span>} {at && <span>│ solid: the move shown (turn {at.turn})</span>}
-      </div>
+    <div className="review-busy gr-chance" aria-live="polite">
+      <span>
+        <span className="spinner" /> {run.n ? chanceProgressText(run.k, run.n) : CHANCE_PENDING_TEXT}
+      </span>
+      {run.n ? <progress max={run.n} value={run.k} aria-label="Win chance worked out, turn by turn" /> : null}
+      {onStop && (
+        <div>
+          <button type="button" className="ghost" onClick={onStop}>
+            Stop
+          </button>
+        </div>
+      )}
     </div>
   );
 }

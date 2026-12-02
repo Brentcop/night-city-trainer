@@ -452,7 +452,7 @@ async function main() {
   }
 }
 
-/** The Game review of one game as text: the same ratings, accuracy and turning point the review screen shows. */
+/** The Game review of one game as text: the same ratings, accuracy and costliest move the review screen shows. */
 function gameReviewText(rec: GameReviewRecord): string {
   const who = (p: number) => (p === rec.me ? 'You' : 'Rival');
   const lines = [`## Game review (${rec.rollouts} play-outs per candidate, oracle seed ${rec.oracleSeed})`, ''];
@@ -461,7 +461,7 @@ function gameReviewText(rec: GameReviewRecord): string {
     lines.push(`${who(p)}: accuracy ${s.accuracy ?? '—'} over ${s.counted} counted moves; ${RATINGS.filter((k) => s.n[k]).map((k) => `${RATING_INFO[k].label} ${s.n[k]}`).join(', ')}${s.n.nocost ? `; no cost found to the end ${s.n.nocost}` : ''}${s.n.unclear ? `; no clear difference ${s.n.unclear}` : ''}`);
   }
   const tp = turningPoint(rec.moves, rec.winner);
-  lines.push(tp ? `${turningName(rec.winner)}: turn ${tp.turn}, ${who(tp.p)}: ${moveName(tp)} (${RATING_INFO[tp.r].label}, ${gapTag(tp)})` : 'No turning point.', '');
+  lines.push(tp ? `${turningName(rec.winner)}: turn ${tp.turn}, ${who(tp.p)}: ${moveName(tp)} (${RATING_INFO[tp.r].label}, ${gapTag(tp)})` : 'No costliest move.', '');
   for (const m of rec.moves)
     lines.push(
       `T${m.turn} ${who(m.p).padEnd(5)} ${RATING_INFO[m.r].mark.padEnd(2)} ${RATING_INFO[m.r].label.padEnd(19)} ${moveName(m)} [${m.src}]${m.r !== 'best' && m.r !== 'unclear' && m.r !== 'unrated' ? ` — ${explain({ ...m, why: undefined })}` : ''}${m.said ? ` (${saidText({ ...m.said, why: '' }, m.cat)})` : ''}`,

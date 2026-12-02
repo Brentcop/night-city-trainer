@@ -76,6 +76,24 @@ describe('the review worker host', () => {
     expect(workers).toHaveLength(1);
   });
 
+  it('the ratings sent ahead of the win-chance line do not end the review; the line’s reply does (REVIEW_2026-12-01 R2)', () => {
+    const { host, workers } = setup();
+    const r = recorder();
+    host.run(gameReq, r.h('game'));
+    host.run(fullReq, r.h('full'));
+    workers[0]!.reply({ rated: {} as never });
+    workers[0]!.reply({ progress: 9, chance: [2, 12] });
+    // still the game review's turn: the queued one has not started
+    expect(workers[0]!.sent).toEqual([gameReq]);
+    workers[0]!.reply({ game: {} as never });
+    expect(workers[0]!.sent).toEqual([gameReq, fullReq]);
+    workers[0]!.reply({ ratedReview: {} as never });
+    expect(host.busy).toBe(true);
+    workers[0]!.reply({ review: {} as never });
+    expect(r.log).toEqual(['game start', 'game rated', 'game progress 9', 'game game', 'full start', 'full ratedReview', 'full review']);
+    expect(host.busy).toBe(false);
+  });
+
   it('Stop on the running review stops its worker; the queued one starts on a fresh worker', () => {
     const { host, workers } = setup();
     const r = recorder();

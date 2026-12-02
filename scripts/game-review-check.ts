@@ -2,7 +2,7 @@
 // against Hard, as a recorded practice game, and each game is reviewed twice, with the default oracle seed and another
 // one. Reports the ratings per side, Inspired / Sharp per game, review time, how often a rating moves by more than one
 // step on the re-run, and what a learner reads: how many Mistakes and Blunders, and Sharp / Inspired moves, keep their
-// rating, how far accuracy moves, and whether the turning point is the same move (docs/BOT_TOOLKIT.md §8).
+// rating, how far accuracy moves, and whether the costliest move is the same move (docs/BOT_TOOLKIT.md §8).
 //
 //   npx tsx scripts/game-review-check.ts [--games 20] [--rollouts 8] [--confirm 16] [--hard 16] [--to-end 32] [--seed 1] [--threads N] [--out DIR]
 //
@@ -159,7 +159,7 @@ async function main() {
   }
   console.log(`\nRe-run with another oracle seed: ${both} decisions rated both times; same rating ${((100 * same) / both).toFixed(1)}%, within one step ${((100 * within) / both).toFixed(1)}% (counted by both runs: ${((100 * withinCounted) / Math.max(1, countedBoth)).toFixed(1)}% of ${countedBoth})`);
   if (moved.length) console.log(`Examples that moved more than one step:\n  ${moved.join('\n  ')}`);
-  // what a learner reads: the flagged ratings, the accuracy and the turning point, run A against run B
+  // what a learner reads: the flagged ratings, the accuracy and the costliest move, run A against run B
   const kept = (from: Rating[], to: Rating[]) => {
     let n = 0;
     let k = 0;
@@ -188,6 +188,6 @@ async function main() {
     if (ta?.p === tb?.p && ta?.at === tb?.at) tpSame++;
   }
   console.log(`Kept on the re-run: Mistake or worse ${kept(bad, bad)}, Blunder ${kept(['blunder'], ['blunder'])}, Sharp or Inspired ${kept(['sharp', 'inspired'], ['sharp', 'inspired'])}`);
-  console.log(`Accuracy moved by ${(dAcc.reduce((s, x) => s + x, 0) / Math.max(1, dAcc.length)).toFixed(1)} points on average (most ${Math.max(0, ...dAcc)}); the turning point is the same move in ${tpSame} of ${pairs.length} games`);
+  console.log(`Accuracy moved by ${(dAcc.reduce((s, x) => s + x, 0) / Math.max(1, dAcc.length)).toFixed(1)} points on average (most ${Math.max(0, ...dAcc)}); the costliest move is the same move in ${tpSame} of ${pairs.length} games`);
 }
 runMain(main);

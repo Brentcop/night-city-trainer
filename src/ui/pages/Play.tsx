@@ -1522,7 +1522,7 @@ export function Board({
               {online?.overNote}
               <div className="row" style={{ marginTop: 10, justifyContent: 'center' }}>
                 {canReview && (!online || onlineReview) && (
-                  <button className="ghost" onClick={openReview} title="A rating for every move of both sides, the turning point, and the board at each move">
+                  <button className="ghost" onClick={openReview} title="A rating for every move of both sides, the costliest move, the win chance over the turns, and the board at each move">
                     🔍 Game review
                   </button>
                 )}

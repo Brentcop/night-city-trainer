@@ -38,8 +38,8 @@ interface Job {
   h: ReviewJobHandlers;
 }
 
-/** The final replies: the review is over after one of these. */
-const isFinal = (m: ReviewReply) => !('progress' in m);
+/** The final replies: the review is over after one of these (not progress, nor the ratings sent ahead of the win-chance line). */
+const isFinal = (m: ReviewReply) => !('progress' in m) && !('rated' in m) && !('ratedReview' in m);
 
 export class ReviewWorkerHost {
   private worker: ReviewWorkerLike | null = null;

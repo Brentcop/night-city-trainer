@@ -1,5 +1,6 @@
 // The Game review screen (src/ui/components/GameReview.tsx) renders a stored review: both sides' accuracy and counts,
-// the turning point (the losing side's costliest move), the advantage chart, the move list with its filters and steps,
+// the costliest move (the losing side's; "Turning point" until 2026-12-01), the win-chance graph (REVIEW_2026-12-01 R2:
+// it replaced the Advantage line), the move list with its filters and steps,
 // and a rival error flagged as a missed chance; no figure past the 3-Gig cap and the board's names ("End turn"); the
 // guest's seat reviewed as "you"; a game that can't be replayed refused in a plain sentence; and the dialog opens on
 // the Game review tab with the Play-out details beside it.
@@ -32,6 +33,21 @@ const rec: GameReviewRecord = {
     [3, -40],
     [4, -90],
   ],
+  // the win-chance line: seat 0's score ×2 of 32 games at the start and each turn end (50%, 56%, 63%, 38% …)
+  chance: {
+    n: 32,
+    p: [
+      [0, 32],
+      [1, 36],
+      [2, 40],
+      [3, 24],
+      [4, 20],
+      [5, 16],
+      [6, 12],
+      [7, 8],
+      [8, 4],
+    ],
+  },
   moves: [
     mv({ seq: 0, p: 0, r: 'best', turn: 1, chosen: 'Sell Card A', best: 'Sell Card A', src: 'coach', why: 'Least valuable card.' }),
     mv({ seq: 1, p: 1, r: 'blunder', turn: 2, chosen: 'Pass turn', gap: 1.2, se: 0.2 }),
@@ -45,12 +61,12 @@ const rec: GameReviewRecord = {
 };
 
 describe('Game review screen', () => {
-  it('shows the summary, the turning point, the chart and the move list', () => {
+  it('shows the summary, the costliest move, the chart and the move list', () => {
     const html = renderToStaticMarkup(<ReviewResult rec={rec} replay={replay} frames={null} />);
     expect(html).toContain('You lost in 9 turns');
     expect(html).toMatch(/accuracy/);
     // you lost: the turning point is your costliest move, not the rival's blunder (REV-5)
-    expect(html).toContain('<b>Turning point:</b> turn 3, you played Play Big Unit');
+    expect(html).toContain('<b>Costliest move:</b> turn 3, you played Play Big Unit');
     // the rival's blunder was not punished: a missed chance
     expect(html).toContain('missed chance');
     // the board's name for passing
@@ -71,6 +87,38 @@ describe('Game review screen', () => {
     for (const w of ['All moves', 'Only my mistakes', 'Key moments', 'Previous', 'Next']) expect(html).toContain(w);
     expect(html).toContain('role="img"');
     expect(html).toContain('The board is not available for this review.');
+    // the win-chance graph, from your side: every point for a screen reader, the largest changes in words, no Gigs
+    expect(html).toContain('Your chance to win at the end of each turn');
+    expect(html).toContain('aria-label="Your chance to win: start 50%, end of turn 1 56%, end of turn 2 63%, end of turn 3 38%');
+    expect(html).toContain('end of turn 8 6%, result 0%.');
+    // the one change past the noise (25 points against 2 × 12.1), as an estimate; the 6-point steps are not listed
+    expect(html).toContain('Turn 3: your chance went from about 63% to about 38%.');
+    expect(html).not.toContain('Turn 4: your chance');
+    expect(html).not.toContain('stood out from the noise');
+    expect(html).not.toContain('Advantage');
+    expect(html).not.toContain('Turning point');
+    expect(html).toContain('dashed: the costliest move (turn 3)');
+    expect(html).toContain('Mistakes and Blunders (yours below, the rival’s above)');
+    expect(html).toContain('played on to the end 32 times by two Medium bots');
+    const chart = html.slice(html.indexOf('class="momentum gr-adv wc"'), html.indexOf('class="small muted wc-note"'));
+    expect(chart).toContain('role="img"');
+    expect(chart).not.toContain('Gig');
+  });
+
+  it('the guest sees the line from seat 1; with no line yet the graph shows its progress, or a button when stopped', () => {
+    const guest = renderToStaticMarkup(<ReviewResult rec={{ ...rec, me: 1 }} replay={{ ...replay, pvp: { rival: 'Host', seat: 1, rivalChoices: [] } }} frames={null} />);
+    expect(guest).toContain('aria-label="Your chance to win: start 50%, end of turn 1 44%');
+    expect(guest).toContain('result 100%.');
+    const { chance: _c, ...noLine } = rec;
+    const running = renderToStaticMarkup(<ReviewResult rec={noLine} replay={replay} frames={null} chance={{ k: 3, n: 12 }} onStopChance={() => undefined} />);
+    expect(running).toContain('Working out win chance turn by turn… 3 of 12');
+    expect(running).toContain('Stop');
+    // the ratings are shown meanwhile
+    expect(running).toContain('<b>Costliest move:</b> turn 3, you played Play Big Unit');
+    expect(renderToStaticMarkup(<ReviewResult rec={noLine} replay={replay} frames={null} chance={{ k: 0, n: 0 }} />)).toContain('worked out after the ratings');
+    const stopped = renderToStaticMarkup(<ReviewResult rec={noLine} replay={replay} frames={null} chance="stopped" onChance={() => undefined} />);
+    expect(stopped).toContain('The win-chance graph was not worked out.');
+    expect(stopped).toContain('Work out win chance');
   });
 
   // 2026-11-25 (docs/REVIEW_2026-11-25.md R3, R8): both seats rated by the same play-outs, the coach's grade from play
@@ -86,7 +134,7 @@ describe('Game review screen', () => {
       ],
     };
     const html = renderToStaticMarkup(<ReviewResult rec={now} replay={replay} frames={null} />);
-    expect(html).toContain('<b>Turning point:</b> turn 3, you played Play Big Unit');
+    expect(html).toContain('<b>Costliest move:</b> turn 3, you played Play Big Unit');
     expect(html).toContain('rated by the review&#x27;s play-outs, as the rival&#x27;s; 2 also graded by the coach during play, shown beside it');
     expect(html).toContain('During play the coach said Best: as good as Better move. Coach: Looked fine.');
     expect(html).toContain('Keep hand');
@@ -107,17 +155,17 @@ describe('Game review screen', () => {
   });
 
   it('the missed chance and the follow-up say what happened, not why', () => {
-    // you won, and the rival's turn-2 blunder is the turning point (shown first); your turn 3 had a Mistake
+    // you won, and the rival's turn-2 blunder is the costliest move (shown first); your turn 3 had a Mistake
     const early = rec.moves.filter((m) => m.seq !== 5);
     const missedHtml = renderToStaticMarkup(<ReviewResult rec={{ ...rec, winner: 0, moves: early }} replay={replay} frames={null} />);
-    expect(missedHtml).toContain('<b>Turning point:</b> turn 2, the rival played End turn');
+    expect(missedHtml).toContain('<b>Costliest move:</b> turn 2, the rival played End turn');
     expect(missedHtml).toContain('Missed chance: your next turn had a Mistake or Blunder.');
     const clean = early.map((m) => (m.seq === 2 ? { ...m, r: 'best' as const, gap: 0 } : m));
     const html = renderToStaticMarkup(<ReviewResult rec={{ ...rec, winner: 0, moves: clean }} replay={replay} frames={null} />);
     expect(html).toContain('Followed up: no costly move on your next turn');
     const missed = renderToStaticMarkup(<ReviewResult rec={{ ...rec, winner: 0 }} replay={replay} frames={null} />);
-    // you won: the rival's costliest move is the turning point (the capped blunder with the larger raw gap)
-    expect(missed).toContain('<b>Turning point:</b> turn 6, the rival played Huge rival error');
+    // you won: the rival's costliest move is shown (the capped blunder with the larger raw gap)
+    expect(missed).toContain('<b>Costliest move:</b> turn 6, the rival played Huge rival error');
     // the turning point says what its band costs in win chance (row 6), not its gap in Gigs
     expect(missed).toContain(costTag('review', 'blunder'));
     expect(missed).not.toContain('Gigs behind');

@@ -5,7 +5,7 @@
 // board and the coach name them. Kept apart from gameReview.ts because coachWords.ts reads gameReview.ts's constants when
 // it loads.
 import { behindText, gapSize, shownLabel, verdictName } from './coachWords';
-import { CLOSE_GIGS, fixedTerms, moveToEnd, RATING_INFO, TO_END_POINTS, type CoachSaid, type ReviewMove, type ToEnd } from './gameReview';
+import { CLOSE_GIGS, fixedTerms, GAME_REVIEW_CHANCE, moveToEnd, RATING_INFO, TO_END_POINTS, type ChanceShown, type ChanceSwing, type CoachSaid, type ReviewMove, type ToEnd } from './gameReview';
 import { costNote, costSentence, costTag, type CostBand } from './ratingCost';
 
 /**
@@ -204,3 +204,35 @@ export const FOLLOW_TEXT = {
  */
 export const failedText = (n: number) =>
   `${n === 1 ? '1 move' : `${n} moves`} could not be measured: the review's play-outs ran into an error there, so ${n === 1 ? 'it is' : 'they are'} not counted. The rest of the review is unaffected.`;
+
+// ---------------------------------------------------------------------------------------------------- win chance
+
+/** The review's progress while it works out the win-chance line (src/ai/reviewer.ts winChanceLine). */
+export const chanceProgressText = (done: number, total: number) => `Working out win chance turn by turn… ${done} of ${total}`;
+
+/** Where the win-chance graph will be while the line is worked out after the ratings. */
+export const CHANCE_PENDING_TEXT = 'The win-chance graph is worked out after the ratings and appears here when it is ready.';
+
+/** Where the graph would be when working it out was stopped (a button starts it again). */
+export const CHANCE_STOPPED_TEXT = 'The win-chance graph was not worked out.';
+
+/**
+ * Under the win-chance graph: how each point is made (docs/REVIEW_2026-12-01.md R2). The re-deal is a neutral view: the
+ * cards neither player could know, both hands but the cards both players knew, as hideInfo deals them from each side.
+ */
+export const CHANCE_TEXT = `How the graph is made: at the start and at the end of every turn, the game is played on to the end ${GAME_REVIEW_CHANCE} times by two Medium bots, with the cards neither player could see then dealt again (both decks, and both hands but for cards both players knew). The point is how often that side won (a draw counts half); the last point is the result. Each point comes from ${GAME_REVIEW_CHANCE} play-outs, so it is uncertain by about ± ${Math.round(100 * Math.sqrt(0.25 / GAME_REVIEW_CHANCE))} points (the band shows it), and it says how the position stood for these bots, not who made it so.`;
+
+/** Under the graph when no change from one turn end to the next is larger than the noise (chanceSwings is empty). */
+export const NO_SWING_TEXT = 'No change from one turn to the next stood out from the noise.';
+
+const pc = (x: number) => `${Math.round(x)}%`;
+const capital = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+
+/** One of the changes past the noise, as an estimate: "Turn 5: your chance went from about 48% to about 21%." Never who caused it. */
+export const chanceSwingText = (s: ChanceSwing, whose: string) => `Turn ${s.turn}: ${whose} chance went from about ${pc(s.from)} to about ${pc(s.to)}.`;
+
+/** The graph for a screen reader: every point, in order. */
+export function chanceAriaText(points: readonly ChanceShown[], whose: string): string {
+  const parts = points.map((p) => (p.played ? `${p.turn === 0 ? 'start' : `end of turn ${p.turn}`} ${pc(p.pct)}` : `result ${pc(p.pct)}`));
+  return `${capital(whose)} chance to win: ${parts.join(', ')}.`;
+}

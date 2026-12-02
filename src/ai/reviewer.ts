@@ -188,9 +188,14 @@ export interface GameReview {
   names: [string, string];
   rollouts: number;
   seats: SeatReview[];
-  /** evaluation from player 0's side at the start of each turn */
+  /**
+   * evaluation from player 0's side at the first action of each turn, before the mover has moved. Not drawn since
+   * 2026-12-01 (docs/REVIEW_2026-12-01.md R2: it reads the mover as behind and its sign picks the winner 63% of the time,
+   * so its "swings" only followed the turn change); the win-chance line (`chance`, winChanceLine) replaced it.
+   */
   timeline: { turn: number; v: number }[];
-  swings: { turn: number; delta: number; active: PlayerId }[];
+  /** the win-chance line at each turn end (winChanceLine), added after the ratings when asked for (absent: not worked out) */
+  chance?: WinChance;
   decisions: DecisionReview[];
   ms: number;
   /** decisions left unrated on purpose (the mulligan): listed, not counted (absent when none) */
@@ -888,6 +893,102 @@ async function playToEnd(g: Game, d: Decision, p: PlayerId, i: number, w: World)
   return scoreOf(cg.s, p);
 }
 
+/**
+ * One point of the win-chance line (winChanceLine): after `turn` turns (0: after both mulligans, before the first turn),
+ * seat 0's score in the line's worlds played on to the end (a won game 1, a tie a half; seat 1's is worlds − w).
+ */
+export interface ChancePoint {
+  turn: number;
+  w: number;
+}
+/** The win-chance line of a game: one point at its start and at the end of every turn it played through. */
+export interface WinChance {
+  worlds: number;
+  points: ChancePoint[];
+}
+export interface WinChanceOptions {
+  /** worlds each point is played on in */
+  worlds: number;
+  /** the seed of the line's own world stream (the review's oracle seed) */
+  seed: number;
+  shouldStop?: () => boolean;
+  /** called with 0 and the number of points once the replay has found them, then after each point */
+  onProgress?: (done: number, total: number) => void;
+}
+
+/** Thrown by a seat that has no recorded answer left: the session ended the game there (a concession, a clock). */
+class OutOfAnswers extends Error {}
+
+/** A seat that replays its recorded answers, and ends the replay where they run out. */
+function answering(a: SeatAnswers, name: string): Agent {
+  const script = new ScriptedAgent(name, a.choices, null, a.pay, a.order, !!a.endTurn);
+  return {
+    name,
+    choosesPayment: a.pay,
+    choosesOrder: a.order,
+    confirmsEndTurn: !!a.endTurn,
+    decide: (g, d) => (script.left > 0 ? script.decide(g, d) : Promise.reject(new OutOfAnswers())),
+  };
+}
+
+/** Never asked: the snapshots of winChanceLine are only cloned, never played. */
+const idle: Agent = { name: 'snapshot', decide: () => Promise.reject(new Error('a win-chance snapshot was asked to decide')) };
+
+/**
+ * A snapshot played on to the end in world `w` with the Medium bot on both seats: seat 0's score. Every card neither
+ * player could know is re-dealt, a neutral view: both decks' order, each hand but the cards both players know are in it,
+ * face-down Legends and blank Eddies (hideInfo once from each seat's view: each call re-deals the other seat's hand).
+ */
+async function playOnNeutral(snap: Game, w: World): Promise<number> {
+  const cg = snap.clone([mediumBot(w.a), mediumBot(w.b)]);
+  cg.s.rng = w.rng;
+  hideInfo(cg, 0);
+  hideInfo(cg, 1);
+  try {
+    while (cg.s.winner === null) await cg.playTurn();
+  } catch (e) {
+    if (!(e instanceof GameOverSignal)) throw e;
+  }
+  return scoreOf(cg.s, 0);
+}
+
+/**
+ * The win-chance line of a reviewed game (docs/REVIEW_2026-12-01.md R2; replaces the evaluation read at the first action
+ * of each turn): the game is replayed from both seats' recorded answers (no bot thinks), and after both mulligans and at
+ * the end of every turn (after its end phase: the position the next player starts from) the position is played on to the
+ * end in `worlds` fresh worlds with the Medium bot on both seats, from a neutral view (playOnNeutral). A point keeps seat
+ * 0's score, so it can be shown with its band for either seat. A replay that ends early (the session ended the game) ends
+ * the line there. Null when stopped.
+ */
+export async function winChanceLine(spec: Pick<ReviewSpec, 'decks' | 'seed' | 'first' | 'blankEddies'>, answers: [SeatAnswers, SeatAnswers], o: WinChanceOptions): Promise<WinChance | null> {
+  const g = Game.create(spec.decks, [answering(answers[0], 'seat 0'), answering(answers[1], 'seat 1')], { seed: spec.seed, first: spec.first, log: false, blankEddies: spec.blankEddies });
+  const snaps: { turn: number; g: Game }[] = [];
+  const snap = () => snaps.push({ turn: g.s.turn, g: g.clone([idle, idle]) });
+  try {
+    await g.mulligans();
+    snap();
+    while (g.s.winner === null) {
+      await g.playTurn();
+      if (g.s.winner === null) snap();
+    }
+  } catch (e) {
+    if (!(e instanceof GameOverSignal) && !(e instanceof OutOfAnswers)) throw e;
+  }
+  const rnd = rng(o.seed * 31 + 0x2545f491);
+  const points: ChancePoint[] = [];
+  o.onProgress?.(0, snaps.length);
+  for (const { turn, g: at } of snaps) {
+    let w = 0;
+    for (const world of makeWorlds(o.worlds, rnd)) {
+      if (o.shouldStop?.()) return null;
+      w += await playOnNeutral(at, world);
+    }
+    points.push({ turn, w });
+    o.onProgress?.(points.length, snaps.length);
+  }
+  return { worlds: o.worlds, points };
+}
+
 /** One Mistake or Blunder played on to the end (toEndChecks): the best move found against the move made, in the same worlds. */
 async function toEndOne(g: Game, d: Decision, a: ReviewAgent, at: number, rec: DecisionReview, n: number, stream: () => number, stop?: () => boolean) {
   const chosen = a.answers[at]![0]!;
@@ -943,12 +1044,6 @@ export async function reviewGame(spec: ReviewSpec, opts: ReviewOptions = {}): Pr
   await hardChecks(spec, ra, opts, oracleSeed);
   await toEndChecks(spec, ra, opts, oracleSeed);
   const timeline = [...ra[0].timeline, ...ra[1].timeline].sort((a, b) => a.turn - b.turn);
-  const swings = timeline
-    .slice(1)
-    .map((t, k) => ({ turn: timeline[k].turn, delta: t.v - timeline[k].v, active: (timeline[k].turn % 2 === 1 ? s.first : 1 - s.first) as PlayerId }))
-    .filter((x) => Math.abs(x.delta) < DECIDED_EVAL)
-    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
-    .slice(0, 3);
   const decisions = [...ra[0].out, ...ra[1].out].sort((a, b) => a.turn - b.turn || a.i - b.i);
   return {
     version: 1,
@@ -961,7 +1056,6 @@ export async function reviewGame(spec: ReviewSpec, opts: ReviewOptions = {}): Pr
     rollouts: opts.rollouts ?? DEFAULT_ROLLOUTS,
     seats: seats.map((p) => summarizeSeat(p, s.players[p].name, spec.agentNames?.[p] ?? spec.agents[p].name, ra[p].out)),
     timeline,
-    swings,
     decisions,
     ms: Date.now() - t0,
     ...(ra[0].unrated.length || ra[1].unrated.length ? { unrated: [...ra[0].unrated, ...ra[1].unrated].sort((a, b) => a.seq - b.seq) } : {}),

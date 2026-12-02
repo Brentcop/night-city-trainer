@@ -4,18 +4,20 @@
 // decision types and momentum. A recorded game that no longer replays is refused in a plain sentence. Gaps stay in Gigs
 // here on purpose (the measurement itself), with REVIEW_GIG_NOTE saying a Gig is not win chance; the Game review tab says
 // what a rating costs in win chance instead (src/lib/ratingCost.ts). A Mistake or Blunder played on to the end of the
-// game (DecisionReview.toEnd, since 2026-12-01) shows what that found, and the rating after it (rateChecked).
+// game (DecisionReview.toEnd, since 2026-12-01) shows what that found, and the rating after it (rateChecked). The win-chance
+// graph (WinChanceChart, worked out after the ratings) replaced the Momentum line and its swings (docs/REVIEW_2026-12-01.md R2).
 import { useEffect, useState } from 'react';
 import type { DecisionReview, GameReview, SeatReview } from '../../ai/reviewer';
-import { DECIDED_EVAL, GIG_SWING } from '../../ai/eval';
-import { counts, lossOf, RATINGS, rateChecked, toEndOf, type Rating } from '../../lib/gameReview';
-import { behindText, gapFigure, gapSize, shownLabel } from '../../lib/coachWords';
-import { failedText, REVIEW_GIG_NOTE, toEndProgressText } from '../../lib/reviewWords';
+import { GIG_SWING } from '../../ai/eval';
+import { chanceOfReview, counts, lossOf, RATINGS, rateChecked, toEndOf, type Rating } from '../../lib/gameReview';
+import { behindText, shownLabel } from '../../lib/coachWords';
+import { CHANCE_PENDING_TEXT, chanceProgressText, failedText, REVIEW_GIG_NOTE, toEndProgressText } from '../../lib/reviewWords';
 import type { ReviewRequest } from '../../sim/review.worker';
 import { useReviewHost, WAITING_TEXT, type ReviewWorkerHost } from '../reviewWorkerHost';
 import { RatingPill } from './RatingPill';
 import { Wr } from './Num';
 import { MentionText } from './CardMention';
+import { WinChanceChart } from './WinChanceChart';
 
 const gigs = (pts: number) => pts / GIG_SWING;
 
@@ -45,19 +47,22 @@ export function FailedMoves({ moves, who }: { moves: readonly { seq: number; tur
  */
 function useReview(req: ReviewRequest | null, shared?: ReviewWorkerHost) {
   const host = useReviewHost(shared);
-  const [state, setState] = useState<{ progress: number; check?: [number, number]; review?: GameReview; error?: string; refused?: string; busy: boolean; waiting?: boolean }>({ progress: 0, busy: false });
+  // `chance`: the win-chance line being worked out after the ratings (`review` is then shown without it)
+  const [state, setState] = useState<{ progress: number; check?: [number, number]; chance?: [number, number]; review?: GameReview; error?: string; refused?: string; busy: boolean; waiting?: boolean }>({ progress: 0, busy: false });
   useEffect(() => {
     if (!req) return;
     setState({ progress: 0, busy: true, ...(host.busy ? { waiting: true } : {}) });
     return host.run(req, {
       start: () => setState({ progress: 0, busy: true }),
       reply: (m) => {
-        if ('progress' in m) setState((s) => ({ ...s, progress: m.progress, ...(m.check ? { check: m.check } : {}) }));
+        if ('progress' in m) setState((s) => ({ ...s, progress: m.progress, ...(m.check ? { check: m.check } : {}), ...(m.chance ? { chance: m.chance } : {}) }));
+        else if ('ratedReview' in m) setState({ progress: m.ratedReview.decisions.length, review: m.ratedReview, chance: [0, 0], busy: true });
         else if ('review' in m) setState({ progress: m.review.decisions.length, review: m.review, busy: false });
         else if ('refused' in m) setState({ progress: 0, refused: m.refused, busy: false });
-        else if ('error' in m) setState({ progress: 0, error: m.error, busy: false });
+        // once the ratings are shown, a failure while the line is worked out leaves them shown, without the line
+        else if ('error' in m) setState((s) => (s.review ? { ...s, chance: undefined, busy: false } : { progress: 0, error: m.error, busy: false }));
       },
-      fail: (error) => setState({ progress: 0, error, busy: false }),
+      fail: (error) => setState((s) => (s.review ? { ...s, chance: undefined, busy: false } : { progress: 0, error, busy: false })),
     });
   }, [req, host]);
   return state;
@@ -124,7 +129,7 @@ export function ReviewPanel({ req, title, mySeat, expect, checked, host }: { req
           <SeatCard key={s.player} s={s} you={mySeat === s.player} rated={rated.filter((x) => x.d.player === s.player)} />
         ))}
       </div>
-      <Momentum r={r} />
+      <ChanceGraph r={r} viewer={mySeat} rated={rated} pending={st.busy ? st.chance : undefined} />
       <Categories seats={r.seats} rated={rated} names={r.names} />
       <Costly r={r} rated={rated} />
       <FailedMoves moves={(r.failed ?? []).map((f) => ({ seq: f.seq, turn: f.turn, p: f.player, chosen: f.chosen, why: f.reason }))} who={(p) => (mySeat === p ? 'you' : r.names[p])} />
@@ -167,37 +172,26 @@ function SeatCard({ s, you, rated }: { s: SeatReview; you?: boolean; rated: Rate
   );
 }
 
-/** A swing in the evaluation: "+0.6 Gigs", or "down more than 3 Gigs" past the cap. */
-function swingText(delta: number): string {
-  const g = gigs(Math.abs(delta));
-  return gapSize(g) === 'figure' ? `${delta > 0 ? '+' : '−'}${gapFigure(g)}` : `${delta > 0 ? 'up' : 'down'} ${gapFigure(g)}`;
-}
-
-/** Evaluation from the first deck's side, turn by turn; the biggest swings are marked. */
-function Momentum({ r }: { r: GameReview }) {
-  const pts = r.timeline.filter((t) => Math.abs(t.v) < DECIDED_EVAL);
-  if (pts.length < 3) return null;
-  const W = 600;
-  const H = 90;
-  const max = Math.max(60, ...pts.map((p) => Math.abs(p.v)));
-  const x = (i: number) => (i / (pts.length - 1)) * W;
-  const y = (v: number) => H / 2 - (v / max) * (H / 2 - 6);
-  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
-  const swingTurns = new Set(r.swings.map((s) => s.turn));
-  return (
-    <div className="momentum">
-      <div className="small muted">
-        Momentum (up = <b>{r.names[0]}</b> ahead, down = <b>{r.names[1]}</b> ahead) · dots mark the biggest swings
+/**
+ * The win-chance graph for the seat reviewed as you (else the first deck's), with its Mistakes and Blunders marked, or
+ * its progress while it is worked out after the ratings.
+ */
+function ChanceGraph({ r, viewer, rated, pending }: { r: GameReview; viewer?: 0 | 1; rated: Rated[]; pending?: [number, number] }) {
+  const seat = viewer ?? 0;
+  const points = chanceOfReview(r, seat);
+  if (points.length < 2) {
+    if (!pending) return null;
+    return (
+      <div className="review-busy gr-chance" aria-live="polite">
+        <span className="spinner" /> {pending[1] ? chanceProgressText(pending[0], pending[1]) : CHANCE_PENDING_TEXT}
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Evaluation over the game">
-        <line x1="0" x2={W} y1={H / 2} y2={H / 2} className="mz" />
-        <path d={`${path} L${W},${H / 2} L0,${H / 2} Z`} className="mfill" />
-        <path d={path} className="mline" />
-        {pts.map((p, i) => (swingTurns.has(p.turn) ? <circle key={i} cx={x(i)} cy={y(p.v)} r="4" className="mdot" /> : null))}
-      </svg>
-      <div className="small muted">{r.swings.map((s) => `T${s.turn}: ${swingText(s.delta)}`).join(' · ')}</div>
-    </div>
-  );
+    );
+  }
+  const whose = viewer !== undefined ? 'your' : `${r.names[0]}'s`;
+  const marks = rated
+    .filter((x) => x.r === 'mistake' || x.r === 'blunder')
+    .map((x) => ({ turn: x.d.turn, mine: x.d.player === seat, label: `Turn ${x.d.turn}, ${r.names[x.d.player]}: ${shownLabel(x.d.chosen)}` }));
+  return <WinChanceChart points={points} whose={whose} marks={marks} />;
 }
 
 function Categories({ seats, rated, names }: { seats: SeatReview[]; rated: Rated[]; names: [string, string] }) {

@@ -84,6 +84,21 @@ const isToEnd = (x: unknown) => {
   return n! > 0 && b! >= 0 && m! >= 0 && b! <= 2 * n! && m! <= 2 * n! && se! >= 0;
 };
 
+/** A stored win-chance line (GameReviewRecord.chance): whole numbers, turns rising, each score within the worlds. */
+function isChance(x: unknown): boolean {
+  const c = x as { n?: unknown; p?: unknown } | null;
+  if (!c || typeof c !== 'object' || !isInt(c.n) || (c.n as number) <= 0 || !Array.isArray(c.p) || c.p.length > 1000) return false;
+  const n = c.n as number;
+  let last = -1;
+  for (const q of c.p as unknown[]) {
+    if (!ints(q, 2)) return false;
+    const [t, w] = q as number[];
+    if (t! <= last || t! < 0 || w! < 0 || w! > 2 * n) return false;
+    last = t!;
+  }
+  return true;
+}
+
 /** A move's kept measurements are readable for its kind (oracle or coach); anything else is dropped, never trusted. */
 function isKept(x: unknown, src: ReviewMove['src']): x is KeptMeasure {
   const k = x as Record<string, unknown> | null;
@@ -137,6 +152,8 @@ export function asReviewRecord(x: unknown): GameReviewRecord | null {
     (r.confirm === undefined || (isInt(r.confirm) && r.confirm >= 0)) &&
     (r.hard === undefined || (isInt(r.hard) && r.hard >= 0)) &&
     (r.toEnd === undefined || (isInt(r.toEnd) && r.toEnd >= 0)) &&
+    // the win-chance line: worlds, and each point [turns played, seat 0's score ×2] within them (absent: not worked out)
+    (r.chance === undefined || isChance(r.chance)) &&
     (r.rerated === undefined || isNum(r.rerated)) &&
     // the simulator version that measured it, and the game's own when another (absent in reviews stored before 2026-11-25)
     (r.simVersion === undefined || (isInt(r.simVersion) && r.simVersion > 0)) &&

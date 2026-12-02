@@ -12,6 +12,7 @@ import type { DecisionReview, GameReview } from '../src/ai/reviewer';
 import type { Agent, Decision, DeckList } from '../src/engine/types';
 import {
   buildReviewRecord,
+  GAME_REVIEW_CHANCE,
   GAME_REVIEW_CONFIRM,
   GAME_REVIEW_HARD,
   GAME_REVIEW_ROLLOUTS,
@@ -30,7 +31,7 @@ import {
 import { asReviewRecord, GAME_REVIEWS_KEY, keepReview, loadGameReview, parseGameReviews, saveGameReview } from '../src/lib/gameReviewStore';
 import { loadPractice, recordPractice } from '../src/lib/practiceLog';
 import { RERATED_TEXT, staleText } from '../src/lib/reviewWords';
-import { runGameReview, GAME_REVIEW_CONFIRM as RUN_CONFIRM, GAME_REVIEW_HARD as RUN_HARD, GAME_REVIEW_ROLLOUTS as RUN_ROLLOUTS, GAME_REVIEW_TO_END as RUN_TO_END } from '../src/sim/gameReviewRun';
+import { runGameReview, GAME_REVIEW_CHANCE as RUN_CHANCE, GAME_REVIEW_CONFIRM as RUN_CONFIRM, GAME_REVIEW_HARD as RUN_HARD, GAME_REVIEW_ROLLOUTS as RUN_ROLLOUTS, GAME_REVIEW_TO_END as RUN_TO_END } from '../src/sim/gameReviewRun';
 import type { PracticeReviewSpec } from '../src/sim/practiceReview';
 import type { PracticeReplay } from '../src/lib/practiceReplays';
 import { GameReviewView } from '../src/ui/components/GameReview';
@@ -182,7 +183,6 @@ function review(decisions: DecisionReview[]): GameReview {
     rollouts: GAME_REVIEW_ROLLOUTS,
     seats: [],
     timeline: [{ turn: 1, v: 0 }],
-    swings: [],
     decisions,
     ms: 5,
     forced: [0, 0],
@@ -277,7 +277,8 @@ describe('the loader, with a real stored review', () => {
     expect(RUN_HARD).toBe(GAME_REVIEW_HARD);
     expect(RUN_TO_END).toBe(GAME_REVIEW_TO_END);
     // changing either changes how a review is measured: bump REVIEW_MEASURE with it (this pin is the reminder)
-    expect([REVIEW_MEASURE, GAME_REVIEW_ROLLOUTS, GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_TO_END]).toEqual([7, 8, 16, 16, 32]);
+    expect(RUN_CHANCE).toBe(GAME_REVIEW_CHANCE);
+    expect([REVIEW_MEASURE, GAME_REVIEW_ROLLOUTS, GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_TO_END, GAME_REVIEW_CHANCE]).toEqual([8, 8, 16, 16, 32, 32]);
   });
 
   it('other rules: the ratings come back as rated from the measurements, saved under the current rules with the log’s counts', () => {

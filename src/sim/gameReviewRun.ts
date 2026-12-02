@@ -6,14 +6,15 @@
 // the CLI (scripts/review.ts), so both rate a game the same way. The replay is strict (src/sim/practiceReview.ts): a
 // record from another simulator version that does not keep both seats' answers and its position, or one that no longer
 // replays as the game that was played (or no longer reaches the position recorded with it), is a ReplayDiverged. The
-// record names the simulator version that measured it and, when another, the game's own (gameSimVersion).
-import { reviewGame } from '../ai/reviewer';
-import { buildReviewRecord, confirmFlag, GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_ROLLOUTS, GAME_REVIEW_TO_END, HARD_CHECK_MAX_FLAGS, hardFlag, toEndFlag, type CoachRating, type GameReviewRecord } from '../lib/gameReview';
+// record names the simulator version that measured it and, when another, the game's own (gameSimVersion). The
+// win-chance line (runWinChance, since 2026-12-01) is worked out after the ratings, so they can be shown and kept first.
+import { reviewGame, winChanceLine } from '../ai/reviewer';
+import { buildReviewRecord, chanceOfLine, confirmFlag, GAME_REVIEW_CHANCE, GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_ROLLOUTS, GAME_REVIEW_TO_END, HARD_CHECK_MAX_FLAGS, hardFlag, toEndFlag, type CoachRating, type GameReviewRecord } from '../lib/gameReview';
 import { checkReplayed, practiceAgents, refuseOtherVersion, replayedEnd, type PracticeReviewSpec, type ReplayedEnd } from './practiceReview';
 
 // The play-outs and confirmation worlds are part of how a review is measured: they live beside REVIEW_MEASURE in
 // src/lib/gameReview.ts (the store checks a stored review against them without loading the oracle).
-export { GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_ROLLOUTS, GAME_REVIEW_TO_END };
+export { GAME_REVIEW_CHANCE, GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_ROLLOUTS, GAME_REVIEW_TO_END };
 
 export interface GameReviewJob {
   /** the practice replay's id */
@@ -28,6 +29,8 @@ export interface GameReviewJob {
   hard?: number;
   /** fresh worlds every Mistake and Blunder is played on to the end of the game in (default GAME_REVIEW_TO_END; 0: not checked) */
   toEnd?: number;
+  /** worlds each point of the win-chance line is played on in (runWinChance; default GAME_REVIEW_CHANCE; 0: no line) */
+  chance?: number;
   /** the oracle's seed (default: the game seed) */
   oracleSeed?: number;
   /** when the review is made (ISO; stored with it) */
@@ -39,6 +42,18 @@ export interface GameReviewJob {
  * end of the game, `check` = [moves checked, moves to check].
  */
 export type ReviewProgress = (decisions: number, turn: number, check?: [number, number]) => void;
+
+/**
+ * The win-chance line of a rated game (src/ai/reviewer.ts winChanceLine), added to its record: replayed from the answers
+ * the record keeps, every turn end played on to the end in `job.chance` worlds (GAME_REVIEW_CHANCE) from the record's
+ * oracle seed. The record as it was when the line is off, the record keeps no answers, or `shouldStop` stops it.
+ */
+export async function runWinChance(job: Pick<GameReviewJob, 'spec' | 'chance'>, rec: GameReviewRecord, onProgress?: (done: number, total: number) => void, shouldStop?: () => boolean): Promise<GameReviewRecord> {
+  const worlds = job.chance ?? GAME_REVIEW_CHANCE;
+  if (worlds <= 0 || !rec.answers) return rec;
+  const line = await winChanceLine({ decks: job.spec.decks, seed: job.spec.seed, first: rec.first }, rec.answers, { worlds, seed: rec.oracleSeed, onProgress, shouldStop });
+  return line ? { ...rec, chance: chanceOfLine(line) } : rec;
+}
 
 export async function runGameReview(job: GameReviewJob, onProgress?: ReviewProgress): Promise<GameReviewRecord> {
   const q = job.spec;

@@ -8,7 +8,7 @@ import { makeTierBot } from '../src/ai/tiers';
 import { GIG_SWING } from '../src/ai/eval';
 import { CAP, NOISE, reviewGame } from '../src/ai/reviewer';
 import { CLOSE_GIGS as COACH_CLOSE, isClose, MISTAKE_GIGS as COACH_MISTAKE } from '../src/ai/coach';
-import type { DecisionReview, GameReview } from '../src/ai/reviewer';
+import type { DecisionReview, GameReview, WinChance } from '../src/ai/reviewer';
 import type { Agent, Decision, DeckList } from '../src/engine/types';
 import type { CoachedDecision } from '../src/lib/coachedReplay';
 import {
@@ -35,7 +35,13 @@ import {
   rateOracle,
   ratingStep,
   afterToEnd,
+  chanceBand,
+  chanceLine,
+  chanceOfLine,
+  chanceSwings,
   counts,
+  SWING_SE,
+  GAME_REVIEW_CHANCE,
   DECIDED_SHARE,
   GAME_REVIEW_TO_END,
   isCostly,
@@ -58,11 +64,11 @@ import {
   type CoachRating,
   type ReviewMove,
 } from '../src/lib/gameReview';
-import { explain, gapTag, HARD_CHECK_TEXT, moveName, saidText, UNRATED_TEXT } from '../src/lib/reviewWords';
+import { CHANCE_TEXT, NO_SWING_TEXT, chanceAriaText, chanceProgressText, chanceSwingText, explain, gapTag, HARD_CHECK_TEXT, moveName, saidText, UNRATED_TEXT } from '../src/lib/reviewWords';
 import { costSentence } from '../src/lib/ratingCost';
 import { asReviewRecord, GAME_REVIEWS_KEY, loadGameReview, parseGameReviews, reviewMatches, saveCoachRatings, saveGameReview } from '../src/lib/gameReviewStore';
 import { parsePractice } from '../src/lib/practiceLog';
-import { runGameReview } from '../src/sim/gameReviewRun';
+import { runGameReview, runWinChance } from '../src/sim/gameReviewRun';
 import { reviewFrames } from '../src/lib/reviewFrames';
 import type { PracticeReviewSpec } from '../src/sim/practiceReview';
 
@@ -259,8 +265,9 @@ describe('summary: accuracy, turning point, the rival’s relevant moves', () =>
     // the winner made the only costly move: no turning point
     expect(turningPoint([mv({ seq: 0, p: 1, r: 'blunder', gap: 2 })], 1)).toBeNull();
     expect(turningPoint([mv({ seq: 0, p: 0, r: 'close', gap: 0.5 })])).toBeNull();
-    expect(turningName(1)).toBe('Turning point');
-    expect(turningName('tie')).toBe('Biggest error');
+    // called "Costliest move" since 2026-12-01 (REVIEW_2026-12-01 R2), won or drawn: it was "Turning point" / "Biggest error"
+    expect(turningName(1)).toBe('Costliest move');
+    expect(turningName('tie')).toBe('Costliest move');
   });
   it('a rival error is a missed chance when your next turn has a mistake, followed up when it is clean', () => {
     const moves = [
@@ -325,7 +332,6 @@ describe('the stored record', () => {
     rollouts: 8,
     seats: [],
     timeline: [{ turn: 1, v: 0 }, { turn: 2, v: 41.4 }],
-    swings: [],
     decisions: [
       // a Blunder on the oracle's play-outs; the seat's only costly move, checked with Hard play-outs: a Slip there (R2)
       review({ seq: 1, at: 2, player: 0, regret: 30, raw: 30, se: 2, top: false, others: [[30, 2]], gameLosing: true, confirmed: 16, first: { regret: 30, raw: 30, se: 2, gameLosing: true }, hard: { worlds: 16, regret: 10, raw: 10, se: 2, gameLosing: false } }),
@@ -484,7 +490,6 @@ describe('the check to the end (REVIEW_2026-12-01 R1): a Mistake or Blunder stay
     rollouts: 8,
     seats: [],
     timeline: [],
-    swings: [],
     decisions: [
       flagged({ seq: 0, at: 0, player: 0, turn: 2, regret: 60, raw: 60, se: 3, others: [[60, 3]], toEnd: t(32, 20, 13, 9.4) }),
       flagged({ seq: 1, at: 1, player: 0, turn: 4, regret: 120, raw: 150, se: 4, others: [[150, 4]], toEnd: t(32, 9, 9, 6.2) }),
@@ -555,8 +560,101 @@ describe('the check to the end (REVIEW_2026-12-01 R1): a Mistake or Blunder stay
       vi.unstubAllGlobals();
     }
     expect(REVIEW_RULES).toBe(6);
-    expect(REVIEW_MEASURE).toBe(7);
+    expect(REVIEW_MEASURE).toBe(8);
   });
+});
+
+// ---------------------------------------------------------------------------------------------------- win chance
+describe('the win-chance line (REVIEW_2026-12-01 R2): every turn end played on to the end, in place of the Advantage line', () => {
+  const line: WinChance = { worlds: 32, points: [{ turn: 0, w: 16 }, { turn: 1, w: 17 }, { turn: 2, w: 26 }, { turn: 3, w: 6 }, { turn: 4, w: 0 }] };
+
+  it('is stored as whole numbers, shown for either seat with a 90% band and the result as the last point', () => {
+    // 32 worlds a point since the noise check of 2026-12-01 (16 gave changes that were noise alone)
+    expect(GAME_REVIEW_CHANCE).toBe(32);
+    const c = chanceOfLine(line);
+    expect(c).toEqual({ n: 32, p: [[0, 32], [1, 34], [2, 52], [3, 12], [4, 0]] });
+    const mine = chanceLine({ chance: c, winner: 1, turns: 6 }, 0);
+    expect(mine.map((x) => [x.turn, x.pct, x.played])).toEqual([[0, 50, true], [1, 53.125, true], [2, 81.25, true], [3, 18.75, true], [4, 0, true], [6, 0, false]]);
+    const theirs = chanceLine({ chance: c, winner: 1, turns: 6 }, 1);
+    expect(theirs.map((x) => x.pct)).toEqual([50, 46.875, 18.75, 81.25, 100, 100]);
+    // the band holds its point; a sure point has a band that still reaches past it (16 games say little)
+    for (const x of mine) expect(x.lo <= x.pct && x.pct <= x.hi).toBe(true);
+    expect(chanceBand(0, 16).hi).toBeGreaterThan(10);
+    expect(chanceBand(8, 16).lo).toBeGreaterThan(25);
+    // a draw ends at 50%; no line, nothing to draw
+    expect(chanceLine({ chance: c, winner: 'tie', turns: 6 }, 0).at(-1)!.pct).toBe(50);
+    expect(chanceLine({ winner: 1, turns: 6 }, 0)).toEqual([]);
+    // each point's binomial SE in points (0 for the result): about 9 at 50% from 32 games
+    expect(mine.map((x) => Math.round(x.se * 10) / 10)).toEqual([8.8, 8.8, 6.9, 6.9, 0, 0]);
+    expect(CHANCE_TEXT).toContain('Each point comes from 32 play-outs, so it is uncertain by about ± 9 points (the band shows it)');
+    // the changes between measured turn ends past 2 SEs of the difference, largest first, at most 3, never the known
+    // result: turn 1 (3 points against 2 × 12.5) is noise
+    expect(SWING_SE).toBe(2);
+    expect(chanceSwings(mine)).toEqual([
+      { turn: 3, from: 81.25, to: 18.75 },
+      { turn: 2, from: 53.125, to: 81.25 },
+      { turn: 4, from: 18.75, to: 0 },
+    ]);
+    expect(chanceSwings(mine, 1)).toHaveLength(1);
+    // the boundary: 28.1 points is past 2 × 11.2 from 32 games, not past 2 × 15.8 from 16 (the same shares, half the games)
+    const half = chanceLine({ chance: { n: 16, p: [[0, 16], [1, 17], [2, 26], [3, 6]] }, winner: null, turns: 4 }, 0);
+    expect(chanceSwings(half).map((x) => x.turn)).toEqual([3]);
+    // a line that only wobbles: nothing listed, and the screen says so in one muted line
+    const flat = chanceLine({ chance: { n: 32, p: [[0, 32], [1, 40], [2, 26], [3, 36], [4, 30]] }, winner: null, turns: 4 }, 0);
+    expect(chanceSwings(flat)).toEqual([]);
+    expect(NO_SWING_TEXT).toBe('No change from one turn to the next stood out from the noise.');
+    // worded as estimates
+    expect(chanceSwingText(chanceSwings(mine)[0]!, 'your')).toBe('Turn 3: your chance went from about 81% to about 19%.');
+    expect(chanceProgressText(4, 13)).toBe('Working out win chance turn by turn… 4 of 13');
+    expect(chanceAriaText(mine, 'your')).toBe('Your chance to win: start 50%, end of turn 1 53%, end of turn 2 81%, end of turn 3 19%, end of turn 4 0%, result 0%.');
+    expect(CHANCE_TEXT).not.toMatch(/Gig/);
+  });
+
+  it('is kept with the review; another number of worlds is stale, no line yet is still current (worked out after the ratings)', () => {
+    const game: GameReview = { version: 1, seed: 3, first: 0, winner: 1, reason: 'r', turns: 6, names: ['A', 'B'], rollouts: 8, seats: [], timeline: [], decisions: [], ms: 5, forced: [0, 0] };
+    // the reviewer's line goes into the record as it is stored
+    expect(buildReviewRecord({ ...game, chance: line }, [], { id: 'x', made: 'now' }).chance).toEqual(chanceOfLine(line));
+    const rec = { ...buildReviewRecord(game, [], { id: 'x', made: 'now' }), chance: chanceOfLine(line) };
+    expect(asReviewRecord(JSON.parse(JSON.stringify(rec)))).toEqual(rec);
+    expect(measuredAsNow(rec)).toBe(true);
+    expect(measuredAsNow({ ...rec, chance: { n: 8, p: [[0, 8]] } })).toBe(false);
+    const { chance: _c, ...noLine } = rec;
+    expect(measuredAsNow(noLine)).toBe(true);
+    // a review of REVIEW_MEASURE 7 (the old Advantage line): stale, run again
+    expect(measuredAsNow({ ...noLine, measure: 7 })).toBe(false);
+    // an unreadable line drops the review (it cannot be placed), never a throw
+    for (const bad of [{ n: 0, p: [] }, { n: 16, p: [[1, 2], [1, 4]] }, { n: 16, p: [[0, 33]] }, { n: 16, p: [[0, 1.5]] }, { n: 16 }]) expect(asReviewRecord({ ...rec, chance: bad })).toBeNull();
+    // what the losing side's costliest move is called on the screen and in exported text
+    expect(turningName(1)).toBe('Costliest move');
+    expect(turningName(null)).toBe('Costliest move');
+  });
+
+  it('a seeded game: one point at the start and one at each turn end, the same every time, and the review keeps it', async () => {
+    const decks: [DeckList, DeckList] = [anyDeck('A', ['Red', 'Yellow']), anyDeck('B', ['Blue', 'Green'])];
+    const me = new Recorder(makeTierBot('easy', 5));
+    const played = await Game.create(decks, [me, makeTierBot('medium', 9, 'Bot')], { seed: 46, first: 0, log: false }).run();
+    const spec: PracticeReviewSpec = { decks, seed: 46, first: 0, botLevel: 'medium', botSeed: 9, choices: me.choices };
+    const rated = await runGameReview({ id: 'g', spec, coach: [], rollouts: 1, confirm: 0, hard: 0, toEnd: 0, made: 'm' });
+    expect(rated.chance).toBeUndefined();
+    const steps: [number, number][] = [];
+    const rec = await runWinChance({ spec, chance: 2 }, rated, (k, n) => void steps.push([k, n]));
+    const c = rec.chance!;
+    expect(c.n).toBe(2);
+    expect(c.p.map((x) => x[0])).toEqual(Array.from({ length: played.turn }, (_x, i) => i).slice(0, c.p.length));
+    expect(c.p.length).toBeGreaterThanOrEqual(played.turn - 1);
+    for (const [, w2] of c.p) expect(w2 >= 0 && w2 <= 4).toBe(true);
+    expect(steps[0]).toEqual([0, c.p.length]);
+    expect(steps.at(-1)).toEqual([c.p.length, c.p.length]);
+    // the same line again; the ratings are untouched
+    expect((await runWinChance({ spec, chance: 2 }, rated)).chance).toEqual(c);
+    expect({ ...rec, chance: undefined }).toEqual({ ...rated, chance: undefined });
+    // off, or stopped: the record as it was
+    expect(await runWinChance({ spec, chance: 0 }, rated)).toBe(rated);
+    expect(await runWinChance({ spec, chance: 2 }, rated, undefined, () => true)).toBe(rated);
+    // shown: the last point is the result
+    const shown = chanceLine(rec, 0);
+    expect(shown.at(-1)).toMatchObject({ turn: played.turn, played: false, pct: played.winner === 0 ? 100 : played.winner === 1 ? 0 : 50 });
+  }, 120_000);
 });
 
 // ---------------------------------------------------------------------------------------------------- a real game
