@@ -6,6 +6,7 @@
 //   npx tsx scripts/forecast.ts [--players 128] [--rounds N] [--best-of 3] [--top 8] [--no-cut-play]
 //     [--preset chicago|warsaw] [--day2-points P --day2-rounds R]
 //     [--field uniform|outside|outside:<source id>|FILE] [--trials 300] [--draws 100] [--seed 1] [--rows N] [--json]
+//     [--for-people]
 //
 // --preset        a regional's two-day format: chicago (2,048 players, 8 + 3 rounds, 18 points, top 16) or warsaw (1,536
 //                 players, 8 + 2); any of its numbers given as a flag too takes the flag's value
@@ -23,10 +24,15 @@
 //                 (default 300; a two-day event of more than 512 players plays fewer, 200 up to 2,048 players)
 // --rows          print only the first N decks (default all)
 // --json          print the result as JSON (the field included) instead of the table
+// --for-people    also the "for people" estimate (src/lib/forPeople.ts, docs/FORECAST.md "For people"): the same forecast
+//                 played three more times with the bots' edges shrunk on the logit (0.35, then 0.2 and 0.6 for its range)
+//                 and the going-first edge to people's size; about four times as long in all. An estimate, beside the bot
+//                 figures; the bot columns are unchanged
 import fs from 'node:fs';
 import path from 'node:path';
 import { ArgError, bool, cli, int, loadLibrary, oneOf, Refusal, runMain, str } from './lib-node';
-import { defaultTrials, FORECAST_DEFAULTS, modelFromH2HFile, runForecast, TOP64, tournamentOf, type ForecastTournament } from '../src/lib/forecast';
+import { defaultTrials, FORECAST_DEFAULTS, modelFromH2HFile, PEOPLE_SCALES, peopleFigures, peopleOption, runForecast, TOP64, tournamentOf, type ForecastTournament, type PeopleDeck } from '../src/lib/forecast';
+import { FOR_PEOPLE_FORECAST_WORDS, forPeopleShort } from '../src/lib/forPeople';
 import { FieldError, jsonField, outsideField, uniformField, userField, type ForecastFieldInput } from '../src/lib/forecastField';
 import { decidesNote, decidesWords, FORECAST_WORDS, forecastVersionNote, pct, rangeText, runWords, sourceWords, tournamentWords, twoDayForecastWords, widthWords } from '../src/lib/forecastWords';
 import type { OutsideMetaFile } from '../src/lib/outsideMeta';
@@ -47,6 +53,7 @@ const { values: V } = cli(import.meta.url, {
   seed: int(FORECAST_DEFAULTS.seed),
   rows: int(undefined, { min: 1, max: 10_000 }),
   json: bool(),
+  'for-people': bool(),
 });
 
 const OUTSIDE = 'src/data/outsideMeta.json';
@@ -110,10 +117,15 @@ runMain(async () => {
     throw e;
   }
   const started = Date.now();
-  const res = runForecast(model, { weights: field.weights }, T, { draws: V.draws, trials: TRIALS, seed: V.seed });
+  const opts = { draws: V.draws, trials: TRIALS, seed: V.seed };
+  const res = runForecast(model, { weights: field.weights }, T, opts);
+  // for people: the same tournaments on shrunk chances, at the figure's scale and its range's two ends
+  const people: Map<string, PeopleDeck> | null = V['for-people']
+    ? peopleFigures(PEOPLE_SCALES.map((k) => runForecast(model, { weights: field.weights }, T, { ...opts, people: peopleOption(k) })) as [ReturnType<typeof runForecast>, ReturnType<typeof runForecast>, ReturnType<typeof runForecast>])
+    : null;
   const secs = (Date.now() - started) / 1000;
   if (V.json) {
-    console.log(JSON.stringify({ field, result: res }, null, 1));
+    console.log(JSON.stringify({ field, result: res, ...(people ? { forPeople: Object.fromEntries(people) } : {}) }, null, 1));
     return;
   }
   const rows = [...res.decks].sort((a, b) => b.conversion.mean - a.conversion.mean || a.name.localeCompare(b.name)).slice(0, V.rows ?? Infinity);
@@ -147,6 +159,17 @@ runMain(async () => {
         d.title ? rangeText(d.title) : '',
       ].join(' '),
     ),
+    ...(people
+      ? [
+          '',
+          FOR_PEOPLE_FORECAST_WORDS,
+          ...rows.map((d) => {
+            const f = people.get(d.name);
+            const parts = f ? [f.day2 ? `day 2 ${forPeopleShort(f.day2)}` : '', `cut ${forPeopleShort(f.conversion)}`, f.title ? `title ${forPeopleShort(f.title)}` : ''].filter(Boolean) : ['—'];
+            return `  ${d.name}: for people (estimate) ${parts.join(', ')}`;
+          }),
+        ]
+      : []),
     '',
     decidesNote(res.tournament),
     ...rows.slice(0, Math.min(rows.length, 10)).map((d) => `  ${d.name}: ${decidesWords(d)}`),

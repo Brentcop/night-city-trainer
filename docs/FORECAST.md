@@ -45,6 +45,25 @@ Each figure carries a 90% range. The run draws the ratings and the going-first t
 
 So the real uncertainty about a regionals is wider than any range shown, by an amount nothing here measures.
 
+## For people (an estimate beside the bot columns)
+
+Since 2026-12-02 (docs/REVIEW_2026-12-01.md row 3, P1 and P2; feature `forPeople`): only about a third of a bot's edge shows
+in people's results (on the logit scale people's results are the bots' scaled by about 0.35, plausibly 0.2 to 0.6; 1.0 is
+ruled out). A chance to reach day 2, make the cut or win is not one win rate, so the single-figure formula of
+`src/lib/forPeople.ts` does not apply to it. Instead, after a forecast, the page offers a button that plays the same
+forecast three more times (the same tournaments, draws and seed) with every pair's per-game chance scaled on the logit:
+at 0.35 for the figure and at 0.2 and 0.6 for its range (`ForecastOptions.people`, `PEOPLE_SCALES`, `peopleFigures` in
+`src/lib/forecast.ts`). The going-first term is scaled by its own measured share, 0.56 in all three runs (P2: Hard wins
+60.6% on the play, people 56% ± 2), not by 0.35. The results gain a column "For people (estimate)" with the day-2 chance
+(a two-day event), the cut and the title; the bot columns are unchanged. It costs three times the forecast's own time
+(Chicago about two more minutes on the page), which the button says. The command line's `--for-people` prints the same
+after the table and adds `forPeople` to `--json`.
+
+What it is not: a measurement of any deck, a prediction of people's results, or part of the forecast's 90% ranges (those
+are left out of the column; its range is the scale's alone). The scaling assumes people's results shrink every matchup
+alike, which the review could check only on line-ups, not on lists. With the option absent a forecast is exactly what it
+was (the option draws nothing from the random stream; `tests/for-people.test.tsx` and the forecast pins).
+
 ## The field
 
 Always an input, never a hidden assumption; the page and the command line name it, its source and how much of it was left out.

@@ -37,7 +37,7 @@ export const SITE_CONFIG_FILE = 'site-config.json';
 
 // ---------------------------------------------------------------- features
 
-export const FEATURES = ['coach', 'gameReview', 'savedGames', 'profile', 'profileSharing', 'deckLab', 'tournamentRunner', 'playedTournaments', 'yourTournamentStats', 'watchMatches', 'tunedDecks', 'cardArtToggle', 'multiplayer', 'multiDayGames', 'chat', 'search', 'forecast', 'outsideMeta', 'luck', 'sealedEvents', 'teamEvents'] as const;
+export const FEATURES = ['coach', 'gameReview', 'savedGames', 'profile', 'profileSharing', 'deckLab', 'tournamentRunner', 'playedTournaments', 'yourTournamentStats', 'watchMatches', 'tunedDecks', 'cardArtToggle', 'multiplayer', 'multiDayGames', 'chat', 'search', 'forecast', 'outsideMeta', 'luck', 'forPeople', 'sealedEvents', 'teamEvents'] as const;
 export type FeatureName = (typeof FEATURES)[number];
 export const FEATURE_INFO: Record<FeatureName, { label: string; help: string; default: boolean }> = {
   coach: { label: 'Coach', help: 'The coach in Play: suggested moves, warnings and the move grades.', default: true },
@@ -89,6 +89,11 @@ export const FEATURE_INFO: Record<FeatureName, { label: string; help: string; de
   luck: {
     label: 'How much is luck',
     help: 'The luck panels: on a deck’s page how often the stronger deck loses and its finishes against chance, on a recorded event how surprising its results were, and a line on Power ratings. Worked out in the visitor’s browser from the recorded events and the power ratings. On by default.',
+    default: true,
+  },
+  forPeople: {
+    label: 'For people (estimate)',
+    help: 'Beside the bots’ numbers, an estimate of what they would read in people’s games: a bot’s edge shows in people’s results at about a third of its size (docs/REVIEW_2026-12-01.md P1), so Power ratings, the deck page and the Regionals forecast show the bot figure shrunk by that much, with a range, always named as an estimate and never in place of the bot figure. Display only. On by default.',
     default: true,
   },
   sealedEvents: {

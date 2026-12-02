@@ -43,6 +43,7 @@ import { fitRatings } from './ratingModel';
 import { fitShrinkage, type H2HFileLike } from './h2hModel';
 import { bracketOrder, cutSize, swissPairings, type PairingRow } from './eventFormats';
 import { dayTwoProblems, type DayTwo } from './twoDay';
+import { FOR_PEOPLE } from './forPeople';
 
 const σ = (x: number) => 1 / (1 + Math.exp(-x));
 const EPS = 1e-3;
@@ -685,6 +686,13 @@ export interface ForecastOptions {
    * the run's own figures are the same with and without it.
    */
   observe?: (standings: Int32Array, cut: number) => void;
+  /**
+   * "For people" (src/lib/forPeople.ts, docs/REVIEW_2026-12-01.md P1 and P2): every pair's per-game chance of a draw,
+   * seats averaged (its pair deviation included), scaled on the logit by `k`, and the going-first term by `first`, before
+   * the match tables are built. Deterministic and drawing nothing from the random stream, so with it absent a run is
+   * exactly what it was, and with it the same tournaments are played on the shrunk chances.
+   */
+  people?: { k: number; first: number };
 }
 
 export const FORECAST_DEFAULTS = { draws: 100, trials: 300, seed: 1 } as const;
@@ -824,7 +832,7 @@ interface DrawState {
 export class ForecastRun {
   readonly model: ForecastModel;
   readonly t: ForecastTournament;
-  readonly o: Required<Omit<ForecastOptions, 'observe'>>;
+  readonly o: Required<Omit<ForecastOptions, 'observe' | 'people'>> & Pick<ForecastOptions, 'people'>;
   private readonly observe: ForecastOptions['observe'];
   readonly n: number;
   /** per player slot: fixed deck (entrants), or null (drawn from the weights) */
@@ -985,6 +993,16 @@ export class ForecastRun {
       noise = gauss;
     }
     const p = pairProbabilities(model, r, h, noise);
+    // for people: the chances shrunk on the logit, the going-first term by its own scale (absent: nothing changes)
+    const people = this.o.people;
+    let hs = h;
+    if (people) {
+      for (let q = 0; q < n * n; q++) {
+        const x = p[q]!;
+        p[q] = σ(people.k * Math.log(x / (1 - x)));
+      }
+      hs = h * people.first;
+    }
     // match outcome tables: for x < y, cumulative chances of x's outcomes (x's game wins, y's game wins)
     const bo = t.bestOf;
     const nOut = 2 * Math.ceil(bo / 2);
@@ -994,7 +1012,7 @@ export class ForecastRun {
     const mw = this.mwin.subarray(d * n * n, (d + 1) * n * n);
     for (let x = 0; x < n; x++)
       for (let y = x; y < n; y++) {
-        const [pf, ps] = seatSplit(p[x * n + y]!, h);
+        const [pf, ps] = seatSplit(p[x * n + y]!, hs);
         const bx = (x * n + y) * nOut;
         const by = (y * n + x) * nOut;
         seriesInto(pf, ps, bo, cumP, ga, gb, bx);
@@ -1306,3 +1324,46 @@ export function pointEstimate(model: ForecastModel, x: number, y: number): numbe
 
 /** The ratings' prediction alone for a pairing (no pair residual), for comparison. */
 export const ratingPrediction = (model: ForecastModel, x: number, y: number) => predictPair({ r: model.r, h: model.h }, x, y);
+
+// ---------------------------------------------------------------- for people (an estimate beside the bots' figures)
+
+/**
+ * The "for people" runs (src/lib/forPeople.ts; docs/REVIEW_2026-12-01.md row 3, P1 and P2): the same forecast played with
+ * the per-game chances shrunk on the logit by the figure's scale, then by its range's two ends, in that order. The
+ * going-first term keeps people's share of it (FOR_PEOPLE.first) in all three. A chance to make the cut is not one win
+ * rate, so the logit scaling of a single figure does not apply to it: the tournaments are played again instead.
+ */
+export const PEOPLE_SCALES = [FOR_PEOPLE.scale, FOR_PEOPLE.lo, FOR_PEOPLE.hi] as const;
+export const peopleOption = (k: number): NonNullable<ForecastOptions['people']> => ({ k, first: FOR_PEOPLE.first });
+
+/** A "for people" chance: the mean at the figure's scale, and the means at the range's two ends (lo ≤ hi). */
+export interface PeopleFigure {
+  v: number;
+  lo: number;
+  hi: number;
+}
+export interface PeopleDeck {
+  day2: PeopleFigure | null;
+  conversion: PeopleFigure;
+  title: PeopleFigure | null;
+}
+
+/** Each deck's "for people" chances from the three runs (PEOPLE_SCALES order), by deck name. */
+export function peopleFigures(runs: readonly [ForecastResult, ForecastResult, ForecastResult]): Map<string, PeopleDeck> {
+  const [mid, a, b] = runs;
+  const at = (r: ForecastResult) => new Map(r.decks.map((d) => [d.name, d]));
+  const A = at(a);
+  const B = at(b);
+  const fig = (v: number | undefined, x: number | undefined, y: number | undefined): PeopleFigure | null =>
+    v === undefined || x === undefined || y === undefined ? null : { v, lo: Math.min(v, x, y), hi: Math.max(v, x, y) };
+  const out = new Map<string, PeopleDeck>();
+  for (const d of mid.decks) {
+    const da = A.get(d.name);
+    const db = B.get(d.name);
+    if (!da || !db) continue;
+    const conversion = fig(d.conversion.mean, da.conversion.mean, db.conversion.mean);
+    if (!conversion) continue;
+    out.set(d.name, { day2: fig(d.day2?.mean, da.day2?.mean, db.day2?.mean), conversion, title: fig(d.title?.mean, da.title?.mean, db.title?.mean) });
+  }
+  return out;
+}

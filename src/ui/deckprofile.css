@@ -122,6 +122,15 @@
   color: var(--muted);
   margin-top: 2px;
 }
+/* the "for people" estimate under the power rating (src/lib/forPeople.ts): its own line, never bold */
+.rec-people {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+}
+.rec-people-note summary {
+  cursor: pointer;
+}
 .rec-k {
   font-family: var(--display);
   font-weight: 700;

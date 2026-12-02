@@ -14,6 +14,7 @@ import { SimTierBadge } from '../components/TierBadges';
 import { YourDecks } from '../components/YourStats';
 import { OutsidePictureSection } from '../components/OutsidePicture';
 import { useFeature } from '../useSiteConfig';
+import { FOR_PEOPLE_LABEL, FOR_PEOPLE_WORDS, forPeople, forPeopleShort } from '../../lib/forPeople';
 
 // worked out from the ratings while the page is open (feature `luck`); loaded on demand, with the forecast engine
 const BestDeckLine = lazy(() => import('../components/luck/BestDeckLine'));
@@ -38,6 +39,8 @@ export function RatingsPage() {
   const lib = useMemo(() => byName(allDecks()), []);
   const [group, setGroup] = useState('');
   const luckOn = useFeature('luck');
+  // beside the bot figure, never in its place: what it would read in people's games (an estimate; src/lib/forPeople.ts)
+  const peopleOn = useFeature('forPeople');
   if (!R.decks.length)
     return (
       <div className="grid">
@@ -68,6 +71,7 @@ export function RatingsPage() {
         </Suspense>
       )}
       <SimTierNote />
+      {peopleOn && <p className="small muted for-people-note">{FOR_PEOPLE_WORDS}</p>}
       <div className="seg" style={{ alignSelf: 'flex-start' }}>
         {groups.map(([k, label]) => (
           <button key={k} className={group === k ? 'on' : ''} aria-pressed={group === k} onClick={() => setGroup(k)}>
@@ -83,6 +87,7 @@ export function RatingsPage() {
               <th title={`Our tier from this table: the band the expected win rate ${simTierFieldWords(R.decks.length)} falls in`}>Sim tier</th>
               <th>Deck</th>
               <th style={{ minWidth: 220 }}>Expected win % vs field (90% range)</th>
+              {peopleOn && <th title={FOR_PEOPLE_WORDS}>{FOR_PEOPLE_LABEL}</th>}
               <th title="The same model's expected win rate against the choom.gg meta decks only">Expected vs meta decks</th>
               <th title={TITLES_LUCK}>Titles</th>
               <th title={TITLES_LUCK}>Top 8</th>
@@ -99,7 +104,7 @@ export function RatingsPage() {
                 <Fragment key={r.name}>
                   {(!prev || bandOf(prev.wrField) !== band) && (
                     <tr className="tier-divider">
-                      <th colSpan={9} scope="rowgroup">
+                      <th colSpan={peopleOn ? 10 : 9} scope="rowgroup">
                         Sim tier {band} · {bandWords(band)} expected {simTierFieldWords(R.decks.length)}
                       </th>
                     </tr>
@@ -139,6 +144,7 @@ export function RatingsPage() {
                       <Wr v={r.wrField} n={r.games} digits={1} strong /> ({pct(r.wrFieldLo)}–{pct(r.wrFieldHi)})
                     </div>
                   </td>
+                  {peopleOn && <td className="muted for-people">{forPeopleShort(forPeople(r.wrField))}</td>}
                   <td><Wr v={r.wrMeta} digits={1} /></td>
                   <td>{r.titles ? `🏆 ${r.titles}` : '—'}</td>
                   <td>

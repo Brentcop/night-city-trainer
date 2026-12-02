@@ -33,6 +33,7 @@ import { BOT_LABEL, type YourRecord } from '../../lib/runLedger';
 import type { Provisional } from '../../lib/yourStats';
 import { useYourStats, yourStatsFor } from '../useYourStats';
 import { useFeature } from '../useSiteConfig';
+import { FOR_PEOPLE_WORDS, forPeople, forPeopleLine } from '../../lib/forPeople';
 
 const EVENTS = TOURNAMENT_INDEX.events;
 // the recorded events enter library decks: a finish of "X #2" (the deck's second entry) is X's when X is one of them
@@ -202,6 +203,8 @@ export function DeckRecordPanel({ d, headingId, h2hFile, history }: { d: Pick<Li
   const rec = eventH2H ? recordFor(rd, eventH2H, h2h?.manifest?.simVersion) : base;
   const t = rec.tournament;
   const luckOn = useFeature('luck');
+  // beside the power rating, smaller and never in its place: an estimate for people's games (src/lib/forPeople.ts)
+  const peopleOn = useFeature('forPeople');
   // the panel's one line: every source shown here (all of the current simulator)
   const reports = deckReports(rd.file);
   const from = mergeStamps(
@@ -252,6 +255,7 @@ export function DeckRecordPanel({ d, headingId, h2hFile, history }: { d: Pick<Li
           <div className="rec-tiles">
             <Tile label="Power rating" value={lead ? <Sampled text={leadPct(lead.v)} n={lead.games} tone={wrTone(lead.v)} /> : NOT_RATED}>
               {lead ? <span title={leadTitle(lead, RATED_FIELD)}>{leadExpected(lead)}</span> : rec.oldTournament ? `no rated game on the current simulator (v${CURRENT_SIM_VERSION})${history ? '; its older rating is under History' : ''}` : 'no game on its current list in the power rating'}
+              {lead && peopleOn && <span className="rec-people">{forPeopleLine(forPeople(lead.v))}</span>}
             </Tile>
             {(t || rec.leader) && (
               <Tile label={t ? 'Power rank' : 'Season rank'} value={t ? `#${t.rank} of ${t.of}` : `#${rec.leader!.rank} of ${rec.leader!.of}`}>
@@ -329,6 +333,12 @@ export function DeckRecordPanel({ d, headingId, h2hFile, history }: { d: Pick<Li
               </Tile>
             )}
           </div>
+          {lead && peopleOn && (
+            <details className="rec-note rec-people-note">
+              <summary>What “for people” means</summary>
+              {FOR_PEOPLE_WORDS}
+            </details>
+          )}
           {rec.matchups && (
             <div className="rec-matchups">
               <span>

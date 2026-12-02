@@ -110,3 +110,8 @@
     margin-top: 4px;
   }
 }
+/* the "for people" estimate beside the bot columns (src/lib/forPeople.ts): never bold, one figure a line */
+.forecast-people-cell {
+  white-space: nowrap;
+  color: var(--muted);
+}

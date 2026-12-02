@@ -10,7 +10,8 @@ import '../forecast.css';
 import { PageHead } from '../components/PageHead';
 import { BUILTIN } from '../../lib/browserLibrary';
 import { CURRENT_SIM_VERSION } from '../../lib/playedRecord';
-import { defaultRounds, defaultTrials, FORECAST_DEFAULTS, ForecastRun, modelFromH2HFile, TOP64, TOP64_PLAYERS, totalRounds, tournamentOf, type DeckForecast, type ForecastModel, type ForecastResult, type ForecastTournament, type H2HForecastFile } from '../../lib/forecast';
+import { defaultRounds, defaultTrials, FORECAST_DEFAULTS, ForecastRun, modelFromH2HFile, PEOPLE_SCALES, peopleFigures, peopleOption, TOP64, TOP64_PLAYERS, totalRounds, tournamentOf, type DeckForecast, type ForecastModel, type ForecastOptions, type ForecastResult, type ForecastTournament, type H2HForecastFile, type PeopleDeck } from '../../lib/forecast';
+import { FOR_PEOPLE_FORECAST_WORDS, FOR_PEOPLE_LABEL, forPeopleShort } from '../../lib/forPeople';
 import { FieldError, fieldText, outsideField, uniformField, userField, type ForecastFieldInput } from '../../lib/forecastField';
 import { decidesNote, decidesWords, FORECAST_WORDS, forecastVersionNote, pct, presetOf, rangeText, runWords, sourceWords, tournamentWords, twoDayForecastWords, widthWords } from '../../lib/forecastWords';
 import { dayTwoProblems, REGIONAL_PRESETS, type RegionalPreset } from '../../lib/twoDay';
@@ -47,6 +48,21 @@ type RunState =
   | { status: 'running'; done: number; total: number; progress: number; field: ForecastFieldInput }
   | { status: 'done' | 'stopped'; result: ForecastResult | null; field: ForecastFieldInput }
   | { status: 'error'; message: string; problems: string[] };
+
+/** The "for people" runs of the forecast shown (three more runs, played only when asked: src/lib/forecast.ts PEOPLE_SCALES). */
+type PeopleState = { status: 'idle' } | { status: 'running'; progress: number } | { status: 'stopped' } | { status: 'done'; figures: Map<string, PeopleDeck> };
+
+/** What the last forecast was run with, so its "for people" runs play the same tournaments, and how long it took. */
+interface LastRun {
+  weights: readonly number[];
+  t: ForecastTournament;
+  opts: ForecastOptions;
+  secs: number;
+}
+
+/** The button's cost line: three more runs of the same forecast. */
+export const peopleCostWords = (secs: number | null) =>
+  `Three more runs of this forecast (at a third, a fifth and three fifths of the bots’ edges), so about three times as long as it took${secs !== null && secs >= 1 ? ` (about ${Math.max(1, Math.round(3 * secs))} s here)` : ''}.`;
 
 export function ForecastPage() {
   const [file, setFile] = useState<H2HForecastFile | null | undefined>(undefined);
@@ -103,6 +119,9 @@ function ForecastTool({ model }: { model: ForecastModel }) {
   const [precision, setPrecision] = useState<Precision>('standard');
   const [seed, setSeed] = useState(String(FORECAST_DEFAULTS.seed));
   const [state, setState] = useState<RunState>({ status: 'idle' });
+  const peopleOn = useFeature('forPeople');
+  const [people, setPeople] = useState<PeopleState>({ status: 'idle' });
+  const last = useRef<LastRun | null>(null);
   const stopRef = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -146,7 +165,7 @@ function ForecastTool({ model }: { model: ForecastModel }) {
   const preset = two && playersOk && roundsOk && day2 ? presetOf({ players: n, rounds: roundsN, bestOf, top, playCut: true, day2 }) : null;
   const seedN = Math.floor(Number(seed));
   const seedOk = seed.trim() !== '' && Number.isFinite(seedN) && seedN >= 0;
-  const running = state.status === 'running';
+  const running = state.status === 'running' || people.status === 'running';
   const formOk = playersOk && roundsOk && seedOk && day2Problems.length === 0;
 
   const start = () => {
@@ -168,9 +187,13 @@ function ForecastTool({ model }: { model: ForecastModel }) {
     }
     const t = tournamentOf({ players: n, rounds: roundsN ?? undefined, bestOf, top, playCut: true, ...(day2 ? { day2 } : {}) });
     const p = PRECISION[precision];
-    const run = new ForecastRun(model, { weights: field.weights }, t, { draws: p.draws, trials: defaultTrials(t, p.trials), seed: seedN });
+    const opts: ForecastOptions = { draws: p.draws, trials: defaultTrials(t, p.trials), seed: seedN };
+    const run = new ForecastRun(model, { weights: field.weights }, t, opts);
     stopRef.current = false;
+    last.current = null;
+    setPeople({ status: 'idle' });
     setState({ status: 'running', done: 0, total: run.total, progress: 0, field });
+    const began = performance.now();
     const tick = () => {
       const t0 = performance.now();
       if (!stopRef.current) run.advance(() => stopRef.current || performance.now() - t0 >= 40);
@@ -179,10 +202,40 @@ function ForecastTool({ model }: { model: ForecastModel }) {
         return;
       }
       if (run.finished) {
+        last.current = { weights: field.weights, t, opts, secs: (performance.now() - began) / 1000 };
         setState({ status: 'done', result: run.result(), field });
         return;
       }
       setState({ status: 'running', done: run.done, total: run.total, progress: run.progress, field });
+      timer.current = setTimeout(tick, 0);
+    };
+    timer.current = setTimeout(tick, 0);
+  };
+
+  /** The "for people" runs: the same forecast at each of PEOPLE_SCALES, in slices, stopped by Stop. */
+  const startPeople = () => {
+    const base = last.current;
+    if (!base) return;
+    const runs = PEOPLE_SCALES.map((k) => new ForecastRun(model, { weights: base.weights }, base.t, { ...base.opts, people: peopleOption(k) }));
+    let i = 0;
+    stopRef.current = false;
+    setPeople({ status: 'running', progress: 0 });
+    const tick = () => {
+      const t0 = performance.now();
+      const pause = () => stopRef.current || performance.now() - t0 >= 40;
+      while (i < runs.length && !pause()) {
+        runs[i]!.advance(pause);
+        if (runs[i]!.finished) i++;
+      }
+      if (stopRef.current) {
+        setPeople({ status: 'stopped' });
+        return;
+      }
+      if (i >= runs.length) {
+        setPeople({ status: 'done', figures: peopleFigures([runs[0]!.result(), runs[1]!.result(), runs[2]!.result()]) });
+        return;
+      }
+      setPeople({ status: 'running', progress: (i + runs[i]!.progress) / runs.length });
       timer.current = setTimeout(tick, 0);
     };
     timer.current = setTimeout(tick, 0);
@@ -366,7 +419,7 @@ function ForecastTool({ model }: { model: ForecastModel }) {
           <button type="submit" className="btn primary" disabled={running || !formOk}>
             Run the forecast
           </button>
-          {running && (
+          {state.status === 'running' && (
             <button type="button" className="btn" onClick={() => (stopRef.current = true)}>
               Stop
             </button>
@@ -390,7 +443,26 @@ function ForecastTool({ model }: { model: ForecastModel }) {
         </div>
       )}
       {(state.status === 'done' || state.status === 'stopped') && state.result && (
-        <ForecastResults result={state.result} field={state.field} names={model.names} versionNote={versionNote} />
+        <ForecastResults result={state.result} field={state.field} names={model.names} versionNote={versionNote} people={peopleOn && people.status === 'done' ? people.figures : undefined} />
+      )}
+      {peopleOn && state.status === 'done' && state.result && last.current && people.status !== 'done' && (
+        <section className="panel forecast-people" aria-labelledby="forecast-people-h">
+          <h2 id="forecast-people-h">{FOR_PEOPLE_LABEL}</h2>
+          <p className="small">{FOR_PEOPLE_FORECAST_WORDS}</p>
+          <div className="row">
+            <button type="button" className="btn" disabled={running} onClick={startPeople}>
+              Work out the estimate for people
+            </button>
+            {people.status === 'running' && (
+              <button type="button" className="btn" onClick={() => (stopRef.current = true)}>
+                Stop
+              </button>
+            )}
+            <span className="muted small" aria-live="polite">
+              {people.status === 'running' ? `Working it out… ${Math.floor(100 * people.progress)}%` : people.status === 'stopped' ? 'Stopped: nothing is shown for a part-done estimate.' : peopleCostWords(last.current.secs)}
+            </span>
+          </div>
+        </section>
       )}
       {(state.status === 'done' || state.status === 'stopped') && state.field.problems.length > 0 && (
         <div className="panel small">
@@ -421,7 +493,20 @@ const value = (d: DeckForecast, k: SortKey): number | string =>
   k === 'deck' ? d.name : k === 'share' ? d.weight : k === 'day2' ? (d.day2?.mean ?? 0) : k === 'top64' ? (d.top64?.mean ?? 0) : k === 'conversion' ? d.conversion.mean : k === 'any' ? d.anyInCut.mean : k === 'seats' ? d.cutShare.mean : (d.title?.mean ?? 0);
 
 /** The sources, the field and the table of one finished (or stopped) run. */
-export function ForecastResults({ result, field, names, versionNote = forecastVersionNote(result.source) }: { result: ForecastResult; field: ForecastFieldInput; names: readonly string[]; versionNote?: string | null }) {
+export function ForecastResults({
+  result,
+  field,
+  names,
+  versionNote = forecastVersionNote(result.source),
+  people,
+}: {
+  result: ForecastResult;
+  field: ForecastFieldInput;
+  names: readonly string[];
+  versionNote?: string | null;
+  /** the "for people" estimate per deck, when worked out (a column beside the bot figures, never in their place) */
+  people?: ReadonlyMap<string, PeopleDeck> | undefined;
+}) {
   const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' }>({ key: 'conversion', dir: 'desc' });
   const files = useMemo(() => new Map(BUILTIN.map((d) => [d.deck.name, d.file])), []);
   const rows = useMemo(() => {
@@ -517,6 +602,7 @@ export function ForecastResults({ result, field, names, versionNote = forecastVe
       <section className="panel" aria-labelledby="forecast-table-h">
         <h2 id="forecast-table-h">Each deck’s chance</h2>
         <p className="small muted">{decidesNote(result.tournament)}</p>
+        {people && <p className="small muted">{FOR_PEOPLE_FORECAST_WORDS}</p>}
         <div className="scroll-x">
           <table className="small forecast-table">
             <caption className="sr-only">Each deck in the field: its share, its chance to make the top cut with the 90% range, and what decides it. Column headers sort the table.</caption>
@@ -531,6 +617,7 @@ export function ForecastResults({ result, field, names, versionNote = forecastVe
                 {head('any')}
                 {head('seats')}
                 {result.tournament.playCut && result.tournament.top >= 2 && head('title')}
+                {people && <th scope="col">{FOR_PEOPLE_LABEL}</th>}
                 <th scope="col">What decides it</th>
               </tr>
             </thead>
@@ -559,6 +646,7 @@ export function ForecastResults({ result, field, names, versionNote = forecastVe
                     <td className="num">{rangeText(d.anyInCut)}</td>
                     <td className="num">{rangeText(d.cutShare)}</td>
                     {result.tournament.playCut && result.tournament.top >= 2 && <td className="num">{d.title ? rangeText(d.title) : '—'}</td>}
+                    {people && <td className="forecast-people-cell">{peopleCell(people.get(d.name))}</td>}
                     <td className="forecast-decides">{decidesWords(d, 2)}</td>
                   </tr>
                 );
@@ -569,4 +657,21 @@ export function ForecastResults({ result, field, names, versionNote = forecastVe
       </section>
     </>
   );
+}
+
+/** A deck's "for people" cell: day 2 (a two-day event), the cut and the title, each an estimate with its range. */
+function peopleCell(p: PeopleDeck | undefined) {
+  if (!p) return '—';
+  const lines: [string, PeopleDeck['conversion'] | null][] = [
+    ['Day 2', p.day2],
+    ['Cut', p.conversion],
+    ['Title', p.title],
+  ];
+  return lines
+    .filter((l): l is [string, PeopleDeck['conversion']] => l[1] !== null)
+    .map(([k, f]) => (
+      <div key={k}>
+        {k}: {forPeopleShort(f)}
+      </div>
+    ));
 }
