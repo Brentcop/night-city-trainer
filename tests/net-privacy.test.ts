@@ -241,7 +241,11 @@ describe('locked codes', () => {
     // a bystander: the old decoder sees no code, the bytes hold no address and no SDP
     expect(await decodeSignal(code, 'o')).toBeNull();
     const bytes = Buffer.from(code.slice(1), 'base64url').toString('latin1');
-    expectNoAddresses(bytes, 'a locked code, decoded without the phrase', [], { mdns: false });
+    // The bytes are a random salt and nonce and the ciphertext, so a pattern search for any address finds one by chance
+    // now and then (":8:" failed a run on CI on 2026-12-03). Look for the offer's own addresses instead.
+    const offered = addressesIn(CHROME, true);
+    expect(offered).toEqual(expect.arrayContaining([PUB4, PUB6, MDNS1]));
+    for (const a of offered) expect(bytes.toLowerCase(), `${a} in a locked code, decoded without the phrase`).not.toContain(a);
     expect(bytes).not.toMatch(/candidate|srflx|v=0/);
     expect(await describeSignal(code)).toMatchObject({ locked: true, readable: false });
     expect(await openCode(code, 'o')).toEqual({ ok: false, why: 'locked' });

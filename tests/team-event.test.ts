@@ -8,6 +8,7 @@ import { listFingerprint, validateDeck } from '../src/engine/deck';
 import { Game } from '../src/engine/engine';
 import { reviewGame } from '../src/ai/reviewer';
 import { PACK_CONTENTS } from '../src/content/sealed/packContents';
+import { distinctLists } from '../src/lib/distinctLists';
 import { listOf } from '../src/lib/listTwin';
 import { isConstructedEvent } from '../src/lib/playFormat';
 import { seatAverage } from '../src/lib/ratingModel';
@@ -673,7 +674,9 @@ describe('the command line’s flags', () => {
     expect(listed.teams(1).map((x) => x.map((d) => d.file))).toEqual([POOL.slice(0, 3), POOL.slice(3, 6)].map((x) => x.map((d) => d.file)));
     expect(listed.out.map((d) => d.file)).toEqual(POOL.slice(6, 8).map((d) => d.file));
     expect(() => choomsTeams({ ...base, entrants: POOL.slice(0, 5) })).toThrow('2 teams need 6 decks');
-    expect(() => choomsTeams({ ...base, teamsGiven: true, setup: { ...base.setup, teams: 30 } })).toThrow('30 teams need 90 decks');
+    // one team more than the library's distinct lists make (a fixed 30 stopped throwing when the library reached 90 lists)
+    const tooMany = Math.floor(distinctLists(POOL).kept.length / 3) + 1;
+    expect(() => choomsTeams({ ...base, teamsGiven: true, setup: { ...base.setup, teams: tooMany } })).toThrow(`${tooMany} teams need ${tooMany * 3} decks`);
     expect(() => choomsTeams({ ...base, entrants: [...POOL.slice(0, 5), POOL[0]!] })).toThrow('A list can be played once');
     const random = choomsTeams({ ...base, by: 'random' });
     expect(random.teams(1).flat().map((d) => d.file)).not.toEqual(random.teams(2).flat().map((d) => d.file));
