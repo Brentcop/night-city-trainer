@@ -628,5 +628,10 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
   'import-showdown-2026-11-29-smasher-saburo-v-rrg.txt': importedPlaceholder('9b9dc6b4592dfd00', ['adam_smasher_ender_of_legends', 'saburo_arasaka_stubborn_patriarch', 'v_streetkid']),
   'import-showdown-2026-12-01-alt-hanako-jackie-bbg.txt': importedPlaceholder('2d3847327ab17904', ['alt_cunningham_soulkiller_architect', 'hanako_arasaka_daughter_of_the_emperor', 'jackie_welles_pour_one_out_for_me']),
   'import-showdown-2026-11-29-dexter-jackie-padre-rgg.txt': importedPlaceholder('58c0dce89f5900fd', ['dexter_deshawn_off_the_grid', 'jackie_welles_mama_s_favorite', 'padre_man_of_the_cross']),
+  'import-collectors-campus-friendly-1-v-wakako-rogue-bby.txt': importedPlaceholder('bb03f38b2a138c84', ['v_corporate_exile', 'wakako_okada_peace_and_harmony', 'rogue_amendiares_preem_solo']),
+  'import-collectors-campus-friendly-2-smasher-v-saburo-rrg.txt': importedPlaceholder('c3305790a4c49adf', ['saburo_arasaka_stubborn_patriarch', 'adam_smasher_ender_of_legends', 'v_streetkid']),
+  'import-collectors-campus-friendly-3-smasher-river-viktor-ryy.txt': importedPlaceholder('8cb4fa246d5e3337', ['adam_smasher_ender_of_legends', 'river_ward_detective_on_the_hunt', 'viktor_vektor_sit_down_and_relax']),
+  'import-collectors-campus-friendly-4-v-jackie-river-bby.txt': importedPlaceholder('58a0fb067e5241ba', ['v_corporate_exile', 'jackie_welles_pour_one_out_for_me', 'river_ward_detective_on_the_hunt']),
+  'import-collectors-campus-friendly-6-v-jackie-padre-rgg.txt': importedPlaceholder('635c9676e9444f6a', ['v_streetkid', 'jackie_welles_mama_s_favorite', 'padre_man_of_the_cross']),
   // new imported decks are added above this line (scripts/import-links.ts)
 };

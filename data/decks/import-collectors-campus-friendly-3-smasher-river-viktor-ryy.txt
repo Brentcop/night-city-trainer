@@ -1,0 +1,34 @@
+// Collectors Campus Friendly #3: Smasher / River / Viktor (RYY)
+// Origin: Imported from cyberpunk-tcg-sim.online (placed 3rd)
+// Author: unknown (the page names no author)
+// Source: https://cyberpunk-tcg-sim.online/deck-builder/?deck=cb-adam-smasher-ender-of-legends:1,cb-river-ward-detective-on-the-hunt:1,cb-viktor-vektor-sit-down-and-relax:1,cb-adrenaline-converter:3,cb-arasaka-emergency-radioport:2,cb-bootleg-black-sapphire-show:3,cb-detonate:3,cb-gorilla-arms:2,cb-johnny-silverhand-never-stop-fighting:3,cb-mandibular-upgrade:2,cb-mantis-blades:3,cb-meredith-stout-stone-cold-corpo:3,cb-rockn-rockerboy:3,cb-safety-override:2,cb-satori-sword-of-saburo:2,cb-secondhand-bombus:3,cb-sketchy-ripper:3,cb-zetatech-faceplate:3&sideboard=cb-6th-street-recruits:3,cb-live-with-the-aftermath:2,cb-royce-don-t-call-me-simon:2&type=cyberpunk&name=DiabeticDaddy%20-%20Collector%E2%80%99s%20Campus%20Online%20Friendly%20Brawl%20(3r
+// Via: Collector’s Campus Online Friendly Brawl Results & Top 8 Decklists | Cyberpunk TCG https://cyberpunk-tcg-sim.online/meta/collector-s-campus-online-friendly-brawl (published 2026-11-23, collected 2026-12-03)
+// Added: 2026-12-03
+// Format: Constructed
+
+// Legends
+1 Adam Smasher: Ender of Legends
+1 River Ward: Detective on the Hunt
+1 Viktor Vektor: Sit Down and Relax
+
+// Main Deck
+3 Adrenaline Converter
+2 Arasaka Emergency Radioport
+3 Bootleg Black Sapphire Show
+3 Detonate
+2 Gorilla Arms
+3 Johnny Silverhand: Never Stop Fighting
+2 Mandibular Upgrade
+3 Mantis Blades
+3 Meredith Stout: Stone Cold Corpo
+3 Rockn' Rockerboy
+2 Safety Override
+2 Satori: Sword of Saburo
+3 Secondhand Bombus
+3 Sketchy Ripper
+3 Zetatech Faceplate
+
+// Sideboard
+3 6th Street Recruits
+2 Live with the Aftermath
+2 Royce: Don't Call Me Simon

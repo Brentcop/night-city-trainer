@@ -1,0 +1,37 @@
+// Collectors Campus Friendly #4: V / Jackie / River (BBY)
+// Origin: Imported from cyberpunk-tcg-sim.online (placed 4th)
+// Author: silvastar
+// Source: https://cyberpunk-tcg-sim.online/deck-builder/?deck=cb-v-corporate-exile:1,cb-jackie-welles-pour-one-out-for-me:1,cb-river-ward-detective-on-the-hunt:1,cb-augmented-negotiators:3,cb-chrome-reverie:3,cb-dying-night-v-s-pistol:3,cb-floor-it:2,cb-jackie-welles-ride-or-die-choom:2,cb-les-elemens:3,cb-mt0d12-flathead:1,cb-nocturne-op55-n1:2,cb-placide-voodoo-sentinel:2,cb-psycho-squad:3,cb-pyramid-song:2,cb-rockn-rockerboy:3,cb-tetratronic-rippler:2,cb-three-mouths-one-desire:3,cb-trust-no-one:3,cb-zetatech-faceplate:3&sideboard=cb-floor-it:1,cb-maxtac-suppression-team:2,cb-nocturne-op55-n1:1,cb-pyramid-song:1,cb-towerfall:2&type=cyberpunk&name=silvastar%20-%20Collector%E2%80%99s%20Campus%20Online%20Friendly%20Brawl%20(4th)
+// Via: Collector’s Campus Online Friendly Brawl Results & Top 8 Decklists | Cyberpunk TCG https://cyberpunk-tcg-sim.online/meta/collector-s-campus-online-friendly-brawl (published 2026-11-23, collected 2026-12-03)
+// Added: 2026-12-03
+// Format: Constructed
+
+// Legends
+1 V: Corporate Exile
+1 Jackie Welles: Pour One Out For Me
+1 River Ward: Detective on the Hunt
+
+// Main Deck
+3 Augmented Negotiators
+3 Chrome Reverie
+3 Dying Night: V's Pistol
+2 Floor It
+2 Jackie Welles: Ride or Die Choom
+3 Les Élémens
+1 MT0D12 Flathead
+2 Nocturne OP55 N1
+2 Placide: Voodoo Sentinel
+3 Psycho Squad
+2 Pyramid Song
+3 Rockn' Rockerboy
+2 Tetratronic Rippler
+3 Three Mouths, One Desire
+3 Trust No One
+3 Zetatech Faceplate
+
+// Sideboard
+1 Floor It
+2 MaxTac Suppression Team
+1 Nocturne OP55 N1
+1 Pyramid Song
+2 Towerfall
