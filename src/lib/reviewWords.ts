@@ -106,7 +106,8 @@ const games = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
  * given in games with its ± (one paired standard error in games), never as a cost figure.
  */
 export function toEndText(t: ToEnd): string {
-  const where = `played on to the end of the game ${t.worlds} times each`;
+  // a check stopped at a look (since REVIEW_MEASURE 9): fewer games, enough to settle the verdict
+  const where = `played on to the end of the game ${t.worlds} times each${t.early ? ' (stopped once the verdict was clear)' : ''}`;
   if (t.decided) {
     const both = t.best + t.made > t.worlds ? 'won' : 'lost';
     return `${where}, both moves ${both} almost every time (the better move won ${games(t.best)}, this move ${games(t.made)})`;

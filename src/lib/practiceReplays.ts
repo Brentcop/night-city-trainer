@@ -240,5 +240,7 @@ export function practiceSpec(r: PracticeReplay, turns?: number): PracticeReviewS
 
 /** Review request for a recorded practice game (your decisions only, with the coach's view of each; a conceded game ends where you conceded). */
 export function practiceRequest(r: PracticeReplay, turns?: number): ReviewRequest {
-  return { kind: 'practice', ...practiceSpec(r, turns), rollouts: 8, withCoach: true };
+  // the Game review's screen (src/lib/gameReview.ts GAME_REVIEW_ROLLOUTS, written out so this light module does not load
+  // the review's rules; tests/game-review-rerate.test.tsx holds them equal): your seat's worlds are then the review's
+  return { kind: 'practice', ...practiceSpec(r, turns), rollouts: 6, withCoach: true };
 }

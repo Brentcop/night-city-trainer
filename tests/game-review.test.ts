@@ -43,6 +43,7 @@ import {
   SWING_SE,
   GAME_REVIEW_CHANCE,
   DECIDED_SHARE,
+  GAME_REVIEW_ROLLOUTS,
   GAME_REVIEW_TO_END,
   isCostly,
   measuredAsNow,
@@ -329,7 +330,7 @@ describe('the stored record', () => {
     reason: 'r',
     turns: 9,
     names: ['A', 'B'],
-    rollouts: 8,
+    rollouts: GAME_REVIEW_ROLLOUTS,
     seats: [],
     timeline: [{ turn: 1, v: 0 }, { turn: 2, v: 41.4 }],
     decisions: [
@@ -358,7 +359,7 @@ describe('the stored record', () => {
     ]);
     expect(rec.moves[0]).toEqual({ seq: 0, p: 0, at: 0, turn: 1, cat: 'mulligan', chosen: 'Keep hand', r: 'unrated', gap: null, src: 'oracle' });
     expect(rec.moves[1]!.lost).toBeUndefined();
-    expect(rec.moves[1]!.ms).toMatchObject({ f: [30, 200], c: [30, 200], h: [10, 200], b: 12 });
+    expect(rec.moves[1]!.ms).toMatchObject({ f: [30, 200], c: [30, 200, 16], h: [10, 200], b: 12 });
     expect(rec.moves[1]).toMatchObject({ gap: 0.25, se: 0.05, said: { v: 'mistake', gap: 0.5, se: 0.1, best: 'B', why: 'Worse.' } });
     expect(rec.moves[2]).toMatchObject({ said: { v: 'agree', gap: 0, why: 'Good.' } });
     expect(rec.moves[3]!.said).toBeUndefined(); // the rival's move: no coach
@@ -487,7 +488,7 @@ describe('the check to the end (REVIEW_2026-12-01 R1): a Mistake or Blunder stay
     reason: 'r',
     turns: 9,
     names: ['A', 'B'],
-    rollouts: 8,
+    rollouts: GAME_REVIEW_ROLLOUTS,
     seats: [],
     timeline: [],
     decisions: [
@@ -560,7 +561,8 @@ describe('the check to the end (REVIEW_2026-12-01 R1): a Mistake or Blunder stay
       vi.unstubAllGlobals();
     }
     expect(REVIEW_RULES).toBe(6);
-    expect(REVIEW_MEASURE).toBe(8);
+    // 9 since 2026-12-03: the screen on 6 worlds, the sequential confirmation and the early stop of the check to the end
+    expect(REVIEW_MEASURE).toBe(9);
   });
 });
 
@@ -611,7 +613,7 @@ describe('the win-chance line (REVIEW_2026-12-01 R2): every turn end played on t
   });
 
   it('is kept with the review; another number of worlds is stale, no line yet is still current (worked out after the ratings)', () => {
-    const game: GameReview = { version: 1, seed: 3, first: 0, winner: 1, reason: 'r', turns: 6, names: ['A', 'B'], rollouts: 8, seats: [], timeline: [], decisions: [], ms: 5, forced: [0, 0] };
+    const game: GameReview = { version: 1, seed: 3, first: 0, winner: 1, reason: 'r', turns: 6, names: ['A', 'B'], rollouts: GAME_REVIEW_ROLLOUTS, seats: [], timeline: [], decisions: [], ms: 5, forced: [0, 0] };
     // the reviewer's line goes into the record as it is stored
     expect(buildReviewRecord({ ...game, chance: line }, [], { id: 'x', made: 'now' }).chance).toEqual(chanceOfLine(line));
     const rec = { ...buildReviewRecord(game, [], { id: 'x', made: 'now' }), chance: chanceOfLine(line) };

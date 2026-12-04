@@ -15,6 +15,7 @@ import {
   GAME_REVIEW_CHANCE,
   GAME_REVIEW_CONFIRM,
   GAME_REVIEW_HARD,
+  GAME_REVIEW_LOOKS,
   GAME_REVIEW_ROLLOUTS,
   GAME_REVIEW_TO_END,
   measuredAsNow,
@@ -33,7 +34,7 @@ import { loadPractice, recordPractice } from '../src/lib/practiceLog';
 import { RERATED_TEXT, staleText } from '../src/lib/reviewWords';
 import { runGameReview, GAME_REVIEW_CHANCE as RUN_CHANCE, GAME_REVIEW_CONFIRM as RUN_CONFIRM, GAME_REVIEW_HARD as RUN_HARD, GAME_REVIEW_ROLLOUTS as RUN_ROLLOUTS, GAME_REVIEW_TO_END as RUN_TO_END } from '../src/sim/gameReviewRun';
 import type { PracticeReviewSpec } from '../src/sim/practiceReview';
-import type { PracticeReplay } from '../src/lib/practiceReplays';
+import { practiceRequest, type PracticeReplay } from '../src/lib/practiceReplays';
 import { GameReviewView } from '../src/ui/components/GameReview';
 
 function anyDeck(name: string, colors: string[]): DeckList {
@@ -95,6 +96,19 @@ beforeAll(async () => {
 }, 180_000);
 
 const ratingsOf = (rec: GameReviewRecord) => rec.moves.map((m) => `${m.seq}:${m.r}`);
+/**
+ * The reviews above were measured with fewer play-outs to keep the test fast; the loader reads only these fields, and
+ * re-rating reads each confirmation's own worlds (KeptMeasure.c): kept as in an older record (the record's `confirm`),
+ * so a 2-world confirmation is not read as a sequential one stopped at 2 of 32.
+ */
+const asNow = (rec: GameReviewRecord): GameReviewRecord => ({
+  ...rec,
+  rollouts: GAME_REVIEW_ROLLOUTS,
+  confirm: GAME_REVIEW_CONFIRM,
+  hard: GAME_REVIEW_HARD,
+  toEnd: GAME_REVIEW_TO_END,
+  moves: rec.moves.map((m) => (m.ms?.c ? { ...m, ms: { ...m.ms, c: m.ms.c.slice(0, 2) } } : m)),
+});
 const count = (rec: GameReviewRecord, f: (m: ReviewMove) => boolean) => rec.moves.filter(f).length;
 
 describe('re-rating a real stored review from its kept measurements is exact', () => {
@@ -202,7 +216,8 @@ describe('the two awkward cases of confirmation', () => {
   it('(a) a confirmed move the current rules would not confirm is rated from its screening pass', () => {
     const rec = buildReviewRecord(review([confirmedNotFlagged]), [], { id: 'x', made: 'm' });
     expect(rec.moves[0]).toMatchObject({ r: 'slip', gap: 0.75, se: 0.05 });
-    expect(rec.moves[0]!.ms).toEqual({ f: [4.5, 100], c: [30, 200], o: [450, 100, 6000, 300] });
+    // the confirmation keeps the worlds it used (since REVIEW_MEASURE 9)
+    expect(rec.moves[0]!.ms).toEqual({ f: [4.5, 100], c: [30, 200, 16], o: [450, 100, 6000, 300] });
     const again = rerateRecord({ ...rec, rules: 1 });
     expect(again.ok).toBe(true);
     if (!again.ok) return;
@@ -268,8 +283,6 @@ describe('the loader, with a real stored review', () => {
     vi.stubGlobal('localStorage', { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => void (store[k] = v), removeItem: (k: string) => void delete store[k] });
   });
   afterEach(() => vi.unstubAllGlobals());
-  // the reviews above were measured with fewer play-outs to keep the test fast; the loader reads only these fields
-  const asNow = (rec: GameReviewRecord): GameReviewRecord => ({ ...rec, rollouts: GAME_REVIEW_ROLLOUTS, confirm: GAME_REVIEW_CONFIRM, hard: GAME_REVIEW_HARD, toEnd: GAME_REVIEW_TO_END });
 
   it('the measurement constants are one set (the store reads them without loading the oracle)', () => {
     expect(RUN_ROLLOUTS).toBe(GAME_REVIEW_ROLLOUTS);
@@ -278,7 +291,10 @@ describe('the loader, with a real stored review', () => {
     expect(RUN_TO_END).toBe(GAME_REVIEW_TO_END);
     // changing either changes how a review is measured: bump REVIEW_MEASURE with it (this pin is the reminder)
     expect(RUN_CHANCE).toBe(GAME_REVIEW_CHANCE);
-    expect([REVIEW_MEASURE, GAME_REVIEW_ROLLOUTS, GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_TO_END, GAME_REVIEW_CHANCE]).toEqual([8, 8, 16, 16, 32, 32]);
+    expect([REVIEW_MEASURE, GAME_REVIEW_ROLLOUTS, GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_TO_END, GAME_REVIEW_CHANCE]).toEqual([9, 6, 32, 16, 32, 32]);
+    expect(GAME_REVIEW_LOOKS).toEqual([8, 16, 24, 32]);
+    // the Play-out details tab screens as the Game review does (written out in the light practiceReplays module)
+    expect(practiceRequest({ id: 'r', date: 'd', decks, seed: 1, first: 0, botLevel: 'easy', botSeed: 2, choices: [], result: 'win' } as PracticeReplay)).toMatchObject({ rollouts: GAME_REVIEW_ROLLOUTS });
   });
 
   it('other rules: the ratings come back as rated from the measurements, saved under the current rules with the log’s counts', () => {
@@ -309,7 +325,7 @@ describe('the loader, with a real stored review', () => {
   it('measured another way: stale, whatever the rules', () => {
     const { rec, coach, spec } = games[1]!;
     const now = asNow(rec);
-    for (const other of [{ measure: REVIEW_MEASURE + 1 }, { rollouts: 4 }, { confirm: 0 }, { confirm: 32 }, { hard: 0 }, { hard: 8 }, { toEnd: 0 }, { toEnd: 16 }]) {
+    for (const other of [{ measure: REVIEW_MEASURE + 1 }, { rollouts: 4 }, { confirm: 0 }, { confirm: 16 }, { looks: [16, 32] }, { hard: 0 }, { hard: 8 }, { toEnd: 0 }, { toEnd: 16 }]) {
       for (const rules of [REVIEW_RULES, 1]) {
         const r = { ...now, ...other, rules };
         expect(measuredAsNow(r)).toBe(false);
@@ -386,7 +402,7 @@ describe('the review screen', () => {
   afterEach(() => vi.unstubAllGlobals());
   const replayOf = (p: Played, o: Partial<PracticeReplay> = {}): PracticeReplay => ({ id: p.rec.id, date: 'd', decks, seed: p.spec.seed, botLevel: p.spec.botLevel, botSeed: p.spec.botSeed, choices: p.spec.choices, result: 'loss', ...o });
   const html = (p: Played, o?: Partial<PracticeReplay>) => renderToStaticMarkup(<GameReviewView src={{ replay: replayOf(p, o), coach: [], persist: true }} />);
-  const stored = (p: Played, rec: GameReviewRecord) => saveGameReview({ ...rec, rollouts: GAME_REVIEW_ROLLOUTS, confirm: GAME_REVIEW_CONFIRM, hard: GAME_REVIEW_HARD, toEnd: GAME_REVIEW_TO_END }, p.coach);
+  const stored = (p: Played, rec: GameReviewRecord) => saveGameReview(asNow(rec), p.coach);
 
   it('a review rated again says so in one muted line, and is shown at once', () => {
     const p = games[1]!;

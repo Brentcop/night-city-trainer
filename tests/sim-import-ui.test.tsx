@@ -4,7 +4,7 @@
 // practice replay. Rendered to static markup (no browser; localStorage is not there, so the store reads as empty).
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { REVIEW_MEASURE, REVIEW_RULES, type GameReviewRecord, type ReviewMove } from '../src/lib/gameReview';
+import { GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_ROLLOUTS, GAME_REVIEW_TO_END, REVIEW_MEASURE, REVIEW_RULES, type GameReviewRecord, type ReviewMove } from '../src/lib/gameReview';
 import { SIM_VERSION } from '../src/lib/tournament';
 import type { ImportedGame } from '../src/lib/importedGames';
 import { ReviewResult } from '../src/ui/components/GameReview';
@@ -17,12 +17,12 @@ const rec: GameReviewRecord = {
   rules: REVIEW_RULES,
   measure: REVIEW_MEASURE,
   simVersion: SIM_VERSION,
-  confirm: 16,
-  hard: 16,
-  toEnd: 32,
+  confirm: GAME_REVIEW_CONFIRM,
+  hard: GAME_REVIEW_HARD,
+  toEnd: GAME_REVIEW_TO_END,
   id: 'sim-abcdefg1234567',
   made: '2026-12-01T10:00:00Z',
-  rollouts: 8,
+  rollouts: GAME_REVIEW_ROLLOUTS,
   oracleSeed: 1,
   names: ["Rival's deck (not known)", 'My deck'],
   winner: 1,

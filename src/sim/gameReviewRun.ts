@@ -9,7 +9,7 @@
 // record names the simulator version that measured it and, when another, the game's own (gameSimVersion). The
 // win-chance line (runWinChance, since 2026-12-01) is worked out after the ratings, so they can be shown and kept first.
 import { reviewGame, winChanceLine } from '../ai/reviewer';
-import { buildReviewRecord, chanceOfLine, confirmFlag, GAME_REVIEW_CHANCE, GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_ROLLOUTS, GAME_REVIEW_TO_END, HARD_CHECK_MAX_FLAGS, hardFlag, toEndFlag, type CoachRating, type GameReviewRecord } from '../lib/gameReview';
+import { buildReviewRecord, chanceOfLine, GAME_REVIEW_CHANCE, GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_ROLLOUTS, GAME_REVIEW_TO_END, HARD_CHECK_MAX_FLAGS, hardFlag, reviewConfirm, reviewToEnd, type CoachRating, type GameReviewRecord } from '../lib/gameReview';
 import { checkReplayed, practiceAgents, refuseOtherVersion, replayedEnd, type PracticeReviewSpec, type ReplayedEnd } from './practiceReview';
 
 // The play-outs and confirmation worlds are part of how a review is measured: they live beside REVIEW_MEASURE in
@@ -23,11 +23,17 @@ export interface GameReviewJob {
   /** your moves the coach graded during play (src/lib/gameReview.ts coachRatingOf): kept beside the review's ratings, for reference */
   coach: CoachRating[];
   rollouts?: number;
-  /** fresh worlds a flagged move (Slip or worse, a wide close call) is confirmed on (default GAME_REVIEW_CONFIRM; 0: not confirmed) */
+  /**
+   * the most fresh worlds a flagged move (Slip or worse, a wide close call) is confirmed on, looking at GAME_REVIEW_LOOKS
+   * and stopping once settled (default GAME_REVIEW_CONFIRM; 0: not confirmed)
+   */
   confirm?: number;
   /** fresh worlds a rating CHECK_GIGS or more behind is checked on with Hard play-outs, in a seat with at most HARD_CHECK_MAX_FLAGS of them (default GAME_REVIEW_HARD; 0: not checked) */
   hard?: number;
-  /** fresh worlds every Mistake and Blunder is played on to the end of the game in (default GAME_REVIEW_TO_END; 0: not checked) */
+  /**
+   * the most fresh worlds every Mistake and Blunder is played on to the end of the game in, looking at GAME_REVIEW_LOOKS
+   * and stopping once its verdict is settled (default GAME_REVIEW_TO_END; 0: not checked)
+   */
   toEnd?: number;
   /** worlds each point of the win-chance line is played on in (runWinChance; default GAME_REVIEW_CHANCE; 0: no line) */
   chance?: number;
@@ -80,9 +86,9 @@ export async function runGameReview(job: GameReviewJob, onProgress?: ReviewProgr
       rollouts: job.rollouts ?? GAME_REVIEW_ROLLOUTS,
       seats: [0, 1],
       keepAnswers: true,
-      ...(confirm > 0 ? { confirm: { worlds: confirm, flag: confirmFlag } } : {}),
+      ...(confirm > 0 ? { confirm: reviewConfirm(confirm) } : {}),
       ...(hard > 0 ? { hardCheck: { worlds: hard, maxFlags: HARD_CHECK_MAX_FLAGS, flag: hardFlag } } : {}),
-      ...(toEnd > 0 ? { toEnd: { worlds: toEnd, flag: toEndFlag } } : {}),
+      ...(toEnd > 0 ? { toEnd: reviewToEnd(toEnd) } : {}),
       ...(job.oracleSeed !== undefined ? { oracleSeed: job.oracleSeed } : {}),
       onProgress: (n) => onProgress?.((rated = n), turn),
       onCheck: (done, total) => onProgress?.(rated, turn, [done, total]),

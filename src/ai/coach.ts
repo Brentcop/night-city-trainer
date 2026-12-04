@@ -11,7 +11,7 @@ import { handFeatures } from './mulligan';
 import { behindText, coachTablesOf, gapFigure, gapSize, optionName, tablesSourceWords, type CoachTables } from '../lib/coachWords';
 import type { GigPlan } from './knowledge';
 import { CARD_TAG_POLICY } from './heuristic';
-import { BEST_GIGS, CHECK_GIGS, fixedTerms, GAME_REVIEW_CONFIRM, MISTAKE_GIGS, withinNoise } from '../lib/gameReview';
+import { BEST_GIGS, CHECK_GIGS, fixedTerms, MISTAKE_GIGS, withinNoise } from '../lib/gameReview';
 import type { SynergyRole } from '../content/synergies/index';
 import { impactBasis, impactDeckName, topImpactCards } from './impact';
 import { liftGate, liftLabel, type SeatLift } from './packageLift';
@@ -648,13 +648,14 @@ export const CLOSE_GIGS = 0.15;
  */
 export { MISTAKE_GIGS };
 /**
- * Fresh worlds a costly or wide-close grade is measured again on before it settles (REVIEW_2026-11-25 C1, C2): the Game
- * review's confirmation (src/lib/gameReview.ts GAME_REVIEW_CONFIRM, 16). The coach's six worlds pick its move as the best
+ * Fresh worlds a costly or wide-close grade is measured again on before it settles (REVIEW_2026-11-25 C1, C2): 16, the
+ * Game review's confirmation until 2026-12-03 (since then the review confirms sequentially on up to 32,
+ * src/lib/gameReview.ts GAME_REVIEW_CONFIRM; the coach's stays as it was measured and pinned). The coach's six worlds pick its move as the best
  * of several noisy means on the same worlds, so a gap read off them is biased upward (the winner's curse: +0.19 Gigs on
  * average for its Mistakes) and, with every option truly equal, called Slip or worse 10–20% of the time; judged on worlds
  * of its own, the move made against the pick, it is neither.
  */
-export const COACH_CONFIRM_WORLDS = GAME_REVIEW_CONFIRM;
+export const COACH_CONFIRM_WORLDS = 16;
 /** The confirmation worlds' fixed seed: the same position and move always get the same confirmation (the coach's cache). */
 const CONFIRM_SEED = 0xc0f1;
 /**

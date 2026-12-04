@@ -4,12 +4,15 @@
 // step on the re-run, and what a learner reads: how many Mistakes and Blunders, and Sharp / Inspired moves, keep their
 // rating, how far accuracy moves, and whether the costliest move is the same move (docs/BOT_TOOLKIT.md §8).
 //
-//   npx tsx scripts/game-review-check.ts [--games 20] [--rollouts 8] [--confirm 16] [--hard 16] [--to-end 32] [--seed 1] [--threads N] [--out DIR]
+//   npx tsx scripts/game-review-check.ts [--games 20] [--rollouts 6] [--confirm 32] [--hard 16] [--to-end 32] [--seed 1] [--threads N] [--out DIR]
 //
-// --confirm: fresh worlds each Slip-or-worse is confirmed on (the Game review's GAME_REVIEW_CONFIRM; 0 = off).
+// The defaults are the Game review's own (GAME_REVIEW_ROLLOUTS, GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_TO_END).
+// --confirm: the most fresh worlds each Slip-or-worse is confirmed on, looking at GAME_REVIEW_LOOKS and stopping once
+// settled (the Game review's GAME_REVIEW_CONFIRM; 0 = off).
 // --hard: fresh worlds a seat's Mistakes and Blunders are checked on with Hard play-outs when it has at most 2 of them
 // (GAME_REVIEW_HARD; 0 = off).
-// --to-end: fresh worlds every Mistake and Blunder is played on to the end of the game in (GAME_REVIEW_TO_END; 0 = off).
+// --to-end: the most fresh worlds every Mistake and Blunder is played on to the end of the game in, stopping at a look of
+// GAME_REVIEW_LOOKS once the verdict is settled (GAME_REVIEW_TO_END; 0 = off).
 //
 // --out writes the reviews as JSON into DIR (nothing is written otherwise).
 import fs from 'node:fs';
@@ -20,16 +23,16 @@ import { Game } from '../src/engine/engine';
 import { makeTierBot } from '../src/ai/tiers';
 import type { Agent, Decision } from '../src/engine/types';
 import type { ReviewJob } from './review-worker';
-import { counts, RATING_INFO, RATINGS, ratingStep, seatSummary, turningPoint, type GameReviewRecord, type Rating } from '../src/lib/gameReview';
+import { counts, GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_ROLLOUTS, GAME_REVIEW_TO_END, RATING_INFO, RATINGS, ratingStep, seatSummary, turningPoint, type GameReviewRecord, type Rating } from '../src/lib/gameReview';
 import { CURRENT_SIM_VERSION } from '../src/lib/playedRecord';
 import type { PracticeReviewSpec } from '../src/sim/practiceReview';
 
 const { values: V } = cli(import.meta.url, {
   games: int(20, { min: 1 }),
-  rollouts: int(8, { min: 1 }),
-  confirm: int(16, { min: 0 }),
-  hard: int(16, { min: 0 }),
-  'to-end': int(32, { min: 0 }),
+  rollouts: int(GAME_REVIEW_ROLLOUTS, { min: 1 }),
+  confirm: int(GAME_REVIEW_CONFIRM, { min: 0 }),
+  hard: int(GAME_REVIEW_HARD, { min: 0 }),
+  'to-end': int(GAME_REVIEW_TO_END, { min: 0 }),
   seed: int(1, { min: 0 }),
   threads: threadsOpt(),
   out: str(),

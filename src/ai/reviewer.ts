@@ -87,7 +87,10 @@ export interface DecisionReview {
   screen?: { gap: number; se: number; chosenRank: number };
   /** every candidate is within reach of a won or lost game: differences between moves mean nothing (regret 0) */
   decided?: boolean;
-  /** the gap, SE and game-losing flag were confirmed on this many fresh worlds (ReviewOptions.confirm) */
+  /**
+   * the gap, SE and game-losing flag were confirmed on this many fresh worlds (ReviewOptions.confirm): the look it
+   * stopped at when the confirmation is sequential
+   */
   confirmed?: number;
   /**
    * A confirmed decision's screening figures, before the confirmation replaced them: the Game review keeps them, since
@@ -112,6 +115,7 @@ export interface DecisionReview {
 
 /** What playing the best move found and the move made on to the end of the game gave (DecisionReview.toEnd). */
 export interface ToEndResult {
+  /** the worlds played (fewer than the check's most when it stopped early, `settled`) */
   worlds: number;
   /** games won by the best move found, a tie counting half */
   best: number;
@@ -119,6 +123,11 @@ export interface ToEndResult {
   made: number;
   /** paired standard error of (best − made) per world, points of win chance (0–100), to 0.01 */
   se: number;
+  /**
+   * the check stopped at a look before its most worlds because the verdict its most worlds would give was settled
+   * (ReviewOptions.toEnd.settle; src/lib/gameReview.ts toEndSettled): that verdict. Absent: played on all its worlds.
+   */
+  settled?: 'kept' | 'nocost' | 'decided';
 }
 
 /**
@@ -394,6 +403,10 @@ async function oracleGigChoice(g: Game, p: PlayerId, optionIndex: number, d: Dec
 }
 
 const round2 = (x: number) => Math.round(x * 100) / 100;
+/** The mean of a world's values in order (as oracleDetail sums them). */
+const mean = (xs: readonly number[]) => xs.reduce((a, x) => a + x, 0) / xs.length;
+/** The looks of a sequential check of at most `worlds` worlds: those given under it, then `worlds` (default: one look). */
+const lookList = (looks: readonly number[] | undefined, worlds: number): number[] => [...(looks ?? []).filter((n) => n > 0 && n < worlds), worlds];
 
 /** The best candidate's value and index (the first of equal ones), and whether the game is already decided (every option loses, or every option wins: differences between moves mean nothing). */
 function bestOf(vals: Map<number, number>): { bestV: number; bestI: number; decided: boolean } {
@@ -473,7 +486,18 @@ export interface ReviewOptions {
    * best is the maximum over every candidate in the same worlds, so it is biased upward). Other decisions are measured
    * exactly as without it.
    */
-  confirm?: { worlds: number; flag: (d: DecisionReview) => boolean };
+  confirm?: {
+    worlds: number;
+    flag: (d: DecisionReview) => boolean;
+    /**
+     * the worlds to look at (rising, the last `worlds`; default one look at `worlds`): at each look before the last the
+     * confirmation stops when `settled` says its gap and SE so far (points, kept to 0.01: DecisionReview.raw and .se)
+     * are settled (the Game review's confirmSettled, docs/REVIEW_2026-12-03.md O2). Every look's worlds are drawn
+     * before the first is played, so where one move stops never moves the worlds of another.
+     */
+    looks?: readonly number[];
+    settled?: (raw: number, se: number) => boolean;
+  };
   /**
    * After the game, in a seat whose costly ratings (`flag`, after the confirmation: the Game review's ratings
    * CHECK_GIGS or more behind, its Mistakes and Blunders before the lines were raised on 2026-11-25) number 1 to `maxFlags`, each such main-phase move or reaction is played out again, the move made against
@@ -488,7 +512,18 @@ export interface ReviewOptions {
    * fresh worlds with the Medium bot on both seats (DecisionReview.toEnd; docs/REVIEW_2026-12-01.md R1). The Gig oracle
    * still finds the move and sets the bands; this only says whether the gap shows in games won.
    */
-  toEnd?: { worlds: number; flag: (d: DecisionReview) => boolean };
+  toEnd?: {
+    worlds: number;
+    flag: (d: DecisionReview) => boolean;
+    /**
+     * the worlds to look at (rising, the last `worlds`; default one look at `worlds`): at each look before the last the
+     * check stops when `settle` (the Game review's toEndSettled, docs/REVIEW_2026-12-03.md O3), given each world's score
+     * of the better move and of the move made so far, the most worlds and a seed from the decision's own worlds,
+     * returns a verdict (ToEndResult.settled). Every world is drawn before the first is played.
+     */
+    looks?: readonly number[];
+    settle?: (best: readonly number[], made: readonly number[], worlds: number, seed: number) => 'kept' | 'nocost' | 'decided' | null;
+  };
   /** the check to the end: called with 0 and the number of moves to check when it starts, then after each move */
   onCheck?: (done: number, total: number) => void;
   /** called with the game's final state once it is over (the strict replay checks the position: src/sim/practiceReview.ts) */
@@ -704,15 +739,33 @@ class ReviewAgent implements Agent {
     const c = this.opts.confirm;
     const rec = this.out[this.out.length - 1];
     if (!c || !rec || decided || chosen === bestI || !c.flag(rec)) return;
+    // every look's worlds drawn at once: the stream moves by the most worlds whether the confirmation stops early or not
     const worlds = makeWorlds(c.worlds, this.confirmRnd);
-    const { vals, loss, per } = await grade(worlds);
-    const raw = vals.get(bestI)! - vals.get(chosen)!;
-    rec.first = { regret: rec.regret, raw: rec.raw, se: rec.se, gameLosing: rec.gameLosing };
-    rec.regret = Math.min(CAP, Math.max(0, raw));
-    rec.raw = round2(Math.max(0, raw));
-    rec.se = round2(standardError(per.get(bestI)!.map((x, k) => x - per.get(chosen)![k])));
-    rec.gameLosing = loss.get(chosen)! - loss.get(bestI)! >= 0.25;
-    rec.confirmed = c.worlds;
+    const looks = lookList(c.looks, c.worlds);
+    const perB: number[] = [];
+    const perC: number[] = [];
+    let lossB = 0;
+    let lossC = 0;
+    let n = 0;
+    const first = { regret: rec.regret, raw: rec.raw, se: rec.se, gameLosing: rec.gameLosing };
+    for (const look of looks) {
+      // the worlds after the last look, played as one block; each world's play-out is its own, so the values in each
+      // world are those of one confirmation on all of them
+      const part = await grade(worlds.slice(n, look));
+      perB.push(...part.per.get(bestI)!);
+      perC.push(...part.per.get(chosen)!);
+      lossB += part.loss.get(bestI)! * (look - n);
+      lossC += part.loss.get(chosen)! * (look - n);
+      n = look;
+      const raw = mean(perB) - mean(perC);
+      rec.regret = Math.min(CAP, Math.max(0, raw));
+      rec.raw = round2(Math.max(0, raw));
+      rec.se = round2(standardError(perB.map((x, k) => x - perC[k]!)));
+      rec.gameLosing = lossC / n - lossB / n >= 0.25;
+      if (look === looks[looks.length - 1] || !c.settled || c.settled(rec.raw, rec.se)) break;
+    }
+    rec.first = first;
+    rec.confirmed = n;
   }
 
   /** ReviewOptions.confirm for an action or a reaction: a flagged move that is not the best found, confirmed by confirmGap. */
@@ -882,7 +935,7 @@ async function toEndChecks(spec: ReviewSpec, ra: [ReviewAgent, ReviewAgent], opt
   opts.onCheck?.(0, total);
   const streams = [0, 1].map((p) => rng(oracleSeed * 31 + p * 7 + 1 + 0x165667b1));
   await replayChecks(spec, ra, todo, async (g, d, a, at, rec) => {
-    if (!opts.shouldStop?.()) await toEndOne(g, d, a, at, rec, t.worlds, streams[a.seat]!, opts.shouldStop).catch(() => undefined);
+    if (!opts.shouldStop?.()) await toEndOne(g, d, a, at, rec, t, streams[a.seat]!, opts.shouldStop).catch(() => undefined);
     opts.onCheck?.(++done, total);
   });
 }
@@ -1016,21 +1069,37 @@ export async function winChanceLine(spec: Pick<ReviewSpec, 'decks' | 'seed' | 'f
   return { worlds: o.worlds, points };
 }
 
-/** One Mistake or Blunder played on to the end (toEndChecks): the best move found against the move made, in the same worlds. */
-async function toEndOne(g: Game, d: Decision, a: ReviewAgent, at: number, rec: DecisionReview, n: number, stream: () => number, stop?: () => boolean) {
+/**
+ * One Mistake or Blunder played on to the end (toEndChecks): the best move found against the move made, in the same
+ * worlds. With looks and `settle` (ReviewOptions.toEnd), at each look before the last it stops when the verdict is
+ * settled; the settling's draws are seeded from the decision's own first world, so the same review always stops alike.
+ */
+async function toEndOne(g: Game, d: Decision, a: ReviewAgent, at: number, rec: DecisionReview, t: NonNullable<ReviewOptions['toEnd']>, stream: () => number, stop?: () => boolean) {
   const chosen = a.answers[at]![0]!;
   const best = a.bestAt.get(at)!;
   if (best === chosen) return;
+  const n = t.worlds;
+  // every world drawn at once: the stream moves by the most worlds whether the check stops early or not
   const worlds = makeWorlds(n, stream);
+  const looks = new Set(t.settle ? lookList(t.looks, n).slice(0, -1) : []);
+  const seed = (worlds[0]!.rng ^ worlds[0]!.a) >>> 0;
   const b: number[] = [];
   const m: number[] = [];
+  const sum = (xs: number[]) => xs.reduce((x, y) => x + y, 0);
+  const result = (settled?: 'kept' | 'nocost' | 'decided'): ToEndResult => ({ worlds: b.length, best: sum(b), made: sum(m), se: round2(100 * standardError(b.map((x, k) => x - m[k]!))), ...(settled ? { settled } : {}) });
   for (const w of worlds) {
     if (stop?.()) return;
     b.push(await playToEnd(g, d, a.seat, best, w));
     m.push(await playToEnd(g, d, a.seat, chosen, w));
+    if (looks.has(b.length)) {
+      const v = t.settle!(b, m, n, seed);
+      if (v) {
+        rec.toEnd = result(v);
+        return;
+      }
+    }
   }
-  const sum = (xs: number[]) => xs.reduce((x, y) => x + y, 0);
-  rec.toEnd = { worlds: n, best: sum(b), made: sum(m), se: round2(100 * standardError(b.map((x, k) => x - m[k]!))) };
+  rec.toEnd = result();
 }
 
 /** One costly decision measured again with Hard play-outs (hardChecks): the best move found against the move made. */

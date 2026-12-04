@@ -5,7 +5,7 @@ import { ReplayDiverged, reviewGame, winChanceLine } from '../ai/reviewer';
 import type { Agent, DeckList, PlayerId } from '../engine/types';
 import { parseRecord, type GameRecord } from '../lib/gameRecord/notation';
 import { recordReviewSpec } from '../lib/gameRecord/recordReview';
-import { buildReviewRecord, chanceOfLine, confirmFlag, GAME_REVIEW_CHANCE, GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_ROLLOUTS, GAME_REVIEW_TO_END, HARD_CHECK_MAX_FLAGS, hardFlag, toEndFlag, type GameReviewRecord } from '../lib/gameReview';
+import { buildReviewRecord, chanceOfLine, GAME_REVIEW_CHANCE, GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_ROLLOUTS, GAME_REVIEW_TO_END, HARD_CHECK_MAX_FLAGS, hardFlag, reviewConfirm, reviewToEnd, type GameReviewRecord } from '../lib/gameReview';
 import type { ReviewProgress } from './gameReviewRun';
 
 /**
@@ -54,9 +54,9 @@ export async function runRecordReview(job: RecordReviewJob, onProgress?: ReviewP
       rollouts: job.rollouts ?? GAME_REVIEW_ROLLOUTS,
       seats: [job.me],
       keepAnswers: true,
-      ...(confirm > 0 ? { confirm: { worlds: confirm, flag: confirmFlag } } : {}),
+      ...(confirm > 0 ? { confirm: reviewConfirm(confirm) } : {}),
       ...(hard > 0 ? { hardCheck: { worlds: hard, maxFlags: HARD_CHECK_MAX_FLAGS, flag: hardFlag } } : {}),
-      ...(toEnd > 0 ? { toEnd: { worlds: toEnd, flag: toEndFlag } } : {}),
+      ...(toEnd > 0 ? { toEnd: reviewToEnd(toEnd) } : {}),
       onProgress: (n) => onProgress?.((rated = n), turn),
       onCheck: (done, total) => onProgress?.(rated, turn, [done, total]),
     },

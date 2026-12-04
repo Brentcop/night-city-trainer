@@ -4,7 +4,7 @@
 // review rates your moves by its own play-outs, as the rival's). Keyed by the replay's id, newest last, capped like the replays. Versioned
 // (`nct.gameReviews.v1`, records carry `schema`, and `rules`: a review made under other rating rules than REVIEW_RULES is
 // rated again from the measurements kept with it (rerateRecord) when it can be, else handed back as `stale`, to be run
-// again; one measured another way, `measure` / `rollouts` / `confirm` / `hard` / `toEnd`, or with other bots, `simVersion` (absent: before
+// again; one measured another way, `measure` / `rollouts` / `confirm` / `looks` / `hard` / `toEnd`, or with other bots, `simVersion` (absent: before
 // 2026-11-25, version 9), is always stale); an unreadable entry is dropped, never thrown.
 import { measuredAsNow, REVIEW_KIND, REVIEW_RULES, REVIEW_SCHEMA, RATINGS, rerateRecord, reviewCounts, type CoachRating, type GameReviewRecord, type KeptMeasure, type Rating, type ReviewMove } from './gameReview';
 import { annotateReview } from './practiceLog';
@@ -76,12 +76,17 @@ const isInt = (x: unknown): x is number => Number.isInteger(x);
 const ints = (x: unknown, n?: number) => Array.isArray(x) && (n === undefined || x.length === n) && x.every(isInt);
 /** A pass [gap, SE ×100 or null]: the gap in points (≥ 0), the SE a whole number (KeptMeasure). */
 const isPass = (x: unknown) => Array.isArray(x) && x.length === 2 && isNum(x[0]) && x[0] >= 0 && (x[1] === null || (isInt(x[1]) && x[1] >= 0));
+/** A confirmation: a pass, then (since REVIEW_MEASURE 9) the worlds it stopped at, a whole number above 0. */
+const isConfirmPass = (x: unknown) => Array.isArray(x) && (x.length === 2 || (x.length === 3 && isInt(x[2]) && x[2] > 0)) && isPass(x.slice(0, 2));
 
-/** A check to the end [won ×2 by the better move, by the move made, worlds, SE ×100]: whole numbers, the games within the worlds. */
+/**
+ * A check to the end [won ×2 by the better move, by the move made, worlds, SE ×100], and for one stopped early (since
+ * REVIEW_MEASURE 9) the verdict it settled on (0 kept, 1 no cost, 2 decided): whole numbers, the games within the worlds.
+ */
 const isToEnd = (x: unknown) => {
-  if (!ints(x, 4)) return false;
-  const [b, m, n, se] = x as number[];
-  return n! > 0 && b! >= 0 && m! >= 0 && b! <= 2 * n! && m! <= 2 * n! && se! >= 0;
+  if (!ints(x) || ((x as number[]).length !== 4 && (x as number[]).length !== 5)) return false;
+  const [b, m, n, se, v] = x as number[];
+  return n! > 0 && b! >= 0 && m! >= 0 && b! <= 2 * n! && m! <= 2 * n! && se! >= 0 && (v === undefined || (v >= 0 && v <= 2));
 };
 
 /** A stored win-chance line (GameReviewRecord.chance): whole numbers, turns rising, each score within the worlds. */
@@ -107,7 +112,7 @@ function isKept(x: unknown, src: ReviewMove['src']): x is KeptMeasure {
   return (
     Object.keys(k).every((f) => f === 'f' || f === 'c' || f === 'h' || f === 'b' || f === 'o' || f === 's' || f === 'e') &&
     isPass(k.f) &&
-    (k.c === undefined || isPass(k.c)) &&
+    (k.c === undefined || isConfirmPass(k.c)) &&
     (k.h === undefined || isPass(k.h)) &&
     (k.b === undefined || (isInt(k.b) && k.b >= 0 && k.b < 32)) &&
     (k.o === undefined || (ints(k.o) && (k.o as number[]).length % 2 === 0)) &&
@@ -150,6 +155,7 @@ export function asReviewRecord(x: unknown): GameReviewRecord | null {
     // how it was measured: unreadable, the review cannot be placed, so it is not read at all
     (r.measure === undefined || isInt(r.measure)) &&
     (r.confirm === undefined || (isInt(r.confirm) && r.confirm >= 0)) &&
+    (r.looks === undefined || (Array.isArray(r.looks) && r.looks.length <= 64 && r.looks.every((n, i) => isInt(n) && n > 0 && (i === 0 || n > r.looks![i - 1]!)))) &&
     (r.hard === undefined || (isInt(r.hard) && r.hard >= 0)) &&
     (r.toEnd === undefined || (isInt(r.toEnd) && r.toEnd >= 0)) &&
     // the win-chance line: worlds, and each point [turns played, seat 0's score ×2] within them (absent: not worked out)

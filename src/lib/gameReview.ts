@@ -93,26 +93,51 @@ export const REVIEW_RULES = 6;
  * as the bots do since SIM_VERSION 13 (hideInfo; 2026-11-26). 7: every Mistake and Blunder of both seats played on to
  * the end of the game in GAME_REVIEW_TO_END worlds, the move made against the better move (2026-12-01,
  * docs/REVIEW_2026-12-01.md R1). 8: the win-chance line, every turn end played on to the end in GAME_REVIEW_CHANCE
- * worlds, in place of the evaluation read at the first action of each turn (2026-12-01, docs/REVIEW_2026-12-01.md R2).
+ * worlds, in place of the evaluation read at the first action of each turn (2026-12-01, docs/REVIEW_2026-12-01.md R2). 9:
+ * the screen on GAME_REVIEW_ROLLOUTS 6 worlds (was 8), a flagged move confirmed sequentially on up to GAME_REVIEW_CONFIRM 32
+ * fresh worlds, looking at GAME_REVIEW_LOOKS and stopping once settled (confirmSettled; was 16 at once), and the check to
+ * the end stopped at a look once its 32-world verdict is settled (toEndSettled) (2026-12-03, docs/REVIEW_2026-12-03.md
+ * §5 and §8 A3, rows O2 and O3 of §7).
  */
-export const REVIEW_MEASURE = 8;
+export const REVIEW_MEASURE = 9;
 /**
  * The simulator version (SIM_VERSION) a stored review without `simVersion` was measured with: every review stored before
  * the field was kept (2026-11-25) ran on version 9, or on 8 under an older REVIEW_MEASURE (stale anyway).
  */
 export const REVIEW_SIM_BEFORE_KEPT = 9;
 /**
- * Play-outs per candidate in the Game review: 8, as the match reviewer. Chosen 2026-11-12 by re-running 20 Medium-vs-Hard
- * reviews with another oracle seed: see docs/BOT_TOOLKIT.md §8 (ratings within one step of each other on re-run). Part
- * of the measurement: a stored review with other play-outs is run again, not re-rated.
+ * Play-outs per candidate in the Game review's screen, in shared worlds. 8 from 2026-11-12 (chosen by re-running 20
+ * Medium-vs-Hard reviews with another oracle seed, docs/BOT_TOOLKIT.md §8) to 2026-12-03; 6 since (REVIEW_MEASURE 9,
+ * docs/REVIEW_2026-12-03.md §5): measured against an independent 64-world truth on 3,312 positions, 6 screening worlds
+ * with the sequential confirmation (GAME_REVIEW_LOOKS) gave 0.56 points [0.41, 0.72] fewer wrong bands and 0.15 [0.07,
+ * 0.24] fewer missed costly moves than 8 with 16 confirmation worlds, no more false costly ones, on 0.82 times the
+ * play-outs; the gain is the larger confirmation's (cutting the screen alone made ratings worse). The match reviewer's
+ * own default (src/ai/reviewer.ts, a tournament game's review) stays 8. Part of the measurement: a stored review with
+ * other play-outs is run again, not re-rated.
  */
-export const GAME_REVIEW_ROLLOUTS = 8;
+export const GAME_REVIEW_ROLLOUTS = 6;
 /**
- * Fresh worlds a move rated Slip or worse is confirmed on before it is shown (REV-4: the move made against the best one
- * found, docs/BOT_TOOLKIT.md §8), and a Sharp or Inspired one (every candidate again, 2026-11-25). 0 turns the
- * confirmation off. Part of the measurement, like the play-outs.
+ * The most fresh worlds a flagged move (confirmFlag: Slip or worse, or a close call of CHECK_GIGS or more) is confirmed
+ * on before it is shown (REV-4: the move made against the best one found, docs/BOT_TOOLKIT.md §8). Since REVIEW_MEASURE
+ * 9 (2026-12-03) the confirmation looks at GAME_REVIEW_LOOKS worlds and stops at the first look where its result is
+ * settled (confirmSettled), else it is rated from all 32; it was 16 worlds at once. 0 turns the confirmation off. Part
+ * of the measurement, like the play-outs. The coach's own confirmation (src/ai/coach.ts COACH_CONFIRM_WORLDS, 16) is
+ * apart and unchanged.
  */
-export const GAME_REVIEW_CONFIRM = 16;
+export const GAME_REVIEW_CONFIRM = 32;
+/**
+ * The looks of the sequential confirmation and of the check to the end (worlds played so far; each ends at its most,
+ * GAME_REVIEW_CONFIRM or GAME_REVIEW_TO_END): REVIEW_MEASURE 9, docs/REVIEW_2026-12-03.md O2 and O3. Every look's
+ * worlds are drawn before the first is played, so where one move stops never moves another move's worlds.
+ */
+export const GAME_REVIEW_LOOKS: readonly number[] = [8, 16, 24, 32];
+/** The looks of a check of `worlds` at most: GAME_REVIEW_LOOKS under it, then `worlds` itself (one look when no look is under it). */
+export const looksUpTo = (worlds: number): number[] => [...GAME_REVIEW_LOOKS.filter((n) => n < worlds), worlds];
+/**
+ * How wide the confirmation's interval is at a look, in paired standard errors (confirmSettled): 2.5, as measured
+ * (docs/REVIEW_2026-12-03.md §5; the verifier's vana.py `design` with z = 2.5).
+ */
+export const CONFIRM_Z = 2.5;
 /**
  * Fresh worlds a rating CHECK_GIGS or more behind (a Mistake or Blunder until the lines were raised) is checked on with
  * the Hard bot playing on both seats, in a seat with at most HARD_CHECK_MAX_FLAGS of them (ReviewOptions.hardCheck,
@@ -129,13 +154,26 @@ export const HARD_CHECK_MAX_FLAGS = 2;
  * the Medium bot on both seats (ReviewOptions.toEnd). REVIEW_2026-12-01 R1, measured on 133 fresh reviewed games on
  * SIM_VERSION 13 against 12 worlds of Hard on both seats to the end: this splits the flagged moves into the two thirds
  * that cost win chance and the third that cost nothing; 16 worlds are nearly as good, 64 no better
- * (reports/review-filter-2026-12-01.md). 0 turns it off. Part of the measurement, like the play-outs.
+ * (reports/review-filter-2026-12-01.md). 0 turns it off. Part of the measurement, like the play-outs. Since REVIEW_MEASURE
+ * 9 (2026-12-03, docs/REVIEW_2026-12-03.md O3) the check looks at GAME_REVIEW_LOOKS worlds and stops at the first look
+ * where the verdict 32 worlds would give is settled (toEndSettled): the same verdict as the full 32 worlds 98.8% [98.5,
+ * 99.2] of the time, on 20.4 worlds on average (the 32-world verdict itself agrees with a fresh one 84.9% of the time).
  */
 export const GAME_REVIEW_TO_END = 32;
 /**
+ * The check to the end's early stop (toEndSettled): the rest of the worlds simulated TO_END_SIMS times, and the verdict
+ * settled when under TO_END_FLIP of the simulations disagree with the most common one (docs/REVIEW_2026-12-03.md O3,
+ * the verifier's vseq.py `seq_rule`: 400 draws, 0.02).
+ */
+export const TO_END_SIMS = 400;
+export const TO_END_FLIP = 0.02;
+/**
  * A Mistake or Blunder stays costly only when, played on to the end in GAME_REVIEW_TO_END worlds, the better move won at
  * least this many points of win chance (0 to 100) more than the move made (REVIEW_2026-12-01 R1: the moves at 3 or more
- * cost 15.8 points [12.9, 18.5] when Hard played on, the rest −1.5 [−3.6, 0.3]).
+ * cost 15.8 points [12.9, 18.5] when Hard played on, the rest −1.5 [−3.6, 0.3]). The check's early stop (toEndSettled)
+ * settles the verdict by this rule and DECIDED_SHARE, and a check stopped early keeps the verdict it settled on (a
+ * stored review re-rated keeps it too): changing either line changes how a review is measured, so bump REVIEW_MEASURE
+ * with it.
  */
 export const TO_END_POINTS = 3;
 /**
@@ -327,6 +365,8 @@ export interface ToEnd {
   gap: number;
   se: number;
   decided: boolean;
+  /** the check stopped at a look before its most worlds, its verdict settled (toEndSettled; since REVIEW_MEASURE 9) */
+  early?: true;
 }
 
 /** What a check to the end found: the move stays costly ('kept'), cost nothing found ('nocost'), or the game was decided. */
@@ -336,8 +376,9 @@ export type ToEndVerdict = 'kept' | 'nocost' | 'decided';
 export function toEndOf(t: ToEndResult): ToEnd {
   const lo = DECIDED_SHARE * t.worlds;
   const hi = t.worlds - lo;
-  const decided = (t.best <= lo && t.made <= lo) || (t.best >= hi && t.made >= hi);
-  return { worlds: t.worlds, best: t.best, made: t.made, gap: ((t.best - t.made) / t.worlds) * 100, se: t.se, decided };
+  // a check stopped early is decided when its settled verdict says so, whatever the worlds played show
+  const decided = t.settled ? t.settled === 'decided' : (t.best <= lo && t.made <= lo) || (t.best >= hi && t.made >= hi);
+  return { worlds: t.worlds, best: t.best, made: t.made, gap: ((t.best - t.made) / t.worlds) * 100, se: t.se, decided, ...(t.settled ? { early: true as const } : {}) };
 }
 
 /**
@@ -345,10 +386,85 @@ export function toEndOf(t: ToEndResult): ToEnd {
  * it; else kept when the better move won TO_END_POINTS or more points of win chance more; else no cost found.
  */
 export function toEndVerdict(t: ToEndResult): ToEndVerdict {
+  // a check stopped at a look keeps the verdict it settled on (toEndSettled): the worlds it played alone may read otherwise
+  if (t.settled) return t.settled;
   const e = toEndOf(t);
   if (e.decided) return 'decided';
   // in whole games, so a gap of exactly TO_END_POINTS is not lost to rounding (3 points of 32 games is 0.96 of a game)
   return (t.best - t.made) * 100 >= TO_END_POINTS * t.worlds - 1e-9 ? 'kept' : 'nocost';
+}
+
+/** A small seeded generator (the reviewer's LCG): the early stop's simulations are the same for the same seed. */
+function lcg(seed: number): () => number {
+  let x = seed >>> 0 || 1;
+  return () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+
+/**
+ * The check to the end's early stop (ReviewOptions.toEnd.settle; REVIEW_MEASURE 9, docs/REVIEW_2026-12-03.md O3): after
+ * `best.length` of `worlds` worlds (each world's score of the better move and of the move made: 1 won, 0.5 tie, 0 lost),
+ * the rest of the worlds are drawn TO_END_SIMS times from a multinomial over the joint outcomes, every (better, made)
+ * pair seen so far and the four win/loss pairs, each with its count so far + 0.5; each draw is judged by toEndVerdict
+ * over all `worlds`. Settled when under TO_END_FLIP of the draws disagree with the most common verdict: that verdict,
+ * else null (play on). Seeded by `seed` (the reviewer's: from the decision's own worlds), so a review always stops at the
+ * same look with the same verdict. At or past `worlds` worlds, the verdict of what was played.
+ */
+export function toEndSettled(best: readonly number[], made: readonly number[], worlds: number, seed: number): ToEndVerdict | null {
+  const n = best.length;
+  const sum = (xs: readonly number[]) => xs.reduce((a, x) => a + x, 0);
+  const b0 = sum(best);
+  const m0 = sum(made);
+  if (n >= worlds) return toEndVerdict({ worlds, best: b0, made: m0, se: 0 });
+  // the cells: each pair seen, and the four win/loss pairs, in a fixed order (better's score, then made's)
+  const counts = new Map<string, { x: number; y: number; c: number }>();
+  for (const [x, y] of [[0, 0], [0, 1], [1, 0], [1, 1]] as const) counts.set(`${x},${y}`, { x, y, c: 0.5 });
+  for (let k = 0; k < n; k++) {
+    const key = `${best[k]},${made[k]}`;
+    const cell = counts.get(key);
+    if (cell) cell.c++;
+    else counts.set(key, { x: best[k]!, y: made[k]!, c: 1.5 });
+  }
+  const cells = [...counts.values()].sort((a, b) => a.x - b.x || a.y - b.y);
+  const total = cells.reduce((a, c) => a + c.c, 0);
+  const cum: number[] = [];
+  let acc = 0;
+  for (const c of cells) cum.push((acc += c.c / total));
+  const rnd = lcg(seed);
+  const tally: Record<ToEndVerdict, number> = { kept: 0, nocost: 0, decided: 0 };
+  for (let s = 0; s < TO_END_SIMS; s++) {
+    let bb = b0;
+    let mm = m0;
+    for (let j = n; j < worlds; j++) {
+      const u = rnd();
+      let i = 0;
+      while (i < cells.length - 1 && u >= cum[i]!) i++;
+      bb += cells[i]!.x;
+      mm += cells[i]!.y;
+    }
+    tally[toEndVerdict({ worlds, best: bb, made: mm, se: 0 })]++;
+  }
+  // the most common verdict (a tie cannot settle: settling needs nearly all of the draws)
+  const top = (Object.keys(tally) as ToEndVerdict[]).reduce((a, v) => (tally[v] > tally[a] ? v : a), 'decided' as ToEndVerdict);
+  return 1 - tally[top] / TO_END_SIMS < TO_END_FLIP ? top : null;
+}
+
+/**
+ * The sequential confirmation's stop (ReviewOptions.confirm.settled; REVIEW_MEASURE 9, docs/REVIEW_2026-12-03.md O2), at
+ * a look before the last: from the confirmation's gap (the best move found minus the move made, in points, ≥ 0) and its
+ * paired standard error (points) on the worlds so far. With g the gap and s the SE in Gigs (s given FIXED_GAP_SE_GIGS
+ * when under FIXED_SE_GIGS, withinNoise's rule), the interval [g − CONFIRM_Z s, g + CONFIRM_Z s] is settled when it
+ * reaches below CHECK_GIGS only (nothing there to confirm), or when it holds none of the band edges (CLOSE_GIGS,
+ * MISTAKE_GIGS, BLUNDER_GIGS) and lies either wholly above 0 or wholly under CLOSE_GIGS. The reviewer passes the gap and
+ * SE as it keeps them (to 0.01 points), so a stored review re-rated under the same rules stops where it did.
+ */
+export function confirmSettled(raw: number, se: number): boolean {
+  const g = Math.max(0, raw) / GIG;
+  const s = se / GIG;
+  const sEff = s < FIXED_SE_GIGS ? FIXED_GAP_SE_GIGS : s;
+  const lo = g - CONFIRM_Z * sEff;
+  const hi = g + CONFIRM_Z * sEff;
+  if (hi < CHECK_GIGS) return true;
+  return [CLOSE_GIGS, MISTAKE_GIGS, BLUNDER_GIGS].every((e) => !(lo < e && e <= hi)) && (lo > 0 || hi < CLOSE_GIGS);
 }
 
 /** A rating after the check to the end: a Mistake or Blunder that was checked and not kept is No cost found. */
@@ -377,6 +493,19 @@ export const confirmFlag = (d: DecisionReview): boolean => {
   if (COSTLY.has(r)) return true;
   return r === 'close' && gigs(d.raw ?? d.regret) >= CHECK_GIGS;
 };
+
+/**
+ * The Game review's confirmation (ReviewOptions.confirm) of at most `worlds` fresh worlds: the moves confirmFlag picks,
+ * looked at GAME_REVIEW_LOOKS worlds at a time and stopped once confirmSettled (one definition for the review worker,
+ * the Play-out details tab, an imported record's review and the CLI).
+ */
+export const reviewConfirm = (worlds: number) => ({ worlds, flag: confirmFlag, looks: looksUpTo(worlds), settled: confirmSettled });
+
+/**
+ * The Game review's check to the end (ReviewOptions.toEnd) of at most `worlds` worlds: the moves toEndFlag picks, looked
+ * at GAME_REVIEW_LOOKS worlds at a time and stopped once toEndSettled settles the verdict.
+ */
+export const reviewToEnd = (worlds: number) => ({ worlds, flag: toEndFlag, looks: looksUpTo(worlds), settle: toEndSettled });
 
 /**
  * The decisions the Hard check counts and checks (ReviewOptions.hardCheck.flag): those rated Slip or worse with a gap of
@@ -572,10 +701,15 @@ export function moveToEnd(m: Pick<ReviewMove, 'ms'>): ToEnd | null {
   return e ? toEndOf(toEndFromKept(e)) : null;
 }
 
+/** A settled verdict as KeptMeasure.e's fifth number, and back. */
+const VERDICT_CODES: readonly ToEndVerdict[] = ['kept', 'nocost', 'decided'];
 /** KeptMeasure.e read back as the reviewer's figures. */
-const toEndFromKept = (e: readonly number[]): ToEndResult => ({ worlds: e[2]!, best: e[0]! / 2, made: e[1]! / 2, se: e[3]! / 100 });
-/** The reviewer's figures as KeptMeasure.e: games won ×2 (ties count half), worlds, SE in points ×100, all whole numbers. */
-const keptToEnd = (t: ToEndResult): number[] => [Math.round(t.best * 2), Math.round(t.made * 2), t.worlds, Math.round(t.se * 100)];
+const toEndFromKept = (e: readonly number[]): ToEndResult => ({ worlds: e[2]!, best: e[0]! / 2, made: e[1]! / 2, se: e[3]! / 100, ...(e[4] !== undefined ? { settled: VERDICT_CODES[e[4]]! } : {}) });
+/**
+ * The reviewer's figures as KeptMeasure.e: games won ×2 (ties count half), worlds, SE in points ×100, all whole numbers,
+ * and for a check stopped early the verdict it settled on.
+ */
+const keptToEnd = (t: ToEndResult): number[] => [Math.round(t.best * 2), Math.round(t.made * 2), t.worlds, Math.round(t.se * 100), ...(t.settled ? [VERDICT_CODES.indexOf(t.settled)] : [])];
 
 /**
  * What a move's rating reads, kept with it so that when the rating rules change the stored review is rated again from
@@ -587,8 +721,10 @@ const keptToEnd = (t: ToEndResult): number[] => [Math.round(t.best * 2), Math.ro
  *   f  the screening pass: [gap, SE ×100 or null]. The gap is the exact gap in points while under the cap (CAP_GIGS ×
  *      GIG = 120; its rounded raw gap is that rounded to 0.01 points), else the raw gap to 0.01 points (the gap counted is
  *      the cap): so one number gives both the capped gap a band reads and the raw gap the noise test reads, exactly
- *   c  the confirmation on fresh worlds, as `f` (absent: not confirmed). Both are kept: which moves are confirmed is a
- *      rating rule (confirmFlag), so a later rule can need the screening figures of a confirmed move
+ *   c  the confirmation on fresh worlds, as `f` (absent: not confirmed), then (since REVIEW_MEASURE 9) the worlds it
+ *      stopped at (the sequential confirmation's look, GAME_REVIEW_LOOKS; absent in older reviews: the record's
+ *      `confirm`). Both are kept: which moves are confirmed is a rating rule (confirmFlag), so a later rule can need the
+ *      screening figures of a confirmed move
  *   h  the Hard check (DecisionReview.hard, since 2026-11-25), as `f` (absent: not checked). Which moves are checked is
  *      a rating rule too (hardFlag and HARD_CHECK_MAX_FLAGS)
  *   b  bits: 1 the move made is the top, 2 the game was decided, 4 the screening pass's game-losing flag, 8 the
@@ -596,8 +732,10 @@ const keptToEnd = (t: ToEndResult): number[] => [Math.round(t.best * 2), Math.ro
  *   o  every other graded option, flat [gap, SE, gap, SE, …] ×100, smallest gap first
  *   s  the quick screen's first choice: [gap ×100, SE ×100, the move made's rank in its order]
  *   e  the check to the end (DecisionReview.toEnd, since 2026-12-01): [games the better move won ×2, games the move made
- *      won ×2 (a tie counts half), worlds, paired SE in points of win chance ×100] (absent: not played on to the end).
- *      Which moves are checked is a rating rule (toEndFlag), like the confirmation's
+ *      won ×2 (a tie counts half), worlds, paired SE in points of win chance ×100] (absent: not played on to the end),
+ *      then (since REVIEW_MEASURE 9) for a check stopped at a look before its most worlds the verdict it settled on
+ *      (toEndSettled): 0 kept, 1 no cost, 2 decided. `worlds` is the worlds played. Which moves are checked is a rating
+ *      rule (toEndFlag), like the confirmation's
  * A coach-graded move of a review stored before 2026-11-25 (the CoachRating itself is in the store entry's `coach` list):
  *   s  the review's quick screen: [its first choice's option index, the move made's rank] (absent: no screen)
  */
@@ -621,11 +759,22 @@ export interface GameReviewRecord {
   rules?: number;
   /** how it was measured (REVIEW_MEASURE; absent: before it was versioned, which counts as the current one) */
   measure?: number;
-  /** fresh worlds a flagged move was confirmed on (GAME_REVIEW_CONFIRM; 0: none; absent: before it was kept) */
+  /**
+   * fresh worlds a flagged move was confirmed on (GAME_REVIEW_CONFIRM; 0: none; absent: before it was kept); since
+   * REVIEW_MEASURE 9 the most, each move's own in its KeptMeasure.c
+   */
   confirm?: number;
+  /**
+   * the looks of the sequential confirmation and the check to the end (GAME_REVIEW_LOOKS, since REVIEW_MEASURE 9); absent:
+   * one look at the most worlds, as before
+   */
+  looks?: number[];
   /** fresh worlds a Mistake or Blunder was checked on with Hard play-outs (GAME_REVIEW_HARD; 0 or absent: none) */
   hard?: number;
-  /** fresh worlds every Mistake and Blunder was played on to the end in (GAME_REVIEW_TO_END; 0 or absent: none) */
+  /**
+   * fresh worlds every Mistake and Blunder was played on to the end in (GAME_REVIEW_TO_END; 0 or absent: none); since
+   * REVIEW_MEASURE 9 the most, each move's own in its KeptMeasure.e
+   */
   toEnd?: number;
   /**
    * the win-chance line (src/ai/reviewer.ts winChanceLine; since 2026-12-01, REVIEW_MEASURE 8): `n` worlds a point, and
@@ -775,7 +924,7 @@ function keepOracle(d: DecisionReview): KeptMeasure | undefined {
   const b = (first.top ? 1 : 0) | (first.decided ? 2 : 0) | (first.gameLosing ? 4 : 0) | (d.confirmed !== undefined && d.gameLosing ? 8 : 0) | (d.hard?.gameLosing ? 16 : 0);
   const ms: KeptMeasure = {
     f: passOf(first),
-    ...(d.confirmed !== undefined ? { c: passOf(d) } : {}),
+    ...(d.confirmed !== undefined ? { c: [...passOf(d), d.confirmed] } : {}),
     ...(d.hard ? { h: passOf(hardPass(d)) } : {}),
     ...(b ? { b } : {}),
     ...(first.others?.length ? { o: first.others.flatMap(([g, se]) => [cp(g), cp(se)]) } : {}),
@@ -802,7 +951,7 @@ function keepOracle(d: DecisionReview): KeptMeasure | undefined {
 export function buildReviewRecord(
   review: GameReview,
   coach: readonly CoachRating[],
-  meta: { id: string; made: string; me?: PlayerId; confirm?: number; hard?: number; toEnd?: number; gameSimVersion?: number },
+  meta: { id: string; made: string; me?: PlayerId; confirm?: number; hard?: number; toEnd?: number; looks?: readonly number[]; gameSimVersion?: number },
 ): GameReviewRecord {
   const me = meta.me ?? 0;
   const byAt = new Map(coach.map((c) => [c.at, c]));
@@ -821,6 +970,7 @@ export function buildReviewRecord(
     rules: REVIEW_RULES,
     measure: REVIEW_MEASURE,
     confirm: meta.confirm ?? GAME_REVIEW_CONFIRM,
+    looks: [...(meta.looks ?? GAME_REVIEW_LOOKS)],
     hard: meta.hard ?? GAME_REVIEW_HARD,
     toEnd: meta.toEnd ?? GAME_REVIEW_TO_END,
     simVersion: CURRENT_SIM_VERSION,
@@ -951,18 +1101,29 @@ export const markedOnLine = (m: Pick<ReviewMove, 'r'>) => m.r === 'mistake' || m
  * (`simVersion`, absent: REVIEW_SIM_BEFORE_KEPT) is not the current one was measured with other bots, and is run again
  * (2026-11-25).
  */
-export function measuredAsNow(rec: Pick<GameReviewRecord, 'measure' | 'rollouts' | 'confirm' | 'hard' | 'toEnd' | 'chance' | 'simVersion'>, now = CURRENT_SIM_VERSION): boolean {
+export function measuredAsNow(rec: Pick<GameReviewRecord, 'measure' | 'rollouts' | 'confirm' | 'looks' | 'hard' | 'toEnd' | 'chance' | 'simVersion'>, now = CURRENT_SIM_VERSION): boolean {
   if ((rec.simVersion ?? REVIEW_SIM_BEFORE_KEPT) !== now) return false;
   if (rec.measure === undefined) return true;
   return (
     rec.measure === REVIEW_MEASURE &&
     rec.rollouts === GAME_REVIEW_ROLLOUTS &&
     rec.confirm === GAME_REVIEW_CONFIRM &&
+    // other looks are another measurement (absent under REVIEW_MEASURE 9: the looks of that measure)
+    (rec.looks === undefined || (rec.looks.length === GAME_REVIEW_LOOKS.length && rec.looks.every((n, i) => n === GAME_REVIEW_LOOKS[i]))) &&
     (rec.hard ?? 0) === GAME_REVIEW_HARD &&
     (rec.toEnd ?? 0) === GAME_REVIEW_TO_END &&
     // a line of other worlds is measured another way; no line yet is a review whose line is still to be worked out
     (rec.chance === undefined || rec.chance.n === GAME_REVIEW_CHANCE)
   );
+}
+
+/**
+ * A kept confirmation (KeptMeasure.c) that stopped at a look before `most` worlds whose figures the current rules do not
+ * call settled (confirmSettled): rated from fewer worlds than a review measured now would have played.
+ */
+function stoppedUnsettled(c: readonly (number | null)[], most: number, pass: OraclePass): boolean {
+  const worlds = c[2];
+  return typeof worlds === 'number' && worlds < most && !confirmSettled(pass.raw ?? pass.regret, pass.se ?? 0);
 }
 
 /** Why a stored review cannot be rated again from storage, and which moves (by seq). */
@@ -995,7 +1156,11 @@ export type RerateRefusal = {
  * rules unless they flag other moves. Otherwise it can differ, even where every flagged move was confirmed: the reviewer
  * draws confirmation worlds from one sequential stream per seat (src/ai/reviewer.ts confirmRnd), so a fresh run that
  * flags another set of moves draws other worlds for the later confirmations. A move the current rules flag that was not
- * so measured has nothing to read, so the review cannot be rated again (`unconfirmed`): it is run again, as before.
+ * so measured has nothing to read, so the review cannot be rated again (`unconfirmed`): it is run again, as before. The
+ * same holds for a sequential confirmation (REVIEW_MEASURE 9) that stopped at a look the current rules would not call
+ * settled (confirmSettled moves with the band edges). One they would have stopped earlier is rated from the worlds it
+ * played, which a fresh run would not have played: more worlds, never fewer. A check to the end stopped early keeps the
+ * verdict it settled on (its rule, TO_END_POINTS and DECIDED_SHARE, is part of the measurement).
  *
  * Under the same rules nothing changes. Under other rules the record gets REVIEW_RULES and `rerated` (the rules it was
  * first rated with). The kept measurements stay as they were, so it can be rated again after the next change too.
@@ -1015,6 +1180,9 @@ export function rerateRecord(rec: GameReviewRecord): { ok: true; rec: GameReview
     const flagged = confirming && !first.decided && !first.top && confirmFlag(first as DecisionReview);
     const used = flagged ? passFrom(m.ms!, m.cat, 'c') : first;
     if (!used) unconfirmed.push(m.seq);
+    // a sequential confirmation that stopped at a look before its most worlds stopped because its result was settled
+    // under the rules of its day; one the current rules would not call settled there was never measured on to the end
+    else if (flagged && stoppedUnsettled(m.ms!.c!, rec.confirm ?? GAME_REVIEW_CONFIRM, used)) unconfirmed.push(m.seq);
     return used;
   });
   // the Hard check: in a seat with 1 to HARD_CHECK_MAX_FLAGS Mistakes or Blunders, each one but a Gig choice

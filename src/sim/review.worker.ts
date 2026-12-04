@@ -4,7 +4,7 @@ import { makeTierBot } from '../ai/tiers';
 import { makeCoach } from '../ai/coach';
 import { checkReplayed, practiceAgents, refuseOtherVersion, replayedEnd, type ReplayedEnd, type ReviewRequest } from './practiceReview';
 import { runGameReview, runWinChance } from './gameReviewRun';
-import { confirmFlag, GAME_REVIEW_CHANCE, GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_TO_END, HARD_CHECK_MAX_FLAGS, hardFlag, toEndFlag, type GameReviewRecord } from '../lib/gameReview';
+import { GAME_REVIEW_CHANCE, GAME_REVIEW_CONFIRM, GAME_REVIEW_HARD, GAME_REVIEW_TO_END, HARD_CHECK_MAX_FLAGS, hardFlag, reviewConfirm, reviewToEnd, type GameReviewRecord } from '../lib/gameReview';
 
 export type { ReviewRequest };
 
@@ -15,9 +15,9 @@ export type { ReviewRequest };
  * the play-outs, the Hard check about half the review's time (docs/BOT_TOOLKIT.md §8). Since 2026-12-01 both also play
  * every Mistake and Blunder on to the end of the game (docs/REVIEW_2026-12-01.md R1), so both tabs show the same verdict.
  */
-const CONFIRM = { worlds: GAME_REVIEW_CONFIRM, flag: confirmFlag };
+const CONFIRM = reviewConfirm(GAME_REVIEW_CONFIRM);
 const HARD_CHECK = { worlds: GAME_REVIEW_HARD, maxFlags: HARD_CHECK_MAX_FLAGS, flag: hardFlag };
-const TO_END = { worlds: GAME_REVIEW_TO_END, flag: toEndFlag };
+const TO_END = reviewToEnd(GAME_REVIEW_TO_END);
 /**
  * `refused`: the recorded game can't be replayed as it was played (a plain sentence to show as it is). `check`: while
  * Mistakes and Blunders are played on to the end, [moves checked, moves to check]; `chance`: while the win-chance line is

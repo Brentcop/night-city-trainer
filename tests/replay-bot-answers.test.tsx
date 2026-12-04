@@ -342,7 +342,7 @@ describe('review records name the simulator version that measured them', () => {
     simVersion: CURRENT_SIM_VERSION,
     id: 'g1',
     made: 'm',
-    rollouts: 8,
+    rollouts: GAME_REVIEW_ROLLOUTS,
     oracleSeed: 1,
     names: ['you', 'easy'],
     winner: 0,

@@ -20,6 +20,7 @@ import {
   CHECK_GIGS,
   CLOSE_GIGS,
   chanceLine,
+  GAME_REVIEW_CONFIRM,
   GAME_REVIEW_TO_END,
   GIG,
   isKeyMoment,
@@ -562,8 +563,8 @@ export function ReviewResult({
           where, played on to the end, a move starts to cost win chance measurably: below {MISTAKE_GIGS} Gigs it did not on average. A Gig is not win chance, and a bigger gap is not reliably a costlier move, so the ratings
           above say what each band cost on average when the Hard bot played on from such moves to the end ({costLine('review')}), not their gap. Accuracy = 100 ×
           e^(−average Gigs lost per counted move), where moves inside the noise lose 0 and a loss counts at most {CAP_GIGS} Gigs. A Slip or worse is played out again on
-          fresh worlds before it is shown, and a side's one or two moves {CHECK_GIGS} Gigs or more behind again with the Hard bot playing on. Then every Mistake and Blunder is played
-          on to the end of the game {GAME_REVIEW_TO_END} times, its better move and the move made in the same deals with the Medium bot on both sides: it stays costly only when the
+          up to {GAME_REVIEW_CONFIRM} fresh worlds before it is shown (fewer once the result is clear), and a side's one or two moves {CHECK_GIGS} Gigs or more behind again with the Hard bot playing on. Then every Mistake and Blunder is played
+          on to the end of the game up to {GAME_REVIEW_TO_END} times (fewer once the verdict is clear), its better move and the move made in the same deals with the Medium bot on both sides: it stays costly only when the
           better move won {TO_END_POINTS} or more games in 100 more and the game was not already decided, else it is No cost found (still counted in accuracy). Your moves and the rival's are rated the same
           way, by these play-outs; where the coach graded one of your moves during play, its grade is shown beside the review's for reference (the coach measured fewer
           play-outs, so the two can differ). The costliest move is the losing side's costliest move by these ratings (with no winner, either side's); it is not always where
