@@ -110,11 +110,15 @@ export function budgetProblems(files: readonly { name: string; bytes: number }[]
 // Raised from 360 to 400 kB on 2026-12-01 (ROADMAP3 section 4: the owner allows up to 450, as needed, each raise logged):
 // 345.5 kB that day, and a new deck takes about 0.4 kB when it joins and up to 2.5 kB once it is rated, so 16 decks (one
 // run of the weekly deck-finding job) need about 40 kB.
+// Raised from 400 to 450 kB on 2026-12-03 (the owner: "Fix the limit again for us to allow for those additional decks";
+// REVIEW_2026-12-03 A1, the last raise ROADMAP3 section 4 allows): 385.6 kB that day with 90 lists, five of them imported
+// that day and not rated yet. A rated deck now costs about 3 to 3.5 kB (its matchup records about 2.3 of it), so
+// this is room for about 15 to 20 more decks. The lasting fix is to load the matchup records only for matchup questions.
 
 /** gzip kB: the most one knowledge-pack part file may weigh (the packing in src/lib/kb/site.ts cuts to it). */
 export const KB_FILE_CAP_KB = 90;
 /** gzip kB: every part that loads with the first search, together. */
-export const KB_FIRST_SEARCH_BUDGET_KB = 400;
+export const KB_FIRST_SEARCH_BUDGET_KB = 450;
 /** gzip kB of the search page's chunk (Search-<hash>.js: the page and the search core; 12.26 kB since RAG_PLAN step 4.9). */
 export const SEARCH_CHUNK_BUDGET_KB = 13;
 
