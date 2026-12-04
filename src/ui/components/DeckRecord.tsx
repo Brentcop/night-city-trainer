@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { RATINGS, SEASONS } from '../../data/index';
 import { TOURNAMENT_INDEX } from '../../data/tournamentIndex';
-import { ANALYSIS_SUMMARY, telemetrySummary } from '../../data/analysisData';
+import { ANALYSIS_SUMMARY, telemetryRowFor } from '../../data/analysisData';
 import { deckReports, reportsSimVersion } from '../../data/deckReportsData';
 import { mergeStamps, stamp, stampOf, type DataStamp } from '../../lib/dataStamp';
 import { StampLine } from './DataStamp';
@@ -73,7 +73,7 @@ export function recordFor(d: Pick<LibraryDeck, 'file' | 'deck'>, eventH2H?: Matc
     finals: rep.finals,
     h2h: rep.h2h,
     eventH2H,
-    telemetry: telemetrySummary(statsName(d.file)),
+    telemetry: telemetryRowFor(listOf(d.deck), statsName(d.file)),
     leader: st.leader && { rank: st.leader.rank, of: st.leader.of, rating: st.leader.rating, vsMeta: st.leader.vsMeta, metaG: st.leader.metaG, percentile: st.leader.percentile, seasons: st.leader.seasons },
     versions: { ...VERSIONS, reports: reportsSimVersion({ h2h: rep.h2h }), finals: rep.finals?.simVersion, ...(eventH2H ? { h2h: h2hVersion ?? null } : {}) },
     simVersion: CURRENT_SIM_VERSION,

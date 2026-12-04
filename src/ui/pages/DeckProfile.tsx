@@ -16,7 +16,8 @@ import { extremes, type H2HFile, type Finish } from '../../lib/deckRecord';
 import { mergeStamps, stamp, stampOf, stampOld, type DataStamp } from '../../lib/dataStamp';
 import { withoutBracketed } from '../../lib/proseFigures';
 import { SEASONS } from '../../data/index';
-import { ANALYSIS_SUMMARY } from '../../data/analysisData';
+import { ANALYSIS_SUMMARY, telemetryRowFor } from '../../data/analysisData';
+import { listOf } from '../../lib/listTwin';
 import type { DeckReport } from '../../analysis/analyze';
 import { classify } from '../../ai/archetype';
 import { findDeck } from '../components/DeckPicker';
@@ -154,7 +155,8 @@ function Profile({ d, lib, actions }: { d: LibraryDeck; lib: readonly LibraryDec
   const rd = recordedSource(d)?.twin ?? d;
   const site = useSiteConfig();
   const data: ProfileData = {
-    telemetry: useTelemetryReport(statsName(d.file)),
+    // the analysed list's own report (its fingerprint), else the meta and season decks' name lookup (analysisData.ts)
+    telemetry: useTelemetryReport(telemetryRowFor(listOf(d.deck), statsName(d.file))?.deck ?? statsName(d.file)),
     synergies: useSynergyReport(),
     h2h: useEventH2H(needsEventH2H(recordFor(rd))),
     evidence: useEvidenceIndex(isBuiltin(d) && pageOn(site, 'evidence')),
