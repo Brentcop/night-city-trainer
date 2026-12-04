@@ -140,11 +140,12 @@ A file that is not a clip stays where it is, with a sentence. Clips go to `data/
   `data/raw/clips/superseded/`, which nothing reads; delete it when you like;
 - everything else is kept.
 
-Then all kept clips are read again and four files written beside them, all local: `index.json` (what each clip held),
-`decks.json` (the lists: cards by id, the source link, event, day, players and placement where the event's own page was
-saved too, the list's fingerprint, the library deck with that list, problems, lines that matched no card), `field.json`
-(line-up rows: three Legends with count, share, win rate and record as printed) and `deck-import.json` (complete lists
-from choom.gg and the simulator site, in the deck import's format):
+Then all kept clips are read again and five files written beside them, all local: `index.json` (what each clip held),
+`decks.json` (the lists: cards by id, the source link, event, day, format, players, placement and record where the
+event's own page was saved too or the deck page says them, the list's fingerprint, the library deck with that list,
+problems, lines that matched no card), `field.json` (line-up rows: three Legends with count, share, win rate and record
+as printed), `results.json` (what Melee's deck pages say about how their list did, below) and `deck-import.json`
+(complete lists from choom.gg and the simulator site, in the deck import's format):
 
 ```
 npx tsx scripts/import-links.ts data/raw/clips/deck-import.json      # prints; --write writes (docs/DECK_IMPORT.md)
@@ -168,9 +169,39 @@ address in `optional_host_permissions` of `tools/clipper/manifest.json` (and in 
 `tests/clipper-extension.test.ts`). `npm run clips` reads the same entry. If the site says something the general code
 cannot know (where a player's name stands, lists inside links), add an adapter to `src/lib/clips/adapters.ts`.
 
-Melee's entry and adapter are the general reading plus page kinds by address, written from general knowledge of the site:
-no page of it has been read by whoever wrote this. Look at the first clips with `--show` and correct them. A login box that is
-not on screen (many sites keep one hidden on every page) does not stop a save: form fields are never kept.
+Melee's entry is the general reading plus page kinds by address; its adapter reads deck pages as below, written from the
+owner's first 62 clips (winning lists' pages, 2026-12-03). Its event and standings pages have not been clipped yet and
+are read generically: look at the first ones with `--show`. A login box that is not on screen (many sites keep one hidden
+on every page) does not stop a save: form fields are never kept.
+
+## Melee's deck pages
+
+A Melee deck page says more than its list, and `npm run clips` reads it (`src/lib/clips/melee.ts`, through the Melee
+adapter):
+
+- **The event** from the page alone: its name and link (`/Tournament/View/<number>`), day and format, and the list's place,
+  record and points. So a winner's list needs no clip of its event page to have them.
+- **The list once.** The page shows it as lines under Legends / Deck / Sideboard, as rows whose section titles are not
+  headings, and in a hidden copy for the clipboard. Read as rows or from that copy the sideboard joins the main deck, so
+  only the lines are read (before 2026-12-03 every page gave a second, wrong list of 41 to 47 cards).
+- **The rounds** of the list (`results.json`, one row per deck page, the latest clip's): each round's outcome for the list
+  (win, loss, draw, bye, not reported), its games won-lost-drawn, the opponent's deck page and colour pill when they
+  published their list (in this trainer's form, "RRG"). Names are read only to tell who won and are never kept. On a few
+  events the result names players otherwise than the rest of the page; those rounds are told from the list's record when
+  it settles them (`byRecord`), else left "not read".
+- **The standings** the page shows (usually the top 8): place, match record, game record, points. Melee leaves their player
+  and deck cells empty on deck pages.
+
+Records on Melee are wins-draws-losses ("5-1-0" is five wins and a draw): on 34 of the 57 first pages whose every round
+was read the rounds add up only that way, on 1 only the other way, 17 either way and 5 neither. Game scores in a result
+("won 2-1-0") are wins-losses-draws.
+
+What it is good for, and what not: a winner's rounds tell how the winner got there, not how a deck does against another
+(the rounds a list lost on the way to the top are mostly missing, and the lists that lost to it are not in the clips).
+The opponents' pills and the standings are a first picture of what the field played and what made the top places, by
+colour pill only. Saving the opponents' deck pages too (their links are in `results.json`; "Collect while I browse"
+saves each one you open) turns a pill into a list. Everything stays under `data/raw/clips/`: nothing from melee.gg enters
+the library, the ratings or a committed file without the owner's decision.
 
 ## Try it without any site
 

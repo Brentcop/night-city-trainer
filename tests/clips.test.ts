@@ -9,7 +9,8 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { CARD_BY_ID, CARDS, cardLabel } from '../src/engine/cards';
 import { listFingerprint } from '../src/engine/deck';
 import { heldBy, readClip, type Clip } from '../src/lib/clips/clip';
-import { compileClips, readOne } from '../src/lib/clips/compile';
+import { compileClips, readOne, reportWords } from '../src/lib/clips/compile';
+import { listPill, meleeResults, pillOf, recordOf } from '../src/lib/clips/melee';
 import { cardNamed, findDecks, findLineups, sectionOf } from '../src/lib/clips/extract';
 import { buildDeck, readImport } from '../src/lib/deckImport';
 import { CLIP_SITES, clipsCommand, SUPERSEDED, type ClipsIO } from '../scripts/clips-run';
@@ -282,6 +283,125 @@ describe('what the clips hold together', () => {
   });
 });
 
+// ---------------------------------------------------------------- Melee's deck pages (src/lib/clips/melee.ts)
+
+/** One round of a path: the opponent, their deck (pill and link, or none) and the result as Melee prints it. */
+type PathRound = [opponent: string, deck: [pill: string, n: number] | null, result: string];
+/**
+ * An invented Melee deck page in the shape the owner's clips have: the event link and day line, the list as lines and
+ * as rows (section titles that are not headings), the standings with empty player and deck cells, the path, and the
+ * clipboard copy of the list on one line.
+ */
+function meleeDeckHtml(o: { owner?: string; rank?: string; rounds?: PathRound[]; deck?: typeof DECK } = {}) {
+  const d = o.deck ?? DECK;
+  const owner = o.owner ?? PLAYERS[0]!;
+  const rows = (xs: [string, number][]) => xs.map(([id, n]) => `<div><span>${n}</span> <a href="https://melee.gg/Card/View/x">${esc(label(id))}</a></div>`).join('');
+  const rounds: PathRound[] = o.rounds ?? [
+    [PLAYERS[1]!, ['G B R', 3], `${owner} won 2-1-0`],
+    [PLAYERS[2]!, null, `${PLAYERS[2]} won 2-0-0`],
+    [PLAYERS[1]!, ['Y Y R', 4], '1-1-1 Draw'],
+    ['', null, `${owner} was assigned a bye`],
+    [PLAYERS[2]!, ['Decklist', 5], 'Not reported'],
+  ];
+  return page(
+    `<nav><a href="https://melee.gg/Decklists">Decklists</a></nav>
+     <div><a href="https://melee.gg/Profile/Index/zq">${owner}</a></div><div>G R R</div>
+     <div><a href="${MELEE_EVENT}">Invented Showdown</a></div>
+     <p>Nov 2nd 2026 • Cyberpunk TCG • Constructed • Deck: 40 cards • Sideboard: 7 cards</p>
+     <div>Legends (3)</div>${rows(d.legends.map((id) => [id, 1]))}
+     <div>Deck (${d.main.length})</div>${rows(tally(d.main))}
+     <div>Sideboard (${d.sideboard.length})</div>${rows(tally(d.sideboard))}
+     <div>Tournament Standings</div><a href="${MELEE_EVENT}">View All</a>
+     <table><thead><tr><th>Rank</th><th>Player</th><th>Decklist</th><th>Match Record</th><th>Game Record</th><th>Points</th></tr></thead>
+     <tbody>${[['1', '4-0-1', '8-1-2', '13'], ['2', '3-1-1', '7-1-3', '10']].map(([r, m, g, p]) => `<tr><td>${r}</td><td><a href="https://melee.gg/Profile/"></a></td><td><a href="https://melee.gg/Decklist/View/"></a></td><td>${m}</td><td>${g}</td><td>${p}</td></tr>`).join('')}</tbody></table>
+     <div>Tournament Path</div><div><a href="https://melee.gg/Profile/Index/zq">${owner}</a></div><p>${o.rank ?? 'Rank: 2 • Record: 3-1-1 • Points: 10'}</p>
+     <table><thead><tr><th>Round</th><th>Opponent</th><th>Decklist</th><th>Result</th></tr></thead>
+     <tbody>${rounds.map(([opp, deck, res], i) => `<tr><td>${i + 1}</td><td>${opp ? `<a href="https://melee.gg/Profile/Index/o${i}">${opp}</a>` : ''}</td><td>${deck ? `<a href="${MELEE_DECK(deck[1])}">${deck[0]}</a>` : ''}</td><td>${res}</td></tr>`).join('')}</tbody></table>
+     <pre>MainDeck ${tally([...d.main, ...d.sideboard]).map(([id, n]) => `${n} ${esc(label(id))}`).join(' ')}</pre>`,
+    'G R R | Melee',
+  );
+}
+
+describe('Melee’s deck pages', () => {
+  const stored = (...cs: Clip[]) => cs.map((c, i) => ({ file: `${c.site}/m${i}.json`, clip: c }));
+
+  it('reads one list, its sideboard apart: not the rows (no section headings) and not the clipboard copy', () => {
+    const c = clip(meleeDeckHtml(), MELEE_DECK(1));
+    // read as rows, or from the clipboard copy, the list has no sideboard (on the owner's clips it joined the main deck)
+    const rowsOnly = findDecks({ ...c, lines: [] });
+    const copyOnly = findDecks({ ...c, rows: [], tables: [], lines: c.lines.filter((l) => l.startsWith('MainDeck ') || l.startsWith('Legends') || /^1 /.test(l)) });
+    for (const ds of [rowsOnly, copyOnly]) {
+      expect(ds.length).toBeGreaterThan(0);
+      for (const d of ds) expect(d.sideboard).toEqual([]);
+    }
+    const r = readOne({ file: 'melee/x.json', clip: c });
+    expect(r.decks.map((d) => [d.found.complete, d.found.listId, d.found.sideboard.reduce((t, m) => t + m.n, 0)])).toEqual([[true, LIST, 7]]);
+  });
+
+  it('reads the event, its day and format, and the list’s place and record from the deck page alone', () => {
+    const c = compileClips(stored(clip(meleeDeckHtml(), MELEE_DECK(1))), [], CLIP_SITES);
+    expect(c.decks).toHaveLength(1);
+    expect(c.decks[0]).toMatchObject({ event: 'Invented Showdown', eventUrl: MELEE_EVENT, eventDay: '2026-11-02', format: 'Constructed', placement: '2nd', record: '3-1-1', players: null, listId: LIST });
+    expect(reportWords(c).join('\n')).not.toMatch(/without an event/);
+    expect(c.imports.decks).toEqual([]);
+  });
+
+  it('reads every round for the list of the page, and the standings, without a name', () => {
+    const c = compileClips(stored(clip(meleeDeckHtml(), MELEE_DECK(1))), [], CLIP_SITES);
+    expect(c.results).toHaveLength(1);
+    const r = c.results[0]!;
+    expect(r).toMatchObject({ url: MELEE_DECK(1), event: 'Invented Showdown', eventUrl: MELEE_EVENT, eventDay: '2026-11-02', format: 'Constructed', listId: LIST, legends: DECK.legends, pill: listPill(DECK.legends), placement: '2nd', record: '3-1-1', points: 10 });
+    expect(r.rounds).toEqual([
+      { round: '1', opponentDeck: MELEE_DECK(3), opponentPill: 'RBG', outcome: 'win', games: [2, 1, 0] },
+      { round: '2', opponentDeck: '', opponentPill: '', outcome: 'loss', games: [0, 2, 0] },
+      { round: '3', opponentDeck: MELEE_DECK(4), opponentPill: 'RYY', outcome: 'draw', games: [1, 1, 1] },
+      { round: '4', opponentDeck: '', opponentPill: '', outcome: 'bye', games: null },
+      // a deck named otherwise than by its pill keeps its link only
+      { round: '5', opponentDeck: MELEE_DECK(5), opponentPill: '', outcome: 'not reported', games: null },
+    ]);
+    expect(r.standings).toEqual([
+      { rank: 1, pill: '', deck: '', matchRecord: '4-0-1', gameRecord: '8-1-2', points: 13 },
+      { rank: 2, pill: '', deck: '', matchRecord: '3-1-1', gameRecord: '7-1-3', points: 10 },
+    ]);
+    expect(reportWords(c).join('\n')).toContain('Results from 1 deck page: 5 rounds: 1 win, 1 loss, 1 draw, 1 bye, 1 not reported, 2 with the opponent');
+    const all = JSON.stringify(c).toLowerCase();
+    for (const name of PLAYERS) expect(all.includes(name.toLowerCase()), name).toBe(false);
+  });
+
+  it('tells a round from the record when the result names the players otherwise, and only when the record settles it', () => {
+    const named = (n: number) => `Someone Else ${n}`;
+    const rounds: PathRound[] = [
+      [PLAYERS[1]!, ['G B R', 3], `${named(0)} won 2-0-0`],
+      [PLAYERS[2]!, null, `${named(1)} won 2-1-0`],
+      [PLAYERS[1]!, null, '0-0-1 Draw'],
+    ];
+    // wins-draws-losses: two wins and the draw, nothing left over: both unread rounds are wins
+    const won = meleeResults(clip(meleeDeckHtml({ rounds, rank: 'Rank: 1 • Record: 2-1-0 • Points: 7' }), MELEE_DECK(1)))!;
+    expect(won.rounds.map((x) => [x.outcome, x.games, x.byRecord ?? false])).toEqual([['win', [2, 0, 0], true], ['win', [2, 1, 0], true], ['draw', [0, 0, 1], false]]);
+    const lost = meleeResults(clip(meleeDeckHtml({ rounds, rank: 'Rank: 5 • Record: 0-1-2 • Points: 1' }), MELEE_DECK(1)))!;
+    expect(lost.rounds.map((x) => [x.outcome, x.games])).toEqual([['loss', [0, 2, 0]], ['loss', [1, 2, 0]], ['draw', [0, 0, 1]]]);
+    // one win and one loss: which is which the record cannot say
+    const open = meleeResults(clip(meleeDeckHtml({ rounds, rank: 'Rank: 3 • Record: 1-1-1 • Points: 4' }), MELEE_DECK(1)))!;
+    expect(open.rounds.map((x) => [x.outcome, x.games])).toEqual([['not read', null], ['not read', null], ['draw', [0, 0, 1]]]);
+  });
+
+  it('writes pills in this trainer’s order, and reads records as Melee prints them (wins-draws-losses)', () => {
+    expect(['G R R', 'Y B G', 'R R R', 'GRR', 'G R', 'G R X', ''].map(pillOf)).toEqual(['RRG', 'BGY', 'RRR', '', '', '', '']);
+    expect(pillOf(DECK.legends.map((id) => CARD_BY_ID[id]!.color![0]).join(' '))).toBe(listPill(DECK.legends));
+    expect(recordOf('5-1-0')).toEqual({ wins: 5, draws: 1, losses: 0 });
+    expect(recordOf('5-1')).toBeNull();
+  });
+
+  it('keeps the latest clip of a page, and leaves event pages and other sites as they were', () => {
+    const early = clip(meleeDeckHtml({ rank: 'Rank: 4 • Record: 2-1-1 • Points: 7' }), MELEE_DECK(1), 9);
+    const late = clip(meleeDeckHtml(), MELEE_DECK(1), 12);
+    for (const order of [[early, late], [late, early]]) expect(compileClips(stored(...order), [], CLIP_SITES).results.map((r) => r.record)).toEqual(['3-1-1']);
+    const c = compileClips(stored(clip(eventHtml([MELEE_DECK(1)]), MELEE_EVENT), clip(page(`<h1>x</h1>${spanList(DECK)}`), CHOOM_DECK)), [], CLIP_SITES);
+    expect(c.results).toEqual([]);
+    expect(c.decks.map((d) => [d.format, d.record])).toEqual([['', '']]);
+  });
+});
+
 describe('no player’s name in any output', () => {
   it('from any site or kind of page, hostile layouts too', () => {
     const [p, q, r] = PLAYERS as [string, string, string];
@@ -293,6 +413,7 @@ describe('no player’s name in any output', () => {
       clip(page(`<h1>${p}’s list</h1><p>${p} · finished 2nd</p>${spanList(DECK)}<p>1 ${q}</p>`, `${p}`), CHOOM_LIST, 11),
       clip(page(`<h1>Invented Season</h1><a href="${esc(byIdLink(`${p} - Invented Cup (1st)`))}">${p}</a><table><tr><th>Player</th><th>Deck</th><th>Wins</th></tr><tr><td>${q}</td><td>${DECK.legends.slice(0, 2).map(label).join(' / ')} / ${q}</td><td>9</td></tr></table>`), 'https://cyberpunk-tcg-sim.online/meta/season-1', 11),
       clip(page(`<h1>x</h1>${textList(DECK)}`, p), byIdLink(`${p} - Invented Cup (1st)`).replace(/%3A/g, ':'), 12),
+      clip(meleeDeckHtml({ owner: q }), MELEE_DECK(2), 13),
     ];
     const c = compileClips(clips.map((x, i) => ({ file: `${x.site}/${i}.json`, clip: x })), [], CLIP_SITES);
     expect(c.decks.length).toBeGreaterThan(4);
@@ -341,6 +462,7 @@ describe('npm run clips', () => {
     expect(r.out).toContain(`next: ${MELEE_DECK(2)}`);
     for (const name of PLAYERS) expect(r.out).not.toContain(name);
     expect(f.json('decks.json')).toHaveLength(1);
+    expect(f.json('results.json')).toEqual([]);
     expect(f.json('deck-import.json').decks).toEqual([]);
     const before = fs.readFileSync(path.join(f.store, 'decks.json'), 'utf8');
     expect(f.run().out).toContain('No new clips.');

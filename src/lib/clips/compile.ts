@@ -1,5 +1,6 @@
-// What all stored clips hold together (docs/CLIPS.md): the index of clips, the deck lists, the line-up rows, the
-// deck-import document for the sites whose lists may be imported, and the plain-words report `npm run clips` prints. No
+// What all stored clips hold together (docs/CLIPS.md): the index of clips, the deck lists, the line-up rows, the round
+// results and standings Melee's deck pages show, the deck-import document for the sites whose lists may be imported,
+// and the plain-words report `npm run clips` prints. No
 // player's name is in any of it: lists are named by their Legends, addresses and placements are kept, titles of deck
 // pages are not. Pure.
 import { CARD_BY_ID, cardLabel } from '../../engine/cards';
@@ -10,6 +11,7 @@ import type { LibraryDeck } from '../library';
 import { adapterFor, PLACE, type ClipFacts } from './adapters';
 import { clipDay, type Clip, type ClipSites } from './clip';
 import { findDecks, findLineups, type FoundDeck, type FoundLineup } from './extract';
+import { listPill, type MeleeResults, type RoundOutcome } from './melee';
 
 export interface StoredClip {
   /** "<site>/<file>" under the clips folder */
@@ -22,6 +24,8 @@ export interface ReadClip extends StoredClip {
   facts: ClipFacts;
   decks: { found: FoundDeck; link: string; placement: string; raw: RawDeck | null }[];
   lineups: FoundLineup[];
+  /** the rounds and standings a deck page shows (Melee), none elsewhere */
+  results: MeleeResults | null;
 }
 
 export interface DeckRow {
@@ -34,6 +38,10 @@ export interface DeckRow {
   eventDay: string;
   players: number | null;
   placement: string;
+  /** the event's format as printed ("Constructed"), where a page says it */
+  format: string;
+  /** the list's match record as printed ("5-1-0"), where its page says it */
+  record: string;
   name: string;
   legends: string[];
   main: { id: string; n: number }[];
@@ -46,6 +54,32 @@ export interface DeckRow {
 }
 
 export type FieldRow = FoundLineup & { clip: string; site: string; url: string; saved: string; event: string; eventDay: string; key: string | null };
+
+/**
+ * What one deck page says about how its list did (Melee): its place, record and points, every round it played against
+ * whom (the opponent's deck page and colour pill, never their name), and the event's top places as the page shows them.
+ * One row per page, the latest clip's. The list's side is the list of the page; a pill is in this trainer's form
+ * ("RRG").
+ */
+export interface ResultRow {
+  clip: string;
+  site: string;
+  url: string;
+  saved: string;
+  event: string;
+  eventUrl: string;
+  eventDay: string;
+  format: string;
+  /** the list of the page ('' when no complete list was read from it) and its pill */
+  listId: string;
+  legends: string[];
+  pill: string;
+  placement: string;
+  record: string;
+  points: number | null;
+  rounds: MeleeResults['rounds'];
+  standings: MeleeResults['standings'];
+}
 
 export interface IndexRow {
   file: string;
@@ -69,6 +103,7 @@ export interface Compiled {
   index: IndexRow[];
   decks: DeckRow[];
   field: FieldRow[];
+  results: ResultRow[];
   imports: ImportDoc;
   /** event and list pages with deck pages still to open, the pages that list them first */
   toOpen: { url: string; event: string; listed: number; saved: number; next: string[] }[];
@@ -81,11 +116,11 @@ export function readOne(s: StoredClip): ReadClip {
   const linked = a.linkDecks?.(s.clip) ?? [];
   const facts = a.facts(s.clip);
   const page = a.publicUrl(s.clip.url);
-  const fromPage = findDecks(s.clip, names)
+  const fromPage = findDecks(a.readable?.(s.clip) ?? s.clip, names)
     .filter((d) => !linked.some((l) => l.found.listId === d.listId))
     .map((found) => ({ found, link: page, placement: facts.placement, raw: null }));
   const lineups = findLineups(s.clip).map((l) => ({ ...l, names: l.names.map((n, i) => (l.ids[i] || ![...names].some((x) => n.toLowerCase().includes(x)) ? n : '(not matched)')) }));
-  return { ...s, facts, decks: [...linked.map((l) => ({ found: l.found, link: l.link, placement: l.placement, raw: l.raw })), ...fromPage], lineups };
+  return { ...s, facts, decks: [...linked.map((l) => ({ found: l.found, link: l.link, placement: l.placement, raw: l.raw })), ...fromPage], lineups, results: a.results?.(s.clip) ?? null };
 }
 
 /** Where an event page says a deck stands: the place in its row, under a place heading or written as an ordinal. */
@@ -145,9 +180,11 @@ export function compileClips(stored: readonly StoredClip[], library: readonly Pi
     const { clip, facts } = r;
     const a = adapterFor(clip.site);
     const page = a.publicUrl(clip.url);
+    // a deck page that names its event itself (Melee); a saved event page says more (its players) and comes first
+    const self = clip.kind === 'deck' && facts.eventUrl ? facts : null;
     for (const d of r.decks) {
       const own = clip.kind === 'deck' ? eventOf.get(clip.key) : undefined;
-      const ev = own?.facts ?? (clip.kind === 'deck' ? null : facts);
+      const ev = own?.facts ?? self ?? (clip.kind === 'deck' ? null : facts);
       const name = legendsName(d.found.legends);
       const row: DeckRow = {
         clip: r.file,
@@ -155,10 +192,12 @@ export function compileClips(stored: readonly StoredClip[], library: readonly Pi
         url: d.link,
         saved: clip.savedAt,
         event: ev?.event ?? '',
-        eventUrl: own ? a.publicUrl(own.url) : clip.kind === 'deck' ? '' : page,
-        eventDay: ev?.day ?? '',
+        eventUrl: own ? a.publicUrl(own.url) : self ? a.publicUrl(self.eventUrl) : clip.kind === 'deck' ? '' : page,
+        eventDay: ev?.day || self?.day || '',
         players: ev?.players ?? null,
         placement: d.placement || own?.place || '',
+        format: ev?.format || self?.format || '',
+        record: clip.kind === 'deck' ? facts.record : '',
         name,
         legends: d.found.legends,
         main: d.found.main,
@@ -178,6 +217,33 @@ export function compileClips(stored: readonly StoredClip[], library: readonly Pi
     }
     for (const l of r.lineups) field.push({ ...l, clip: r.file, site: clip.site, url: page, saved: clip.savedAt, event: facts.event, eventDay: facts.day, key: trioKey(l) });
   }
+  // one result row per deck page, the latest clip's (`read` is oldest first)
+  const results = new Map<string, ResultRow>();
+  for (const r of read) {
+    if (!r.results) continue;
+    const { clip, facts } = r;
+    const a = adapterFor(clip.site);
+    const list = r.decks.find((d) => d.found.complete)?.found;
+    results.set(clip.key, {
+      clip: r.file,
+      site: clip.site,
+      url: a.publicUrl(clip.url),
+      saved: clip.savedAt,
+      event: facts.event,
+      eventUrl: facts.eventUrl ? a.publicUrl(facts.eventUrl) : '',
+      eventDay: facts.day,
+      format: facts.format,
+      listId: list?.listId ?? '',
+      legends: list?.legends ?? [],
+      pill: list ? listPill(list.legends) : '',
+      placement: facts.placement,
+      record: facts.record,
+      points: r.results.points,
+      rounds: r.results.rounds.map((x) => ({ ...x, opponentDeck: x.opponentDeck && a.publicUrl(x.opponentDeck) })),
+      standings: r.results.standings.map((x) => ({ ...x, deck: x.deck && a.publicUrl(x.deck) })),
+    });
+  }
+
   // the same line-up row in two clips of one page and day (pages of a paged table overlap) once, the latest clip's
   const rows = new Map<string, FieldRow>();
   for (const f of field) rows.set(JSON.stringify([f.url, f.saved.slice(0, 10), f.key ?? f.names, f.printed]), f);
@@ -214,7 +280,7 @@ export function compileClips(stored: readonly StoredClip[], library: readonly Pi
     const open = [...links].filter(([k]) => !savedKeys.has(k)).map(([, href]) => adapterFor(r.clip.site).publicUrl(href));
     toOpen.set(r.clip.key, { url: adapterFor(r.clip.site).publicUrl(r.clip.url), event: r.facts.event, listed: links.size, saved: links.size - open.length, next: open.slice(0, 3) });
   }
-  return { index, decks: [...decks.values()], field: [...rows.values()], imports, toOpen: [...toOpen.values()] };
+  return { index, decks: [...decks.values()], field: [...rows.values()], results: [...results.values()], imports, toOpen: [...toOpen.values()] };
 }
 
 /** A list as the deck import reads one: cards by this trainer's id, no player, no name but the Legends'. */
@@ -265,14 +331,30 @@ export function lineupWords(l: FoundLineup): string {
 
 const KIND_WORDS: Record<Clip['kind'], string> = { deck: 'deck page', event: 'event page', standings: 'standings', report: 'report', list: 'list of pages', other: 'other page' };
 
+const OUTCOMES: readonly RoundOutcome[] = ['win', 'loss', 'draw', 'bye', 'not reported', 'not read'];
+
+/** A count of rounds by outcome: "6 rounds: 5 wins, 1 draw". */
+function roundsWords(rounds: readonly { outcome: RoundOutcome }[]): string {
+  const n = (o: RoundOutcome) => rounds.filter((x) => x.outcome === o).length;
+  const word = (o: RoundOutcome, k: number) => (o === 'loss' ? `${k} ${k === 1 ? 'loss' : 'losses'}` : o === 'win' || o === 'draw' || o === 'bye' ? plural(k, o) : `${k} ${o}`);
+  const parts = OUTCOMES.filter((o) => n(o)).map((o) => word(o, n(o)));
+  return `${plural(rounds.length, 'round')}${parts.length ? `: ${parts.join(', ')}` : ''}`;
+}
+
+function resultWords(r: MeleeResults): string {
+  const pills = r.rounds.filter((x) => x.opponentPill).length;
+  return [r.rounds.length && `${roundsWords(r.rounds)} (${pills} of the opponents' pills shown)`, r.standings.length && plural(r.standings.length, 'standings row')].filter(Boolean).join('; ');
+}
+
 /** What one clip holds, in lines. */
 export function clipWords(r: ReadClip): string[] {
   const { clip, facts } = r;
-  const what = [facts.event, facts.day, facts.players !== null && plural(facts.players, 'player'), facts.placement && `placed ${facts.placement}`].filter(Boolean).join(', ');
+  const what = [facts.event, facts.day, facts.format, facts.players !== null && plural(facts.players, 'player'), facts.placement && `placed ${facts.placement}`, facts.record && `record ${facts.record}`].filter(Boolean).join(', ');
   const out = [`${r.file} (${clip.siteName}, ${KIND_WORDS[clip.kind]}, saved ${clipDay(clip)})${what ? `: ${what}` : ''}`];
   if (!clip.settled) out.push('  the page had not settled when it was saved: it may be in part');
   if (clip.cut.length) out.push(`  cut short by the clipper (too large): ${clip.cut.join(', ')}`);
   for (const d of r.decks) out.push(...deckWords(d.found, d.placement ? `; placed ${d.placement}` : '').map((l) => `  ${l}`));
+  if (r.results) out.push(`  ${resultWords(r.results)}`);
   if (r.lineups.length) out.push(`  ${plural(r.lineups.length, 'line-up row')}: ${r.lineups.slice(0, 3).map(lineupWords).join('; ')}${r.lineups.length > 3 ? '; …' : ''}`);
   if (!r.decks.length && !r.lineups.length) out.push('  no deck list and no line-up row recognised');
   return out;
@@ -289,6 +371,11 @@ export function reportWords(c: Compiled): string[] {
   for (const t of c.toOpen) {
     out.push(`${t.event || t.url}: lists ${plural(t.listed, 'deck page')}; ${t.saved === t.listed ? 'all saved' : `${t.saved} saved`}.`);
     for (const u of t.next) out.push(`  next: ${u}`);
+  }
+  if (c.results.length) {
+    const rounds = c.results.flatMap((r) => r.rounds);
+    const pills = rounds.filter((x) => x.opponentPill).length;
+    out.push(`Results from ${plural(c.results.length, 'deck page')}: ${roundsWords(rounds)}, ${pills} with the opponent's pill; ${plural(c.results.reduce((s, r) => s + r.standings.length, 0), 'standings row')}. In data/raw/clips/results.json (a winner's rounds say how the winner got there, not how a deck does against another).`);
   }
   const noEvent = c.decks.filter((d) => !d.event).length;
   if (noEvent) out.push(`${plural(noEvent, 'list')} without an event: save the event’s own page too, and its name, day and places are read from there.`);

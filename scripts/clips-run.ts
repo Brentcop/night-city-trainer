@@ -34,7 +34,7 @@ export const DEFAULT_FROM = path.join(os.homedir(), 'Downloads', 'nct-clips');
 export const DEFAULT_STORE = 'data/raw/clips';
 /** Where a clip that adds nothing to a fuller one of the same page and day goes. Nothing in it is read. */
 export const SUPERSEDED = 'superseded';
-const OUTPUTS = { index: 'index.json', decks: 'decks.json', field: 'field.json', imports: 'deck-import.json' } as const;
+const OUTPUTS = { index: 'index.json', decks: 'decks.json', field: 'field.json', results: 'results.json', imports: 'deck-import.json' } as const;
 
 export interface ClipsIO {
   out: (line: string) => void;
@@ -200,6 +200,7 @@ function once(from: string, store: string, io: ClipsIO, dry: boolean): void {
     write(OUTPUTS.index, c.index);
     write(OUTPUTS.decks, c.decks);
     write(OUTPUTS.field, c.field);
+    write(OUTPUTS.results, c.results);
     write(OUTPUTS.imports, c.imports);
   }
   for (const l of reportWords(c)) io.out(l);

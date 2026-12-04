@@ -6,6 +6,7 @@ import { buildDeck, decodeDeckBuilder, legendsName, type RawDeck } from '../deck
 import { isoDay } from '../outsideMeta';
 import type { Clip } from './clip';
 import { foundFrom, type FoundDeck } from './extract';
+import { meleeDeckFacts, meleeReadable, meleeResults, type MeleeResults } from './melee';
 
 /** What a page says about itself, as printed ('' where it does not say, or says it in a way we do not read). */
 export interface ClipFacts {
@@ -15,6 +16,12 @@ export interface ClipFacts {
   players: number | null;
   /** deck pages: the list's placement ("2nd") */
   placement: string;
+  /** the event's page, where a deck page links it (Melee) */
+  eventUrl: string;
+  /** the event's format as printed ("Constructed"), where a page says it (Melee's deck pages) */
+  format: string;
+  /** deck pages: the list's match record as printed ("5-1-0"), where the page says it (Melee) */
+  record: string;
 }
 
 /** A list read from a link's address rather than from the page. */
@@ -36,6 +43,10 @@ export interface Adapter {
   publicUrl(url: string): string;
   /** whether its lists may go to a deck-import file (Melee's may not: nothing of it enters the library) */
   imports: boolean;
+  /** the clip as its lists are read, when the site puts something on its pages that is not the list (Melee) */
+  readable?(clip: Clip): Clip;
+  /** the rounds a deck page's list played and the standings it shows (Melee), without a player's name */
+  results?(clip: Clip): MeleeResults | null;
 }
 
 // ---------------------------------------------------------------- what most sites share
@@ -110,7 +121,7 @@ function namesOn(clip: Clip): string[] {
 
 export const GENERIC: Adapter = {
   id: '',
-  facts: (clip) => ({ event: eventName(clip), day: dayOfPage(clip), players: EVENT_LIKE.has(clip.kind) ? playersOf(clip) : null, placement: placementOf(clip) }),
+  facts: (clip) => ({ event: eventName(clip), day: dayOfPage(clip), players: EVENT_LIKE.has(clip.kind) ? playersOf(clip) : null, placement: placementOf(clip), eventUrl: '', format: '', record: '' }),
   playerNames: namesOn,
   publicUrl: (url) => url,
   imports: false,
@@ -119,10 +130,22 @@ export const GENERIC: Adapter = {
 // ---------------------------------------------------------------- melee.gg
 
 /**
- * Melee: the generic reading and the page kinds of sites.js, nothing more, until a real page has been clipped (no page
- * of the site has been read by anyone who wrote this). Nothing from it goes into a deck-import file or the library.
+ * Melee: the generic reading, and on a deck page what melee.ts reads (written from the owner's clips of winning lists'
+ * pages, 2026-12-03): the event, its day and format, the list's place and record, its rounds, the standings, and the
+ * hidden clipboard copy of the list left out of the reading. Event pages are read generically: none has been clipped
+ * yet. Nothing from it goes into a deck-import file or the library.
  */
-const MELEE: Adapter = { ...GENERIC, id: 'melee' };
+const MELEE: Adapter = {
+  ...GENERIC,
+  id: 'melee',
+  facts(clip) {
+    const g = GENERIC.facts(clip);
+    const m = meleeDeckFacts(clip);
+    return m ? { ...g, event: m.event || g.event, day: m.day || g.day, placement: m.placement || g.placement, eventUrl: m.eventUrl, format: m.format, record: m.record } : g;
+  },
+  readable: meleeReadable,
+  results: meleeResults,
+};
 
 // ---------------------------------------------------------------- choom.gg
 

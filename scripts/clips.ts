@@ -5,8 +5,9 @@
 // Moves every readable clip of --from into data/raw/clips/<site>/ (gitignored; never over a file), drops exact copies,
 // sets aside a clip that adds nothing to a fuller one of the same page and day (data/raw/clips/superseded/), and leaves
 // anything that is not a clip where it is, with a sentence. Then it reads all kept clips again and writes
-// data/raw/clips/index.json, decks.json, field.json, and deck-import.json (choom.gg and the simulator site only), and
-// prints what was recognised and which page to open next. No player's name is in any of it. No network.
+// data/raw/clips/index.json, decks.json, field.json, results.json (the rounds and standings Melee's deck pages show) and
+// deck-import.json (choom.gg and the simulator site only), and prints what was recognised and which page to open next.
+// No player's name is in any of it. No network.
 //
 //   --from DIR    where the clips are (default <home>/Downloads/nct-clips)
 //   --watch       keep running and take in clips as they arrive (Ctrl+C stops)
