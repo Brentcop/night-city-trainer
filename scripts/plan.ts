@@ -80,7 +80,7 @@ interface RatingRow {
   top8: number;
   events: number;
 }
-const RT: { events: number; games: number; firstPlayerEdge?: number; decks: RatingRow[] } | null = fs.existsSync('src/data/ratings.json') ? JSON.parse(fs.readFileSync('src/data/ratings.json', 'utf8')) : null;
+const RT: { events: number; games: number; runs?: number; firstPlayerEdge?: number; manifest?: { simVersion?: number; bot?: { level?: string } }; decks: RatingRow[] } | null = fs.existsSync('src/data/ratings.json') ? JSON.parse(fs.readFileSync('src/data/ratings.json', 'utf8')) : null;
 const useRatings = !!RT && RT.decks.length > 10;
 const ratingOf = new Map((RT?.decks ?? []).map((d) => [d.name, d]));
 const planH = hFromEdge(RT?.firstPlayerEdge ?? 0);
@@ -90,6 +90,15 @@ const expWr = (a: string, b: string) => {
   const rb = ratingOf.get(b);
   return useRatings && ra && rb ? seatAverage(ra.rating - rb.rating, planH) : R.matrix[a]?.[b];
 };
+/** The ratings' events and rating runs, in words. */
+function ratingsSource() {
+  const runs = RT?.runs ?? 0;
+  return `${RT!.events} tournament events${runs ? ` and ${runs} rating run${runs === 1 ? '' : 's'}` : ''}`;
+}
+/** The round robin's measurement, when it is older than the ratings' (another simulator or bot): said wherever it is shown. */
+const reviewVersion = (review as { manifest?: { simVersion?: number } }).manifest?.simVersion;
+const reviewOlder = useRatings && (reviewVersion !== RT!.manifest?.simVersion || R.bot !== RT!.manifest?.bot?.level);
+const reviewWords = `${R.decks.length} decks × ${R.games} games per pairing (${R.bot} bot${reviewVersion !== undefined ? `, simulator v${reviewVersion}` : ''}, ${R.date.slice(0, 10)})`;
 if (useRatings) {
   const top = RT!.decks.filter((d) => lib.find((x) => x.deck.name === d.name));
   const best = top[0];
@@ -99,7 +108,7 @@ if (useRatings) {
   const L = lib.find((x) => x.deck.name === r.name)!;
   const worst = Math.min(...metaNames.filter((o) => o !== r.name).map((o) => expWr(r.name, o) ?? 1));
   pick = { name: r.name, file: L.file, winRate: r.wrField, games: r.games, field: r.wrMeta ?? r.wrField, worst } as any;
-  pickReason = `Highest power rating from ${RT!.events} tournament events (${RT!.games.toLocaleString()} games; its 90% range against the whole field is ${pct(r.wrFieldLo)}–${pct(r.wrFieldHi)}); ${r.titles} event title${r.titles === 1 ? '' : 's'}, top 8 in ${r.top8} of ${r.events}.${close.length > 1 ? ` Chosen over ${close.length - 1} statistically tied deck${close.length > 2 ? 's' : ''} (${close.filter((d) => d !== r).map((d) => d.name).join(', ')}) for its record against the meta decks.` : ''}`;
+  pickReason = `Highest power rating from ${ratingsSource()} (${RT!.games.toLocaleString()} games; its 90% range against the whole field is ${pct(r.wrFieldLo)}–${pct(r.wrFieldHi)}); ${r.titles} event title${r.titles === 1 ? '' : 's'}, top 8 in ${r.top8} of ${r.events}.${close.length > 1 ? ` Chosen over ${close.length - 1} statistically tied deck${close.length > 2 ? 's' : ''} (${close.filter((d) => d !== r).map((d) => d.name).join(', ')}) for its record against the meta decks.` : ''}`;
 }
 let backup = ranked.find((d) => d.name !== pick.name && arch(d.name) !== arch(pick.name)) ?? ranked[1];
 if (useRatings) {
@@ -172,7 +181,7 @@ const today = new Date();
 const days = daysUntil(EVENT.start, today);
 
 const plan = `
-> Generated ${today.toISOString().slice(0, 10)} from ${R.decks.length} decks × ${R.games} games per pairing (${R.bot} bot) plus telemetry.
+> Generated ${today.toISOString().slice(0, 10)}. ${useRatings ? `The pick, the power ratings and the matchup plan: ${ratingsSource()}, ${RT!.games.toLocaleString()} games (${RT!.manifest?.bot?.level ?? 'unknown'} bot, simulator v${RT!.manifest?.simVersion ?? '?'}). The ranking against the meta decks: ${reviewWords}${reviewOlder ? ', an older measurement' : ''}. Plus telemetry.` : `From ${reviewWords} plus telemetry.`}
 
 ## Register: ${link(pick.name)}
 - **Full stats:** [${pick.name} deck profile](#/deck?d=${encodeURIComponent(pick.file)}) — lineage, finals per opponent, head-to-heads, forge history and the visual decklist.
@@ -185,7 +194,7 @@ ${rep.insights.map((x) => `  - ${x}`).join(String.fromCharCode(10))}` : '- **Tel
 
 ${
   useRatings
-    ? `## Power ratings (all decks, ${RT!.events} tournament events)
+    ? `## Power ratings (all decks, ${ratingsSource()})
 Expected win rate against the whole field, from a Bradley–Terry fit over every tournament game. Overlapping ranges do not mean two decks are equal, and they do not show which is better. The full table is on Tournaments → Power ratings.
 
 | # | Deck | vs field (90% range) | vs meta | Titles | Top 8 |
@@ -201,7 +210,8 @@ ${RT!.decks
     : ''
 }
 ## Ranking against the meta decks (finals and round robin)
-| # | Deck | Archetype | Finals vs meta (games) | Round-robin vs meta field | Overall | Worst meta matchup |
+${reviewOlder ? `From the round robin of ${reviewWords}: an older measurement than the power ratings above, kept for the archetypes' finals and worst matchups.
+` : ''}| # | Deck | Archetype | Finals vs meta (games) | Round-robin vs meta field | Overall | Worst meta matchup |
 |---|---|---|---|---|---|---|
 ${ranked
   .slice(0, 8)
