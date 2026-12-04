@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addSaved, buildClip, chooseNext, cleanUrl, collectable, denied, fileOf, interesting, kindOf, LIMITS, pageKey, refusal, savedOn, siteOf, slugOf, type PageLink } from '../tools/clipper/core.js';
 import { SITES } from '../tools/clipper/sites.js';
 import { digest, fakeDocument, page } from './clipperDom';
@@ -51,6 +51,7 @@ describe('the guard: what the extension’s source may never hold', () => {
   it('asks for no more than it needs, and no host without the person switching it on', () => {
     expect(manifest.permissions.sort()).toEqual(['activeTab', 'downloads', 'offscreen', 'scripting', 'storage']);
     expect(manifest.host_permissions).toBeUndefined();
+    expect(manifest.optional_permissions).toBeUndefined();
     expect(manifest.content_scripts).toBeUndefined();
     expect(manifest.web_accessible_resources).toBeUndefined();
     expect(manifest.externally_connectable).toBeUndefined();
@@ -60,6 +61,16 @@ describe('the guard: what the extension’s source may never hold', () => {
     expect(manifest.content_security_policy.extension_pages).toBe("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'");
     expect(manifest.manifest_version).toBe(3);
     expect(read('background.js')).toContain('persistAcrossSessions: false');
+  });
+
+  it('loads in Chrome, Edge and Firefox: one background script, a service worker there and an event page here', () => {
+    // Chrome and Edge (121 and later) take the service worker and pass over `scripts`; Firefox takes `scripts`
+    expect(manifest.background).toEqual({ service_worker: 'background.js', scripts: ['background.js'], type: 'module' });
+    expect(manifest.minimum_chrome_version).toBe('121');
+    expect(manifest.browser_specific_settings).toEqual({
+      gecko: { id: 'page-clipper@night-city-trainer', strict_min_version: '128.0', data_collection_permissions: { required: ['none'] } },
+    });
+    expect(manifest.incognito).toBe('not_allowed');
   });
 
   it('names one version', () => {
@@ -268,7 +279,12 @@ describe('the digest of a page', () => {
   });
 });
 
-// ---------------------------------------------------------------- the service worker on a fake browser
+// ---------------------------------------------------------------- the background script on a fake browser
+// Chrome and Edge run it as a service worker, where an offscreen page holds each file; Firefox runs it as an event page,
+// which has no offscreen API and holds the file itself. Every test below runs on both.
+
+type Browser = 'chrome' | 'firefox';
+let BROWSER: Browser = 'chrome';
 
 type Listener = (...a: any[]) => any;
 interface Fake {
@@ -286,9 +302,12 @@ interface Fake {
   injected: any[];
   session: Record<string, any>;
   local: Record<string, any>;
+  /** Files held for the downloads and not yet let go (an offscreen page, or an object URL). */
+  held: number;
+  base: string;
 }
 
-async function extension(html: string, url: string): Promise<Fake> {
+async function extension(html: string, url: string, browser: Browser = BROWSER): Promise<Fake> {
   const listeners: Record<string, Listener[]> = {};
   const on = (name: string) => ({ addListener: (l: Listener) => void (listeners[name] ??= []).push(l) });
   const store = (o: Record<string, any>) => ({
@@ -296,34 +315,61 @@ async function extension(html: string, url: string): Promise<Fake> {
     set: async (v: Record<string, any>) => void Object.assign(o, structuredClone(v)),
     remove: async (k: string) => void delete o[k],
   });
-  const f = { files: [], updates: [], badges: [], titles: [], granted: [], scripts: [], injected: [], session: {}, local: {}, tab: { id: 7, url, status: 'complete', active: true }, pageDoc: fakeDocument(html, url) } as unknown as Fake;
-  let blob = '';
+  const f = { files: [], updates: [], badges: [], titles: [], granted: [], scripts: [], injected: [], session: {}, local: {}, tab: { id: 7, url, status: 'complete', active: true }, pageDoc: fakeDocument(html, url), held: 0 } as unknown as Fake;
+  f.base = browser === 'firefox' ? 'moz-extension://ext/' : 'chrome-extension://ext/';
+  const fileUrl = `blob:${f.base}1`;
+  let blob: string | Blob = '';
+  if (browser === 'firefox')
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((b) => {
+      blob = b as Blob;
+      f.held++;
+      return fileUrl;
+    });
+  if (browser === 'firefox')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation((u) => {
+      expect(u).toBe(fileUrl);
+      f.held--;
+    });
   const links = () => [...(html.matchAll(/<a[^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/g))].map((m) => ({ href: new URL(m[1]!, f.tab.url).href, innerText: m[2]! }));
   f.chrome = {
     runtime: {
       id: 'ext',
-      getURL: (p: string) => `chrome-extension://ext/${p}`,
-      getContexts: async () => [],
+      getURL: (p: string) => `${f.base}${p}`,
+      getContexts: browser === 'firefox' ? undefined : async () => [],
       onMessage: on('message'),
       onStartup: on('startup'),
       onInstalled: on('installed'),
       sendMessage: async (m: any) => {
+        expect(browser).toBe('chrome');
         expect(m.to).toBe('offscreen');
         blob = m.json;
-        return { url: 'blob:chrome-extension://ext/1' };
+        return { url: fileUrl };
       },
     },
     storage: { local: store(f.local), session: store(f.session) },
     downloads: {
       onChanged: on('download'),
       download: async (o: any) => {
-        expect(o).toMatchObject({ url: 'blob:chrome-extension://ext/1', saveAs: false, conflictAction: 'uniquify' });
-        f.files.push({ filename: o.filename, json: blob });
+        expect(o).toMatchObject({ url: fileUrl, saveAs: false, conflictAction: 'uniquify' });
+        expect(f.held).toBe(1);
+        f.files.push({ filename: o.filename, json: typeof blob === 'string' ? blob : await blob.text() });
         return f.files.length;
       },
       search: async () => [{ state: 'complete' }],
     },
-    offscreen: { createDocument: async () => {}, closeDocument: async () => {} },
+    offscreen:
+      browser === 'firefox'
+        ? undefined
+        : {
+            createDocument: async (o: any) => {
+              expect(o).toMatchObject({ url: 'offscreen.html', reasons: ['BLOBS'] });
+              f.held++;
+            },
+            closeDocument: async () => {
+              if (!f.held) throw new Error('No current offscreen document.');
+              f.held--;
+            },
+          },
     action: { setBadgeText: async (o: any) => void f.badges.push(o.text), setBadgeBackgroundColor: async () => {}, setTitle: async (o: any) => void f.titles.push(o.title) },
     tabs: { get: async () => f.tab, update: async (id: number, o: any) => void f.updates.push([id, o]), onUpdated: on('updated'), onRemoved: on('removed') },
     scripting: {
@@ -352,7 +398,7 @@ async function extension(html: string, url: string): Promise<Fake> {
   f.fire = async (name, ...a) => {
     for (const l of listeners[name] ?? []) await l(...a);
   };
-  f.send = (msg, sender = { id: 'ext', url: 'chrome-extension://ext/popup.html' }) =>
+  f.send = (msg, sender = { id: 'ext', url: `${f.base}popup.html` }) =>
     new Promise((resolve) => {
       let used = false;
       for (const l of listeners.message!) used = l({ to: 'background', tabId: 7, ...msg }, sender, resolve) === true || used;
@@ -367,7 +413,13 @@ async function extension(html: string, url: string): Promise<Fake> {
 
 const PAGE = page(`<h1>The invented cup</h1><p>Some words here.</p><a href="${DECK}">one</a><a href="${DECK2}">two</a><a href="https://choom.gg/admin">x</a>`);
 
-describe('the service worker on a fake browser', () => {
+describe.each(['chrome', 'firefox'] as const)('the background script on a fake %s', (browser) => {
+  beforeEach(() => void (BROWSER = browser));
+  afterEach(() => {
+    BROWSER = 'chrome';
+    vi.restoreAllMocks();
+  });
+
   it('does nothing until something is pressed', async () => {
     const f = await extension(PAGE, EVENT);
     expect(f.files).toEqual([]);
@@ -382,6 +434,8 @@ describe('the service worker on a fake browser', () => {
     expect(f.files[0]!.filename).toMatch(/^nct-clips\/choom\/\d{8}-\d{6}-events-tournaments-invented-cup\.json$/);
     expect(JSON.parse(f.files[0]!.json)).toMatchObject({ kind: 'nct-clip', url: EVENT, how: 'button' });
     expect(f.badges).toEqual(['ok']);
+    // the file is let go once it is written: no offscreen page or object URL is left behind
+    expect(f.held).toBe(0);
     expect(Object.keys(f.local.saved.choom)).toEqual(['choom.gg/events/tournaments/invented-cup']);
     const seen = await f.send({ type: 'look' });
     expect(seen).toMatchObject({ kind: 'event', saved: true, today: 1, total: 1, collect: false });

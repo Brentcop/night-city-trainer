@@ -5,7 +5,7 @@ import { SITES } from './sites.js';
 
 export const CLIP_KIND = 'nct-clip';
 export const CLIP_SCHEMA = 1;
-export const CLIPPER_VERSION = '1.0.0';
+export const CLIPPER_VERSION = '1.1.0';
 /** The folder under Downloads. */
 export const CLIP_DIR = 'nct-clips';
 

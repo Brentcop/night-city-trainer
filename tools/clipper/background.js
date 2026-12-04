@@ -1,7 +1,7 @@
-// The clipper's service worker: it acts only when the person presses something (the popup, a key) or, on a site they
-// switched "Collect while I browse" on for, when a page they opened has settled. It asks no site for anything: it reads
-// the page that is already open (digest.js), writes one file through the browser's own downloads, and "Open next" moves
-// the current tab to one page per press.
+// The clipper's background script (a service worker in Chrome and Edge, an event page in Firefox): it acts only when the
+// person presses something (the popup, a key) or, on a site they switched "Collect while I browse" on for, when a page
+// they opened has settled. It asks no site for anything: it reads the page that is already open (digest.js), writes one
+// file through the browser's own downloads, and "Open next" moves the current tab to one page per press.
 import { addSaved, buildClip, chooseNext, collectable, dayOf, denied, fileOf, interesting, kindOf, LIMITS, pageKey, refusal, savedOn, SECRET, siteOf } from './core.js';
 import { digestPage } from './digest.js';
 import { SITES } from './sites.js';
@@ -42,11 +42,31 @@ chrome.downloads.onChanged.addListener((d) => {
   done(state);
 });
 
-async function writeFile(filename, json) {
+/**
+ * The clip as a file the downloads can read, and how to let it go. Chrome and Edge run this script as a service worker,
+ * which cannot make one, so the offscreen page holds it. Firefox runs it as an event page (the manifest's
+ * `background.scripts`), which has no offscreen pages and can make the file itself.
+ */
+async function holdFile(json) {
+  if (!chrome.offscreen) {
+    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    return { url, release: async () => URL.revokeObjectURL(url) };
+  }
   if (!(await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length)
     await chrome.offscreen.createDocument({ url: 'offscreen.html', reasons: ['BLOBS'], justification: 'Holds the clip as a file for the browser to write to the Downloads folder.' });
+  const release = () => chrome.offscreen.closeDocument().catch(() => {});
   try {
     const { url } = await chrome.runtime.sendMessage({ to: 'offscreen', json });
+    return { url, release };
+  } catch (e) {
+    await release();
+    throw e;
+  }
+}
+
+async function writeFile(filename, json) {
+  const { url, release } = await holdFile(json);
+  try {
     const id = await chrome.downloads.download({ url, filename, saveAs: false, conflictAction: 'uniquify' });
     const state = await new Promise((resolve) => {
       finished.set(id, resolve);
@@ -57,7 +77,7 @@ async function writeFile(filename, json) {
     });
     return state === 'complete';
   } finally {
-    await chrome.offscreen.closeDocument().catch(() => {});
+    await release();
   }
 }
 

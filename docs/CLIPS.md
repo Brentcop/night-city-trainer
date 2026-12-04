@@ -3,8 +3,8 @@
 A way to keep the pages you look at in your own browser (melee.gg, choom.gg, cyberpunk-tcg-sim.online) and get the deck
 lists, line-up figures and event facts out of them, without saving pages by hand. Two pieces:
 
-1. **The page clipper**, a small browser extension in `tools/clipper/` (Chrome and Edge). It saves the page you have
-   open as one file in `Downloads/nct-clips`, when you ask.
+1. **The page clipper**, a small browser extension in `tools/clipper/` (Chrome, Edge and Firefox). It saves the page
+   you have open as one file in `Downloads/nct-clips`, when you ask.
 2. **`npm run clips`**, which takes those files into `data/raw/clips/` (never committed), says what they hold and which
    page to open next.
 
@@ -19,6 +19,50 @@ lists, line-up figures and event facts out of them, without saving pages by hand
 6. In the browser's download settings, **Ask where to save each file** should be off, else it may ask at every save.
 
 After a change to the files in `tools/clipper`, press the round arrow on its card in `chrome://extensions`.
+
+## Install it in Firefox (Firefox 128 or later)
+
+The same folder, the same code. Chrome and Edge run its background script as a service worker; Firefox runs it as an
+event page (the manifest names it both ways), and there it holds each file for the downloads itself, where Chrome needs
+an offscreen page. Firefox says in about:debugging that it does not know `minimum_chrome_version` and the `offscreen`
+permission: those warnings are expected and change nothing.
+
+**For one session** (gone when Firefox closes):
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Press **Load Temporary Add-on…** and choose `E:\OTHJ\CyberpunkTCG\tools\clipper\manifest.json`.
+3. Press the puzzle piece in the toolbar, then the gear beside **Night City page clipper**, then **Pin to Toolbar**.
+4. Optional: the keys are under `about:addons` → the gear → **Manage Extension Shortcuts** (Alt+Shift+S saves,
+   Alt+Shift+D opens the next page).
+5. In Settings → General → Files and Applications, **Always ask you where to save files** should be off, else it asks
+   at every save.
+
+After a change to the files, press **Reload** on its card in about:debugging. A temporary add-on may forget which pages
+it saved when Firefox closes; the files stay, and `npm run clips` drops exact copies.
+
+**To keep it installed**: Firefox installs only add-ons Mozilla has signed. Mozilla signs an *unlisted* add-on (not in
+its store; only whoever has the file can install it) for free and automatically. Signing uploads the folder's files to
+addons.mozilla.org.
+
+1. Make an account on addons.mozilla.org and create API credentials at
+   <https://addons.mozilla.org/developers/addon/api/key/>.
+2. In a terminal in `tools\clipper` (the file goes to the gitignored `data\raw\clipper-firefox`; nothing may be written
+   inside `tools\clipper`, whose guard test allows no folder there but `test`):
+
+   ```
+   npx web-ext lint --ignore-files "test/**" "*.d.ts"
+   npx web-ext sign --channel unlisted --api-key <JWT issuer> --api-secret <JWT secret> --ignore-files "test/**" "*.d.ts" --artifacts-dir ..\..\data\raw\clipper-firefox
+   ```
+
+3. Drag the `.xpi` it wrote into a Firefox window (or `about:addons` → the gear → **Install Add-on From File**).
+
+Every new signed build needs a higher `version` in `manifest.json`, and `CLIPPER_VERSION` in `core.js` the same (the
+guard test checks they agree).
+
+What differs in Firefox: collect mode notices a page that changes its address without loading anew (choom.gg does)
+through the browser's Navigation API; a Firefox without it saves such a page only when you press Save. Pages that load
+anew (melee.gg's event and deck pages) are collected as in Chrome. Firefox shows the site permission for collect mode
+under `about:addons` → the clipper → **Permissions** too; switching collect mode off, or closing Firefox, gives it back.
 
 ## Use it
 
@@ -137,7 +181,8 @@ python -m http.server 8000 --bind 127.0.0.1
 
 Open `http://localhost:8000/test/event.html`: invented pages for Save and Open next (the second list does not exist, so
 it shows what an error page does). `npm run clips` leaves their clips where they are; `npm run clips -- --show <file>`
-reads one. Collect mode has no test page (it needs one of the real sites' permissions).
+reads one. Collect mode has no test page (it needs one of the real sites' permissions). The same pages are the first
+thing to try in Firefox after installing it there.
 
-Tests: `tests/clipper-extension.test.ts` (the guard, the rules, the page reader on a fake document, the service worker
-and the collect script on a fake browser) and `tests/clips.test.ts`.
+Tests: `tests/clipper-extension.test.ts` (the guard, the manifest for both browsers, the rules, the page reader on a fake
+document, the background script on a fake Chrome and a fake Firefox, and the collect script) and `tests/clips.test.ts`.
