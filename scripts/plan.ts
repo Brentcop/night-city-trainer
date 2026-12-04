@@ -1,5 +1,7 @@
 // Generate the tournament plan + home recommendation from the latest data
-// (src/data/review.json, src/data/analysis.json, src/data/meta.json, reports/optimize-*-latest.md).
+// (src/data/ratings.json, src/data/review.json, src/data/analysis.json, src/data/meta.json, and in reports/ the finals
+// test-<deck>-latest.json, the head-to-heads vs-<a>-<b>-latest.json and optimize-*-latest.md). Finals and head-to-heads
+// count only when they were played on the current simulator (their manifest's simVersion).
 //   npx tsx scripts/plan.ts
 import fs from 'node:fs';
 import review from '../src/data/review.json';
@@ -9,6 +11,9 @@ import { classify, PLAN_TEXT, type ProfileKey } from '../src/ai/archetype';
 import type { DeckReport } from '../src/analysis/analyze';
 import { hFromEdge } from '../src/lib/anchoredRating';
 import { seatAverage } from '../src/lib/ratingModel';
+import { SIM_VERSION } from '../src/lib/tournament';
+import { botWord, finalsGamesWords } from '../src/lib/playedRecord';
+import type { RecommendationFacts } from '../src/lib/homeTimeline';
 import { cli, loadLibrary } from './lib-node';
 import { daysUntil, EVENT } from '../src/content/event';
 
@@ -47,15 +52,32 @@ function fieldScore(name: string) {
 }
 const ranked = R.decks.map((d) => ({ ...d, field: fieldScore(d.name), worst: Math.min(...metaNames.filter((o) => o !== d.name && R.matrix[d.name]?.[o] !== undefined).map((o) => R.matrix[d.name][o])) }));
 ranked.sort((a, b) => b.field - a.field);
-// Finals: large-sample `sim test` results (reports/test-<file>-latest.json) override the round-robin estimate.
-const finals: Record<string, { overall: number; games: number }> = {};
-for (const d of ranked) {
-  const f = `reports/test-${d.file.replace(/\.txt$/, '')}-latest.json`;
-  if (!fs.existsSync(f) || fs.statSync(f).mtimeMs < Date.parse(R.date)) continue; // missing or stale
-  const t = JSON.parse(fs.readFileSync(f, 'utf8'));
-  finals[d.name] = { overall: t.overall, games: t.rows.reduce((a: number, r: { games: number }) => a + r.games, 0) };
+// Finals: large-sample `sim test` results (reports/test-<file>-latest.json) override the round-robin estimate. Only a
+// report played on the current simulator counts (until 2026-12-04 the test was "written after the round robin").
+interface Finals {
+  overall: number;
+  games: number;
+  /** the bot that played them, as the report names it */
+  bot?: string;
+  /** the day they were played (YYYY-MM-DD) */
+  date: string;
 }
-const hasFinals = Object.keys(finals).length >= 3;
+function finalsOf(file: string): Finals | undefined {
+  const f = `reports/test-${file.replace(/\.txt$/, '')}-latest.json`;
+  if (!fs.existsSync(f)) return undefined;
+  const t = JSON.parse(fs.readFileSync(f, 'utf8'));
+  if (t.manifest?.simVersion !== SIM_VERSION) return undefined; // another simulator's finals
+  const date = typeof t.date === 'string' ? t.date : fs.statSync(f).mtime.toISOString();
+  return { overall: t.overall, games: t.rows.reduce((a: number, r: { games: number }) => a + r.games, 0), ...(typeof t.bot === 'string' && t.bot ? { bot: t.bot as string } : {}), date: date.slice(0, 10) };
+}
+const finals: Record<string, Finals> = {};
+for (const d of lib) {
+  const x = finalsOf(d.file);
+  if (x) finals[d.deck.name] = x;
+}
+/** "420 Hard-bot games, played 2026-12-04" */
+const finalsWords = (f: Finals) => `${finalsGamesWords(f.games, f.bot)} vs the meta archetypes, played ${f.date}`;
+const hasFinals = ranked.filter((d) => finals[d.name]).length >= 3;
 if (hasFinals) ranked.sort((a, b) => (finals[b.name]?.overall ?? -1) - (finals[a.name]?.overall ?? -1) || b.field - a.field);
 // Among decks statistically tied with the best finals result (within 2 points), prefer robustness:
 // the highest worst-meta-matchup, then the best overall result against the whole (strong) field.
@@ -80,7 +102,7 @@ interface RatingRow {
   top8: number;
   events: number;
 }
-const RT: { events: number; games: number; runs?: number; firstPlayerEdge?: number; manifest?: { simVersion?: number; bot?: { level?: string } }; decks: RatingRow[] } | null = fs.existsSync('src/data/ratings.json') ? JSON.parse(fs.readFileSync('src/data/ratings.json', 'utf8')) : null;
+const RT: { updated?: string; events: number; games: number; runs?: number; firstPlayerEdge?: number; manifest?: { simVersion?: number; bot?: { level?: string } }; decks: RatingRow[] } | null = fs.existsSync('src/data/ratings.json') ? JSON.parse(fs.readFileSync('src/data/ratings.json', 'utf8')) : null;
 const useRatings = !!RT && RT.decks.length > 10;
 const ratingOf = new Map((RT?.decks ?? []).map((d) => [d.name, d]));
 const planH = hFromEdge(RT?.firstPlayerEdge ?? 0);
@@ -99,21 +121,43 @@ function ratingsSource() {
 const reviewVersion = (review as { manifest?: { simVersion?: number } }).manifest?.simVersion;
 const reviewOlder = useRatings && (reviewVersion !== RT!.manifest?.simVersion || R.bot !== RT!.manifest?.bot?.level);
 const reviewWords = `${R.decks.length} decks × ${R.games} games per pairing (${R.bot} bot${reviewVersion !== undefined ? `, simulator v${reviewVersion}` : ''}, ${R.date.slice(0, 10)})`;
+const pct1 = (x: number) => `${(100 * x).toFixed(1)}%`;
+/** The meta decks the ratings know. */
+const ratedMeta = metaNames.filter((o) => ratingOf.has(o));
+/**
+ * A deck's expected record against every one of the meta decks, the same opponents for every deck: a meta deck's mirror
+ * counts as an even match. The ratings' own row (`wrMeta`) leaves a meta deck itself out, so a meta deck met one opponent
+ * fewer, and the strongest meta deck the weakest set of them. Until 2026-12-04 the tie below compared those rows as they
+ * were, which gave RRG Dexter Midrange (a meta deck) the pick over a deck rated above it: 70.9% against 68.8%, where on
+ * the same opponents it was 67.9%.
+ */
+const metaRecord = (name: string) => ratedMeta.reduce((s, o) => s + (o === name ? 0.5 : (expWr(name, o) ?? 0.5)), 0) / Math.max(1, ratedMeta.length);
 if (useRatings) {
   const top = RT!.decks.filter((d) => lib.find((x) => x.deck.name === d.name));
   const best = top[0];
   // statistically tied with the leader (point estimate within 1.5 pts) → prefer the better record against the meta decks
   const close = top.filter((d) => best.wrField - d.wrField <= 0.015);
-  const r = [...close].sort((a, b) => (b.wrMeta ?? 0) - (a.wrMeta ?? 0))[0];
+  const r = [...close].sort((a, b) => metaRecord(b.name) - metaRecord(a.name))[0];
   const L = lib.find((x) => x.deck.name === r.name)!;
   const worst = Math.min(...metaNames.filter((o) => o !== r.name).map((o) => expWr(r.name, o) ?? 1));
-  pick = { name: r.name, file: L.file, winRate: r.wrField, games: r.games, field: r.wrMeta ?? r.wrField, worst } as any;
-  pickReason = `Highest power rating from ${ratingsSource()} (${RT!.games.toLocaleString()} games; its 90% range against the whole field is ${pct(r.wrFieldLo)}–${pct(r.wrFieldHi)}); ${r.titles} event title${r.titles === 1 ? '' : 's'}, top 8 in ${r.top8} of ${r.events}.${close.length > 1 ? ` Chosen over ${close.length - 1} statistically tied deck${close.length > 2 ? 's' : ''} (${close.filter((d) => d !== r).map((d) => d.name).join(', ')}) for its record against the meta decks.` : ''}`;
+  pick = { name: r.name, file: L.file, winRate: r.wrField, games: r.games, field: metaRecord(r.name), worst } as any;
+  const others = close.filter((d) => d !== r);
+  pickReason = [
+    r === best
+      ? `Highest power rating from ${ratingsSource()} (${RT!.games.toLocaleString()} games): ${pct1(r.wrField)} expected against the whole field, 90% range ${pct(r.wrFieldLo)}–${pct(r.wrFieldHi)}, on ${r.games.toLocaleString()} games of its own.`
+      : `Power rating ${pct1(r.wrField)} expected against the whole field (90% range ${pct(r.wrFieldLo)}–${pct(r.wrFieldHi)}, on ${r.games.toLocaleString()} games of its own), within 1.5 points of the highest, ${best.name} (${pct1(best.wrField)}), from ${ratingsSource()} (${RT!.games.toLocaleString()} games).`,
+    `${r.titles} event title${r.titles === 1 ? '' : 's'}, top 8 in ${r.top8} of ${r.events}.`,
+    others.length
+      ? `Statistically tied with ${others.map((d) => `${d.name} (${pct1(d.wrField)})`).join(', ')}, so the tie goes to the better expected record against choom.gg's ${ratedMeta.length} meta decks, every deck against all of them: ${[r, ...others].map((d) => `${pct1(metaRecord(d.name))} for ${d.name}`).join(', ')}.`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 let backup = ranked.find((d) => d.name !== pick.name && arch(d.name) !== arch(pick.name)) ?? ranked[1];
 if (useRatings) {
   const b = RT!.decks.find((d) => d.name !== pick.name && arch(d.name) !== arch(pick.name) && lib.find((x) => x.deck.name === d.name));
-  if (b) backup = { name: b.name, file: lib.find((x) => x.deck.name === b.name)!.file, winRate: b.wrField, games: b.games, field: b.wrMeta ?? b.wrField, worst: 0 } as any;
+  if (b) backup = { name: b.name, file: lib.find((x) => x.deck.name === b.name)!.file, winRate: b.wrField, games: b.games, field: metaRecord(b.name), worst: 0 } as any;
 }
 const rep = A.decks.find((d) => d.deck === pick.name);
 const opt = fs.existsSync(`reports/optimize-${pick.file.replace(/\.txt$/, '')}-latest.md`) ? fs.readFileSync(`reports/optimize-${pick.file.replace(/\.txt$/, '')}-latest.md`, 'utf8') : '';
@@ -134,18 +178,54 @@ const matchupLines = metaNames
     return `| ${link(o)} (${arch(o)}) | **${pct(v)}** | ${seat} | ${keys} | ${plan} |`;
   });
 
-// Problem matchups: large head-to-head runs (reports/vs-<pick>-<opp>-latest.json) and per-matchup optimizer reports.
+// Head-to-heads: dedicated runs of the pick against one deck (`sim vs`, reports/vs-<a>-<b>-latest.json, the pick on
+// either side), on the current simulator only, worst first, and per-matchup optimizer reports.
 const pickSlug = pick.file.replace(/\.txt$/, '');
-const libFiles = new Map(lib.map((d) => [d.file.replace(/\.txt$/, ''), d.deck.name]));
-const problemLines: string[] = [];
-for (const f of fs.readdirSync('reports').filter((x) => x.startsWith(`vs-${pickSlug}-`) && x.endsWith('-latest.json')).sort()) {
-  const oppSlug = f.slice(`vs-${pickSlug}-`.length, -'-latest.json'.length);
-  if (oppSlug === pickSlug) continue;
+interface PickH2H {
+  opp: string;
+  games: number;
+  w: number;
+  play: number;
+  draw: number;
+  bot?: string;
+  date: string;
+}
+const pickH2H: PickH2H[] = [];
+for (const f of fs.readdirSync('reports').filter((x) => /^vs-.+-latest\.json$/.test(x)).sort()) {
   const t = JSON.parse(fs.readFileSync(`reports/${f}`, 'utf8'));
-  const opp = libFiles.get(oppSlug) ?? oppSlug;
+  if (t.manifest?.simVersion !== SIM_VERSION || !t.games || t.a === t.b || (t.a !== pick.name && t.b !== pick.name)) continue;
+  const flip = t.b === pick.name;
+  const ties = t.ties ?? 0;
+  // B's own seat wins when the report has them; older reports only have A's
+  const fw = flip ? (t.bFirstWins ?? t.aSecondGames - t.aSecondWins) : t.aFirstWins;
+  const fg = flip ? t.aSecondGames : t.aFirstGames;
+  const sw = flip ? (t.bSecondWins ?? t.aFirstGames - t.aFirstWins) : t.aSecondWins;
+  const sg = flip ? t.aFirstGames : t.aSecondGames;
+  pickH2H.push({
+    opp: flip ? t.a : t.b,
+    games: t.games,
+    w: ((flip ? t.bWins : t.aWins) + ties / 2) / t.games,
+    play: fw / Math.max(1, fg),
+    draw: sw / Math.max(1, sg),
+    ...(t.manifest?.bot?.level ? { bot: t.manifest.bot.level as string } : {}),
+    date: String(t.manifest?.createdAt ?? fs.statSync(`reports/${f}`).mtime.toISOString()).slice(0, 10),
+  });
+}
+pickH2H.sort((a, b) => a.w - b.w || a.opp.localeCompare(b.opp));
+const h2hDays = [...new Set(pickH2H.map((r) => r.date))].sort();
+const h2hBots = [...new Set(pickH2H.map((r) => botWord(r.bot) ?? r.bot ?? 'an unrecorded'))];
+const problemLines: string[] = [];
+if (pickH2H.length)
+  problemLines.push(
+    `Dedicated runs of ${pick.name} against one deck at a time (${h2hBots.join(' and ')} bot, simulator v${SIM_VERSION}, played ${h2hDays.length > 1 ? `${h2hDays[0]} to ${h2hDays[h2hDays.length - 1]}` : h2hDays[0]}), worst matchup first. With 400 games a run's 95% range is about ±5 points; with 1,000, about ±3.`,
+    '',
+  );
+for (const h of pickH2H) {
+  const opp = h.opp;
+  const oppSlug = (fileOfName(opp) ?? opp).replace(/\.txt$/, '');
   problemLines.push(
     `### vs ${link(opp)}`,
-    `Head-to-head: **${pct((t.aWins + t.ties / 2) / t.games)}** over ${t.games} games (${pct(t.aFirstWins / Math.max(1, t.aFirstGames))} on the play, ${pct(t.aSecondWins / Math.max(1, t.aSecondGames))} on the draw). Plan: ${PLAN_TEXT[`${arch(pick.name)}>${arch(opp)}` as ProfileKey]}`,
+    `Head-to-head: **${pct1(h.w)}** over ${h.games.toLocaleString()} games (${pct(h.play)} on the play, ${pct(h.draw)} on the draw). Plan: ${PLAN_TEXT[`${arch(pick.name)}>${arch(opp)}` as ProfileKey]}`,
   );
   const of = `reports/optimize-${pickSlug}-vs-${oppSlug}-latest.md`;
   if (fs.existsSync(of)) {
@@ -185,7 +265,7 @@ const plan = `
 
 ## Register: ${link(pick.name)}
 - **Full stats:** [${pick.name} deck profile](#/deck?d=${encodeURIComponent(pick.file)}) — lineage, finals per opponent, head-to-heads, forge history and the visual decklist.
-- ${finals[pick.name] ? `**Finals: ${pct(finals[pick.name].overall)} over ${finals[pick.name].games} deep-bot games vs the meta archetypes.** ` : ''}${useRatings ? `**Power rating: ${pct(pick.winRate)} expected against the whole tournament field**, and ${pct(pick.field)} expected against the choom.gg meta decks (the same model); worst meta matchup: ${pct(pick.worst)}.` : `**Meta-weighted score: ${pct(pick.field)}**: the round-robin win rate against choom.gg's meta archetypes, weighted by their tier power. Round-robin win rate against every deck: ${pct(pick.winRate)}; worst meta matchup: ${pct(pick.worst)}.`}
+- ${finals[pick.name] ? `**Finals: ${pct(finals[pick.name].overall)} over ${finalsWords(finals[pick.name])}.** ` : ''}${useRatings ? `**Power rating: ${pct(pick.winRate)} expected against the whole tournament field**, and ${pct(pick.field)} expected against the choom.gg meta decks (the same model, every one of them, a mirror counted as even); worst meta matchup: ${pct(pick.worst)}.` : `**Meta-weighted score: ${pct(pick.field)}**: the round-robin win rate against choom.gg's meta archetypes, weighted by their tier power. Round-robin win rate against every deck: ${pct(pick.winRate)}; worst meta matchup: ${pct(pick.worst)}.`}
 ${pickReason ? `- **Why this one:** ${pickReason}` : ''}
 ${rep ? `- **Why (from ${rep.games} telemetry games):**
 ${rep.insights.map((x) => `  - ${x}`).join(String.fromCharCode(10))}` : '- **Telemetry:** this deck is not in the analysed field (`src/data/analysis.json`), so there are no card insights for it yet.'}
@@ -197,13 +277,13 @@ ${
     ? `## Power ratings (all decks, ${ratingsSource()})
 Expected win rate against the whole field, from a Bradley–Terry fit over every tournament game. Overlapping ranges do not mean two decks are equal, and they do not show which is better. The full table is on Tournaments → Power ratings.
 
-| # | Deck | vs field (90% range) | vs meta | Titles | Top 8 |
+| # | Deck | vs field (90% range) | vs meta decks | Titles | Top 8 |
 |---|---|---|---|---|---|
 ${RT!.decks
   .slice(0, 10)
   .map((d, i) => {
     const L = lib.find((x) => x.deck.name === d.name);
-    return `| ${i + 1} | ${L ? `[${d.name}](#/deck?d=${encodeURIComponent(L.file)})` : d.name} | **${pct(d.wrField)}** (${pct(d.wrFieldLo)}–${pct(d.wrFieldHi)}) | ${pct(d.wrMeta ?? NaN)} | ${d.titles} | ${d.top8}/${d.events} |`;
+    return `| ${i + 1} | ${L ? `[${d.name}](#/deck?d=${encodeURIComponent(L.file)})` : d.name} | **${pct(d.wrField)}** (${pct(d.wrFieldLo)}–${pct(d.wrFieldHi)}) | ${pct(metaRecord(d.name))} | ${d.titles} | ${d.top8}/${d.events} |`;
   })
   .join(String.fromCharCode(10))}
 `
@@ -218,7 +298,7 @@ ${ranked
   .map((d, i) => `| ${i + 1} | ${link(d.name)} | ${arch(d.name)} | ${finals[d.name] ? `**${pct(finals[d.name].overall)}** (${finals[d.name].games})` : '—'} | ${pct(d.field)} | ${pct(d.winRate)} | ${pct(d.worst)} |`)
   .join('\n')}
 
-${hasFinals ? `Ranking uses the **finals** (\`sim test\` vs the meta archetypes, ${[...new Set(Object.values(finals).map((f) => f.games))].sort((a, b) => a - b).join(' or ')} games per deck). That is more reliable than the round-robin estimate (${R.games} games per pairing).` : ''}
+${hasFinals ? `Ranking uses the **finals** (\`sim test\` vs the meta archetypes, ${[...new Set(ranked.flatMap((d) => (finals[d.name] ? [finals[d.name].games] : [])))].sort((a, b) => a - b).join(' or ')} games per deck). That is more reliable than the round-robin estimate (${R.games} games per pairing).` : ''}
 
 ## Matchup plan with ${pick.name}
 | Opponent | Sim win % | Seat | Key cards | Plan |
@@ -227,7 +307,7 @@ ${matchupLines.join('\n')}
 
 ${optRows.length ? `## List tuning (optimizer)\nThese single-card changes beat the stock list in confirmation runs (same seeds; ±3 pts is noise):\n${optRows.map((c) => `- ${c[1]}: ${c[3]} (${c[4]} pts)`).join('\n')}` : '## List tuning\nThe optimizer found no single-card change that clearly beats the stock list, so register it as-is.'}
 
-${problemLines.length ? `## Problem matchups\n${problemLines.join('\n')}` : ''}
+${problemLines.length ? `## Head-to-heads with ${pick.name}\n${problemLines.join('\n')}` : ''}
 
 ## Bo3 notes (tournament rules)
 - The **loser of each game chooses who goes first**. Use the seat column above. Across all sim games, going first won ${pct(R.firstPlayerWinRate)}; choom.gg's human games show 57% for going first.
@@ -245,12 +325,36 @@ ${problemLines.length ? `## Problem matchups\n${problemLines.join('\n')}` : ''}
 `;
 
 const recommendation = `## Recommended deck
-**${pick.name}** — ${finals[pick.name] ? `${pct(finals[pick.name].overall)} in the finals (${finals[pick.name].games} deep-bot games vs the meta archetypes)` : `${pct(pick.field)} against the weighted meta field`}, ${useRatings ? `${pct(pick.winRate)} expected against the whole field (power ratings, ${RT!.games.toLocaleString()} tournament games)` : `${pct(pick.winRate)} overall across ${R.decks.length} decks`}. Backup: **${backup.name}**. ${eorDeck ? `Ready-to-register list with sideboard: ${link(eorDeck.deck.name)}. ` : ''}Full stats: [${pick.name}](#/deck?d=${encodeURIComponent(pick.file)}).
+**${pick.name}** — ${finals[pick.name] ? `${pct(finals[pick.name].overall)} in the finals (${finalsWords(finals[pick.name])})` : useRatings ? `${pct(pick.field)} expected against the meta decks` : `${pct(pick.field)} against the weighted meta field`}, ${useRatings ? `${pct(pick.winRate)} expected against the whole field (power ratings, ${RT!.games.toLocaleString()} tournament games)` : `${pct(pick.winRate)} overall across ${R.decks.length} decks`}. Backup: **${backup.name}**. ${eorDeck ? `Ready-to-register list with sideboard: ${link(eorDeck.deck.name)}. ` : ''}Full stats: [${pick.name}](#/deck?d=${encodeURIComponent(pick.file)}).
 
 ${rep ? rep.insights.slice(0, 2).map((s) => `- ${s}`).join('\n') : ''}
 `;
 
 fs.writeFileSync('src/content/tournamentPlan.ts', `// Generated by scripts/plan.ts — do not edit by hand. Refresh: npm run sim -- analyze --field all --bot deep, then npx tsx scripts/plan.ts.\nexport const TOURNAMENT_PLAN = ${JSON.stringify(plan)};\n`);
-fs.writeFileSync('src/content/recommendation.ts', `// Generated by scripts/plan.ts — do not edit by hand.\nexport const RECOMMENDATION = ${JSON.stringify(recommendation)};\n`);
+// What Home shows beside the pick: when it was made, from which ratings, why, and the pick's own finals and head-to-heads
+// (src/lib/homeTimeline.ts reads it; it flags a pick made before the ratings last changed)
+const facts: RecommendationFacts = {
+  generated: today.toISOString().slice(0, 10),
+  pick: pick.name,
+  reason: pickReason,
+  ...(useRatings
+    ? {
+        ratings: {
+          updated: (RT!.updated ?? '').slice(0, 10),
+          simVersion: RT!.manifest?.simVersion ?? null,
+          bot: RT!.manifest?.bot?.level ?? null,
+          games: RT!.games,
+          events: RT!.events,
+          runs: RT!.runs ?? 0,
+        },
+      }
+    : {}),
+  ...(finals[pick.name] ? { finals: { date: finals[pick.name].date, games: finals[pick.name].games, bot: finals[pick.name].bot ?? null } } : {}),
+  ...(pickH2H.length ? { h2h: { from: h2hDays[0], to: h2hDays[h2hDays.length - 1], opponents: pickH2H.length, games: pickH2H.reduce((a, r) => a + r.games, 0) } } : {}),
+};
+fs.writeFileSync(
+  'src/content/recommendation.ts',
+  `// Generated by scripts/plan.ts — do not edit by hand.\nimport type { RecommendationFacts } from '../lib/homeTimeline';\n\nexport const RECOMMENDATION = ${JSON.stringify(recommendation)};\n\nexport const RECOMMENDATION_FACTS: RecommendationFacts = ${JSON.stringify(facts, null, 2)};\n`,
+);
 fs.writeFileSync('docs/TOURNAMENT_PLAN.md', `# Tournament plan — EOR Chicago\n${plan}`);
 console.log(plan);

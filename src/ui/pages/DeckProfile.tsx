@@ -231,7 +231,8 @@ export function ProfileView({ d, lib, actions, data }: { d: LibraryDeck; lib: re
   // the forge's change line quotes a held-out figure without its version; the forge block has it when it is the same run
   const forgedOn = d.prov.forged?.match(/^(\d{4}-\d\d-\d\d)/)?.[1] ?? null;
   const forgedQuoted = !!d.prov.forged && withoutBracketed(d.prov.forged) !== d.prov.forged;
-  const runsStamp = rep.h2h && mergeStamps(rep.h2h.map((r) => stamp(null, r.simVersion)));
+  // the runs' bot and day, bundled since 2026-12-04 (older runs name neither)
+  const runsStamp = rep.h2h && mergeStamps(rep.h2h.map((r) => stamp(r.bot ?? null, r.simVersion, r.date)));
   const measuredBefore = oldSynergyRows(d.deck, synergies);
   const index = data.evidence.state === 'ready' ? data.evidence.data : null;
   const evidence = index?.decks.find((x) => x.file === d.file);

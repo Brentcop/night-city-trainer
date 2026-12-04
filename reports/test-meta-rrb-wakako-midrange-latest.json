@@ -1,0 +1,177 @@
+{
+ "deck": "RRB Wakako Midrange",
+ "date": "2026-12-04T22:54:26.893Z",
+ "games": 100,
+ "bot": "hard",
+ "seed": 1,
+ "overall": 0.4166666666666667,
+ "rows": [
+  {
+   "a": "RRB Wakako Midrange",
+   "b": "GRY Trauma Team",
+   "games": 100,
+   "aWins": 54,
+   "bWins": 46,
+   "ties": 0,
+   "aFirstWins": 28,
+   "aFirstGames": 50,
+   "aSecondWins": 26,
+   "aSecondGames": 50,
+   "bFirstWins": 24,
+   "bSecondWins": 22,
+   "turns": 1312,
+   "overtime": 30
+  },
+  {
+   "a": "RRB Wakako Midrange",
+   "b": "Rainbow Fixer Stuff",
+   "games": 100,
+   "aWins": 45,
+   "bWins": 55,
+   "ties": 0,
+   "aFirstWins": 30,
+   "aFirstGames": 50,
+   "aSecondWins": 15,
+   "aSecondGames": 50,
+   "bFirstWins": 35,
+   "bSecondWins": 20,
+   "turns": 1330,
+   "overtime": 42
+  },
+  {
+   "a": "RRB Wakako Midrange",
+   "b": "YYB Rogue Gear",
+   "games": 100,
+   "aWins": 45,
+   "bWins": 55,
+   "ties": 0,
+   "aFirstWins": 28,
+   "aFirstGames": 50,
+   "aSecondWins": 17,
+   "aSecondGames": 50,
+   "bFirstWins": 33,
+   "bSecondWins": 22,
+   "turns": 1319,
+   "overtime": 40
+  },
+  {
+   "a": "RRB Wakako Midrange",
+   "b": "RRY Smasher Aggro",
+   "games": 100,
+   "aWins": 44,
+   "bWins": 56,
+   "ties": 0,
+   "aFirstWins": 30,
+   "aFirstGames": 50,
+   "aSecondWins": 14,
+   "aSecondGames": 50,
+   "bFirstWins": 36,
+   "bSecondWins": 20,
+   "turns": 1329,
+   "overtime": 48
+  },
+  {
+   "a": "RRB Wakako Midrange",
+   "b": "BBG Cunningham Econ",
+   "games": 100,
+   "aWins": 38,
+   "bWins": 62,
+   "ties": 0,
+   "aFirstWins": 27,
+   "aFirstGames": 50,
+   "aSecondWins": 11,
+   "aSecondGames": 50,
+   "bFirstWins": 39,
+   "bSecondWins": 23,
+   "turns": 1295,
+   "overtime": 32
+  },
+  {
+   "a": "RRB Wakako Midrange",
+   "b": "RRG Dexter Midrange",
+   "games": 100,
+   "aWins": 24,
+   "bWins": 76,
+   "ties": 0,
+   "aFirstWins": 19,
+   "aFirstGames": 50,
+   "aSecondWins": 5,
+   "aSecondGames": 50,
+   "bFirstWins": 45,
+   "bSecondWins": 31,
+   "turns": 1305,
+   "overtime": 28
+  }
+ ],
+ "manifest": {
+  "schema": 1,
+  "runId": "matchup:2026-12-04T22:54:26.871Z:1",
+  "createdAt": "2026-12-04T22:54:26.871Z",
+  "purpose": "matchup",
+  "simVersion": 13,
+  "rulesVersion": "2026-10-29",
+  "faqVersion": "2026-11-09T15:28:32.570Z",
+  "errataVersion": null,
+  "bot": {
+   "level": "hard"
+  },
+  "decks": [
+   {
+    "id": "06552ee884386887",
+    "name": "RRB Wakako Midrange",
+    "file": "meta-rrb-wakako-midrange.txt"
+   },
+   {
+    "id": "0b6272134a22585c",
+    "name": "BBG Cunningham Econ",
+    "file": "meta-bbg-cunningham-econ.txt"
+   },
+   {
+    "id": "3d6b0327f672d914",
+    "name": "GRY Trauma Team",
+    "file": "meta-gry-trauma-team.txt"
+   },
+   {
+    "id": "189f8a3b59f1117f",
+    "name": "Rainbow Fixer Stuff",
+    "file": "meta-rainbow-fixer-stuff.txt"
+   },
+   {
+    "id": "d615ca2a4ad09bf8",
+    "name": "RRG Dexter Midrange",
+    "file": "meta-rrg-dexter-midrange.txt"
+   },
+   {
+    "id": "ee779ed4dea87217",
+    "name": "RRY Smasher Aggro",
+    "file": "meta-rry-smasher-aggro.txt"
+   },
+   {
+    "id": "078ce02dba6dd2c0",
+    "name": "YYB Rogue Gear",
+    "file": "meta-yyb-rogue-gear.txt"
+   }
+  ],
+  "field": {
+   "mode": "meta",
+   "deckIds": [
+    "06552ee884386887",
+    "0b6272134a22585c",
+    "3d6b0327f672d914",
+    "189f8a3b59f1117f",
+    "d615ca2a4ad09bf8",
+    "ee779ed4dea87217",
+    "078ce02dba6dd2c0"
+   ]
+  },
+  "sample": {
+   "plannedGames": 600,
+   "completedGames": 600,
+   "gamesPerPair": 100
+  },
+  "seedBase": 1,
+  "seatPolicy": "alternate",
+  "trace": false,
+  "cardDataVersion": "fnv1a64:93e933351cc80262"
+ }
+}

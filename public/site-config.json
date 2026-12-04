@@ -189,6 +189,10 @@
         "hidden": false
       },
       {
+        "id": "dataTimeline",
+        "hidden": false
+      },
+      {
         "id": "quickActions",
         "hidden": false
       },

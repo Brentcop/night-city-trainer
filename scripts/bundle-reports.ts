@@ -42,6 +42,9 @@ interface H2H extends Rec {
   oppFile?: string;
   /** SIM_VERSION from the report's run manifest; absent for reports written before manifests (historical on the site) */
   simVersion?: number;
+  /** head-to-heads: the day the run was made and its bot, from its manifest (bundled since 2026-12-04) */
+  date?: string;
+  bot?: string;
 }
 /** The run manifest's sim version of a report, when it has one. */
 const simVersionOf = (t: { manifest?: { simVersion?: unknown } }) => (typeof t.manifest?.simVersion === 'number' ? { simVersion: t.manifest.simVersion } : {});
@@ -106,7 +109,15 @@ for (const f of files.filter((x) => /^vs-.+-latest\.json$/.test(x))) {
     const file = fileOf(me);
     if (!file) continue;
     const list = (get(file).h2h ??= []);
-    list.push({ opp, oppFile: fileOf(opp), ...rec(t, flip), ...simVersionOf(t) });
+    // the day and bot from the run's manifest (since 2026-12-04, so Home and the deck page can stamp them)
+    list.push({
+      opp,
+      oppFile: fileOf(opp),
+      ...rec(t, flip),
+      ...simVersionOf(t),
+      ...(typeof t.manifest?.createdAt === 'string' ? { date: (t.manifest.createdAt as string).slice(0, 10) } : {}),
+      ...(typeof t.manifest?.bot?.level === 'string' ? { bot: t.manifest.bot.level as string } : {}),
+    });
   }
 }
 

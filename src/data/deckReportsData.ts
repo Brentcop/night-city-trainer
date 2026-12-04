@@ -18,6 +18,9 @@ export interface MatchRec {
   ot?: number;
   /** SIM_VERSION of the run that measured it (its report's manifest); absent = recorded before manifests */
   simVersion?: number;
+  /** a head-to-head's day and bot, from its run's manifest (bundled since 2026-12-04; finals keep theirs on `finals`) */
+  date?: string;
+  bot?: string;
 }
 /** One held-out test of a forge run: the change, the two lists on the same fresh games, and what the run decided. */
 export interface ForgeTest {

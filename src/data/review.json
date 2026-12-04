@@ -1,19 +1,19 @@
 {
- "date": "2026-11-14T15:47:12.639Z",
+ "date": "2026-12-04T22:31:22.527Z",
  "games": 200,
- "bot": "deep",
+ "bot": "hard",
  "field": "meta",
  "manifest": {
   "schema": 1,
-  "runId": "analysis:2026-11-14T15:47:12.017Z:1",
-  "createdAt": "2026-11-14T15:47:12.017Z",
+  "runId": "analysis:2026-12-04T22:31:22.509Z:1",
+  "createdAt": "2026-12-04T22:31:22.509Z",
   "purpose": "analysis",
-  "simVersion": 9,
+  "simVersion": 13,
   "rulesVersion": "2026-10-29",
   "faqVersion": "2026-11-09T15:28:32.570Z",
   "errataVersion": null,
   "bot": {
-   "level": "deep"
+   "level": "hard"
   },
   "decks": [
    {
@@ -71,111 +71,110 @@
   },
   "seedBase": 1,
   "seatPolicy": "alternate",
-  "trace": true,
-  "decisionTelemetry": 1,
+  "trace": false,
   "cardDataVersion": "fnv1a64:93e933351cc80262"
  },
  "decks": [
   {
    "name": "RRG Dexter Midrange",
    "file": "meta-rrg-dexter-midrange.txt",
-   "winRate": 0.7425,
-   "games": 1200
-  },
-  {
-   "name": "RRY Smasher Aggro",
-   "file": "meta-rry-smasher-aggro.txt",
-   "winRate": 0.5708333333333333,
+   "winRate": 0.7141666666666666,
    "games": 1200
   },
   {
    "name": "BBG Cunningham Econ",
    "file": "meta-bbg-cunningham-econ.txt",
-   "winRate": 0.5233333333333333,
+   "winRate": 0.56,
+   "games": 1200
+  },
+  {
+   "name": "RRY Smasher Aggro",
+   "file": "meta-rry-smasher-aggro.txt",
+   "winRate": 0.5316666666666666,
    "games": 1200
   },
   {
    "name": "YYB Rogue Gear",
    "file": "meta-yyb-rogue-gear.txt",
-   "winRate": 0.49833333333333335,
+   "winRate": 0.46416666666666667,
    "games": 1200
   },
   {
    "name": "Rainbow Fixer Stuff",
    "file": "meta-rainbow-fixer-stuff.txt",
-   "winRate": 0.42833333333333334,
+   "winRate": 0.44333333333333336,
    "games": 1200
   },
   {
    "name": "GRY Trauma Team",
    "file": "meta-gry-trauma-team.txt",
-   "winRate": 0.37,
+   "winRate": 0.4091666666666667,
    "games": 1200
   },
   {
    "name": "RRB Wakako Midrange",
    "file": "meta-rrb-wakako-midrange.txt",
-   "winRate": 0.36666666666666664,
+   "winRate": 0.3775,
    "games": 1200
   }
  ],
  "matrix": {
   "BBG Cunningham Econ": {
-   "GRY Trauma Team": 0.52,
-   "Rainbow Fixer Stuff": 0.535,
-   "RRB Wakako Midrange": 0.615,
-   "RRG Dexter Midrange": 0.395,
-   "RRY Smasher Aggro": 0.43,
-   "YYB Rogue Gear": 0.645
+   "GRY Trauma Team": 0.595,
+   "Rainbow Fixer Stuff": 0.52,
+   "RRB Wakako Midrange": 0.655,
+   "RRG Dexter Midrange": 0.45,
+   "RRY Smasher Aggro": 0.51,
+   "YYB Rogue Gear": 0.63
   },
   "GRY Trauma Team": {
-   "BBG Cunningham Econ": 0.48,
-   "Rainbow Fixer Stuff": 0.455,
-   "RRB Wakako Midrange": 0.525,
-   "RRG Dexter Midrange": 0.185,
-   "RRY Smasher Aggro": 0.24,
-   "YYB Rogue Gear": 0.335
+   "BBG Cunningham Econ": 0.405,
+   "Rainbow Fixer Stuff": 0.475,
+   "RRB Wakako Midrange": 0.56,
+   "RRG Dexter Midrange": 0.22,
+   "RRY Smasher Aggro": 0.355,
+   "YYB Rogue Gear": 0.44
   },
   "Rainbow Fixer Stuff": {
-   "BBG Cunningham Econ": 0.46499999999999997,
-   "GRY Trauma Team": 0.5449999999999999,
-   "RRB Wakako Midrange": 0.555,
-   "RRG Dexter Midrange": 0.16,
-   "RRY Smasher Aggro": 0.41,
-   "YYB Rogue Gear": 0.435
+   "BBG Cunningham Econ": 0.48,
+   "GRY Trauma Team": 0.525,
+   "RRB Wakako Midrange": 0.5,
+   "RRG Dexter Midrange": 0.22,
+   "RRY Smasher Aggro": 0.43,
+   "YYB Rogue Gear": 0.505
   },
   "RRB Wakako Midrange": {
-   "BBG Cunningham Econ": 0.385,
-   "GRY Trauma Team": 0.475,
-   "Rainbow Fixer Stuff": 0.44499999999999995,
+   "BBG Cunningham Econ": 0.345,
+   "GRY Trauma Team": 0.43999999999999995,
+   "Rainbow Fixer Stuff": 0.5,
    "RRG Dexter Midrange": 0.25,
-   "RRY Smasher Aggro": 0.275,
-   "YYB Rogue Gear": 0.37
+   "RRY Smasher Aggro": 0.325,
+   "YYB Rogue Gear": 0.405
   },
   "RRG Dexter Midrange": {
-   "BBG Cunningham Econ": 0.605,
-   "GRY Trauma Team": 0.815,
-   "Rainbow Fixer Stuff": 0.84,
+   "BBG Cunningham Econ": 0.55,
+   "GRY Trauma Team": 0.78,
+   "Rainbow Fixer Stuff": 0.78,
    "RRB Wakako Midrange": 0.75,
-   "RRY Smasher Aggro": 0.715,
-   "YYB Rogue Gear": 0.73
+   "RRY Smasher Aggro": 0.755,
+   "YYB Rogue Gear": 0.67
   },
   "RRY Smasher Aggro": {
-   "BBG Cunningham Econ": 0.5700000000000001,
-   "GRY Trauma Team": 0.76,
-   "Rainbow Fixer Stuff": 0.5900000000000001,
-   "RRB Wakako Midrange": 0.725,
-   "RRG Dexter Midrange": 0.28500000000000003,
-   "YYB Rogue Gear": 0.495
+   "BBG Cunningham Econ": 0.49,
+   "GRY Trauma Team": 0.645,
+   "Rainbow Fixer Stuff": 0.5700000000000001,
+   "RRB Wakako Midrange": 0.675,
+   "RRG Dexter Midrange": 0.245,
+   "YYB Rogue Gear": 0.565
   },
   "YYB Rogue Gear": {
-   "BBG Cunningham Econ": 0.355,
-   "GRY Trauma Team": 0.665,
-   "Rainbow Fixer Stuff": 0.565,
-   "RRB Wakako Midrange": 0.63,
-   "RRG Dexter Midrange": 0.27,
-   "RRY Smasher Aggro": 0.505
+   "BBG Cunningham Econ": 0.37,
+   "GRY Trauma Team": 0.56,
+   "Rainbow Fixer Stuff": 0.495,
+   "RRB Wakako Midrange": 0.595,
+   "RRG Dexter Midrange": 0.32999999999999996,
+   "RRY Smasher Aggro": 0.43500000000000005
   }
  },
- "firstPlayerWinRate": 0.564047619047619
+ "firstPlayerWinRate": 0.5854761904761905
 }

@@ -593,6 +593,42 @@
   }
 }
 
+/* Home's data timeline (components/DataTimeline.tsx): a day column, then what was measured; the next event is marked */
+.data-timeline {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 8px;
+}
+.data-timeline > li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 10px;
+  padding: 6px 0 6px 10px;
+  border-left: 2px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.data-timeline > li.is-ahead {
+  border-left-color: var(--accent);
+}
+.data-timeline .dt-day {
+  display: grid;
+  align-content: start;
+}
+.data-timeline .dt-note {
+  color: var(--red);
+}
+.rec-why {
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .data-timeline > li {
+    grid-template-columns: 4.8rem minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+
 /* collapsible gallery sections + filter drawer */
 .gal-group > summary.gal-group-title {
   cursor: pointer;

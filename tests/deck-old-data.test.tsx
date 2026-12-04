@@ -206,12 +206,14 @@ describe('the page under other versions', () => {
       // a season recorded on a version newer than `v` (one run on today's simulator) is, in this world, from `v` too:
       // "nothing measured again" leaves no season of the newer simulator behind
       const capped = m.SEASONS.seasons.map((s) => ((s.manifest?.simVersion ?? 0) > v ? at(s, v) : s));
+      // the meta round robin likewise (it was played on today's simulator on 2026-12-04)
+      const review = (m.REVIEW.manifest?.simVersion ?? 0) > v ? at(m.REVIEW, v) : m.REVIEW;
       return {
         ...m,
         RATINGS: at(m.RATINGS, v),
         ...(all
           ? { REVIEW: at(m.REVIEW, v), SEASONS: { ...m.SEASONS, seasons: m.SEASONS.seasons.map((s) => at(s, v)), leaderboard: m.SEASONS.leaderboard.map((r) => ({ ...r, seasons: Object.fromEntries(Object.entries(r.seasons).filter(([k]) => k !== '0')) })) } }
-          : { SEASONS: { ...m.SEASONS, seasons: capped } }),
+          : { REVIEW: review, SEASONS: { ...m.SEASONS, seasons: capped } }),
       };
     });
     vi.doMock('../src/data/analysisData', async (orig) => {
@@ -222,12 +224,16 @@ describe('the page under other versions', () => {
       const m = await orig<typeof import('../src/data/tournamentIndex')>();
       return { ...m, TOURNAMENT_INDEX: { ...m.TOURNAMENT_INDEX, events: m.TOURNAMENT_INDEX.events.map((e) => ({ ...e, simVersion: v })) } };
     });
-    if (all)
-      vi.doMock('../src/data/deckReportsData', async (orig) => {
-        const m = await orig<typeof import('../src/data/deckReportsData')>();
-        const reports = Object.fromEntries(Object.entries(m.DECK_REPORTS).map(([f, r]) => [f, { ...r, ...(r.finals ? { finals: { ...r.finals, simVersion: v } } : {}), ...(r.forge ? { forge: { ...r.forge, simVersion: v } } : {}) }]));
-        return { ...m, DECK_REPORTS: reports, deckReports: (f: string | undefined) => (f && reports[f]) || {} };
-      });
+    // finals, forge runs and head-to-heads: every one at `v` with everything measured, else those of a newer simulator
+    // (the finals and head-to-heads played on today's on 2026-12-04) are from `v` too, as the seasons above
+    vi.doMock('../src/data/deckReportsData', async (orig) => {
+      const m = await orig<typeof import('../src/data/deckReportsData')>();
+      const to = <T extends { simVersion?: number }>(x: T): T => (all || (x.simVersion ?? 0) > v ? { ...x, simVersion: v } : x);
+      const reports = Object.fromEntries(
+        Object.entries(m.DECK_REPORTS).map(([f, r]) => [f, { ...r, ...(r.finals ? { finals: to(r.finals) } : {}), ...(r.forge ? { forge: to(r.forge) } : {}), ...(r.h2h ? { h2h: r.h2h.map(to) } : {}) }]),
+      );
+      return { ...m, DECK_REPORTS: reports, deckReports: (f: string | undefined) => (f && reports[f]) || {} };
+    });
   };
   afterEach(() => {
     for (const f of ['index', 'analysisData', 'tournamentIndex', 'deckReportsData']) vi.doUnmock(`../src/data/${f}`);

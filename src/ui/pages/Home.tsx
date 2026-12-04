@@ -1,17 +1,20 @@
 // The Home page is in the entry chunk, so it bundles only what its first paint needs: the deck library, cards,
 // ratings, seasons and the round robin. The recommended deck's finals and head-to-heads (deckReports.json, ~110 KB)
-// load at runtime (useDeckReports); their tile keeps its place with a placeholder until then.
-import { Fragment, useEffect, useState } from 'react';
+// load at runtime (useDeckReports); their tile keeps its place with a placeholder until then. Every block names when its
+// figures were measured, and the data timeline (src/lib/homeTimeline.ts) lists them all, newest first (2026-12-04).
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import '../deckprofile.css';
 import { RATINGS, SEASONS } from '../../data/index';
 import type { DeckReports } from '../../data/deckReportsData';
-import { RECOMMENDATION } from '../../content/recommendation';
+import { RECOMMENDATION, RECOMMENDATION_FACTS } from '../../content/recommendation';
 import { configTime, nextEventPhase, pageOn, type SiteConfig } from '../../lib/siteConfig';
 import { useSiteConfig } from '../useSiteConfig';
 import { allDecks } from '../../lib/browserLibrary';
 import type { LibraryDeck } from '../../lib/library';
 import { bredInfo, currentFigures, deckStats, pct } from '../../lib/deckStats';
-import { stamp, stampOld, stampWords } from '../../lib/dataStamp';
+import { mergeStamps, stamp, stampOld, stampWords } from '../../lib/dataStamp';
+import { dayOf, homeTimeline, measuredWords, pickStaleNote, relativeDay, shortDay, type RecommendationFacts, type TimelineInput } from '../../lib/homeTimeline';
+import { DataTimelineView } from '../components/DataTimeline';
 import { leadExpected, leadPct, NOT_RATED, swissWords } from '../../lib/deckLead';
 import { finalsGamesWords, isHistorical, ordinal, tileRecord } from '../../lib/playedRecord';
 import { isConstructedEvent, playFormatLabel } from '../../lib/playFormat';
@@ -76,16 +79,46 @@ function recommended(lib: readonly LibraryDeck[]) {
   return { pick, backup: lib.find((d) => d.deck.name === backupName) };
 }
 
+/** The generated recommendation's facts, when they are about this deck (never for the owner's featured deck). */
+const factsFor = (d: LibraryDeck, own?: boolean): RecommendationFacts | undefined => (!own && RECOMMENDATION_FACTS.pick === d.deck.name ? RECOMMENDATION_FACTS : undefined);
+
 function RecommendedHero({ d, backup, lib, own }: { d: LibraryDeck; backup?: LibraryDeck; lib: readonly LibraryDeck[]; own?: boolean }) {
-  return <RecommendedHeroView d={d} backup={backup} lib={lib} rep={useDeckReports(d.file)} own={own} />;
+  return <RecommendedHeroView d={d} backup={backup} lib={lib} rep={useDeckReports(d.file)} own={own} facts={factsFor(d, own)} />;
 }
 
 /** A deck's finals can be of the current simulator only if some season is: else no place is kept for them while they load. */
 const FINALS_MAY_SHOW = SEASONS.seasons.some((s) => !isHistorical(s.manifest?.simVersion));
 
+/** "Picked Dec 4 (today) from the power ratings of Dec 4 · Hard bot · simulator v13", and a warning when they changed since. */
+export function PickWhen({ facts, now = Date.now() }: { facts: RecommendationFacts; now?: number }) {
+  const made = dayOf(facts.generated);
+  const stale = pickStaleNote(facts, RATINGS.updated);
+  const r = facts.ratings;
+  return (
+    <div className="small muted">
+      Picked {shortDay(made)} ({relativeDay(made, now)}){r ? ` from the power ratings of ${shortDay(dayOf(r.updated))} · ${measuredWords(r)}` : ''}
+      {stale && <span className="dt-note"> · ⚠ {stale}</span>}
+    </div>
+  );
+}
+
+/** "82,071 games from 25 events and 9 rating runs · Hard bot · simulator v13 · updated Dec 4 (today)" */
+export function RatingsWhen({ now = Date.now() }: { now?: number }) {
+  const day = dayOf(RATINGS.updated);
+  const runs = RATINGS.runs ?? 0;
+  return (
+    <div className="small muted" style={{ marginTop: 4 }}>
+      {RATINGS.games.toLocaleString('en-US')} games from {RATINGS.events} events{runs ? ` and ${runs} rating run${runs === 1 ? '' : 's'}` : ''}
+      {measuredWords({ bot: RATINGS.manifest?.bot?.level, simVersion: RATINGS.manifest?.simVersion }) ? ` · ${measuredWords({ bot: RATINGS.manifest?.bot?.level, simVersion: RATINGS.manifest?.simVersion })}` : ''}
+      {day ? ` · updated ${shortDay(day)} (${relativeDay(day, now)})` : ''}
+    </div>
+  );
+}
+
 /** The hero itself; `rep` undefined = the deck's reports are still loading (a placeholder tile keeps the finals' place). */
 /** `own`: the site owner's featured deck (home.featuredDeck) rather than the generated recommendation. */
-export function RecommendedHeroView({ d, backup, lib, rep, own }: { d: LibraryDeck; backup?: LibraryDeck; lib: readonly LibraryDeck[]; rep: DeckReports | undefined; own?: boolean }) {
+/** `facts`: the generated recommendation's (when the hero shows its pick): when and why it was picked. */
+export function RecommendedHeroView({ d, backup, lib, rep, own, facts }: { d: LibraryDeck; backup?: LibraryDeck; lib: readonly LibraryDeck[]; rep: DeckReports | undefined; own?: boolean; facts?: RecommendationFacts }) {
   const st = deckStats(d.file);
   const bred = bredInfo(d.deck.name);
   const slug = d.file.replace(/\.txt$/, '');
@@ -97,7 +130,9 @@ export function RecommendedHeroView({ d, backup, lib, rep, own }: { d: LibraryDe
   const { leader } = currentFigures(st);
   const fs = rep?.finals && stamp(rep.finals.bot, rep.finals.simVersion, rep.finals.date);
   const finals = rep?.finals && fs && !stampOld(fs) ? { overall: rep.finals.overall, words: `${finalsGamesWords(rep.finals.games, rep.finals.bot)} vs the meta archetypes · ${stampWords(fs)}` } : null;
-  const h2h = (rep?.h2h ?? []).filter((r) => !isHistorical(r.simVersion)).sort((a, b) => a.opp.localeCompare(b.opp));
+  // worst matchup first, each run with its bot, version and day
+  const h2h = (rep?.h2h ?? []).filter((r) => !isHistorical(r.simVersion)).sort((a, b) => a.w - b.w || a.opp.localeCompare(b.opp));
+  const h2hStamp = mergeStamps(h2h.map((r) => stamp(r.bot, r.simVersion, r.date)));
   return (
     <div className="rec-hero">
       <LegendStrip legends={d.deck.legends} height={190} />
@@ -116,11 +151,21 @@ export function RecommendedHeroView({ d, backup, lib, rep, own }: { d: LibraryDe
             Bred in Season {bred.season} by the trainer’s deck breeder.
           </div>
         )}
+        {facts && (
+          <>
+            {facts.reason && (
+              <p className="small rec-why">
+                <b>Why this deck:</b> {facts.reason}
+              </p>
+            )}
+            <PickWhen facts={facts} />
+          </>
+        )}
         <div className="dp-tiles">
           <StatTile
             value={lead ? leadPct(lead.v) : '—'}
             label="Power rating"
-            caption={`${lead ? leadExpected(lead) : NOT_RATED}${played ? ` · ${swissWords(played)}` : ''}`}
+            caption={`${lead ? leadExpected(lead) : NOT_RATED}${played ? ` · ${swissWords(played)}` : ''}${lead ? ` · ratings of ${shortDay(dayOf(RATINGS.updated))}` : ''}`}
           />
           {loading && FINALS_MAY_SHOW ? (
             <div className="dp-tile is-loading" aria-hidden="true">
@@ -141,7 +186,9 @@ export function RecommendedHeroView({ d, backup, lib, rep, own }: { d: LibraryDe
         </div>
         {h2h.length > 0 && (
           <div className="dp-bars">
-            <div className="small muted">Head-to-heads vs the top meta threats, on the current simulator</div>
+            <div className="small muted">
+              Head-to-heads against the top threats, worst first{h2hStamp ? ` · ${stampWords(h2hStamp)}` : ''}
+            </div>
             {h2h.map((r) => (
               <div key={r.opp} className="dp-bar-row">
                 <span className="dp-bar-name" title={r.opp}>
@@ -149,7 +196,7 @@ export function RecommendedHeroView({ d, backup, lib, rep, own }: { d: LibraryDe
                 </span>
                 <WrBar v={r.w} title={`${pct(r.w, 1)} over ${r.g} games`} />
                 <span className="dp-bar-val">{pct(r.w)}</span>
-                <span className="dp-bar-sub">{r.g} games · on the play {r.fg ? `${Math.round((100 * r.fw) / r.fg)}%` : '—'} · on the draw {r.sg ? `${Math.round((100 * r.sw) / r.sg)}%` : '—'}</span>
+                <span className="dp-bar-sub">{r.g.toLocaleString('en-US')} games · on the play {r.fg ? `${Math.round((100 * r.fw) / r.fg)}%` : '—'} · on the draw {r.sg ? `${Math.round((100 * r.sw) / r.sg)}%` : '—'}</span>
               </div>
             ))}
           </div>
@@ -318,6 +365,80 @@ function LatestEvents({ lib }: { lib: readonly LibraryDeck[] }) {
   );
 }
 
+type AnalysisModule = typeof import('../../data/analysisData');
+/** The card statistics' summary (src/data/analysis/summary.json), loaded after the first paint for its day and size. */
+function loadAnalysisSummary(): Promise<AnalysisModule['ANALYSIS_SUMMARY'] | null> {
+  return import('../../data/analysisData').then(
+    (m) => m.ANALYSIS_SUMMARY,
+    () => null,
+  );
+}
+
+/** The library's newest decks (by their Added line) and how many library decks have no rating yet (browser decks left out). */
+export function newestDecks(lib: readonly LibraryDeck[], rated: (d: LibraryDeck) => boolean): TimelineInput['newestDecks'] {
+  const built = lib.filter((d) => !d.file.startsWith('custom:'));
+  const days = built.map((d) => d.prov.added ?? '').filter((a) => /^\d{4}-\d{2}-\d{2}$/.test(a));
+  if (!days.length) return null;
+  const day = days.reduce((a, b) => (b > a ? b : a));
+  return { day, count: days.filter((x) => x === day).length, unrated: built.filter((d) => !rated(d)).length };
+}
+
+/**
+ * Home's data timeline: when the pick, the ratings, the pick's finals and head-to-heads, the card statistics, the latest
+ * event, the newest decks and the latest breeding season were last measured, newest first, with the next event ahead.
+ * What loads after the first paint (deck reports, the summary, the event index) joins as it arrives.
+ */
+function HomeDataTimeline({ lib, pick, own, cfg, now }: { lib: readonly LibraryDeck[]; pick?: LibraryDeck; own: boolean; cfg: SiteConfig; now: number }) {
+  const facts = pick ? factsFor(pick, own) : undefined;
+  const rep = useDeckReports(facts && pick ? pick.file : '');
+  const [summary, setSummary] = useState<AnalysisModule['ANALYSIS_SUMMARY'] | null | undefined>(undefined);
+  const [latest, setLatest] = useState<LatestEventRow | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    loadAnalysisSummary().then((s) => live && setSummary(s));
+    loadTournamentIndex()
+      .then((m) => live && setLatest(latestEvents(m.TOURNAMENT_INDEX.events as unknown as LatestEventRow[], 1)[0] ?? null))
+      .catch(() => live && setLatest(null));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const decks = useMemo(() => newestDecks(lib, (d) => leadOf(d) !== null), [lib]);
+  const ev = cfg.home.nextEvent;
+  const start = configTime(ev.start, 'start');
+  const season = SEASONS.seasons[SEASONS.seasons.length - 1] as { season?: number; date?: string; manifest?: { simVersion?: number; bot?: { level?: string } } } | undefined;
+  const finals = rep?.finals;
+  const h2h = rep?.h2h ?? [];
+  const input: TimelineInput = {
+    now,
+    event: start !== null && nextEventPhase(ev, now) !== 'finished' ? { name: ev.name, start, started: now >= start } : null,
+    ratings: { updated: RATINGS.updated, games: RATINGS.games, events: RATINGS.events, runs: RATINGS.runs, simVersion: RATINGS.manifest?.simVersion, bot: RATINGS.manifest?.bot?.level },
+    facts,
+    pickFinals: finals?.date ? { date: finals.date, games: finals.games, simVersion: finals.simVersion, bot: finals.bot } : null,
+    pickH2H: h2h.length
+      ? { days: h2h.map((r) => r.date ?? '').filter(Boolean), games: h2h.reduce((a, r) => a + r.g, 0), opponents: h2h.length, simVersion: Math.min(...h2h.map((r) => r.simVersion ?? 0)), bot: h2h[0]?.bot }
+      : null,
+    cardStats: summary
+      ? { date: summary.manifest?.createdAt ?? summary.date, games: Math.round(summary.decks.reduce((a, d) => a + d.games, 0) / 2), lists: summary.decks.length, simVersion: summary.manifest?.simVersion, bot: summary.manifest?.bot?.level ?? summary.bot }
+      : null,
+    latestEvent: latest ? { id: latest.id, date: latest.date, format: latest.format, entrants: latest.entrants, simVersion: latest.simVersion } : null,
+    newestDecks: decks,
+    season: season?.date && typeof season.season === 'number' ? { n: season.season, date: season.date, simVersion: season.manifest?.simVersion, bot: season.manifest?.bot?.level } : null,
+  };
+  const entries = homeTimeline(input);
+  const loading = (facts !== undefined && rep === undefined) || summary === undefined || latest === undefined;
+  if (!entries.length) return null;
+  return (
+    <div className="panel flair">
+      <h2 style={{ margin: 0 }}>Data timeline</h2>
+      <p className="small muted" style={{ margin: '4px 0 0' }}>
+        When each figure on this page was last measured, newest first. A ⚠ marks figures from an older simulator, or a pick made before its ratings changed.
+      </p>
+      <DataTimelineView entries={entries} now={now} loading={loading} />
+    </div>
+  );
+}
+
 /** The featured deck: the owner's pick (home.featuredDeck) when it is in the library, else the generated recommendation. */
 function featured(lib: readonly LibraryDeck[], cfg: SiteConfig) {
   const own = cfg.home.featuredDeck ? lib.find((d) => d.file === cfg.home.featuredDeck) : undefined;
@@ -355,6 +476,7 @@ export function Home() {
       </div>
     ),
     featuredDeck: pick && <RecommendedHero d={pick} backup={backup} lib={lib} own={own} />,
+    dataTimeline: <HomeDataTimeline lib={lib} pick={pick} own={own} cfg={cfg} now={now} />,
     quickActions: actions.length > 0 && (
       <div className="quick-actions">
         {actions.map(([icon, t, d, href]) => (
@@ -375,6 +497,7 @@ export function Home() {
             See all →
           </a>
         </div>
+        {fromRatings.length > 0 && <RatingsWhen now={now} />}
         <div className="deck-grid" style={{ marginTop: 8 }}>
           {top.map((d) => (
             <DeckTile key={d.file} d={d} href={profileHref(d.file)} />
