@@ -187,6 +187,30 @@ export interface HeuristicOptions {
    * false (default) = as before; no bot sets it.
    */
   clampDeep?: boolean;
+  /**
+   * Adaptive worlds (REVIEW_2026-12-03 B1, a cheaper `deepWorlds`; no tier sets it). deepWorlds > 1 only, and not with a
+   * rolloutPool: the deepWorlds worlds are drawn up front exactly as without it (so the bot's random stream does not
+   * depend on where it stops), every rolled-out main-phase candidate is played in world 1, and the next world is played
+   * only while the decision is close. After k worlds, a candidate is settled against the leader (the best mean so far,
+   * offsets included) when it trails by more than adaptMargin / √k, or (adaptEqual > 0, from 2 worlds on) when the two
+   * are the same within adaptEqual: |gap| + 2 × the paired SE of the gap < adaptEqual.
+   *  - 'decision': stop once every other candidate is settled against the leader, and take the leader;
+   *  - 'race': drop each settled candidate and play the rest on; stop when one is left; the best of those left is taken.
+   * The sell comparison in shared worlds (sellLookahead with deepWorlds > 1) is raced the same way. Never stopping (an
+   * infinite margin, no adaptEqual) chooses exactly as deepWorlds alone. null (default) = off, exactly as before.
+   */
+  adaptWorlds?: 'decision' | 'race' | null;
+  /** adaptWorlds: the margin after one world, in evaluation points (after k worlds, this / √k). Default 80. */
+  adaptMargin?: number;
+  /** adaptWorlds: the equivalence zone from 2 worlds on, in evaluation points; 0 (default) = none. */
+  adaptEqual?: number;
+  /**
+   * REVIEW_2026-12-03 §2 / B2 ("T2"; no tier sets it). With one rollout per candidate (deepWorlds 0 or 1), the main-phase
+   * rollouts and the sell comparison by rollout take their one world from the bot's own random stream (one world per
+   * decision, drawn as makeWorlds(1, …), shared by its candidates) instead of the game's live random state, so the
+   * decisions of a turn do not all imagine the same rival hand. false (default) = the live random state, exactly as before.
+   */
+  ownWorld?: boolean;
 }
 
 /** One entry of HeuristicAgent.lastAlternatives. */
@@ -332,6 +356,10 @@ export class HeuristicAgent implements Agent {
       rolloutPool: opts.rolloutPool ?? undefined,
       gradeWeights: opts.gradeWeights ?? null,
       clampDeep: opts.clampDeep ?? false,
+      adaptWorlds: opts.adaptWorlds ?? null,
+      adaptMargin: opts.adaptMargin ?? 80,
+      adaptEqual: opts.adaptEqual ?? 0,
+      ownWorld: opts.ownWorld ?? false,
     };
     this.name = this.opts.name;
     this.rng = this.opts.seed;
@@ -367,6 +395,8 @@ export class HeuristicAgent implements Agent {
     if (!o.lookahead) return 'fast';
     const parts = [o.deep ? `deep${o.deep}` : '1ply'];
     if (o.deepWorlds > 1) parts.push(`w${o.deepWorlds}`);
+    if (o.adaptWorlds && o.deepWorlds > 1) parts.push(`${o.adaptWorlds}${o.adaptMargin}${o.adaptEqual ? `eq${o.adaptEqual}` : ''}`);
+    if (o.ownWorld && o.deepWorlds <= 1) parts.push('own');
     if (o.deepReactions) parts.push(`rx${o.deepReactions}`);
     if (o.sellLookahead > 1) parts.push(`sell${o.sellLookahead}`);
     if (o.sellHoldCut) parts.push(`hold${o.sellHoldCut}`);
@@ -548,21 +578,30 @@ export class HeuristicAgent implements Agent {
         // deep with shared worlds (the coach): every sell in the same worlds, on the main-phase deep scale (rollout mean
         // + 5% of the 1-ply value), so a sell and any other move can be compared (src/ai/coach.ts). No tier sets both.
         const worlds = this.opts.deep > 0 && this.opts.deepWorlds > 1 ? makeWorlds(this.opts.deepWorlds, () => this.rand()) : null;
+        // ownWorld: the one rollout world from the bot's own stream, shared by the compared sells
+        const own = !worlds && this.opts.ownWorld && this.opts.deep > 0 ? makeWorlds(1, () => this.rand())[0] : undefined;
+        // adaptWorlds: the sells raced in the shared worlds, on the same scale as valueMain
+        const raced = worlds && this.opts.adaptWorlds && !this.opts.rolloutPool ? await this.raceSells(g, p, actions, options, worlds) : null;
         for (const uid of options) {
           const a: Action = { type: 'sell', uid };
           let v: number;
           const i = actions.findIndex((x) => x.type === 'sell' && x.uid === uid);
-          if (worlds) {
+          if (raced) {
+            const s = raced.opts.get(uid)!;
+            scoredSells.push(s);
+            if (!raced.live.has(uid)) continue;
+            v = s.v;
+          } else if (worlds) {
             const s = (await this.valueMain(g, p, actions, [i], worlds))[0];
             v = s.v;
             scoredSells.push(s);
           } else if (this.opts.sellHoldCut > 0) {
             // C.4: the seller's hand at the cut, valued by what it holds for the seller's own packages
             const leaf = (cg: Game) => (cg.s.winner === null ? this.opts.sellHoldCut * handHoldCredit(cg, p) : 0);
-            v = this.opts.deep > 0 ? await this.rolloutMove(g, p, a, undefined, leaf) : await this.simulate(g, p, a, leaf);
+            v = this.opts.deep > 0 ? await this.rolloutMove(g, p, a, own, leaf) : await this.simulate(g, p, a, leaf);
             scoredSells.push({ i, v });
           } else {
-            v = this.opts.deep > 0 ? await this.rollout(g, p, a) : await this.simulate(g, p, a);
+            v = this.opts.deep > 0 ? await this.rollout(g, p, a, own) : await this.simulate(g, p, a);
             scoredSells.push({ i, v });
           }
           vals.push({ uid, v });
@@ -630,8 +669,9 @@ export class HeuristicAgent implements Agent {
         for (const t of scored.filter((x) => actions[x.i].type === 'attack').slice(0, this.opts.deepAttacks)) if (!top.some((y) => y.i === t.i)) top.push(t);
       let bestDeep = -Infinity;
       deepScored = [];
-      // deepWorlds > 1: every candidate in the same worlds (common random numbers), as deepReaction does
-      const worlds = this.opts.deepWorlds > 1 ? makeWorlds(this.opts.deepWorlds, () => this.rand()) : null;
+      // deepWorlds > 1: every candidate in the same worlds (common random numbers), as deepReaction does; ownWorld: one
+      // world from the bot's own stream instead of the live random state
+      const worlds = this.opts.deepWorlds > 1 ? makeWorlds(this.opts.deepWorlds, () => this.rand()) : this.opts.ownWorld ? makeWorlds(1, () => this.rand()) : null;
       deepWorldList = worlds;
       // build groups once
       const groups = top.map((t) => ({ i: t.i, ply: t.v, group: isUnknownCall(g, actions[t.i]) ? unknownCalls.map((x) => x.a) : [actions[t.i]] }));
@@ -662,6 +702,32 @@ export class HeuristicAgent implements Agent {
           plyOf.set(c.i, c.ply);
           if (dv > bestDeep) { bestDeep = dv; bestI = c.i; bestV = dv; }
         }
+      } else if (worlds && worlds.length > 1 && this.opts.adaptWorlds) {
+        // adaptive worlds: world by world, only while the decision is close; the best candidate still in the running
+        const raced = await this.adaptivePlay(
+          groups.map((c) => c.ply * 0.05),
+          worlds,
+          async (ci, w) => {
+            const c = groups[ci];
+            let sum = 0;
+            const gs: number[] = [];
+            for (const a of c.group) {
+              sum += await this.rollout(g, p, a, w);
+              if (grading) gs.push(this.graded);
+            }
+            return [sum / c.group.length, meanOrNull(gs)];
+          },
+        );
+        deepWorldList = worlds.slice(0, raced.used);
+        groups.forEach((c, ci) => {
+          const vals = raced.vals[ci];
+          perWorld.set(c.i, vals);
+          if (grading) perWorldG.set(c.i, raced.graded[ci]);
+          const dv = vals.reduce((x, y) => x + y, 0) / vals.length + c.ply * 0.05;
+          deepScored!.push({ i: c.i, v: dv });
+          plyOf.set(c.i, c.ply);
+          if (raced.live.includes(ci) && dv > bestDeep) { bestDeep = dv; bestI = c.i; bestV = dv; }
+        });
       } else for (const c of groups) {
         let rv: number;
         if (worlds) {
@@ -738,6 +804,26 @@ export class HeuristicAgent implements Agent {
    * Call's −1.5 included, no noise; passing is the position's own evaluation). Used by the coach to score a move it did
    * not roll out, in the worlds of its own decision (src/ai/coach.ts), and by the sell comparison with shared worlds.
    */
+  private async raceSells(g: Game, p: PlayerId, actions: Action[], uids: number[], worlds: World[]): Promise<{ opts: Map<number, ScoredOption>; live: Set<number> }> {
+    // adaptWorlds: the sells of the sell comparison valued as valueMain values them (rollout mean + 5% of the 1-ply value),
+    // raced world by world (adaptivePlay)
+    const plies: number[] = [];
+    for (const uid of uids) plies.push(await this.simulate(g, p, { type: 'sell', uid }));
+    const off = plies.map((x) => x * 0.05);
+    const grading = !!this.opts.gradeWeights;
+    const raced = await this.adaptivePlay(off, worlds, async (c, w) => {
+      const v = await this.rollout(g, p, { type: 'sell', uid: uids[c] }, w);
+      return [v, grading ? this.graded : null];
+    });
+    const opts = new Map<number, ScoredOption>();
+    uids.forEach((uid, c) => {
+      const w = raced.vals[c];
+      const i = actions.findIndex((x) => x.type === 'sell' && x.uid === uid);
+      opts.set(uid, { i, v: w.reduce((x, y) => x + y, 0) / w.length + off[c], ply: plies[c], w, off: off[c], ...(grading ? { g: raced.graded[c] } : {}) });
+    });
+    return { opts, live: new Set(raced.live.map((c) => uids[c])) };
+  }
+
   async valueMain(g: Game, p: PlayerId, actions: Action[], idx: number[], worlds: World[]): Promise<ScoredOption[]> {
     const unknownCalls = actions.filter((a) => isUnknownCall(g, a));
     const out: ScoredOption[] = [];
@@ -935,6 +1021,38 @@ export class HeuristicAgent implements Agent {
       ...(this.opts.clampDeep ? { clampDeep: true } : {}),
       ...(this.opts.fastTricks ? { fastTricks: true } : {}),
     };
+  }
+
+  /**
+   * adaptWorlds: value candidates 0..n−1 world by world in `worlds` (`play(c, w)` = candidate c's value in world w before
+   * its offset `off[c]`, and its grade-scale value or null), playing the next world only for the candidates still in the
+   * running, by the rule in HeuristicOptions.adaptWorlds. Returns each candidate's values (one per world it was played in),
+   * their grade-scale values, the candidates still in the running (in order) and the worlds played.
+   */
+  private async adaptivePlay(
+    off: readonly number[],
+    worlds: readonly World[],
+    play: (c: number, w: World) => Promise<[number, number | null]>,
+  ): Promise<{ vals: number[][]; graded: number[][]; live: number[]; used: number }> {
+    const vals: number[][] = off.map(() => []);
+    const graded: number[][] = off.map(() => []);
+    let live = off.map((_, c) => c);
+    let used = 0;
+    for (const w of worlds) {
+      for (const c of live) {
+        const [v, gv] = await play(c, w);
+        vals[c].push(v);
+        if (gv !== null) graded[c].push(gv);
+      }
+      used++;
+      if (used === worlds.length) break;
+      const settled = adaptSettled(vals, off, live, used, this.opts.adaptMargin, this.opts.adaptEqual);
+      if (this.opts.adaptWorlds === 'decision') {
+        if (settled.length === live.length - 1) live = live.filter((c) => !settled.includes(c));
+      } else live = live.filter((c) => !settled.includes(c));
+      if (live.length <= 1) break;
+    }
+    return { vals, graded, live, used };
   }
 
   /**
@@ -1688,6 +1806,41 @@ export function compactScores(s: DecisionScores | null, d: Decision): ScoreRecor
   }
   if (s.worlds && s.worlds.length > 1) rec.nw = s.worlds.length;
   return rec;
+}
+
+/**
+ * adaptWorlds (HeuristicOptions): the candidates of `live` settled against the leader after k worlds. The leader is the
+ * first with the best mean over its first k values plus its offset; another is settled when it trails the leader by more
+ * than margin / √k, or (equal > 0, from 2 worlds on) when |gap| + 2 × the paired SE of the gap is under `equal`. Never
+ * the leader; in the order of `live`.
+ */
+export function adaptSettled(vals: readonly (readonly number[])[], off: readonly number[], live: readonly number[], k: number, margin: number, equal: number): number[] {
+  const mean = (c: number) => {
+    let s = 0;
+    for (let j = 0; j < k; j++) s += vals[c][j];
+    return s / k + off[c];
+  };
+  let lead = live[0];
+  let leadV = mean(lead);
+  for (const c of live) {
+    const v = mean(c);
+    if (v > leadV) {
+      leadV = v;
+      lead = c;
+    }
+  }
+  const thr = margin / Math.sqrt(k);
+  return live.filter((c) => {
+    if (c === lead) return false;
+    const gap = leadV - mean(c);
+    if (gap > thr) return true;
+    if (equal > 0 && k >= 2) {
+      const d: number[] = [];
+      for (let j = 0; j < k; j++) d.push(vals[lead][j] - vals[c][j]);
+      return Math.abs(gap) + 2 * standardError(d) < equal;
+    }
+    return false;
+  });
 }
 
 /** Standard error of the mean of xs (sample SD / √n); 0 for fewer than 2 values. */
