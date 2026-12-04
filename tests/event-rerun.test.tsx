@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { BUILTIN } from '../src/lib/browserLibrary';
 import type { LibraryDeck } from '../src/lib/library';
 import { isConstructedEvent } from '../src/lib/playFormat';
+import { dayTwoOf } from '../src/lib/twoDay';
 import { CURRENT_SIM_VERSION } from '../src/lib/playedRecord';
 import { TOURNEY_BOTS } from '../src/ai/tiers';
 import { parseRunParams } from '../src/ui/runParams';
@@ -34,14 +35,21 @@ describe('each recorded event opens with its own setup', () => {
     it(f, () => {
       const ev = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/tournaments', f), 'utf8')) as RecordedEvent & { manifest: { decks: { file: string }[] }; config: NonNullable<RecordedEvent['config']>; setup?: unknown };
       const r = eventRerun(ev, BUILTIN, NOW);
-      if (ev.setup || !isConstructedEvent(ev)) {
+      // a two-day Swiss event with nothing else arranged opens with its day 2 (eventRerun's linkedTwoDay; events 41 to 45,
+      // the first recorded, on 2026-12-04); any other setup does not
+      const day2 = ev.setup ? dayTwoOf(ev.setup) : null;
+      const plainTwoDay = !!day2 && Object.keys(ev.setup as object).every((k) => ['format', 'entrants', 'bestOf', 'rounds', 'top', 'day2'].includes(k)) && !(ev.setup as { entrants?: { copyOf?: string }[] }).entrants?.some((e) => e.copyOf);
+      if ((ev.setup && !plainTwoDay) || !isConstructedEvent(ev)) {
         expect(r.open).toBe(false);
         return;
       }
       if (!r.open) throw new Error(`${f} cannot be opened: ${r.why}`);
       const p = parseRunParams(new URLSearchParams(r.query), BOTS);
       expect(p.decks).toEqual(ev.manifest.decks.map((d) => d.file));
-      expect(p).toMatchObject({ field: 'custom', format: 'swiss', rounds: ev.config.rounds, top: ev.config.top, bestOf: ev.config.bestOf, bot: ev.config.bot, seed: ev.config.seed });
+      // a two-day event's config counts both days' rounds; its link carries day 1's and the day-2 rounds apart
+      const rounds = day2 ? (ev.setup as { rounds: number }).rounds : ev.config.rounds;
+      expect(p).toMatchObject({ field: 'custom', format: 'swiss', rounds, top: ev.config.top, bestOf: ev.config.bestOf, bot: ev.config.bot, seed: ev.config.seed });
+      if (day2) expect(p.day2).toEqual({ minPoints: day2.minPoints, rounds: day2.rounds });
     });
 });
 

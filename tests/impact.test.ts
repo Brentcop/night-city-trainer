@@ -15,13 +15,12 @@ import { deckImpactOf, GLOBAL_IMPACT } from '../src/lib/deckLab';
 import { deckFingerprint, listFingerprint } from '../src/engine/deck';
 import { Game } from '../src/engine/engine';
 import type { DeckList } from '../src/engine/types';
-import { loadLibrary } from '../scripts/lib-node';
+import { loadLibrary, readRuns } from '../scripts/lib-node';
 import { buildImpactData, IMPACT_DATA_FILE } from '../scripts/breed-data';
 import { IMPACT_DATA_DECIMALS, impactDataOf, impactDataText, impactDataWords, pooledOutsideLists, readImpactTables, type ImpactDataFile } from '../src/lib/breederImpact';
 import { emptyCardImpact } from '../src/lib/seasonImpact';
 import { emptyDeckImpact } from '../src/lib/seasonDeckImpact';
 import { SIM_VERSION } from '../src/lib/tournament';
-import { RATINGS } from '../src/data';
 import { Scripted } from './engine-helpers';
 
 const decks = (analysis as unknown as { decks: DeckReport[] }).decks;
@@ -81,9 +80,12 @@ describe('impact.json', () => {
     const traced = new Set(decks.map((r) => r.id));
     const missing = lib.filter((d) => !entries.some((e) => e.id === listFingerprint(d.deck)));
     expect(missing.filter((d) => traced.has(listFingerprint(d.deck))).map((d) => d.deck.name)).toEqual([]);
-    // a list the rating series has not played yet (one the weekly job has just added) has no entry either, and does not count here
-    const rated = new Set(RATINGS.decks.map((r) => r.name));
-    expect(missing.filter((d) => rated.has(d.deck.name)).length).toBeLessThan(lib.length / 10);
+    // a list the rating series has not traced yet has no entry either, and does not count here: one the weekly job or the
+    // owner has just added, even when a tournament has already rated it (events 31 to 50 rated 37 such lists on 2026-12-04,
+    // before the series played them). The series' runs of this simulator that carry their card impact are what the
+    // table is built from (CLAUDE.md "The card table"), so their lists must be in it.
+    const bySeries = new Set(readRuns().filter((r) => (r as { impact?: unknown }).impact && r.simVersion === SIM_VERSION).flatMap((r) => Object.values(r.decks as Record<string, { legends: string[]; main: string[] }>).map((d) => listFingerprint(d))));
+    expect(missing.filter((d) => bySeries.has(listFingerprint(d.deck))).length).toBeLessThan(lib.length / 10);
     for (const r of decks) if (r.id) expect(entries.find((e) => e.id === r.id)?.deck).toBe(r.deck);
   });
 

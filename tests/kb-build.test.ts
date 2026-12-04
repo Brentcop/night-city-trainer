@@ -636,6 +636,6 @@ describe('the real public sources', async () => {
     expect(full.report.dangling).toEqual([]);
     const fullIds = new Set(full.records.map((x) => x.id));
     for (const x of full.records) for (const l of x.links) expect(fullIds.has(l.to)).toBe(true);
-  });
+  }, 60_000); // builds both packs: 17 s alone on 2026-12-04, with 50 events recorded
 });
 

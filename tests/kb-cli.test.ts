@@ -312,7 +312,7 @@ describe('the local pack cache', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
     // two builds of the whole pack: about 2 s alone, but it passed the default 10 s once while the full suite ran beside it
-  }, 30_000);
+  }, 120_000); // the whole pack is built twice: 35 s alone on 2026-12-04, with 50 events recorded
 });
 
 describe('the script', () => {

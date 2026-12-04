@@ -205,8 +205,11 @@ describe('groups, parts and manifest', () => {
     }
     const m = siteManifest(files, (f) => `assets/${shardFileName(f)}`);
     // 20 parts since 2026-11-24 (3.2 kB): the card and package statistics became the Hard bot's on all 71 lists (REVIEW_2026-11-24
-    // B.2), and those late groups went from 2 parts to 9; a part adds about 160 characters
-    expect(JSON.stringify(m).length).toBeLessThan(4000);
+    // B.2), and those late groups went from 2 parts to 9; a part adds about 160 characters. 33 parts on 2026-12-04 (about
+    // 5.3 kB): the late matchup group and the words part (REVIEW_2026-12-03 A1), and events 31 to 50; raised from 4,000 to
+    // 8,000 characters then. What the manifest costs a visitor is held by the search chunk's gzip budget
+    // (SEARCH_CHUNK_BUDGET_KB, checked by the build: about 40 bytes of gzip a part).
+    expect(JSON.stringify(m).length).toBeLessThan(8000);
     // an edit to one part changes its name and the pack hash, not the others'
     const edited: SiteShardFile[] = files.map((f) => (f.name === 'events-1' ? { ...f, hash: 'ffffffffffffffff' } : f));
     const m2 = siteManifest(edited, (f) => `assets/${shardFileName(f)}`);

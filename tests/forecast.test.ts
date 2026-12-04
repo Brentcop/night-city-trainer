@@ -129,7 +129,9 @@ describe('the Swiss port replays the recorded events exactly', () => {
         expect(port.gwp[p]).toBe(ev.standings[i]!.gwp);
       });
       expect(computeStandings(st).map((s) => s.deck)).toEqual(ev.standings.map((s) => s.deck));
-      expect(port.order.slice(0, 8).map((p) => names[p])).toEqual(ev.seeds);
+      // the top-8 seeds; an event with no top cut (--top 0, events 31 to 35) records none
+      if (ev.config.top > 0) expect(port.order.slice(0, 8).map((p) => names[p])).toEqual(ev.seeds);
+      else expect(ev.seeds ?? []).toEqual([]);
     });
 });
 
