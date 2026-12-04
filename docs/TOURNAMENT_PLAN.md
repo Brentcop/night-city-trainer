@@ -6,15 +6,16 @@
 - **Full stats:** [RRG Dexter Midrange deck profile](#/deck?d=meta-rrg-dexter-midrange.txt) — lineage, finals per opponent, head-to-heads, forge history and the visual decklist.
 - **Power rating: 66% expected against the whole tournament field**, and 71% expected against the choom.gg meta decks (the same model); worst meta matchup: 62%.
 - **Why this one:** Highest power rating from 25 tournament events and 9 rating runs (82,071 games; its 90% range against the whole field is 65%–68%); 3 event titles, top 8 in 12 of 25. Chosen over 1 statistically tied deck (Collectors Campus Friendly #2: Smasher / V / Saburo (RRG)) for its record against the meta decks.
-- **Why (from 560 telemetry games):**
-  - **Seat:** in 560 games, this list won 77% on the play and 62% on the draw.
-  - **Cards most associated with wins:** Yorinobu Arasaka: Steel Dragon (+16 points, 95% range +7.3 to +24.2, drawn in 384 games), Animals Wrecker (+11 points, 95% range +2.2 to +20.0, drawn in 413 games), Detonate (+10 points, 95% range +1.9 to +19.3, drawn in 403 games). Games where each was drawn were won that many points more often than games where it was not, over 560 games; only cards whose range is above zero are named. This is an association, not proof of value: cards are drawn more in long games, and the bot sells what looks weak.
-  - **Usual Eddie fodder:** Detonate (sold in 95% of the 403 games it was drawn), Synapse Burnout (sold in 94% of the 402 games it was drawn), Peace Offering (sold in 87% of the 403 games it was drawn), Mantis Blades (sold in 81% of the 416 games it was drawn). These are the cards the bot sold most often.
-  - **Tempo check:** after its 4th turn, this list won 74% of the 303 games it was ahead on Gigs and 64% of the 214 games it was behind.
-  - **Overtime:** 33% of 560 games reached overtime, and this list won 64% of those (69% overall).
-  - **Mulligans:** the bot mulliganed in 19% of 560 games, and won 71% of those (69% overall).
-  - **First Legend flipped:** Saburo Arasaka: Stubborn Patriarch 72% (188 games) · Dexter DeShawn: Off the Grid 71% (187 games) · Adam Smasher: Ender of Legends 65% (184 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
-  - **Reactive Calls:** the bot made 20% of its Legend Calls during the rival's attack, over 560 games.
+- **Why (from 968 telemetry games):**
+  - **Seat:** in 968 games, this list won 77% on the play and 57% on the draw.
+  - **Cards most associated with wins:** Animals Wrecker (+14 points, 95% range +7.4 to +21.0, drawn in 704 games), Yorinobu Arasaka: Steel Dragon (+12 points, 95% range +5.0 to +18.4, drawn in 689 games). Games where each was drawn were won that many points more often than games where it was not, over 968 games; only cards whose range is above zero are named. This is an association, not proof of value: cards are drawn more in long games, and the bot sells what looks weak.
+  - **Cards most associated with losses:** Industrial Assembly (−7 points, 95% range −13.1 to −0.3, drawn in 318 games). Games where each was drawn were won that many points less often than games where it was not, over 968 games; only cards whose range is below zero are named. This is an association, not proof of value: cards are drawn more in long games, and the bot sells what looks weak.
+  - **Usual Eddie fodder:** Synapse Burnout (sold in 94% of the 681 games it was drawn), Detonate (sold in 94% of the 711 games it was drawn), Peace Offering (sold in 83% of the 713 games it was drawn), Mantis Blades (sold in 78% of the 699 games it was drawn). These are the cards the bot sold most often.
+  - **Tempo check:** after its 4th turn, this list won 76% of the 481 games it was ahead on Gigs and 59% of the 394 games it was behind.
+  - **Overtime:** 36% of 968 games reached overtime, and this list won 64% of those (67% overall).
+  - **Mulligans:** the bot mulliganed in 17% of 968 games, and won 68% of those (67% overall).
+  - **First Legend flipped:** Dexter DeShawn: Off the Grid 71% (335 games) · Adam Smasher: Ender of Legends 66% (311 games) · Saburo Arasaka: Stubborn Patriarch 62% (317 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
+  - **Reactive Calls:** the bot made 18% of its Legend Calls during the rival's attack, over 968 games.
 - **Ready-to-register list:** the list on the Decks page.
 - **Backup / sideboard partner:** [Collectors Campus Friendly #2: Smasher / V / Saburo (RRG)](#/deck?d=import-collectors-campus-friendly-2-smasher-v-saburo-rrg.txt) (control, expected 69% against the meta decks). Practise it second, in case the room skews hard against aggro decks.
 
@@ -65,7 +66,7 @@ The optimizer found no single-card change that clearly beats the stock list, so 
 
 ## Bo3 notes (tournament rules)
 - The **loser of each game chooses who goes first**. Use the seat column above. Across all sim games, going first won 56%; choom.gg's human games show 57% for going first.
-- Swiss rounds are 50 minutes for a Bo3. When time is called, each player gets one more turn, then the player with 7+ Gigs wins; otherwise the game is a draw. Average sim game length for this deck is 13.1 turns, so play at a steady pace.
+- Swiss rounds are 50 minutes for a Bo3. When time is called, each player gets one more turn, then the player with 7+ Gigs wins; otherwise the game is a draw. Average sim game length for this deck is 13.2 turns, so play at a steady pace.
 - The sideboard is exactly 7 cards. Build it for your worst matchups first. Then test the post-board list in the Matchup Lab.
 
 ## Practice schedule (7 days to Chicago)

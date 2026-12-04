@@ -61,7 +61,8 @@ export const pkgStatId = (pkgId: string, deckFile?: string): string => (deckFile
 // ---------------------------------------------------------------- wording (no locale, no clock)
 
 /** Fields keep 4 decimals, as the synergy report stores its rates (the text shows one decimal of a percentage). */
-const r4 = <T extends number | null | undefined>(x: T): T => (typeof x === 'number' ? (Math.round(x * 1e4) / 1e4) as T : x);
+// `+ 0` turns a −0 (Math.round of a tiny negative figure) into 0, which is what the pack's JSON cache reads back
+const r4 = <T extends number | null | undefined>(x: T): T => (typeof x === 'number' ? (Math.round(x * 1e4) / 1e4 + 0) as T : x);
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** "+4.2 points" / "-3.0 points" (a difference of two rates, in percentage points) */

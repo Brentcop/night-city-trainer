@@ -146,20 +146,26 @@ describe('insight lines: observations with their sample, never advice from an as
 
   it('the stored card sentences are the generator’s own words for the stored figures: only cards whose range is clear of zero', () => {
     const decks = (analysis as unknown as { decks: DeckReport[] }).decks;
+    // recomputed from the full report's figures, which the sentences were written from: the site copy rounds them to 5
+    // decimals, which can move a range's edge across a rounding boundary (−12.7 written, −12.8 from the rounded figures)
+    const full = new Map((JSON.parse(fs.readFileSync('reports/analysis-latest.json', 'utf8')) as { decks: DeckReport[] }).decks.map((d) => [d.deck, d]));
     const nan = (d: DeckReport): DeckReport => ({ ...d, cards: d.cards.map((c) => ({ ...c, iwd: c.iwd ?? Number.NaN, wrNotSeen: c.wrNotSeen ?? Number.NaN })) });
     const cards = (lines: string[]) => lines.filter((l) => l.startsWith('**Cards most associated'));
     for (const d of decks) {
-      expect(cards(d.insights), d.deck).toEqual(cards(insights(nan(d))));
+      const f = full.get(d.deck);
+      expect(f, d.deck).toBeDefined();
+      expect(cards(d.insights), d.deck).toEqual(cards(insights(nan(f!))));
       for (const l of cards(d.insights)) expect(l).toMatch(/95% range/);
     }
   });
 
   it('no stored report names a best or worst matchup any more: the site copy, every deck’s slice, the full report and the plan', () => {
     const decks = (analysis as unknown as { decks: DeckReport[] }).decks;
-    expect(decks).toHaveLength(71);
+    // every analysed list (71 on 2026-11-25, 122 since the run of 2026-12-04) has its slice
+    expect(decks.length).toBeGreaterThanOrEqual(71);
     const dir = 'src/data/analysis/decks';
     const parts = fs.readdirSync(dir);
-    expect(parts).toHaveLength(71);
+    expect(parts).toHaveLength(decks.length);
     const files = ['src/data/analysis.json', 'reports/analysis-latest.json', 'reports/analysis-latest.md', 'docs/TOURNAMENT_PLAN.md', 'src/content/tournamentPlan.ts', ...parts.map((f) => `${dir}/${f}`)];
     for (const f of files) expect(fs.readFileSync(f, 'utf8').includes('Best matchup'), f).toBe(false);
     // nothing else was lost with it: every deck keeps its other lines

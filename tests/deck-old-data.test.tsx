@@ -156,8 +156,8 @@ describe('the page, as recorded', () => {
     // the head-to-heads' own day: a new rating run moves it, so the test reads no fixed date
     expect(pairs.html).toMatch(/Hard bot · simulator v13 · \d{4}-\d{2}-\d{2}/);
     expect(text(open)).toMatch(/Best matchup .*\(estimate; raw .*from the current head-to-heads/);
-    // the seats come from the current telemetry, not the older finals
-    expect(text(open)).toMatch(/Going first \/ second .*560 games of telemetry across both seats/);
+    // the seats come from the current telemetry, not the older finals (a new telemetry run moves the count, so no fixed figure)
+    expect(text(open)).toMatch(/Going first \/ second .*\b[\d,]+ games of telemetry across both seats/);
     expect(open).toContain('Figures from older simulators are under History, at the end of this page.');
   });
 

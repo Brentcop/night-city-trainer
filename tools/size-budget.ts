@@ -136,9 +136,12 @@ export const KB_FIRST_SEARCH_BUDGET_KB = 450;
  * RAG_PLAN step 4.9). Raised from 13 to 14 on 2026-12-03 with the late matchup group: the chunk was 12,980 bytes, 20
  * under the old budget, and the change adds 478 (403 of code: the stand-in statistics in the index, reading them from
  * the `words` part, the matchup cue; 75 for two more parts in the manifest), 13,457 bytes in all, against the 145.9 kB
- * it takes off the first search. Each part file adds about 40 bytes here (its manifest entry).
+ * it takes off the first search. Each part file adds about 40 bytes here (its manifest entry). Raised from 14 to 15 on
+ * 2026-12-04 with the card statistics measured on all 122 lists: the late `cardstat`, `pkgstat` and `finding` groups grew
+ * by about 14 parts, and the chunk went from 13,457 to 14,006 bytes, all of it manifest entries for parts that load only
+ * when a question asks for them (the first search was 343.3 kB of its 450).
  */
-export const SEARCH_CHUNK_BUDGET_KB = 14;
+export const SEARCH_CHUNK_BUDGET_KB = 15;
 
 /** "kb-events-2-0123abcd.json" → { group: 'events', part: 2 }; null for any other name (an older shard name too). */
 export function kbPartName(file: string): { group: string; part: number } | null {
