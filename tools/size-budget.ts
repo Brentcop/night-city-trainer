@@ -35,7 +35,10 @@
 // owner asked for, then Season 4's eight bred decks) used the room of 2026-12-01 (each worker grew by about 10 kB:
 // game 321.8, coach 339.1, review 349.6, watch 327.7, bot 319.5, playout 319.2, recordReview 383.1 kB). 11 kB is room
 // for about 16 more rated decks; the lasting fix is to load the card table only where the coach or hard-v1 reads it.
-export const WORKER_BUDGET_KB: Readonly<Record<string, number>> = { game: 337, coach: 352, review: 357, watch: 342, bot: 337, playout: 337, recordReview: 396 };
+// All raised by 11 kB again on 2026-12-03 with the site search's budget (the owner: "Fix the limit again for us to allow
+// for those additional decks"; REVIEW_2026-12-03 A1): five decks imported that day wait for their ratings (about
+// 3.3 kB a worker), which left the review worker room for about six more, not a weekly run's 16.
+export const WORKER_BUDGET_KB: Readonly<Record<string, number>> = { game: 348, coach: 363, review: 368, watch: 353, bot: 348, playout: 348, recordReview: 407 };
 
 /** "game.worker-CqcC5VWM.js" → "game"; null for a file that is not a worker bundle. */
 export function workerName(file: string): string | null {
