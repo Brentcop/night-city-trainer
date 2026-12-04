@@ -13,6 +13,9 @@ import { entrantBase, type EventSetup } from '../src/lib/eventFormats';
 import { isConstructedEvent } from '../src/lib/playFormat';
 import type { ListGate } from '../src/lib/ratingGames';
 import type { GameCache } from './game-cache';
+import { workerSource } from './worker-bundle';
+
+export { workerSource } from './worker-bundle';
 
 // ================================================================ deck library
 
@@ -305,8 +308,6 @@ export function workerPool<J, R>(source: URL | (() => Worker), size: number, o: 
   };
 }
 
-const GAME_WORKER = new URL('./worker-boot.mjs', import.meta.url);
-
 /** Thrown by runJobs when games threw: their results would otherwise count as ties and drag every deck toward 50%. */
 export class GameErrors extends Error {
   constructor(
@@ -336,7 +337,7 @@ let sharedGamePool: Pool<MatchJob, MatchResult> | null = null;
  * next batch, as a per-batch pool would have been.
  */
 export function gamePool(threads: number): Pool<MatchJob, MatchResult> {
-  if (!sharedGamePool || sharedGamePool.failed) sharedGamePool = workerPool<MatchJob, MatchResult>(GAME_WORKER, threads, { unrefIdle: true });
+  if (!sharedGamePool || sharedGamePool.failed) sharedGamePool = workerPool<MatchJob, MatchResult>(workerSource('worker'), threads, { unrefIdle: true });
   else sharedGamePool.grow(threads);
   return sharedGamePool;
 }

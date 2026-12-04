@@ -24,7 +24,7 @@ import { PACK_CONTENTS } from '../src/content/sealed/packContents';
 import { validateDeck } from '../src/engine/deck';
 import { openSixPack, poolIds } from '../src/lib/sealedPools';
 import { SIM_VERSION } from '../src/lib/tournament';
-import { cli, int, oneOf, Refusal, runMain, str, workerPool } from './lib-node';
+import { cli, int, oneOf, Refusal, runMain, str, workerPool, workerSource } from './lib-node';
 import type { SealedJob, SealedResult } from './sealed-worker';
 
 const COLORS: readonly Color[] = ['Red', 'Blue', 'Green', 'Yellow'];
@@ -262,7 +262,7 @@ async function main() {
   } catch {
     /* not allowed here: run at the usual priority */
   }
-  const pool = workerPool<SealedJob, SealedResult>(new URL('./sealed-boot.mjs', import.meta.url), V.threads);
+  const pool = workerPool<SealedJob, SealedResult>(workerSource('sealed-worker'), V.threads);
   const play = async (base: number, make: (r: Rng, seed: number) => DeckList): Promise<Row[]> => {
     const r: Rng = { rng: base };
     const out: Row[] = [];

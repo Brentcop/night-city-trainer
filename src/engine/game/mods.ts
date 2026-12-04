@@ -1,6 +1,7 @@
 // Modifiers (Mod, a discriminated union in ../types.ts) and the stats they change: power and keywords.
 import type { Game } from '../engine';
 import type { CardInst, Keyword, ModDuration, ModKind, ModOf, ModUntil, NewMod, PlayerId } from '../types';
+import { defsWithHook, hookInGame } from './hooks';
 
 /**
  * The duration fields of a new mod, in the order mods have always been written (`until`, then `untilPlayer`, even when
@@ -52,9 +53,12 @@ export function rawPower(game: Game, x: number | CardInst): number {
   let p = d.power ?? 0;
   for (const gu of c.gear) p += game.def(gu).power ?? 0;
   for (const m of game.s.mods) if (m.kind === 'power' && m.target === c.uid) p += m.amount ?? 0;
-  if (c.zone === 'field' || c.zone === 'legends') {
-    // every active source in sources()'s order, without building the list (most cards have no power hook)
+  if ((c.zone === 'field' || c.zone === 'legends') && hookInGame(game, 'power')) {
+    // every active source in sources()'s order, without building the list; most games have no card with a power hook
+    // (game/hooks.ts), and the walk asks only the cards that have one
+    const defs = defsWithHook('power');
     game.eachSource((self, host) => {
+      if (!defs.has(self.defId)) return;
       const fn = game.script(self).power;
       if (fn) p += fn(game, self, host, c);
     });
@@ -71,7 +75,10 @@ export function hasKw(game: Game, x: number | CardInst, kw: Keyword): boolean {
   if (game.def(c).keywords.includes(kw)) return true;
   for (const gu of c.gear) if (game.def(gu).keywords.includes(kw)) return true;
   if (game.s.mods.some((m) => m.kind === 'keyword' && m.target === c.uid && m.value === kw)) return true;
+  if (!hookInGame(game, 'keywords')) return false;
+  const defs = defsWithHook('keywords');
   return game.eachSource((self, host) => {
+    if (!defs.has(self.defId)) return false;
     const fn = game.script(self).keywords;
     return !!fn && fn(game, self, host, c).includes(kw);
   });

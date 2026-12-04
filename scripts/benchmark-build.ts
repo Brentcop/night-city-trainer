@@ -11,7 +11,7 @@
 // stored as the game's seed, decks and the answers given before it, so the file stays small and is rebuilt by replay.
 import fs from 'node:fs';
 import path from 'node:path';
-import { cli, int, oneOf, str, bool, threadsOpt, loadLibrary, workerPool, runMain, Refusal } from './lib-node';
+import { cli, int, oneOf, str, bool, threadsOpt, loadLibrary, workerPool, workerSource, runMain, Refusal } from './lib-node';
 import { BENCH_KINDS, BENCH_STAGES, encodeAnswers, groupReps, worldRandom, type BenchKind, type BenchSuite, type GameRef, type PositionMeta, type SuiteGame, type SuitePosition } from '../src/ai/benchmark';
 import { makeWorlds } from '../src/ai/playOut';
 import { contenders, packOutcomes, positionStats, BEST_Z } from '../src/lib/benchmarkStats';
@@ -42,8 +42,6 @@ const CHUNK = 25;
 const CONTENDER_Z = 3;
 const CONTENDERS = 4;
 
-const BOOT = new URL('./benchmark-boot.mjs', import.meta.url);
-
 runMain(async () => {
   if (fs.existsSync(V.out) && !V.force) throw new Refusal(`${V.out} exists; pass --force to rebuild it (positions and labels change).`);
   if (V['max-worlds'] < V.worlds) throw new Refusal('--max-worlds must be at least --worlds');
@@ -52,7 +50,7 @@ runMain(async () => {
   const field = V.decks === 'meta' ? lib.filter((d) => d.kind === 'meta') : V.decks === 'all' ? lib : lib.filter((d) => base(d.file).startsWith(V.decks));
   if (field.length < 2) throw new Refusal(`--decks ${V.decks} matches ${field.length} decks; at least 2 are needed`);
 
-  const pool = workerPool<BenchJob, BenchResult>(BOOT, V.threads);
+  const pool = workerPool<BenchJob, BenchResult>(workerSource('benchmark-worker'), V.threads);
   const t0 = Date.now();
   const fail = (r: BenchResult) => {
     if (r.type === 'error') throw new Error(r.error);

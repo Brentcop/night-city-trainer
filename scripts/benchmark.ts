@@ -12,7 +12,7 @@
 //   without --force). Nothing else is written.
 import fs from 'node:fs';
 import path from 'node:path';
-import { cli, int, str, bool, threadsOpt, workerPool, runMain, Refusal, ArgError } from './lib-node';
+import { cli, int, str, bool, threadsOpt, workerPool, workerSource, runMain, Refusal, ArgError } from './lib-node';
 import { BENCH_KINDS, BENCH_STAGES, positionOutcomes, suiteRef, type BenchSuite, type SuitePosition } from '../src/ai/benchmark';
 import { positionStats, regretDifference, summarizeRegret, type PickRow, type PositionStat } from '../src/lib/benchmarkStats';
 import { TIER_SPECS, type AgentSpec } from './agent-spec';
@@ -62,7 +62,6 @@ try {
   process.exit(2);
 }
 
-const BOOT = new URL('./benchmark-boot.mjs', import.meta.url);
 const pp = (x: number) => (Number.isFinite(x) ? (100 * x).toFixed(1) : '–');
 
 /** A bot's regret at one position: the picked option's group, its regret and whether it is among the best. */
@@ -89,7 +88,7 @@ runMain(async () => {
   }
   const stats = suite.positions.map((p) => positionStats(positionOutcomes(p), suite.oracle.bestZ));
   const refs = suite.positions.map((p) => suiteRef(suite, p));
-  const pool = workerPool<BenchJob, BenchResult>(BOOT, V.threads);
+  const pool = workerPool<BenchJob, BenchResult>(workerSource('benchmark-worker'), V.threads);
   const results: { bot: BenchBot; rows: PickRow[]; picks: number[][]; ms: number[] }[] = [];
   try {
     for (const bot of bots) {

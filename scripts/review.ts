@@ -13,7 +13,7 @@
 // ratings per bot, src/lib/gameReview.ts); for an exported game also data/reviews/<name>.game.json (its Game review).
 // Games whose review threw are kept in the JSON with their error, left out of the aggregates, and make the exit code 1.
 import fs from 'node:fs';
-import { bool, cli, forEachRecordedGame, int, loadLibrary, num, oneOf, runMain, str, threadsOpt, TIER_BOTS, workerPool } from './lib-node';
+import { bool, cli, forEachRecordedGame, int, loadLibrary, num, oneOf, runMain, str, threadsOpt, TIER_BOTS, workerPool, workerSource } from './lib-node';
 import { gameDeck } from '../src/lib/tournament';
 import { BLUNDER, NOISE, ReplayDiverged, type DecisionReview, type GameReview } from '../src/ai/reviewer';
 import { tierLabel } from '../src/ai/tiers';
@@ -155,7 +155,7 @@ interface Done {
 }
 async function run(): Promise<Done[]> {
   // shared pool: a crashed worker is replaced and its game retried once; a game that keeps crashing aborts the run
-  const pool = workerPool<ReviewJob, Done>(new URL('./review-boot.mjs', import.meta.url), Math.min(THREADS, jobs.length));
+  const pool = workerPool<ReviewJob, Done>(workerSource('review-worker'), Math.min(THREADS, jobs.length));
   const t0 = Date.now();
   let done = 0;
   try {

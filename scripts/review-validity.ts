@@ -19,7 +19,7 @@
 // Each step writes its JSON into DIR and reads the earlier ones from it (nothing is written outside DIR).
 import fs from 'node:fs';
 import path from 'node:path';
-import { cli, int, loadLibrary, runMain, str, threadsOpt, workerPool } from './lib-node';
+import { cli, int, loadLibrary, runMain, str, threadsOpt, workerPool, workerSource } from './lib-node';
 import { gameDeck } from '../src/lib/tournament';
 import { clampPlayOut, DECIDED_EVAL, DEFAULT_WEIGHTS } from '../src/ai/eval';
 import { CAP } from '../src/ai/reviewer';
@@ -88,7 +88,7 @@ const f2 = (x: number) => (Number.isFinite(x) ? x.toFixed(2) : '—');
 const f1 = (x: number) => (Number.isFinite(x) ? x.toFixed(1) : '—');
 
 function pool<J extends ValidityJob>(jobs: J[], label: string): Promise<ValidityResult[]> {
-  const wp = workerPool<J, ValidityResult>(new URL('./review-validity-boot.mjs', import.meta.url), Math.min(V.threads, jobs.length));
+  const wp = workerPool<J, ValidityResult>(workerSource('review-validity-worker'), Math.min(V.threads, jobs.length));
   let done = 0;
   const t0 = Date.now();
   return Promise.all(

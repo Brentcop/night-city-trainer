@@ -71,7 +71,7 @@
 // Outputs: public/tournaments/event-<n>.json (the one copy: the site fetches it and the scripts read it) and the index src/data/tournaments.json.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ARCHIVED_EVENTS_DIR, ArgError, bool, cli, EVENTS_DIR, existing, int, loadLibrary, many, maxEventId, oneOf, readEvents, resolveDeck, str, threadsOpt, TIER_BOTS, workerPool, writeJsonStamped } from './lib-node';
+import { ARCHIVED_EVENTS_DIR, ArgError, bool, cli, EVENTS_DIR, existing, int, loadLibrary, many, maxEventId, oneOf, readEvents, resolveDeck, str, threadsOpt, TIER_BOTS, workerPool, workerSource, writeJsonStamped } from './lib-node';
 import { cutSize, formatLabel, runTournament, type BestOf, type BotLevel, type EventFormat, type Game1Rule, type NextRule, type PlayGame, type TourneyEvent } from '../src/lib/tournament';
 import type { MatchJob, MatchResult } from './worker';
 import { buildH2H } from './build-h2h';
@@ -264,7 +264,7 @@ if (built.sameList.length) console.log(`${leftOutLine(built.sameList)} (Pass --a
 // ---------------------------------------------------------------- games: the shared worker pool, one game per message
 class GameError extends Error {}
 function nodePool(size: number) {
-  const pool = workerPool<MatchJob, MatchResult>(new URL('./worker-boot.mjs', import.meta.url), size);
+  const pool = workerPool<MatchJob, MatchResult>(workerSource('worker'), size);
   let done = 0;
   const play: PlayGame = (job) =>
     pool.run({ ...job, bot: job.bot }).then((r) => {

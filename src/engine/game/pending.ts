@@ -5,6 +5,7 @@ import type { Game } from '../engine';
 import { CARD_BY_ID } from '../cards';
 import { SCRIPTS } from '../scripts';
 import { modDuration } from './mods';
+import { triggerInGame } from './hooks';
 import type { CardInst, EventMap, EventName, ModOf, ModUntil, Opt, PlayerId } from '../types';
 
 /** An effect waiting to resolve (10.12). */
@@ -68,6 +69,7 @@ export function emit<K extends EventName>(game: Game, name: K, ev: EventMap[K]) 
       probe: (cg) => resolve(cg, structuredClone(ev)),
     });
   }
+  if (!triggerInGame(game, name)) return; // no card of the game triggers on it (game/hooks.ts)
   for (const src of game.sources()) {
     const fn = game.script(src.self).on?.[name] as any;
     if (fn) {

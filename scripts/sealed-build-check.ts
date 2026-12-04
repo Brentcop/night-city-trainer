@@ -34,7 +34,7 @@ import { splitTeam, type TeamPlan } from '../src/lib/sealedBuild';
 import { chromingUpPool, openChromingUp, openKit, openSixPack, openTeamPool, type SealedFormat, type SealedPool } from '../src/lib/sealedPools';
 import { SIM_VERSION } from '../src/lib/tournament';
 import { ARMS, blankEddiesOf } from './sealed-baselines';
-import { bool, cli, int, oneOf, Refusal, runMain, str, workerPool } from './lib-node';
+import { bool, cli, int, oneOf, Refusal, runMain, str, workerPool, workerSource } from './lib-node';
 import type { SealedJob, SealedResult } from './sealed-worker';
 
 const VERSUS = Object.keys(ARMS).filter((a) => a !== 'builder');
@@ -71,7 +71,7 @@ runMain(async () => {
   } catch {
     /* not allowed here: run at the usual priority */
   }
-  const pool = workerPool<SealedJob, SealedResult>(new URL('./sealed-boot.mjs', import.meta.url), V.threads);
+  const pool = workerPool<SealedJob, SealedResult>(workerSource('sealed-worker'), V.threads);
   const t0 = Date.now();
   let games = 0;
   let turns = 0;

@@ -228,7 +228,8 @@ function mkAgent(kind: string, seed: number): Agent {
   return makeTierBot('medium', seed);
 }
 
-parentPort?.on('message', async (job: MatchJob) => {
+/** Play one job; a game that throws is a result with `error` (never a tie). The worker thread plays each message with it. */
+export async function playJob(job: MatchJob): Promise<MatchResult> {
   let r: MatchResult;
   try {
     const A0 = job.agentA ? fromSpec(job.agentA, job.seed) : mkAgent(job.bot, job.seed);
@@ -305,5 +306,9 @@ parentPort?.on('message', async (job: MatchJob) => {
     // an exception is an error, never a result: callers report it and leave the game out of every tally
     r = { a: job.a.name, b: job.b.name, seed: job.seed, first: job.first, winner: null, reason: 'error', turns: 0, overtime: false, gigs: [0, 0], error: String(e?.stack ?? e) };
   }
-  parentPort!.postMessage(r);
+  return r;
+}
+
+parentPort?.on('message', async (job: MatchJob) => {
+  parentPort!.postMessage(await playJob(job));
 });

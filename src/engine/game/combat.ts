@@ -2,6 +2,7 @@
 // effect steals share stealUpTo).
 import { other } from './common';
 import type { Game } from '../engine';
+import { hookInGame } from './hooks';
 import { noteTurnEvent } from './history';
 import type { AttackTargetRef, CardInst, Gig, Mod, PlayerId, Reaction } from '../types';
 
@@ -14,6 +15,7 @@ export function canAttackAtAll(game: Game, c: CardInst): boolean {
 
 /** Does an attack restriction forbid `c` from attacking target `t` (null: from attacking at all)? (9.21.3) */
 export function attackBanned(game: Game, c: CardInst, t: AttackTargetRef | null): boolean {
+  if (!hookInGame(game, 'attackBan')) return false; // no card of the game has one (game/hooks.ts)
   for (const src of game.sources()) {
     const fn = game.script(src.self).attackBan;
     if (fn && fn(game, src.self, src.host, c, t)) return true;
@@ -61,6 +63,7 @@ export function attackTargets(game: Game, c: CardInst): AttackTargetRef[] {
 /** May `c` attack this Unit target while it is ready (an "attack ready Units" permission or a card's attackAllow)? */
 export function mayAttackReady(game: Game, c: CardInst, t: AttackTargetRef): boolean {
   if (game.hasMod('attackReady', c.uid)) return true;
+  if (!hookInGame(game, 'attackAllow')) return false;
   for (const src of game.sources()) {
     const fn = game.script(src.self).attackAllow;
     if (fn && fn(game, src.self, src.host, c, t)) return true;

@@ -41,7 +41,7 @@
 // run under another run id); 2 a bad command line.
 import fs from 'node:fs';
 import path from 'node:path';
-import { workerPool } from './lib-node';
+import { workerPool, workerSource } from './lib-node';
 import { EXIT, seriesCommand, type SeriesIO } from './series-run';
 import type { MatchJob, MatchResult } from './worker';
 import { playWatchGame, WatchRefused } from '../src/lib/watchGame';
@@ -61,7 +61,7 @@ const io: SeriesIO = {
   append: (f, t) => fs.appendFileSync(f, t),
   now: () => Date.now(),
   play: async (jobs, threads) => {
-    pool ??= workerPool<MatchJob, MatchResult>(new URL('./worker-boot.mjs', import.meta.url), threads);
+    pool ??= workerPool<MatchJob, MatchResult>(workerSource('worker'), threads);
     const p = pool;
     // trace: the game's summaries for the card impact (observe-only: the same game with or without it)
     const results = await Promise.all(jobs.map((j) => p.run({ a: j.decks[0], b: j.decks[1], seed: j.seed, first: j.first, bot: 'hard', ...(j.trace ? { trace: true } : {}) })));

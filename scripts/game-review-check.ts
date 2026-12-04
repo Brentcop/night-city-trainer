@@ -14,7 +14,7 @@
 // --out writes the reviews as JSON into DIR (nothing is written otherwise).
 import fs from 'node:fs';
 import path from 'node:path';
-import { cli, int, loadLibrary, runMain, str, threadsOpt, workerPool } from './lib-node';
+import { cli, int, loadLibrary, runMain, str, threadsOpt, workerPool, workerSource } from './lib-node';
 import { gameDeck } from '../src/lib/tournament';
 import { Game } from '../src/engine/engine';
 import { makeTierBot } from '../src/ai/tiers';
@@ -75,7 +75,7 @@ async function main() {
   const games: { id: string; spec: PracticeReviewSpec }[] = [];
   for (let k = 0; k < V.games; k++) games.push(await playOne(k));
   console.log(`${games.length} Medium-vs-Hard games played; reviewing each twice (${V.rollouts} play-outs per candidate, ${V.threads} threads)`);
-  const pool = workerPool<ReviewJob, { id: string; game?: GameReviewRecord; ms?: number; error?: string }>(new URL('./review-boot.mjs', import.meta.url), Math.min(V.threads, games.length * 2));
+  const pool = workerPool<ReviewJob, { id: string; game?: GameReviewRecord; ms?: number; error?: string }>(workerSource('review-worker'), Math.min(V.threads, games.length * 2));
   const made = new Date().toISOString();
   const job = (g: (typeof games)[number], oracleSeed: number | undefined, tag: string): ReviewJob => ({
     id: `${g.id}-${tag}`,

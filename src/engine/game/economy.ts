@@ -1,5 +1,6 @@
 // Costs and payment: play costs after modifiers, payment sources, paying (automatic or chosen), the Call cost.
 import type { Game } from '../engine';
+import { hookInGame } from './hooks';
 import type { CardInst, CostModFilter, Opt, PlayerId } from '../types';
 
 /** Player-level 'costMod' mods store a plain-data filter (CostModFilter), so game state stays cloneable. */
@@ -23,10 +24,11 @@ export function playCost(game: Game, uid: number, p: PlayerId, kind: 'play' | 'g
   const alt = sc.altCost?.(game, c, p);
   if (alt !== null && alt !== undefined) base = alt;
   let delta = sc.selfCost ? sc.selfCost(game, c, p) : 0;
-  for (const src of game.sources()) {
-    const fn = game.script(src.self).costMod;
-    if (fn) delta += fn(game, src.self, src.host, c, p, kind);
-  }
+  if (hookInGame(game, 'costMod'))
+    for (const src of game.sources()) {
+      const fn = game.script(src.self).costMod;
+      if (fn) delta += fn(game, src.self, src.host, c, p, kind);
+    }
   for (const m of game.playerMods('costMod', p)) {
     if (costModMatches(game, m.value, c, kind)) delta += m.amount ?? 0;
   }
