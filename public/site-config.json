@@ -199,6 +199,10 @@
       {
         "id": "topDecks",
         "hidden": false
+      },
+      {
+        "id": "latestEvents",
+        "hidden": false
       }
     ],
     "featuredDeck": "",

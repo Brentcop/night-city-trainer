@@ -74,7 +74,7 @@ cyberpunk-tcg-sim.online (paste links, run `tools/import_decks.py` for the pages
 | `banner.start` | `""` | Show from this date; empty: no start. |
 | `banner.end` | `""` | Show until this date; empty: no end. |
 | `banner.dismissible` | `true` | Visitors can close it. A closed banner stays closed in that browser until its text changes. |
-| `home.sections` | `nextEvent`, `featuredDeck`, `quickActions`, `featuredEvent`, `topDecks`, all shown | Home's sections in order, each `{ id, hidden }`. The quick links (Learn to play, Practice, Browse decks, Tournaments) each show only while their page is on. |
+| `home.sections` | `nextEvent`, `featuredDeck`, `quickActions`, `featuredEvent`, `topDecks`, `latestEvents`, all shown | Home's sections in order, each `{ id, hidden }`; a section the file does not name is added at the end, shown. The quick links (Learn to play, Practice, Browse decks, Tournaments) each show only while their page is on. `latestEvents` lists the five newest constructed events (number, day recorded, format, entrants, champion linked to its deck), loaded with the event index after the first paint, and shows only while the Tournaments page is on. |
 | `home.featuredDeck` | `""` | A library deck file (e.g. `meta-rrg-dexter-midrange.txt`) to feature; empty: the generated recommendation. |
 | `home.featuredEvent` | `""` | A recorded event id to feature on Home; empty: none. |
 | `home.nextEvent.name` | `"Edgerunner Open Regional — Chicago"` | The next event bar. Max 100. |

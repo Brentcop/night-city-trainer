@@ -211,7 +211,7 @@ export const PAGE_FEATURES: Readonly<Record<string, readonly FeatureName[]>> = {
 
 // ---------------------------------------------------------------- other option lists
 
-export const HOME_SECTIONS = ['nextEvent', 'featuredDeck', 'quickActions', 'featuredEvent', 'topDecks'] as const;
+export const HOME_SECTIONS = ['nextEvent', 'featuredDeck', 'quickActions', 'featuredEvent', 'topDecks', 'latestEvents'] as const;
 export type HomeSectionId = (typeof HOME_SECTIONS)[number];
 export const HOME_SECTION_LABEL: Record<HomeSectionId, string> = {
   nextEvent: 'Next event bar',
@@ -219,6 +219,7 @@ export const HOME_SECTION_LABEL: Record<HomeSectionId, string> = {
   quickActions: 'Quick links (Learn to play, Practice, Browse decks, Tournaments)',
   featuredEvent: 'Featured event (shows only when one is set)',
   topDecks: 'Top 5 decks',
+  latestEvents: 'Latest events (the five newest constructed events)',
 };
 /** The bot tiers (src/ai/tiers.ts `Tier`, repeated here so this module stays out of the bot code). */
 export const TIER_KEYS = ['easy', 'medium', 'hard'] as const;

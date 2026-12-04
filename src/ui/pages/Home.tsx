@@ -14,7 +14,9 @@ import { bredInfo, currentFigures, deckStats, pct } from '../../lib/deckStats';
 import { stamp, stampOld, stampWords } from '../../lib/dataStamp';
 import { leadExpected, leadPct, NOT_RATED, swissWords } from '../../lib/deckLead';
 import { finalsGamesWords, isHistorical, ordinal, tileRecord } from '../../lib/playedRecord';
-import { playFormatLabel } from '../../lib/playFormat';
+import { isConstructedEvent, playFormatLabel } from '../../lib/playFormat';
+import { entrantDeckName } from '../../lib/entrants';
+import { RecordedAt } from '../components/RecordedAt';
 import { DeckTile, LegendStrip, OriginBadge, ColorPips } from '../components/DeckIdentity';
 import { leadOf, recordedRow } from '../components/TierBadges';
 import { ok, profileHref, StatTile, WrBar } from '../components/DeckStats';
@@ -180,12 +182,23 @@ export function RecommendedHeroView({ d, backup, lib, rep, own }: { d: LibraryDe
   );
 }
 
+type IndexModule = typeof import('../../data/tournamentIndex');
+let indexLoad: Promise<IndexModule> | null = null;
+/** The event index (tournaments.json), loaded once on first use; kept out of the entry chunk. Rejects if its chunk could not be fetched. */
+function loadTournamentIndex(): Promise<IndexModule> {
+  indexLoad ??= import('../../data/tournamentIndex').catch((e: unknown) => {
+    indexLoad = null; // let a later visit try again
+    throw e;
+  });
+  return indexLoad;
+}
+
 /** The featured event (home.featuredEvent): its number, date and champion from the event index, loaded on demand. */
 function FeaturedEvent({ id }: { id: string }) {
   const [ev, setEv] = useState<{ id: string; date?: string; champion?: string | null; format?: string | null } | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
-    import('../../data/tournamentIndex')
+    loadTournamentIndex()
       .then((m) => {
         const e = m.TOURNAMENT_INDEX.events.find((x) => String(x.id) === id);
         if (live) setEv(e ? { id, date: e.date, champion: e.champion, format: playFormatLabel(e) } : null);
@@ -209,6 +222,98 @@ function FeaturedEvent({ id }: { id: string }) {
           {[ev.date ? `Played ${ev.date.slice(0, 10)}` : '', ev.format ?? '', ev.champion ? `Champion: ${ev.champion}` : ''].filter(Boolean).join(' · ')}
         </p>
       )}
+    </div>
+  );
+}
+
+/** How many events "Latest events" lists. */
+export const LATEST_EVENTS = 5;
+
+/** The part of an event index row "Latest events" reads. */
+export interface LatestEventRow {
+  id: number;
+  date: string;
+  simVersion?: number;
+  format?: string;
+  entrants?: number;
+  champion: string | null;
+  playFormat?: string;
+}
+
+/** The newest `n` constructed events of the index, newest first (by recorded date, then id). */
+export function latestEvents<T extends LatestEventRow>(events: readonly T[], n = LATEST_EVENTS): T[] {
+  const t = (e: T) => {
+    const v = Date.parse(e.date);
+    return Number.isNaN(v) ? -Infinity : v;
+  };
+  return events
+    .filter(isConstructedEvent)
+    .sort((a, b) => t(b) - t(a) || b.id - a.id)
+    .slice(0, n);
+}
+
+/** The rows of "Latest events"; `lib` gives the champions' deck pages (a copy entry "X #2" links to X's). */
+export function LatestEventsView({ events, lib }: { events: readonly LatestEventRow[]; lib: readonly LibraryDeck[] }) {
+  if (events.length === 0) return null;
+  const files = new Map(lib.map((d) => [d.deck.name, d.file] as const));
+  const isDeck = (name: string) => files.has(name);
+  return (
+    <ol style={{ listStyle: 'none', padding: 0, margin: '8px 0 0', display: 'grid', gap: 10 }}>
+      {events.map((e) => {
+        const base = e.champion ? entrantDeckName(null, e.champion, isDeck) : null;
+        const file = base ? files.get(base) : undefined;
+        const facts = [e.format ?? '', typeof e.entrants === 'number' ? `${e.entrants} entrants` : ''].filter(Boolean).join(' · ');
+        return (
+          <li key={e.id} style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+            <div>
+              <a href={`#/tournaments?e=${encodeURIComponent(String(e.id))}`}>
+                <b>Event {e.id}</b>
+              </a>
+              <RecordedAt iso={e.date} compact prefix={<span className="small muted"> · recorded </span>} className="small muted" />
+              {isHistorical(e.simVersion) && <span className="small muted"> · older simulator</span>}
+            </div>
+            {facts && <div className="small muted">{facts}</div>}
+            {e.champion && (
+              <div className="small">
+                Champion:{' '}
+                {file ? (
+                  <a href={profileHref(file)} title={base !== e.champion ? `An entry of ${base}` : undefined}>
+                    {e.champion}
+                  </a>
+                ) : (
+                  e.champion
+                )}
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Home's "Latest events": the newest constructed events from the event index, loaded on demand (nothing if it fails). */
+function LatestEvents({ lib }: { lib: readonly LibraryDeck[] }) {
+  const [events, setEvents] = useState<LatestEventRow[] | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    loadTournamentIndex()
+      .then((m) => live && setEvents(latestEvents(m.TOURNAMENT_INDEX.events as unknown as LatestEventRow[])))
+      .catch(() => live && setEvents(null));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (events === null || events?.length === 0) return null;
+  return (
+    <div className="panel flair">
+      <div className="spread" style={{ padding: 0, flexWrap: 'wrap' }}>
+        <h2 style={{ margin: 0 }}>Latest events</h2>
+        <a className="small" href="#/tournaments">
+          See all →
+        </a>
+      </div>
+      {events === undefined ? <p className="small muted" style={{ marginBottom: 0 }}>Loading…</p> : <LatestEventsView events={events} lib={lib} />}
     </div>
   );
 }
@@ -277,6 +382,7 @@ export function Home() {
         </div>
       </div>
     ),
+    latestEvents: pageOn(cfg, 'tournaments') ? <LatestEvents lib={lib} /> : null,
   };
   return (
     <div className="grid">
