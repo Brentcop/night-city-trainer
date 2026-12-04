@@ -9,6 +9,7 @@ import type { LibraryDeck } from '../src/lib/library';
 import type { DeckList } from '../src/engine/types';
 import { distinctLists, type SameList } from '../src/lib/distinctLists';
 import { listOf } from '../src/lib/listTwin';
+import { isShowdownWinner } from '../src/lib/importedOrigin';
 import {
   autoRounds,
   BEST_OF,
@@ -179,7 +180,7 @@ const COPY = /^(.*\S) #(\d+)$/;
 // ---------------------------------------------------------------- the automatic fields (--field)
 
 /** The --field presets; anything else is a comma list of deck files or names. */
-export const FIELD_KEYS = ['all', 'meta', 'ladder', 'original', 'guide', 'shared', 'top16'] as const;
+export const FIELD_KEYS = ['all', 'meta', 'ladder', 'original', 'guide', 'shared', 'showdown', 'top16'] as const;
 
 /**
  * The decks the automatic fields are picked from, in library order: every library deck except tournament "-eor" builds
@@ -197,13 +198,14 @@ export function fieldPool(lib: readonly LibraryDeck[]): LibraryDeck[] {
 
 /**
  * The decks a --field value names, in order: a preset (`all`, a library kind, `top16` from the ratings table in rating
- * order) or a comma list resolved by `find`. Before the one-entry-per-list rule, which buildEvent applies: `top16` reads
+ * order; `showdown`: the Night City Showdown winning lists, isShowdownWinner) or a comma list resolved by `find`. Before the one-entry-per-list rule, which buildEvent applies: `top16` reads
  * down the ratings until it has 16 different lists (a deck with a list already taken is kept here, for buildEvent to
  * leave out and name), so the field still holds 16 decks; with allowSameLists it is the first 16 rated decks.
  */
 export function pickField(field: string, pool: readonly LibraryDeck[], find: (ref: string) => LibraryDeck, rated: readonly { name: string }[], o: { allowSameLists?: boolean } = {}): LibraryDeck[] {
   if (field === 'all') return [...pool];
   if (['meta', 'ladder', 'original', 'guide', 'shared'].includes(field)) return pool.filter((d) => d.kind === field);
+  if (field === 'showdown') return pool.filter((d) => isShowdownWinner(d.prov.origin));
   if (field === 'top16') {
     const ranked = rated.map((r) => pool.find((d) => d.deck.name === r.name)).filter((d): d is LibraryDeck => !!d);
     if (o.allowSameLists) return ranked.slice(0, 16);

@@ -1,0 +1,34 @@
+// Showdown week Dec 3 #6: V / Alt / Jackie (RBB)
+// Origin: Imported from melee.gg (won a Night City Showdown store event; read from its deck page by the owner)
+// Via: a Night City Showdown on melee.gg, played between 2026-11-26 and 2026-12-03; read by the owner from the events' deck pages, collected 2026-12-03 (player and store names are not kept)
+// Added: 2026-12-03
+// Format: Constructed
+
+// Legends
+1 Alt Cunningham: Soulkiller Architect
+1 Jackie Welles: Pour One Out For Me
+1 V: Streetkid
+
+// Main Deck
+3 Chrome Reverie
+3 Jacked-In Voodoo Boy
+3 Les Élémens
+3 Mantis Blades
+3 Meredith Stout: Stone Cold Corpo
+3 Nocturne OP55 N1
+3 Psycho Squad
+3 Pyramid Song
+3 Three Mouths, One Desire
+3 Trust No One
+2 Lizzy Wizzy: Delicate Weapon
+2 Maman Brigitte: Spirit of Death
+2 Over the Edge
+2 Towerfall
+1 Detonate
+1 Placide: Voodoo Sentinel
+
+// Sideboard
+2 Detonate
+2 Royce: Don't Call Me Simon
+2 Tetratronic Rippler
+1 Modded Kusanagi

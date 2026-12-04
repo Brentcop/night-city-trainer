@@ -1,0 +1,36 @@
+// Showdown week Dec 3 #32: Smasher / Reyes / River (RYY)
+// Origin: Imported from melee.gg (won a Night City Showdown store event; read from its deck page by the owner)
+// Via: a Night City Showdown on melee.gg, played between 2026-11-26 and 2026-12-03; read by the owner from the events' deck pages, collected 2026-12-03 (player and store names are not kept)
+// Added: 2026-12-03
+// Format: Constructed
+
+// Legends
+1 Adam Smasher: Ender of Legends
+1 Muamar Reyes: El Capitán
+1 River Ward: Detective on the Hunt
+
+// Main Deck
+3 Adrenaline Converter
+3 Bootleg Black Sapphire Show
+3 Johnny Silverhand: Never Stop Fighting
+3 Live with the Aftermath
+3 Mantis Blades
+3 Meredith Stout: Stone Cold Corpo
+3 Satori: Sword of Saburo
+3 Secondhand Bombus
+3 Zetatech Faceplate
+2 Augmented Negotiators
+2 Mandibular Upgrade
+2 Rockn' Rockerboy
+2 Royce: Don't Call Me Simon
+2 Safety Override
+1 Detonate
+1 Dexter DeShawn: One Last Chance
+1 Gorilla Arms
+
+// Sideboard
+2 MaxTac Suppression Team
+2 Offduty Malfini
+1 Dexter DeShawn: One Last Chance
+1 Safety Override
+1 Sketchy Ripper

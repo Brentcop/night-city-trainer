@@ -167,6 +167,10 @@ describe('entrants', () => {
     const shared = BUILTIN.filter((d) => d.kind === 'shared').map((d) => d.file);
     expect(sets.find((s) => s.key === 'shared')!.files.sort()).toEqual(shared.sort());
     expect(sets.find((s) => s.key === 'guide')!.files.some((f) => shared.includes(f))).toBe(false);
+    // the Night City Showdown winners: player lists, the ones whose Origin names the Showdown
+    const showdown = sets.find((s) => s.key === 'showdown')!.files;
+    expect(showdown.sort()).toEqual(BUILTIN.filter((d) => d.file.startsWith('import-showdown-')).map((d) => d.file).sort());
+    expect(showdown.every((f) => shared.includes(f))).toBe(true);
     const seasons = [...new Set(BUILTIN.map(seasonOf).filter((s): s is number => s !== null))];
     for (const s of seasons) expect(sets.find((x) => x.key === `season-${s}`)!.files.length).toBeGreaterThan(0);
     expect(sets.find((s) => s.key === 'top8')!.files).toHaveLength(8);

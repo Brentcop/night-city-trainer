@@ -1,0 +1,36 @@
+// Showdown week Dec 3 #10: Smasher / V / Padre (RRG)
+// Origin: Imported from melee.gg (won a Night City Showdown store event; read from its deck page by the owner)
+// Via: a Night City Showdown on melee.gg, played between 2026-11-26 and 2026-12-03; read by the owner from the events' deck pages, collected 2026-12-03 (player and store names are not kept)
+// Added: 2026-12-03
+// Format: Constructed
+
+// Legends
+1 Adam Smasher: Ender of Legends
+1 Padre: Man of the Cross
+1 V: Streetkid
+
+// Main Deck
+3 Animals Wrecker
+3 Bonnie and Clyde
+3 Carnage at the Colosseum
+3 Industrial Assembly
+3 Mantis Blades
+3 Memory Relapse
+3 Pepe Najarro: Working Doubles
+3 Satori: Sword of Saburo
+3 Yorinobu Arasaka: Steel Dragon
+2 6th Street Recruits
+2 Detonate
+2 Meredith Stout: Stone Cold Corpo
+2 Peace Offering
+2 Synapse Burnout
+1 Maelstrom Zealots
+1 Riot Shield
+1 Valentino Street Racer
+
+// Sideboard
+3 Royce: Don't Call Me Simon
+1 Detonate
+1 Gunpoint Diplomacy
+1 Riot Shield
+1 Synapse Burnout

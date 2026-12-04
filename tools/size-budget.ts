@@ -38,7 +38,11 @@
 // All raised by 11 kB again on 2026-12-03 with the site search's budget (the owner: "Fix the limit again for us to allow
 // for those additional decks"; REVIEW_2026-12-03 A1): five decks imported that day wait for their ratings (about
 // 3.3 kB a worker), which left the review worker room for about six more, not a weekly run's 16.
-export const WORKER_BUDGET_KB: Readonly<Record<string, number>> = { game: 348, coach: 363, review: 368, watch: 353, bot: 348, playout: 348, recordReview: 407 };
+// All raised by 22 kB on 2026-12-03 for the 32 Night City Showdown winning lists the owner asked to add that evening
+// (data/decks/import-showdown-week-dec-3-*.txt): with the five already waiting, 37 decks wait for their ratings, about
+// 24 kB a worker once rated, and the review worker had 15.6 kB left (352.4). 22 kB fits them and keeps room for most
+// of a weekly run.
+export const WORKER_BUDGET_KB: Readonly<Record<string, number>> = { game: 370, coach: 385, review: 390, watch: 375, bot: 370, playout: 370, recordReview: 429 };
 
 /** "game.worker-CqcC5VWM.js" → "game"; null for a file that is not a worker bundle. */
 export function workerName(file: string): string | null {

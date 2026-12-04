@@ -11,6 +11,7 @@ import { distinctLists, leftOutLine } from '../src/lib/distinctLists';
 import { poolEvents, type PoolEvent } from '../scripts/event-pool';
 import { buildH2H } from '../scripts/build-h2h';
 import type { LibraryDeck } from '../src/lib/library';
+import { isShowdownWinner } from '../src/lib/importedOrigin';
 import { runTournament, type GameJob, type GameRec } from '../src/lib/tournament';
 
 const lib: LibraryDeck[] = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'].map((name, i) => ({
@@ -162,7 +163,9 @@ describe('one entry per list (--field, --entrants, --allow-same-lists)', () => {
         ? before
         : field === 'top16'
           ? rated.map((r) => before.find((d) => d.deck.name === r.name)).filter((d): d is LibraryDeck => !!d).slice(0, 16)
-          : before.filter((d) => d.kind === field);
+          : field === 'showdown'
+            ? before.filter((d) => isShowdownWinner(d.prov.origin))
+            : before.filter((d) => d.kind === field);
     const pool = fieldPool(LIB);
     const find = (x: string) => pool.find((d) => d.file === x || d.file === `${x}.txt` || d.deck.name === x)!;
     for (const field of FIELD_KEYS) {
@@ -172,6 +175,17 @@ describe('one entry per list (--field, --entrants, --allow-same-lists)', () => {
     }
     // no two decks in the library share a list today
     expect(distinctLists(LIB).left).toEqual([]);
+  });
+  it('--field showdown is every Night City Showdown winning list the owner added, and nothing else', () => {
+    const pool = fieldPool(loadLibrary());
+    const picked = pickField('showdown', pool, () => { throw new Error('no lookup'); }, []);
+    expect(picked.length).toBeGreaterThan(0);
+    expect(picked.map((d) => d.file).sort()).toEqual(pool.filter((d) => d.file.startsWith('import-showdown-')).map((d) => d.file).sort());
+    for (const d of picked) expect(d.kind).toBe('shared');
+    expect(isShowdownWinner('Imported from melee.gg (won a Night City Showdown store event; read from its deck page by the owner)')).toBe(true);
+    expect(isShowdownWinner('Night City Showdown')).toBe(false);
+    expect(isShowdownWinner('Imported from choom.gg (placed 1st)')).toBe(false);
+    expect(isShowdownWinner(undefined)).toBe(false);
   });
 });
 

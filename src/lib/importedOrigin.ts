@@ -19,3 +19,13 @@ export function importedSite(origin: string | undefined): string {
   const site = origin.slice(IMPORT_ORIGIN.length).replace(/ \(.*$/, '').trim();
   return site === 'a shared link' ? '' : site;
 }
+
+/** The words every Night City Showdown winning list's Origin carries (data/decks/import-showdown-*.txt). */
+export const SHOWDOWN_WORDS = 'Night City Showdown';
+
+/**
+ * Whether a deck is a Night City Showdown winning list the owner read off melee.gg and asked to add: an imported deck
+ * whose Origin names the Showdown. The one test of it: the tournament command's `--field showdown` and the runner's
+ * "Showdown winners" quick set read it.
+ */
+export const isShowdownWinner = (origin: string | undefined): boolean => isImportedOrigin(origin) && (origin ?? '').includes(SHOWDOWN_WORDS);

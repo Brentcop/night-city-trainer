@@ -63,7 +63,7 @@ npm run clips -- --from D:\somewhere\nct-clips   # when your browser saves elsew
 - Without **Collect** it can read a page only when you click its icon or press its key on that page (`activeTab`).
 - `npm run clips` reads and writes files only. Nothing from melee.gg goes into the library or any committed file (one
   exception by the owner's decision of 2026-12-02: winning lists the owner reads off melee.gg themselves and asks to add
-  are written into the library by hand, `data/decks/import-showdown-*.txt`, with no player's or store's name). **No
+  are written into the library by hand, `data/decks/import-showdown-*.txt`, with no player's or store's name; `isShowdownWinner` in `src/lib/importedOrigin.ts` marks them for `--field showdown` and the runner's "Showdown winners"). **No
   player's name is written to any output**: lists are named by their Legends, titles of deck pages are not kept, the
   simulator site's links lose their name, and a line that matched no card is kept only from inside a list and never when
   it holds a name the page shows as a player's. The raw clips may hold names; they stay on this computer.

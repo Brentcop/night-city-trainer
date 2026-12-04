@@ -1,0 +1,35 @@
+// Showdown week Dec 3 #27: Alt / Jackie / Hanako (BBG)
+// Origin: Imported from melee.gg (won a Night City Showdown store event; read from its deck page by the owner)
+// Via: a Night City Showdown on melee.gg, played between 2026-11-26 and 2026-12-03; read by the owner from the events' deck pages, collected 2026-12-03 (player and store names are not kept)
+// Added: 2026-12-03
+// Format: Constructed
+
+// Legends
+1 Alt Cunningham: Soulkiller Architect
+1 Hanako Arasaka: Daughter of the Emperor
+1 Jackie Welles: Pour One Out For Me
+
+// Main Deck
+3 Chrome Reverie
+3 Jacked-In Voodoo Boy
+3 Les Élémens
+3 Nocturne OP55 N1
+3 Peace Offering
+3 Pepe Najarro: Working Doubles
+3 Pyramid Song
+3 Three Mouths, One Desire
+3 Towerfall
+3 Trust No One
+2 Lizzy Wizzy: Delicate Weapon
+2 Maman Brigitte: Spirit of Death
+2 Placide: Voodoo Sentinel
+2 Take Control
+1 Riot Shield
+1 Valentino Street Racer
+
+// Sideboard
+2 Floor It
+2 Memory Relapse
+1 Modded Kusanagi
+1 Riot Shield
+1 Valentino Street Racer
