@@ -8,6 +8,7 @@ import type { DeckList } from '../src/engine/types';
 import { BUILTIN } from '../src/lib/browserLibrary';
 import { byDeck } from '../src/lib/eventByDeck';
 import { DEFAULT_DRAFT, draftSetup, handSetNames, planText, type EventDraft } from '../src/lib/eventDraft';
+import { placesCount } from '../src/lib/eventPlaces';
 import { eventColors, roundMovement, roundSummary, standingsAfter, twoDayFacts, twoDayProblems, type RecordedEvent } from '../src/lib/eventFacts';
 import { judgeMatches, upsetYardstick } from '../src/lib/eventUpsets';
 import type { LibraryDeck } from '../src/lib/library';
@@ -436,19 +437,24 @@ describe('what reads a two-day event', () => {
     expect(row!.matches.won + row!.matches.lost + 2 * row!.mirror.matches).toBe(of('D0') + of('D1'));
     expect(row!.byes).toBe(ev.rounds.flatMap((r) => r.matches).filter((m) => !m.b && (m.a === 'D0' || m.a === 'D1')).length);
   });
-  it('its games count for ratings and your tournaments; titles, finishes and Swiss records skip it', async () => {
+  it('its games count for ratings and your tournaments, and its places for titles, finishes and Swiss records (2026-12-04)', async () => {
     const ev = await run(s, 12);
     const games = [...ev.rounds, ...ev.bracket].flatMap((r) => r.matches).flatMap((m) => m.games);
     expect(eventRatedGames(ev)).toHaveLength(games.length);
     expect(ledgerRunOf(ev)!.games).toHaveLength(games.length);
     const pooled = poolEvents([ev as unknown as PoolEvent]);
     expect(pooled.games).toHaveLength(games.length);
-    expect(pooled.customEvents).toBe(1);
+    // custom, but only because it runs over two days: the rules made its pairings and seeds (src/lib/eventPlaces.ts)
+    expect([ev.custom, placesCount(ev)]).toEqual([true, true]);
+    expect(pooled.customEvents).toBe(0);
     const standard = poolEvents([(await run({ format: 'swiss', entrants: ent(16), bestOf: 3, rounds: 4, top: 4 }, 12)) as unknown as PoolEvent]);
     expect(standard.customEvents).toBe(0);
     const titles = (r: typeof pooled.results) => Object.values(r).reduce((a, x) => a + (x as { titles: number }).titles, 0);
     expect(titles(standard.results)).toBe(1);
-    expect(titles(pooled.results)).toBe(0);
+    expect(titles(pooled.results)).toBe(1);
+    expect(pooled.results[ev.champion!]!.titles).toBe(1);
+    // every entrant's Swiss record over both days, as the standings have it
+    for (const s of ev.standings) expect(pooled.results[s.deck]).toMatchObject({ events: 1, mw: s.mw, ml: s.ml });
   });
   it('the data check accepts a recorded one and names what does not fit its own results', async () => {
     const ev = await run(s, 12);

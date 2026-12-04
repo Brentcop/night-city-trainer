@@ -26,6 +26,7 @@ import { eventColors, twoDayFacts, type RecordedEvent as FactsEvent } from '../.
 import { EventColorsPanel } from '../components/ColorBreakdown';
 import { useFeature } from '../useSiteConfig';
 import type { LuckEvent } from '../../lib/luck';
+import { placesCount } from '../../lib/eventPlaces';
 
 // the luck block and the forecast engine behind it load only with an event of the current simulator (src/lib/luck.ts)
 const EventLuckPanel = lazy(() => import('../components/luck/EventLuckPanel'));
@@ -42,8 +43,10 @@ interface EventLite {
   simVersion?: number;
   bot: string;
   format: string;
-  /** another format, or pairings set by hand: not counted for titles */
+  /** custom: another format, two days, a drawn field with copies, or arranged by hand (src/lib/eventFormats.ts) */
   custom?: boolean;
+  /** a custom event whose places count all the same (src/lib/eventPlaces.ts) */
+  placesCount?: boolean;
   /** the format of a non-Swiss event */
   kind?: string;
   /** another format than constructed: in no figure of this page but its own */
@@ -139,12 +142,15 @@ export function TournamentsPage({ initial }: { initial?: string }) {
   const days = full ? twoDayFacts(full as unknown as FactsEvent) : null;
   const madeDay2 = days?.qualified ? new Set(days.qualified.map((r) => r.deck)) : null;
   const historical = CONSTRUCTED.filter((e) => isHistorical(e.simVersion)).length;
-  // titles count standard events only: a custom event's winner played a format or pairings set by hand
+  // titles count the events whose places count (src/lib/eventPlaces.ts: standard, two-day and drawn-field events); the
+  // winner of an event of another format or arranged by hand is not counted
   const titles = new Map<string, number>();
   // a title won by a copy ("X #2") is X's title
-  for (const e of CONSTRUCTED) if (!e.custom && e.champion) titles.set(lib.base(e.champion), (titles.get(lib.base(e.champion)) ?? 0) + 1);
+  for (const e of CONSTRUCTED) if (placesCount(e) && e.champion) titles.set(lib.base(e.champion), (titles.get(lib.base(e.champion)) ?? 0) + 1);
   const otherFormats = I.events.length - CONSTRUCTED.length;
   const customCount = CONSTRUCTED.filter((e) => e.custom).length;
+  const notCounted = CONSTRUCTED.filter((e) => !placesCount(e)).length;
+  const evCounts = !!ev && placesCount(ev);
   const opened = full && match ? matchPlay(full, match) : null;
   const openMatch = (m: MatchView) => {
     if (!full) return;
@@ -161,8 +167,11 @@ export function TournamentsPage({ initial }: { initial?: string }) {
         {customCount > 0 && (
           <>
             {' '}
-            {customCount} {customCount === 1 ? 'event is' : 'events are'} marked <b>custom</b> (another format, two days, or pairings set by hand): their games count for ratings and
-            head-to-heads, but not for titles, top 8s or Swiss records.
+            {customCount} {customCount === 1 ? 'event is' : 'events are'} marked <b>custom</b> (two days, a drawn field that entered a list twice, another format, or pairings set
+            by hand): their games count for ratings and head-to-heads.{' '}
+            {notCounted > 0
+              ? `${notCounted === customCount ? (customCount === 1 ? 'It does' : 'They do') : `${notCounted} of them (another format, or arranged by hand) ${notCounted === 1 ? 'does' : 'do'}`} not count for titles, top 8s or Swiss records.`
+              : `Their places count for titles, top 8s and Swiss records as well.`}
           </>
         )}
         {otherFormats > 0 && (
@@ -220,13 +229,13 @@ export function TournamentsPage({ initial }: { initial?: string }) {
             )}
             <TwoDayLine setup={full?.setup} facts={days} />
             {playFormatNote(ev) && <p className="small muted">{playFormatNote(ev)}</p>}
-            {days && counted && <p className="small muted">Its games count for ratings; it is not counted for titles or top 8s.</p>}
-            {full?.setup && arrangedNote(full.setup) && <p className="small muted">{arrangedNote(full.setup)}{counted && ' Its games count for ratings; it is not counted for titles or top 8s.'}</p>}
+            {days && counted && !evCounts && <p className="small muted">Its games count for ratings; it is not counted for titles or top 8s.</p>}
+            {full?.setup && arrangedNote(full.setup) && <p className="small muted">{arrangedNote(full.setup)}{counted && !evCounts && ' Its games count for ratings; it is not counted for titles or top 8s.'}</p>}
             {ev.champion && (
               <Champion
                 name={ev.champion}
                 lib={lib}
-                note={!counted ? `${playFormatLabel(ev)}: not counted as a title` : ev.custom ? 'custom event: not counted as a title' : `${titles.get(lib.base(ev.champion)) ?? 1} title${(titles.get(lib.base(ev.champion)) ?? 1) > 1 ? 's' : ''} across standard events (titles are partly luck)`}
+                note={!counted ? `${playFormatLabel(ev)}: not counted as a title` : !evCounts ? 'custom event: not counted as a title' : `${titles.get(lib.base(ev.champion)) ?? 1} title${(titles.get(lib.base(ev.champion)) ?? 1) > 1 ? 's' : ''} across counted events (titles are partly luck)`}
                 list={full?.decks[ev.champion]}
                 team={full ? readTeams(full)?.teams[ev.champion]?.map((p) => ({ player: p, list: full.decks[p]!, href: deckLink(p) })) : undefined}
               />

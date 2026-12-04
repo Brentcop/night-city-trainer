@@ -138,7 +138,9 @@ describe('deck and matchup facts equal the files they read', () => {
       expect(d.events).toBe(row.events);
       expect(d.titles, row.name).toBe(row.titles);
       expect(d.swissTopEight).toBe(row.top8);
-      expect(d.topCutAppearances).toBeLessThanOrEqual(d.swissTopEight);
+      // a cut of 8 or fewer is a subset of the Swiss top 8; a top 16 (the two-day events, counted since 2026-12-04) is not
+      const wideCuts = d.finishes.filter((f) => f.madeTopCut && f.place > 8 && (d.simVersion === null || f.simVersion === d.simVersion)).length;
+      expect(d.topCutAppearances).toBeLessThanOrEqual(d.swissTopEight + wideCuts);
       expect(d.tier).toEqual(simTier(row));
       // every event the deck entered is a finish; the ratings count those of their own pool (same simulator version)
       expect(d.finishes.filter((f) => d.simVersion === null || f.simVersion === d.simVersion).length).toBe(row.events);

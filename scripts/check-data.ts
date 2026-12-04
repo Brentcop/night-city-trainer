@@ -101,6 +101,7 @@ import { teamEventProblems } from '../src/lib/teamCheck';
 import { factsOf } from '../src/content/sealed/packContents';
 import { CARD_BY_ID } from '../src/engine/cards';
 import { drawnFieldCustom, fieldDrawProblems } from '../src/lib/mixedField';
+import { placesCount, type PlacesEvent } from '../src/lib/eventPlaces';
 
 type StoredDeck = RecordedEventInput['decks'][string];
 interface EventMatch {
@@ -137,7 +138,7 @@ export interface CheckEvent {
 }
 export interface CheckInput {
   /** src/data/tournaments.json (null when missing) */
-  index: { events: { id: number | string; champion?: string | null; games?: number; custom?: boolean; playFormat?: unknown }[] } | null;
+  index: { events: { id: number | string; champion?: string | null; games?: number; custom?: boolean; placesCount?: boolean; playFormat?: unknown }[] } | null;
   /** public/tournaments/event-N.json, parsed, with their file names */
   events: { file: string; event: CheckEvent }[];
   /** public/data/h2h.json (null when missing) */
@@ -558,6 +559,9 @@ export function checkData(input: CheckInput): CheckResult {
       if (row.champion !== undefined && row.champion !== e.champion) (failures.push(`tournaments.json event ${row.id}: champion ${JSON.stringify(row.champion)}, the file says ${JSON.stringify(e.champion)}`), mismatched++);
       if (row.games !== undefined && row.games !== gamesOf(e)) (failures.push(`tournaments.json event ${row.id}: ${row.games} games, the file has ${gamesOf(e)}`), mismatched++);
       if (!!row.custom !== !!e.custom) (failures.push(`tournaments.json event ${row.id}: ${row.custom ? 'flagged' : 'not flagged'} custom, the file ${e.custom ? 'is' : "isn't"}`), mismatched++);
+      // the mark the pages read in place of the setup (src/lib/eventPlaces.ts): only on a custom event whose places count
+      const counts = !!e.custom && placesCount(e as PlacesEvent);
+      if (!!row.placesCount !== counts) (failures.push(`tournaments.json event ${row.id}: ${row.placesCount ? 'marked' : 'not marked'} placesCount, the file's places ${counts ? 'count' : e.custom ? "don't count" : 'count without the mark (a standard event)'}`), mismatched++);
       if (row.playFormat !== e.playFormat) (failures.push(`tournaments.json event ${row.id}: playFormat ${JSON.stringify(row.playFormat) ?? 'absent'}, the file says ${JSON.stringify(e.playFormat) ?? 'absent'}`), mismatched++);
     }
     if (!noFile.length && !notIndexed.length && !dupIndex.length && !mismatched) passed.push(`index matches the event files (${indexIds.length} events)`);

@@ -29,6 +29,7 @@ import {
 import { REGIONAL_PRESETS, scaledTwoDay, type TwoDayFormat } from '../src/lib/twoDay';
 import { sealedDefaults, sealedProblems, type SealedEventFormat, type SealedSetup } from '../src/lib/sealedRecord';
 import { entrantCount, makeTeams, seatProblems, TEAM_LIMITS, TEAM_PLAYERS, teamDefaults, teamField, teamProblems, type Strength, type TeamBy, type TeamSetup } from '../src/lib/teamEvent';
+import { placesCount } from '../src/lib/eventPlaces';
 
 /** The highest event id: an id is also the event's seed (× 1,000,000), and the rating series' seeds start at 1,000,000,000. */
 export const MAX_EVENT_ID = 999;
@@ -168,8 +169,10 @@ export function eventIndexRow(e: RecordedEvent) {
     format: e.format,
     // the format it was played in when that is not constructed (src/lib/playFormat.ts); constructed events carry no key
     ...(e.playFormat !== undefined ? { playFormat: e.playFormat } : {}),
-    // custom events (another format, or pairings set by hand) are marked; standard events carry neither field
+    // custom events (another format, two days, a drawn field with copies, or pairings set by hand) are marked; standard
+    // events carry neither field. A custom event whose places count all the same (src/lib/eventPlaces.ts) says so.
     ...(e.custom ? { custom: true } : {}),
+    ...(e.custom && placesCount(e) ? { placesCount: true } : {}),
     ...(e.setup && e.setup.format !== 'swiss' ? { kind: e.setup.format } : {}),
     champion: e.champion,
     // teams in a team event (src/lib/teamRecord.ts), else decks

@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-04T06:24:13.961Z",
+ "updated": "2026-12-04T16:01:12.084Z",
  "events": 25,
  "runs": 9,
  "games": 82071,
@@ -25,12 +25,12 @@
    "rankLo": 1,
    "rankHi": 4,
    "wrMeta": 0.6875756605921538,
-   "events": 5,
-   "titles": 0,
-   "top8": 3,
-   "avgFinish": 0.9206349206349206,
-   "matches": "33-12",
-   "gamesRecord": "74-42"
+   "events": 20,
+   "titles": 3,
+   "top8": 11,
+   "avgFinish": 0.8641784641784641,
+   "matches": "152-64",
+   "gamesRecord": "347-205"
   },
   {
    "name": "RRG Dexter Midrange",
@@ -45,12 +45,12 @@
    "rankLo": 1,
    "rankHi": 4,
    "wrMeta": 0.7090193564180888,
-   "events": 10,
-   "titles": 1,
-   "top8": 5,
-   "avgFinish": 0.8225396825396825,
-   "matches": "62-28",
-   "gamesRecord": "144-89"
+   "events": 25,
+   "titles": 3,
+   "top8": 12,
+   "avgFinish": 0.7861244101244099,
+   "matches": "169-81",
+   "gamesRecord": "387-246"
   },
   {
    "name": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
@@ -65,12 +65,12 @@
    "rankLo": 2,
    "rankHi": 7,
    "wrMeta": 0.6666583009185693,
-   "events": 5,
+   "events": 20,
    "titles": 0,
-   "top8": 1,
-   "avgFinish": 0.7206349206349206,
-   "matches": "28-17",
-   "gamesRecord": "65-50"
+   "top8": 5,
+   "avgFinish": 0.7167739167739168,
+   "matches": "122-75",
+   "gamesRecord": "292-220"
   },
   {
    "name": "Showdown week Dec 3 #28: V / Jackie / Padre (RGG)",
@@ -85,12 +85,12 @@
    "rankLo": 1,
    "rankHi": 10,
    "wrMeta": 0.6648294452718652,
-   "events": 5,
-   "titles": 0,
-   "top8": 2,
-   "avgFinish": 0.7333333333333334,
-   "matches": "27-18",
-   "gamesRecord": "61-49"
+   "events": 20,
+   "titles": 1,
+   "top8": 6,
+   "avgFinish": 0.7201630201630201,
+   "matches": "121-75",
+   "gamesRecord": "277-212"
   },
   {
    "name": "Showdown week Dec 3 #4: Smasher / V / Saburo (RRG)",
@@ -105,12 +105,12 @@
    "rankLo": 2,
    "rankHi": 12,
    "wrMeta": 0.6598466454315127,
-   "events": 5,
+   "events": 20,
    "titles": 1,
-   "top8": 1,
-   "avgFinish": 0.7111111111111111,
-   "matches": "29-16",
-   "gamesRecord": "62-45"
+   "top8": 3,
+   "avgFinish": 0.6696482196482196,
+   "matches": "103-70",
+   "gamesRecord": "243-185"
   },
   {
    "name": "Showdown week Dec 3 #25: V / Jackie / Padre (RGG)",
@@ -125,12 +125,12 @@
    "rankLo": 3,
    "rankHi": 14,
    "wrMeta": 0.6533445135658363,
-   "events": 5,
+   "events": 20,
    "titles": 0,
-   "top8": 1,
-   "avgFinish": 0.6952380952380953,
-   "matches": "26-19",
-   "gamesRecord": "64-46"
+   "top8": 3,
+   "avgFinish": 0.7383740883740885,
+   "matches": "120-84",
+   "gamesRecord": "291-219"
   },
   {
    "name": "Showdown week Dec 3 #29: V / Jackie / Padre (RGG)",
@@ -145,12 +145,12 @@
    "rankLo": 3,
    "rankHi": 16,
    "wrMeta": 0.6503268367791895,
-   "events": 5,
+   "events": 20,
    "titles": 1,
-   "top8": 3,
-   "avgFinish": 0.8539682539682542,
-   "matches": "32-13",
-   "gamesRecord": "68-38"
+   "top8": 9,
+   "avgFinish": 0.7380094380094381,
+   "matches": "125-71",
+   "gamesRecord": "289-201"
   },
   {
    "name": "Ladder S1 #5: V / Smasher / Dum Dum (RRY)",
@@ -165,12 +165,12 @@
    "rankLo": 5,
    "rankHi": 12,
    "wrMeta": 0.6501433174594989,
-   "events": 10,
-   "titles": 0,
-   "top8": 3,
-   "avgFinish": 0.6842857142857144,
-   "matches": "53-37",
-   "gamesRecord": "126-106"
+   "events": 25,
+   "titles": 2,
+   "top8": 8,
+   "avgFinish": 0.7342891462891465,
+   "matches": "142-93",
+   "gamesRecord": "341-258"
   },
   {
    "name": "S4-07 Cross (RRG)",
@@ -185,12 +185,12 @@
    "rankLo": 4,
    "rankHi": 13,
    "wrMeta": 0.649747421162177,
-   "events": 5,
-   "titles": 0,
-   "top8": 1,
-   "avgFinish": 0.5492063492063493,
-   "matches": "25-20",
-   "gamesRecord": "60-52"
+   "events": 20,
+   "titles": 1,
+   "top8": 8,
+   "avgFinish": 0.6978120978120979,
+   "matches": "122-69",
+   "gamesRecord": "282-192"
   },
   {
    "name": "Ladder S1 #3: Smasher / Dexter / Saburo (RRG)",
@@ -205,12 +205,12 @@
    "rankLo": 6,
    "rankHi": 13,
    "wrMeta": 0.6460749979786499,
-   "events": 10,
-   "titles": 0,
-   "top8": 3,
-   "avgFinish": 0.6911111111111111,
-   "matches": "55-35",
-   "gamesRecord": "130-102"
+   "events": 25,
+   "titles": 1,
+   "top8": 5,
+   "avgFinish": 0.7241836121836123,
+   "matches": "143-88",
+   "gamesRecord": "339-256"
   },
   {
    "name": "S4-02 Mutant (RGG)",
@@ -225,12 +225,12 @@
    "rankLo": 6,
    "rankHi": 17,
    "wrMeta": 0.6402749054487832,
-   "events": 5,
-   "titles": 0,
-   "top8": 1,
-   "avgFinish": 0.6507936507936508,
-   "matches": "26-19",
-   "gamesRecord": "63-55"
+   "events": 20,
+   "titles": 1,
+   "top8": 5,
+   "avgFinish": 0.6742385242385243,
+   "matches": "115-84",
+   "gamesRecord": "282-236"
   },
   {
    "name": "Smash the Curve",
@@ -245,12 +245,12 @@
    "rankLo": 8,
    "rankHi": 16,
    "wrMeta": 0.6386864925629228,
-   "events": 10,
+   "events": 20,
    "titles": 0,
-   "top8": 2,
-   "avgFinish": 0.7182539682539685,
-   "matches": "56-34",
-   "gamesRecord": "129-101"
+   "top8": 5,
+   "avgFinish": 0.7208386958386961,
+   "matches": "119-66",
+   "gamesRecord": "276-195"
   },
   {
    "name": "Showdown Dec 1: Smasher / Saburo / V (RRG)",
@@ -265,12 +265,12 @@
    "rankLo": 9,
    "rankHi": 18,
    "wrMeta": 0.6345361099774092,
-   "events": 5,
-   "titles": 0,
-   "top8": 0,
-   "avgFinish": 0.39047619047619053,
-   "matches": "20-25",
-   "gamesRecord": "54-60"
+   "events": 20,
+   "titles": 1,
+   "top8": 5,
+   "avgFinish": 0.681917631917632,
+   "matches": "115-78",
+   "gamesRecord": "273-220"
   },
   {
    "name": "Showdown week Dec 3 #21: V / Jackie / Padre (RGG)",
@@ -285,12 +285,12 @@
    "rankLo": 6,
    "rankHi": 24,
    "wrMeta": 0.6322476518661421,
-   "events": 5,
+   "events": 20,
    "titles": 1,
-   "top8": 2,
-   "avgFinish": 0.819047619047619,
-   "matches": "31-14",
-   "gamesRecord": "69-48"
+   "top8": 5,
+   "avgFinish": 0.7374946374946376,
+   "matches": "116-66",
+   "gamesRecord": "266-198"
   },
   {
    "name": "Showdown week Dec 3 #13: V / Jackie / Padre (RGG)",
@@ -305,12 +305,12 @@
    "rankLo": 8,
    "rankHi": 25,
    "wrMeta": 0.6274475617594806,
-   "events": 5,
+   "events": 20,
    "titles": 0,
-   "top8": 1,
-   "avgFinish": 0.8158730158730159,
-   "matches": "29-16",
-   "gamesRecord": "68-43"
+   "top8": 4,
+   "avgFinish": 0.7054054054054054,
+   "matches": "107-81",
+   "gamesRecord": "260-215"
   },
   {
    "name": "Showdown Dec 1: Jackie / Padre / V (RGG)",
@@ -325,12 +325,12 @@
    "rankLo": 12,
    "rankHi": 22,
    "wrMeta": 0.6259430145395708,
-   "events": 5,
+   "events": 20,
    "titles": 0,
-   "top8": 1,
-   "avgFinish": 0.584126984126984,
-   "matches": "25-20",
-   "gamesRecord": "63-53"
+   "top8": 7,
+   "avgFinish": 0.7016945516945517,
+   "matches": "137-82",
+   "gamesRecord": "318-235"
   },
   {
    "name": "Ladder S1 #4: V / Padre / Jackie (RGG)",
@@ -345,12 +345,12 @@
    "rankLo": 12,
    "rankHi": 22,
    "wrMeta": 0.6258896320003208,
-   "events": 10,
+   "events": 21,
    "titles": 1,
-   "top8": 2,
-   "avgFinish": 0.6274603174603175,
-   "matches": "52-38",
-   "gamesRecord": "127-107"
+   "top8": 4,
+   "avgFinish": 0.6487119772834058,
+   "matches": "116-88",
+   "gamesRecord": "291-241"
   },
   {
    "name": "Ladder: V / Smasher / Saburo (RRG)",
@@ -365,12 +365,12 @@
    "rankLo": 14,
    "rankHi": 23,
    "wrMeta": 0.6215446078794432,
-   "events": 10,
-   "titles": 1,
-   "top8": 5,
-   "avgFinish": 0.7395238095238095,
-   "matches": "59-31",
-   "gamesRecord": "136-94"
+   "events": 20,
+   "titles": 2,
+   "top8": 7,
+   "avgFinish": 0.7130051480051479,
+   "matches": "131-89",
+   "gamesRecord": "311-247"
   },
   {
    "name": "Ladder S1 #2: V / Smasher / Saburo (RRG)",
@@ -385,12 +385,12 @@
    "rankLo": 14,
    "rankHi": 24,
    "wrMeta": 0.6200388098805281,
-   "events": 10,
+   "events": 20,
    "titles": 1,
-   "top8": 3,
-   "avgFinish": 0.6585714285714286,
-   "matches": "55-35",
-   "gamesRecord": "133-97"
+   "top8": 4,
+   "avgFinish": 0.6743307593307593,
+   "matches": "105-68",
+   "gamesRecord": "255-188"
   },
   {
    "name": "Ladder: V / Smasher / Padre (RRG)",
@@ -405,12 +405,12 @@
    "rankLo": 14,
    "rankHi": 25,
    "wrMeta": 0.6186909508370094,
-   "events": 10,
+   "events": 20,
    "titles": 1,
-   "top8": 3,
-   "avgFinish": 0.7450793650793651,
-   "matches": "59-31",
-   "gamesRecord": "136-90"
+   "top8": 6,
+   "avgFinish": 0.7103775203775204,
+   "matches": "117-70",
+   "gamesRecord": "270-198"
   },
   {
    "name": "Collectors Campus Friendly #6: V / Jackie / Padre (RGG)",
@@ -425,12 +425,12 @@
    "rankLo": 12,
    "rankHi": 30,
    "wrMeta": 0.613620489424701,
-   "events": 5,
+   "events": 20,
    "titles": 0,
-   "top8": 0,
-   "avgFinish": 0.634920634920635,
-   "matches": "24-21",
-   "gamesRecord": "59-54"
+   "top8": 2,
+   "avgFinish": 0.711818961818962,
+   "matches": "119-83",
+   "gamesRecord": "281-218"
   },
   {
    "name": "S4-05 Mutant (RGG)",
@@ -445,12 +445,12 @@
    "rankLo": 16,
    "rankHi": 28,
    "wrMeta": 0.6122564638099612,
-   "events": 5,
+   "events": 16,
    "titles": 0,
-   "top8": 0,
-   "avgFinish": 0.3396825396825397,
-   "matches": "20-25",
-   "gamesRecord": "54-62"
+   "top8": 3,
+   "avgFinish": 0.623981123981124,
+   "matches": "94-71",
+   "gamesRecord": "231-192"
   },
   {
    "name": "Showdown week Dec 3 #1: Smasher / V / Padre (RRG)",
@@ -465,12 +465,12 @@
    "rankLo": 14,
    "rankHi": 32,
    "wrMeta": 0.6085270343415654,
-   "events": 5,
+   "events": 20,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.5428571428571429,
-   "matches": "23-22",
-   "gamesRecord": "59-54"
+   "avgFinish": 0.5655512655512657,
+   "matches": "97-85",
+   "gamesRecord": "245-220"
   },
   {
    "name": "Ladder: Jackie / Alt / Hanako (BBG)",
@@ -485,12 +485,12 @@
    "rankLo": 19,
    "rankHi": 28,
    "wrMeta": 0.6076511674610042,
-   "events": 10,
-   "titles": 1,
-   "top8": 3,
-   "avgFinish": 0.6266666666666667,
-   "matches": "52-38",
-   "gamesRecord": "131-107"
+   "events": 20,
+   "titles": 3,
+   "top8": 5,
+   "avgFinish": 0.5953153153153152,
+   "matches": "110-91",
+   "gamesRecord": "280-252"
   },
   {
    "name": "Discord 5k #8: V / Smasher / Saburo (RRG)",
@@ -505,12 +505,12 @@
    "rankLo": 19,
    "rankHi": 29,
    "wrMeta": 0.6056566502660383,
-   "events": 10,
+   "events": 21,
    "titles": 0,
    "top8": 4,
-   "avgFinish": 0.7085714285714286,
-   "matches": "56-34",
-   "gamesRecord": "127-96"
+   "avgFinish": 0.686396600682315,
+   "matches": "115-81",
+   "gamesRecord": "263-216"
   },
   {
    "name": "Showdown Nov 29: Smasher / Saburo / V (RRG)",
@@ -525,12 +525,12 @@
    "rankLo": 20,
    "rankHi": 30,
    "wrMeta": 0.6033744566597853,
-   "events": 5,
+   "events": 20,
    "titles": 0,
-   "top8": 0,
-   "avgFinish": 0.4317460317460317,
-   "matches": "21-24",
-   "gamesRecord": "55-54"
+   "top8": 3,
+   "avgFinish": 0.6105319605319605,
+   "matches": "105-83",
+   "gamesRecord": "259-215"
   },
   {
    "name": "Discord 5k #7: Smasher / River / Viktor (RYY)",
@@ -545,12 +545,12 @@
    "rankLo": 21,
    "rankHi": 31,
    "wrMeta": 0.6009184054760078,
-   "events": 10,
+   "events": 21,
    "titles": 1,
-   "top8": 2,
-   "avgFinish": 0.5365079365079366,
-   "matches": "49-41",
-   "gamesRecord": "125-110"
+   "top8": 3,
+   "avgFinish": 0.549733406876264,
+   "matches": "103-89",
+   "gamesRecord": "263-237"
   },
   {
    "name": "Showdown week Dec 3 #10: Smasher / V / Padre (RRG)",
@@ -565,12 +565,12 @@
    "rankLo": 20,
    "rankHi": 40,
    "wrMeta": 0.5917024192802265,
-   "events": 5,
+   "events": 20,
    "titles": 0,
-   "top8": 0,
-   "avgFinish": 0.47619047619047616,
-   "matches": "22-23",
-   "gamesRecord": "61-59"
+   "top8": 2,
+   "avgFinish": 0.6563277563277563,
+   "matches": "110-81",
+   "gamesRecord": "269-234"
   },
   {
    "name": "Ladder S1 #8: Smasher / River / Viktor (RYY)",
@@ -585,12 +585,12 @@
    "rankLo": 26,
    "rankHi": 36,
    "wrMeta": 0.5873691238441143,
-   "events": 10,
+   "events": 21,
    "titles": 0,
-   "top8": 2,
-   "avgFinish": 0.5695238095238097,
-   "matches": "48-42",
-   "gamesRecord": "117-114"
+   "top8": 4,
+   "avgFinish": 0.5959959959959961,
+   "matches": "108-88",
+   "gamesRecord": "266-237"
   },
   {
    "name": "Showdown week Dec 3 #16: Smasher / River / Viktor (RYY)",
@@ -605,12 +605,12 @@
    "rankLo": 23,
    "rankHi": 44,
    "wrMeta": 0.5857243141809928,
-   "events": 5,
+   "events": 20,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.4031746031746032,
-   "matches": "21-24",
-   "gamesRecord": "60-62"
+   "avgFinish": 0.5147147147147149,
+   "matches": "97-92",
+   "gamesRecord": "253-230"
   },
   {
    "name": "S4-19 Explorer (RRY)",
@@ -625,12 +625,12 @@
    "rankLo": 23,
    "rankHi": 46,
    "wrMeta": 0.5818424313454837,
-   "events": 5,
+   "events": 15,
    "titles": 0,
-   "top8": 0,
-   "avgFinish": 0.5333333333333333,
-   "matches": "23-22",
-   "gamesRecord": "55-58"
+   "top8": 2,
+   "avgFinish": 0.5651651651651652,
+   "matches": "75-67",
+   "gamesRecord": "184-178"
   },
   {
    "name": "Ladder S1 #6: Dexter / V / Reyes (RRY)",
@@ -645,12 +645,12 @@
    "rankLo": 28,
    "rankHi": 41,
    "wrMeta": 0.5795592605796787,
-   "events": 10,
+   "events": 20,
    "titles": 0,
-   "top8": 1,
-   "avgFinish": 0.5922222222222222,
-   "matches": "51-39",
-   "gamesRecord": "129-111"
+   "top8": 2,
+   "avgFinish": 0.6280930930930931,
+   "matches": "100-73",
+   "gamesRecord": "251-205"
   },
   {
    "name": "Discord 5k #5: V / Smasher / Padre (RRG)",
@@ -665,12 +665,12 @@
    "rankLo": 29,
    "rankHi": 43,
    "wrMeta": 0.5767877931013873,
-   "events": 10,
+   "events": 21,
    "titles": 0,
-   "top8": 0,
-   "avgFinish": 0.5307936507936508,
-   "matches": "47-43",
-   "gamesRecord": "114-107"
+   "top8": 1,
+   "avgFinish": 0.5238871524585811,
+   "matches": "99-105",
+   "gamesRecord": "254-263"
   },
   {
    "name": "Showdown week Dec 3 #22: Smasher / River / Viktor (RYY)",
@@ -685,12 +685,12 @@
    "rankLo": 26,
    "rankHi": 49,
    "wrMeta": 0.5765688781181089,
-   "events": 5,
+   "events": 20,
    "titles": 0,
-   "top8": 0,
-   "avgFinish": 0.17777777777777778,
-   "matches": "14-31",
-   "gamesRecord": "47-70"
+   "top8": 1,
+   "avgFinish": 0.4738309738309738,
+   "matches": "92-105",
+   "gamesRecord": "247-264"
   },
   {
    "name": "Ladder S1 #1: V / Smasher / Padre (RRG)",
@@ -705,12 +705,12 @@
    "rankLo": 27,
    "rankHi": 50,
    "wrMeta": 0.5742281039095966,
-   "events": 10,
+   "events": 20,
    "titles": 0,
-   "top8": 2,
-   "avgFinish": 0.6431746031746032,
-   "matches": "50-40",
-   "gamesRecord": "125-107"
+   "top8": 3,
+   "avgFinish": 0.6112269412269413,
+   "matches": "95-78",
+   "gamesRecord": "236-211"
   },
   {
    "name": "Showdown week Dec 3 #20: Smasher / V / Padre (RRG)",
@@ -725,12 +725,12 @@
    "rankLo": 27,
    "rankHi": 50,
    "wrMeta": 0.5739606226331739,
-   "events": 5,
+   "events": 20,
    "titles": 0,
-   "top8": 0,
-   "avgFinish": 0.4507936507936508,
-   "matches": "22-23",
-   "gamesRecord": "59-61"
+   "top8": 1,
+   "avgFinish": 0.4766194766194767,
+   "matches": "98-96",
+   "gamesRecord": "253-247"
   },
   {
    "name": "Showdown week Dec 3 #27: Alt / Jackie / Hanako (BBG)",
@@ -745,12 +745,12 @@
    "rankLo": 27,
    "rankHi": 49,
    "wrMeta": 0.5726850920203334,
-   "events": 5,
+   "events": 20,
    "titles": 0,
-   "top8": 1,
-   "avgFinish": 0.4761904761904763,
-   "matches": "21-24",
-   "gamesRecord": "57-65"
+   "top8": 2,
+   "avgFinish": 0.6028314028314028,
+   "matches": "131-125",
+   "gamesRecord": "329-336"
   },
   {
    "name": "BBG Cunningham Econ",
@@ -765,12 +765,12 @@
    "rankLo": 31,
    "rankHi": 45,
    "wrMeta": 0.5847601160325107,
-   "events": 10,
+   "events": 21,
    "titles": 0,
    "top8": 1,
-   "avgFinish": 0.4450793650793651,
-   "matches": "43-47",
-   "gamesRecord": "116-116"
+   "avgFinish": 0.512998712998713,
+   "matches": "103-108",
+   "gamesRecord": "274-272"
   },
   {
    "name": "S2-05 Counter (RRG)",
@@ -785,12 +785,12 @@
    "rankLo": 33,
    "rankHi": 48,
    "wrMeta": 0.567102610297434,
-   "events": 10,
+   "events": 20,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.4419047619047619,
-   "matches": "42-48",
-   "gamesRecord": "115-123"
+   "avgFinish": 0.502033462033462,
+   "matches": "88-90",
+   "gamesRecord": "233-235"
   },
   {
    "name": "NC-07 Braindance Burn (RRB)",
@@ -805,12 +805,12 @@
    "rankLo": 34,
    "rankHi": 52,
    "wrMeta": 0.5623719019132932,
-   "events": 5,
+   "events": 15,
    "titles": 0,
    "top8": 2,
-   "avgFinish": 0.837142857142857,
-   "matches": "30-15",
-   "gamesRecord": "61-47"
+   "avgFinish": 0.6682368082368081,
+   "matches": "75-53",
+   "gamesRecord": "171-140"
   },
   {
    "name": "S2-06 Counter (RGG)",
@@ -825,12 +825,12 @@
    "rankLo": 31,
    "rankHi": 57,
    "wrMeta": 0.561561220317543,
-   "events": 5,
+   "events": 15,
    "titles": 0,
    "top8": 1,
-   "avgFinish": 0.5571428571428572,
-   "matches": "25-20",
-   "gamesRecord": "61-49"
+   "avgFinish": 0.5592878592878593,
+   "matches": "79-79",
+   "gamesRecord": "207-199"
   },
   {
    "name": "Ladder S1 #7: Dexter / V / Padre (RRG)",
@@ -845,12 +845,12 @@
    "rankLo": 34,
    "rankHi": 53,
    "wrMeta": 0.5610561625734573,
-   "events": 5,
+   "events": 15,
    "titles": 0,
-   "top8": 2,
-   "avgFinish": 0.7742857142857144,
-   "matches": "30-15",
-   "gamesRecord": "70-45"
+   "top8": 3,
+   "avgFinish": 0.5908279708279707,
+   "matches": "74-54",
+   "gamesRecord": "176-150"
   },
   {
    "name": "S1-01 Mutant (RRY)",
@@ -865,12 +865,12 @@
    "rankLo": 35,
    "rankHi": 52,
    "wrMeta": 0.560440204039501,
-   "events": 5,
+   "events": 15,
    "titles": 0,
    "top8": 1,
-   "avgFinish": 0.6428571428571429,
-   "matches": "27-18",
-   "gamesRecord": "67-48"
+   "avgFinish": 0.5235950235950235,
+   "matches": "69-67",
+   "gamesRecord": "179-168"
   },
   {
    "name": "Showdown week Dec 3 #11: Smasher / River / Viktor (RYY)",
@@ -885,12 +885,12 @@
    "rankLo": 32,
    "rankHi": 58,
    "wrMeta": 0.5600030100599737,
-   "events": 5,
+   "events": 20,
    "titles": 0,
-   "top8": 2,
-   "avgFinish": 0.5809523809523809,
-   "matches": "25-20",
-   "gamesRecord": "62-60"
+   "top8": 4,
+   "avgFinish": 0.5274774774774774,
+   "matches": "100-92",
+   "gamesRecord": "261-254"
   },
   {
    "name": "Showdown week Dec 3 #24: Smasher / River / Viktor (RYY)",
@@ -905,12 +905,12 @@
    "rankLo": 32,
    "rankHi": 58,
    "wrMeta": 0.5592065463160616,
-   "events": 5,
+   "events": 20,
    "titles": 0,
-   "top8": 0,
-   "avgFinish": 0.4253968253968255,
-   "matches": "21-24",
-   "gamesRecord": "54-62"
+   "top8": 1,
+   "avgFinish": 0.5172887172887173,
+   "matches": "98-110",
+   "gamesRecord": "260-276"
   },
   {
    "name": "Showdown week Dec 3 #31: Smasher / River / Viktor (RYY)",
@@ -925,12 +925,12 @@
    "rankLo": 33,
    "rankHi": 62,
    "wrMeta": 0.5551428784792463,
-   "events": 5,
+   "events": 20,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.6380952380952382,
-   "matches": "25-20",
-   "gamesRecord": "62-54"
+   "avgFinish": 0.5767052767052767,
+   "matches": "91-82",
+   "gamesRecord": "228-211"
   },
   {
    "name": "Showdown Dec 1: Alt / Hanako / Jackie (BBG)",
@@ -945,12 +945,12 @@
    "rankLo": 34,
    "rankHi": 61,
    "wrMeta": 0.5534310681031258,
-   "events": 5,
+   "events": 20,
    "titles": 0,
    "top8": 1,
-   "avgFinish": 0.6507936507936508,
-   "matches": "26-19",
-   "gamesRecord": "63-51"
+   "avgFinish": 0.5288288288288288,
+   "matches": "103-109",
+   "gamesRecord": "261-270"
   },
   {
    "name": "Showdown week Dec 3 #7: Alt / Judy / Hanako (BBG)",
@@ -965,12 +965,12 @@
    "rankLo": 34,
    "rankHi": 63,
    "wrMeta": 0.5524492119689645,
-   "events": 5,
+   "events": 20,
    "titles": 0,
-   "top8": 0,
-   "avgFinish": 0.3333333333333333,
-   "matches": "18-27",
-   "gamesRecord": "53-62"
+   "top8": 1,
+   "avgFinish": 0.4681896181896182,
+   "matches": "81-92",
+   "gamesRecord": "220-226"
   },
   {
    "name": "Showdown week Dec 3 #12: Smasher / V / Saburo (RRG)",
@@ -985,12 +985,12 @@
    "rankLo": 35,
    "rankHi": 65,
    "wrMeta": 0.5501284815637854,
-   "events": 5,
+   "events": 20,
    "titles": 0,
-   "top8": 1,
-   "avgFinish": 0.4666666666666666,
-   "matches": "22-23",
-   "gamesRecord": "56-59"
+   "top8": 2,
+   "avgFinish": 0.5671600171600171,
+   "matches": "98-91",
+   "gamesRecord": "242-239"
   },
   {
    "name": "Showdown week Dec 3 #26: Smasher / River / Viktor (RYY)",
@@ -1005,12 +1005,12 @@
    "rankLo": 37,
    "rankHi": 66,
    "wrMeta": 0.5480468247366211,
-   "events": 5,
+   "events": 20,
    "titles": 0,
-   "top8": 0,
-   "avgFinish": 0.5015873015873016,
-   "matches": "23-22",
-   "gamesRecord": "57-59"
+   "top8": 1,
+   "avgFinish": 0.536743886743887,
+   "matches": "95-97",
+   "gamesRecord": "242-259"
   },
   {
    "name": "Discord 5k #3: Smasher / River / Viktor (RYY)",
@@ -1025,12 +1025,12 @@
    "rankLo": 38,
    "rankHi": 67,
    "wrMeta": 0.545307836575382,
-   "events": 5,
+   "events": 17,
    "titles": 0,
-   "top8": 1,
-   "avgFinish": 0.7085714285714285,
-   "matches": "26-19",
-   "gamesRecord": "64-51"
+   "top8": 2,
+   "avgFinish": 0.5614959497312438,
+   "matches": "83-87",
+   "gamesRecord": "216-225"
   },
   {
    "name": "Showdown week Dec 3 #18: Smasher / River / Viktor (RYY)",
@@ -1045,12 +1045,12 @@
    "rankLo": 39,
    "rankHi": 67,
    "wrMeta": 0.5447482614013863,
-   "events": 5,
+   "events": 20,
    "titles": 0,
-   "top8": 1,
-   "avgFinish": 0.3650793650793651,
-   "matches": "18-27",
-   "gamesRecord": "55-62"
+   "top8": 2,
+   "avgFinish": 0.4582797082797082,
+   "matches": "101-114",
+   "gamesRecord": "274-282"
   },
   {
    "name": "Showdown week Dec 3 #5: Smasher / River / Viktor (RYY)",
@@ -1065,12 +1065,12 @@
    "rankLo": 41,
    "rankHi": 71,
    "wrMeta": 0.5396632896875538,
-   "events": 5,
+   "events": 20,
    "titles": 0,
    "top8": 1,
-   "avgFinish": 0.30793650793650795,
-   "matches": "18-27",
-   "gamesRecord": "49-64"
+   "avgFinish": 0.4811883311883311,
+   "matches": "95-111",
+   "gamesRecord": "257-287"
   },
   {
    "name": "NC-02 Stormrider Stampede (GGR)",
@@ -1085,12 +1085,12 @@
    "rankLo": 42,
    "rankHi": 72,
    "wrMeta": 0.5377804157677667,
-   "events": 5,
+   "events": 17,
    "titles": 0,
-   "top8": 0,
-   "avgFinish": 0.5942857142857143,
-   "matches": "25-20",
-   "gamesRecord": "57-52"
+   "top8": 1,
+   "avgFinish": 0.5497867615514674,
+   "matches": "83-79",
+   "gamesRecord": "215-203"
   },
   {
    "name": "Showdown week Dec 3 #9: Alt / Jackie / Hanako (BBG)",
@@ -1105,12 +1105,12 @@
    "rankLo": 42,
    "rankHi": 72,
    "wrMeta": 0.5375829597854953,
-   "events": 5,
+   "events": 20,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.44761904761904764,
-   "matches": "22-23",
-   "gamesRecord": "57-58"
+   "avgFinish": 0.4592235092235092,
+   "matches": "88-107",
+   "gamesRecord": "235-262"
   },
   {
    "name": "Showdown week Dec 3 #6: V / Alt / Jackie (RBB)",
@@ -1125,12 +1125,12 @@
    "rankLo": 44,
    "rankHi": 75,
    "wrMeta": 0.5331242132576107,
-   "events": 5,
+   "events": 20,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.434920634920635,
-   "matches": "20-25",
-   "gamesRecord": "57-62"
+   "avgFinish": 0.45383955383955393,
+   "matches": "86-100",
+   "gamesRecord": "231-251"
   },
   {
    "name": "BBG Draw and Wipe",
@@ -1145,12 +1145,12 @@
    "rankLo": 46,
    "rankHi": 74,
    "wrMeta": 0.5319106490540653,
-   "events": 5,
+   "events": 16,
    "titles": 0,
-   "top8": 0,
-   "avgFinish": 0.34285714285714286,
-   "matches": "19-26",
-   "gamesRecord": "51-62"
+   "top8": 1,
+   "avgFinish": 0.5127895752895753,
+   "matches": "78-83",
+   "gamesRecord": "204-210"
   },
   {
    "name": "Showdown week Dec 3 #2: V / Alt / Wakako (RBB)",
@@ -1165,12 +1165,12 @@
    "rankLo": 45,
    "rankHi": 75,
    "wrMeta": 0.5318603948093236,
-   "events": 5,
+   "events": 20,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.4571428571428572,
-   "matches": "21-24",
-   "gamesRecord": "54-65"
+   "avgFinish": 0.46490776490776486,
+   "matches": "88-101",
+   "gamesRecord": "234-260"
   },
   {
    "name": "NC-01 Rockerboy Express (RRY)",
@@ -1185,12 +1185,12 @@
    "rankLo": 46,
    "rankHi": 78,
    "wrMeta": 0.5299652419736914,
-   "events": 5,
+   "events": 15,
    "titles": 0,
    "top8": 1,
-   "avgFinish": 0.5085714285714286,
-   "matches": "23-22",
-   "gamesRecord": "60-53"
+   "avgFinish": 0.47883311883311885,
+   "matches": "64-64",
+   "gamesRecord": "169-159"
   },
   {
    "name": "S3-03 Cross (RRR)",
@@ -1205,12 +1205,12 @@
    "rankLo": 47,
    "rankHi": 79,
    "wrMeta": 0.5274703713088237,
-   "events": 5,
+   "events": 15,
    "titles": 0,
    "top8": 1,
-   "avgFinish": 0.35428571428571437,
-   "matches": "20-25",
-   "gamesRecord": "57-60"
+   "avgFinish": 0.4177949377949378,
+   "matches": "57-68",
+   "gamesRecord": "149-168"
   },
   {
    "name": "NC-08 Merc Contract (RRG)",
@@ -1225,12 +1225,12 @@
    "rankLo": 48,
    "rankHi": 79,
    "wrMeta": 0.5263450548443181,
-   "events": 5,
+   "events": 16,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.5542857142857143,
-   "matches": "24-21",
-   "gamesRecord": "60-52"
+   "avgFinish": 0.4172887172887173,
+   "matches": "68-88",
+   "gamesRecord": "183-208"
   },
   {
    "name": "S2-02 Mutant (RGG)",
@@ -1245,12 +1245,12 @@
    "rankLo": 49,
    "rankHi": 79,
    "wrMeta": 0.5258993591973223,
-   "events": 5,
+   "events": 15,
    "titles": 0,
-   "top8": 1,
-   "avgFinish": 0.6228571428571429,
-   "matches": "25-20",
-   "gamesRecord": "61-52"
+   "top8": 2,
+   "avgFinish": 0.4748863148863149,
+   "matches": "66-70",
+   "gamesRecord": "166-177"
   },
   {
    "name": "Showdown week Dec 3 #19: Alt / Jackie / Hanako (BBG)",
@@ -1265,12 +1265,12 @@
    "rankLo": 49,
    "rankHi": 80,
    "wrMeta": 0.5255056740481455,
-   "events": 5,
+   "events": 20,
    "titles": 0,
-   "top8": 1,
-   "avgFinish": 0.5365079365079365,
-   "matches": "23-22",
-   "gamesRecord": "64-54"
+   "top8": 3,
+   "avgFinish": 0.45504075504075503,
+   "matches": "95-105",
+   "gamesRecord": "249-259"
   },
   {
    "name": "Collectors Campus Friendly #3: Smasher / River / Viktor (RYY)",
@@ -1285,12 +1285,12 @@
    "rankLo": 49,
    "rankHi": 80,
    "wrMeta": 0.5239202916713241,
-   "events": 5,
+   "events": 20,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.5111111111111111,
-   "matches": "22-23",
-   "gamesRecord": "59-59"
+   "avgFinish": 0.37378807378807394,
+   "matches": "89-119",
+   "gamesRecord": "251-291"
   },
   {
    "name": "Ladder S1 #10: Jackie / Judy / Hanako (BBG)",
@@ -1305,12 +1305,12 @@
    "rankLo": 49,
    "rankHi": 81,
    "wrMeta": 0.5238002356018026,
-   "events": 5,
+   "events": 15,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.5457142857142857,
-   "matches": "23-22",
-   "gamesRecord": "60-59"
+   "avgFinish": 0.47559845559845554,
+   "matches": "64-69",
+   "gamesRecord": "172-178"
   },
   {
    "name": "RRY Smasher Aggro",
@@ -1325,12 +1325,12 @@
    "rankLo": 54,
    "rankHi": 75,
    "wrMeta": 0.5277272855719375,
-   "events": 5,
+   "events": 15,
    "titles": 0,
    "top8": 1,
-   "avgFinish": 0.6457142857142857,
-   "matches": "26-19",
-   "gamesRecord": "63-52"
+   "avgFinish": 0.5683912483912483,
+   "matches": "68-63",
+   "gamesRecord": "171-166"
   },
   {
    "name": "Showdown week Dec 3 #17: Alt / Jackie / Hanako (BBG)",
@@ -1345,12 +1345,12 @@
    "rankLo": 50,
    "rankHi": 81,
    "wrMeta": 0.5229487636240385,
-   "events": 5,
+   "events": 20,
    "titles": 0,
-   "top8": 0,
-   "avgFinish": 0.4984126984126984,
-   "matches": "23-22",
-   "gamesRecord": "55-57"
+   "top8": 1,
+   "avgFinish": 0.4772629772629773,
+   "matches": "98-112",
+   "gamesRecord": "257-277"
   },
   {
    "name": "Collectors Campus Friendly #1: V / Wakako / Rogue (BBY)",
@@ -1365,12 +1365,12 @@
    "rankLo": 52,
    "rankHi": 85,
    "wrMeta": 0.5173209038251954,
-   "events": 5,
+   "events": 20,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.19682539682539685,
-   "matches": "16-29",
-   "gamesRecord": "46-70"
+   "avgFinish": 0.35323895323895316,
+   "matches": "74-99",
+   "gamesRecord": "200-247"
   },
   {
    "name": "Showdown week Dec 3 #32: Smasher / Reyes / River (RYY)",
@@ -1385,12 +1385,12 @@
    "rankLo": 53,
    "rankHi": 84,
    "wrMeta": 0.5163847713417524,
-   "events": 5,
+   "events": 20,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.24761904761904763,
-   "matches": "15-30",
-   "gamesRecord": "48-70"
+   "avgFinish": 0.36454311454311455,
+   "matches": "84-119",
+   "gamesRecord": "242-287"
   },
   {
    "name": "Showdown week Dec 3 #3: Alt / Jackie / Hanako (BBG)",
@@ -1405,12 +1405,12 @@
    "rankLo": 54,
    "rankHi": 85,
    "wrMeta": 0.5150898852151318,
-   "events": 5,
+   "events": 20,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.12380952380952384,
-   "matches": "12-33",
-   "gamesRecord": "39-71"
+   "avgFinish": 0.3587516087516088,
+   "matches": "85-129",
+   "gamesRecord": "239-307"
   },
   {
    "name": "S4-24 Explorer (RRB)",
@@ -1425,12 +1425,12 @@
    "rankLo": 52,
    "rankHi": 87,
    "wrMeta": 0.5148160902501037,
-   "events": 0,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": null,
-   "matches": "",
-   "gamesRecord": ""
+   "avgFinish": 0.39729729729729724,
+   "matches": "35-45",
+   "gamesRecord": "88-115"
   },
   {
    "name": "Showdown Nov 30: River / Rogue / V (BYY)",
@@ -1445,12 +1445,12 @@
    "rankLo": 55,
    "rankHi": 85,
    "wrMeta": 0.5144053069911686,
-   "events": 5,
+   "events": 20,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.2666666666666667,
-   "matches": "18-27",
-   "gamesRecord": "52-63"
+   "avgFinish": 0.5044401544401543,
+   "matches": "107-122",
+   "gamesRecord": "282-305"
   },
   {
    "name": "Showdown week Dec 3 #8: Alt / Jackie / Hanako (BBG)",
@@ -1465,12 +1465,12 @@
    "rankLo": 57,
    "rankHi": 88,
    "wrMeta": 0.5101032512586022,
-   "events": 5,
+   "events": 20,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.3206349206349207,
-   "matches": "19-26",
-   "gamesRecord": "55-63"
+   "avgFinish": 0.34695409695409696,
+   "matches": "78-109",
+   "gamesRecord": "220-263"
   },
   {
    "name": "S2-03 Cross (RGY)",
@@ -1485,12 +1485,12 @@
    "rankLo": 57,
    "rankHi": 88,
    "wrMeta": 0.5091343951902164,
-   "events": 5,
+   "events": 15,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.5514285714285714,
-   "matches": "23-22",
-   "gamesRecord": "55-55"
+   "avgFinish": 0.49732303732303734,
+   "matches": "63-65",
+   "gamesRecord": "153-164"
   },
   {
    "name": "Showdown week Dec 3 #15: Alt / Jackie / Hanako (BBG)",
@@ -1505,12 +1505,12 @@
    "rankLo": 60,
    "rankHi": 90,
    "wrMeta": 0.504052693882408,
-   "events": 5,
+   "events": 20,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.5714285714285714,
-   "matches": "25-20",
-   "gamesRecord": "61-55"
+   "avgFinish": 0.42140712140712144,
+   "matches": "87-103",
+   "gamesRecord": "233-263"
   },
   {
    "name": "Discord 5k #4: Jackie / Alt / Hanako (BBG)",
@@ -1525,12 +1525,12 @@
    "rankLo": 62,
    "rankHi": 92,
    "wrMeta": 0.5008226685234735,
-   "events": 5,
+   "events": 13,
    "titles": 0,
-   "top8": 2,
-   "avgFinish": 0.6971428571428572,
-   "matches": "28-17",
-   "gamesRecord": "65-48"
+   "top8": 3,
+   "avgFinish": 0.6126852126852127,
+   "matches": "65-53",
+   "gamesRecord": "161-142"
   },
   {
    "name": "S4-18 Explorer (RRG)",
@@ -1545,12 +1545,12 @@
    "rankLo": 61,
    "rankHi": 92,
    "wrMeta": 0.5004076111757756,
-   "events": 0,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": null,
-   "matches": "",
-   "gamesRecord": ""
+   "avgFinish": 0.3774774774774775,
+   "matches": "42-57",
+   "gamesRecord": "117-141"
   },
   {
    "name": "S2-04 Cross (RRG)",
@@ -1565,12 +1565,12 @@
    "rankLo": 62,
    "rankHi": 92,
    "wrMeta": 0.5000159650170896,
-   "events": 5,
+   "events": 16,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.5885714285714286,
-   "matches": "24-21",
-   "gamesRecord": "57-51"
+   "avgFinish": 0.4594004719004719,
+   "matches": "67-75",
+   "gamesRecord": "168-178"
   },
   {
    "name": "Ladder: Dexter / V / Wakako (RRB)",
@@ -1585,12 +1585,12 @@
    "rankLo": 63,
    "rankHi": 92,
    "wrMeta": 0.499604724248944,
-   "events": 5,
+   "events": 15,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.6942857142857143,
-   "matches": "26-19",
-   "gamesRecord": "61-53"
+   "avgFinish": 0.48428142428142423,
+   "matches": "59-66",
+   "gamesRecord": "151-167"
   },
   {
    "name": "S4-14 Explorer (BGG)",
@@ -1605,12 +1605,12 @@
    "rankLo": 63,
    "rankHi": 93,
    "wrMeta": 0.4990356154554206,
-   "events": 0,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": null,
-   "matches": "",
-   "gamesRecord": ""
+   "avgFinish": 0.37657657657657656,
+   "matches": "36-52",
+   "gamesRecord": "95-120"
   },
   {
    "name": "Collectors Campus Friendly #4: V / Jackie / River (BBY)",
@@ -1625,12 +1625,12 @@
    "rankLo": 64,
    "rankHi": 94,
    "wrMeta": 0.49754560391502967,
-   "events": 5,
+   "events": 20,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.14920634920634923,
-   "matches": "14-31",
-   "gamesRecord": "42-69"
+   "avgFinish": 0.31589446589446585,
+   "matches": "66-104",
+   "gamesRecord": "181-245"
   },
   {
    "name": "S4-20 Explorer (RRB)",
@@ -1645,12 +1645,12 @@
    "rankLo": 63,
    "rankHi": 94,
    "wrMeta": 0.49672827231280625,
-   "events": 0,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": null,
-   "matches": "",
-   "gamesRecord": ""
+   "avgFinish": 0.3621621621621622,
+   "matches": "33-47",
+   "gamesRecord": "87-119"
   },
   {
    "name": "S3-08 Explorer (RRB)",
@@ -1665,12 +1665,12 @@
    "rankLo": 63,
    "rankHi": 94,
    "wrMeta": 0.4961827462758617,
-   "events": 5,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.5514285714285715,
-   "matches": "24-21",
-   "gamesRecord": "56-57"
+   "avgFinish": 0.5405791505791507,
+   "matches": "44-41",
+   "gamesRecord": "106-107"
   },
   {
    "name": "S3-07 Explorer (RRG)",
@@ -1685,12 +1685,12 @@
    "rankLo": 67,
    "rankHi": 94,
    "wrMeta": 0.49375664118598817,
-   "events": 5,
+   "events": 13,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.49428571428571433,
-   "matches": "23-22",
-   "gamesRecord": "61-58"
+   "avgFinish": 0.42929412929412936,
+   "matches": "56-71",
+   "gamesRecord": "150-173"
   },
   {
    "name": "Discord 5k #6: Jackie / Alt / Hanako (BBG)",
@@ -1705,12 +1705,12 @@
    "rankLo": 67,
    "rankHi": 94,
    "wrMeta": 0.4927896595788856,
-   "events": 5,
+   "events": 12,
    "titles": 0,
-   "top8": 0,
-   "avgFinish": 0.2942857142857143,
-   "matches": "18-27",
-   "gamesRecord": "51-63"
+   "top8": 1,
+   "avgFinish": 0.4748283998283998,
+   "matches": "52-56",
+   "gamesRecord": "128-136"
   },
   {
    "name": "Showdown week Dec 3 #23: V / River / Viktor (RYY)",
@@ -1725,12 +1725,12 @@
    "rankLo": 67,
    "rankHi": 95,
    "wrMeta": 0.49200585293166726,
-   "events": 5,
+   "events": 20,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.3650793650793651,
-   "matches": "17-28",
-   "gamesRecord": "48-65"
+   "avgFinish": 0.38972543972543977,
+   "matches": "79-116",
+   "gamesRecord": "217-276"
   },
   {
    "name": "S3-05 Counter (RRG)",
@@ -1745,12 +1745,12 @@
    "rankLo": 67,
    "rankHi": 96,
    "wrMeta": 0.48988962241022344,
-   "events": 5,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.5857142857142857,
-   "matches": "25-20",
-   "gamesRecord": "63-54"
+   "avgFinish": 0.5171814671814672,
+   "matches": "44-41",
+   "gamesRecord": "112-108"
   },
   {
    "name": "Showdown week Dec 3 #14: Sasha / Jackie / Padre (BGG)",
@@ -1765,12 +1765,12 @@
    "rankLo": 70,
    "rankHi": 95,
    "wrMeta": 0.4890108989802876,
-   "events": 5,
+   "events": 20,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.40634920634920635,
-   "matches": "21-24",
-   "gamesRecord": "54-57"
+   "avgFinish": 0.3592235092235092,
+   "matches": "76-105",
+   "gamesRecord": "195-243"
   },
   {
    "name": "Discord 5k #2: Jackie / Alt / Hanako (BBG)",
@@ -1785,12 +1785,12 @@
    "rankLo": 70,
    "rankHi": 97,
    "wrMeta": 0.48685124304898003,
-   "events": 5,
+   "events": 12,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.5228571428571428,
-   "matches": "24-21",
-   "gamesRecord": "53-52"
+   "avgFinish": 0.3544937794937794,
+   "matches": "43-58",
+   "gamesRecord": "116-140"
   },
   {
    "name": "S2-08 Explorer (GGY)",
@@ -1805,12 +1805,12 @@
    "rankLo": 73,
    "rankHi": 99,
    "wrMeta": 0.48144355269523975,
-   "events": 5,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.3,
-   "matches": "19-26",
-   "gamesRecord": "56-61"
+   "avgFinish": 0.37792792792792784,
+   "matches": "38-47",
+   "gamesRecord": "105-115"
   },
   {
    "name": "YYY Adam v1 - Ready for Brawl",
@@ -1825,12 +1825,12 @@
    "rankLo": 74,
    "rankHi": 99,
    "wrMeta": 0.4795859757906643,
-   "events": 5,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.49142857142857144,
-   "matches": "22-23",
-   "gamesRecord": "56-57"
+   "avgFinish": 0.39256113256113256,
+   "matches": "37-48",
+   "gamesRecord": "99-117"
   },
   {
    "name": "Discord 5k #1: Smasher / River / Reyes (RYY)",
@@ -1845,12 +1845,12 @@
    "rankLo": 79,
    "rankHi": 100,
    "wrMeta": 0.47367663078747435,
-   "events": 5,
+   "events": 13,
    "titles": 0,
    "top8": 1,
-   "avgFinish": 0.62,
-   "matches": "26-19",
-   "gamesRecord": "61-53"
+   "avgFinish": 0.4589017589017589,
+   "matches": "55-58",
+   "gamesRecord": "140-147"
   },
   {
    "name": "YYB Rogue Gear",
@@ -1865,12 +1865,12 @@
    "rankLo": 81,
    "rankHi": 99,
    "wrMeta": 0.468414659532655,
-   "events": 5,
+   "events": 14,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.4257142857142857,
-   "matches": "21-24",
-   "gamesRecord": "54-60"
+   "avgFinish": 0.3157657657657657,
+   "matches": "58-89",
+   "gamesRecord": "158-207"
   },
   {
    "name": "NC-05 Emperor's Guard (GGB)",
@@ -1885,12 +1885,12 @@
    "rankLo": 80,
    "rankHi": 102,
    "wrMeta": 0.46812625712490064,
-   "events": 5,
+   "events": 11,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.4885714285714286,
-   "matches": "24-21",
-   "gamesRecord": "58-57"
+   "avgFinish": 0.39430209430209434,
+   "matches": "42-52",
+   "gamesRecord": "107-129"
   },
   {
    "name": "Ladder S1 #9: River / Reyes / Rogue (YYY)",
@@ -1905,12 +1905,12 @@
    "rankLo": 83,
    "rankHi": 102,
    "wrMeta": 0.46532516018153575,
-   "events": 5,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.48,
-   "matches": "21-24",
-   "gamesRecord": "54-61"
+   "avgFinish": 0.37243243243243246,
+   "matches": "36-49",
+   "gamesRecord": "98-119"
   },
   {
    "name": "S2-07 Explorer (RRB)",
@@ -1925,12 +1925,12 @@
    "rankLo": 83,
    "rankHi": 103,
    "wrMeta": 0.4630641112747573,
-   "events": 5,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.35428571428571437,
-   "matches": "21-24",
-   "gamesRecord": "56-58"
+   "avgFinish": 0.41047619047619055,
+   "matches": "43-45",
+   "gamesRecord": "111-117"
   },
   {
    "name": "Fills up Discard super quickly then heavily discounted Trauma Team Operatives and high power Rockerboys fill the board.",
@@ -1945,12 +1945,12 @@
    "rankLo": 84,
    "rankHi": 103,
    "wrMeta": 0.46113087161507327,
-   "events": 5,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.29714285714285715,
-   "matches": "18-27",
-   "gamesRecord": "52-60"
+   "avgFinish": 0.30803088803088796,
+   "matches": "33-52",
+   "gamesRecord": "96-120"
   },
   {
    "name": "S1-05 Cross (RBB)",
@@ -1965,12 +1965,12 @@
    "rankLo": 87,
    "rankHi": 103,
    "wrMeta": 0.45698861810499347,
-   "events": 5,
+   "events": 12,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.33714285714285713,
-   "matches": "19-26",
-   "gamesRecord": "55-62"
+   "avgFinish": 0.33931788931788937,
+   "matches": "43-59",
+   "gamesRecord": "118-142"
   },
   {
    "name": "Showdown week Dec 3 #30: Royce / V / River (RRY)",
@@ -1985,12 +1985,12 @@
    "rankLo": 90,
    "rankHi": 105,
    "wrMeta": 0.4504029706088031,
-   "events": 5,
+   "events": 20,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.20317460317460317,
-   "matches": "16-29",
-   "gamesRecord": "41-66"
+   "avgFinish": 0.23421278421278427,
+   "matches": "62-108",
+   "gamesRecord": "174-250"
   },
   {
    "name": "S3-06 Counter (RBG)",
@@ -2005,12 +2005,12 @@
    "rankLo": 91,
    "rankHi": 106,
    "wrMeta": 0.4453785519256548,
-   "events": 5,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.47714285714285715,
-   "matches": "22-23",
-   "gamesRecord": "61-59"
+   "avgFinish": 0.380913770913771,
+   "matches": "37-48",
+   "gamesRecord": "103-119"
   },
   {
    "name": "S3-02 Mutant (RGY)",
@@ -2025,12 +2025,12 @@
    "rankLo": 93,
    "rankHi": 106,
    "wrMeta": 0.44283388832762643,
-   "events": 5,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.41428571428571426,
-   "matches": "20-25",
-   "gamesRecord": "52-60"
+   "avgFinish": 0.27200772200772194,
+   "matches": "30-55",
+   "gamesRecord": "83-125"
   },
   {
    "name": "NC-04 Chrome Rockers (YYR)",
@@ -2045,12 +2045,12 @@
    "rankLo": 93,
    "rankHi": 107,
    "wrMeta": 0.4395019349283766,
-   "events": 5,
+   "events": 12,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.45714285714285713,
-   "matches": "21-24",
-   "gamesRecord": "50-57"
+   "avgFinish": 0.28957528957528955,
+   "matches": "38-63",
+   "gamesRecord": "100-143"
   },
   {
    "name": "S1-08 Explorer (BGG)",
@@ -2065,12 +2065,12 @@
    "rankLo": 95,
    "rankHi": 107,
    "wrMeta": 0.43756399315871375,
-   "events": 5,
+   "events": 13,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.54,
-   "matches": "23-22",
-   "gamesRecord": "55-60"
+   "avgFinish": 0.4035475035475035,
+   "matches": "48-63",
+   "gamesRecord": "123-158"
   },
   {
    "name": "Rainbow Fixer Stuff",
@@ -2085,12 +2085,12 @@
    "rankLo": 97,
    "rankHi": 107,
    "wrMeta": 0.42468284131293094,
-   "events": 5,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.4,
-   "matches": "21-24",
-   "gamesRecord": "54-57"
+   "avgFinish": 0.454054054054054,
+   "matches": "41-44",
+   "gamesRecord": "106-111"
   },
   {
    "name": "S1-03 Mutant (RBG)",
@@ -2105,12 +2105,12 @@
    "rankLo": 96,
    "rankHi": 108,
    "wrMeta": 0.43121757253057524,
-   "events": 5,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.4742857142857142,
-   "matches": "23-22",
-   "gamesRecord": "57-58"
+   "avgFinish": 0.3821879021879021,
+   "matches": "38-50",
+   "gamesRecord": "104-124"
   },
   {
    "name": "GRY Trauma Team",
@@ -2125,12 +2125,12 @@
    "rankLo": 103,
    "rankHi": 111,
    "wrMeta": 0.39390707209613735,
-   "events": 5,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.39999999999999997,
-   "matches": "20-25",
-   "gamesRecord": "48-59"
+   "avgFinish": 0.3810810810810811,
+   "matches": "35-50",
+   "gamesRecord": "86-117"
   },
   {
    "name": "RRB Wakako Midrange",
@@ -2145,12 +2145,12 @@
    "rankLo": 103,
    "rankHi": 111,
    "wrMeta": 0.3914886690357399,
-   "events": 5,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.3114285714285714,
-   "matches": "19-26",
-   "gamesRecord": "48-62"
+   "avgFinish": 0.20256113256113256,
+   "matches": "29-56",
+   "gamesRecord": "85-128"
   },
   {
    "name": "S2-01 Mutant (RYY)",
@@ -2165,12 +2165,12 @@
    "rankLo": 104,
    "rankHi": 112,
    "wrMeta": 0.4019393135119809,
-   "events": 5,
+   "events": 15,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.3314285714285714,
-   "matches": "19-26",
-   "gamesRecord": "49-64"
+   "avgFinish": 0.2309109109109109,
+   "matches": "51-95",
+   "gamesRecord": "147-223"
   },
   {
    "name": "Ladder: Smasher / River / Viktor (RYY)",
@@ -2185,12 +2185,12 @@
    "rankLo": 104,
    "rankHi": 112,
    "wrMeta": 0.40009327364428604,
-   "events": 5,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.3742857142857143,
-   "matches": "20-25",
-   "gamesRecord": "49-60"
+   "avgFinish": 0.2799356499356499,
+   "matches": "32-53",
+   "gamesRecord": "86-126"
   },
   {
    "name": "The Red Chrome - Aggro",
@@ -2205,12 +2205,12 @@
    "rankLo": 104,
    "rankHi": 113,
    "wrMeta": 0.3972847363064818,
-   "events": 5,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.40857142857142853,
-   "matches": "21-24",
-   "gamesRecord": "50-57"
+   "avgFinish": 0.28536679536679543,
+   "matches": "33-52",
+   "gamesRecord": "89-118"
   },
   {
    "name": "Alt + V + Del",
@@ -2225,12 +2225,12 @@
    "rankLo": 106,
    "rankHi": 114,
    "wrMeta": 0.38555411561114206,
-   "events": 5,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.1457142857142857,
-   "matches": "15-30",
-   "gamesRecord": "45-66"
+   "avgFinish": 0.14763191763191763,
+   "matches": "26-59",
+   "gamesRecord": "79-132"
   },
   {
    "name": "S1-04 Cross (RBG)",
@@ -2245,12 +2245,12 @@
    "rankLo": 108,
    "rankHi": 114,
    "wrMeta": 0.3790975576777975,
-   "events": 5,
+   "events": 10,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.26857142857142857,
-   "matches": "18-27",
-   "gamesRecord": "52-61"
+   "avgFinish": 0.2577091377091377,
+   "matches": "33-52",
+   "gamesRecord": "94-118"
   },
   {
    "name": "Samurai",
@@ -2285,12 +2285,12 @@
    "rankLo": 112,
    "rankHi": 117,
    "wrMeta": 0.347690324381973,
-   "events": 5,
+   "events": 6,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.31714285714285706,
-   "matches": "18-27",
-   "gamesRecord": "45-63"
+   "avgFinish": 0.2808022308022307,
+   "matches": "21-40",
+   "gamesRecord": "54-90"
   },
   {
    "name": "NC-06 Metal Over Meat (YYY)",
@@ -2325,12 +2325,12 @@
    "rankLo": 113,
    "rankHi": 117,
    "wrMeta": 0.3452398459482953,
-   "events": 5,
+   "events": 7,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.20857142857142855,
-   "matches": "16-29",
-   "gamesRecord": "36-67"
+   "avgFinish": 0.15026659312373594,
+   "matches": "17-44",
+   "gamesRecord": "47-98"
   },
   {
    "name": "Gear'n'Go",
@@ -2365,12 +2365,12 @@
    "rankLo": 118,
    "rankHi": 118,
    "wrMeta": 0.2810299143218728,
-   "events": 5,
+   "events": 9,
    "titles": 0,
    "top8": 0,
-   "avgFinish": 0.07428571428571429,
-   "matches": "12-33",
-   "gamesRecord": "33-68"
+   "avgFinish": 0.06133752800419469,
+   "matches": "19-69",
+   "gamesRecord": "60-145"
   },
   {
    "name": "S1-06 Cross (BGY)",

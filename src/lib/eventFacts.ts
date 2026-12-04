@@ -14,7 +14,8 @@
 //   - "Top 8" has two meanings (decision D6): `topCutAppearances` counts events where the deck made the event's real
 //     top cut (4 in a 7-deck field); `swissTopEight` is the ratings file's count of Swiss finishes in the first eight
 //     places, whatever the cut. Nothing here returns a bare "top 8".
-//   - Titles and finishes come from standard events only (a custom event's games count for ratings, never for titles), and
+//   - Titles and finishes come from the events whose places count (src/lib/eventPlaces.ts: standard, two-day and
+//     drawn-field events; an event of another format or arranged by hand counts for ratings only, never for titles), and
 //     from constructed ones (src/lib/playFormat.ts): the facts of one event stand for any format, the ones pooled over
 //     events leave every other format out.
 //   - A rate always comes with its sample: wins with the games they are out of.
@@ -30,6 +31,7 @@
 import { COLOR_KEYS, colorsPlayed, comboOf, type ColorKey } from './colorSplit';
 import { eventFinishes, type EventLite } from './deckRecord';
 import type { EventSetup } from './eventFormats';
+import { placesCount } from './eventPlaces';
 import { h2hFileLookup, type H2HModelBlock } from './h2hModel';
 import { simTier, simTierText, type SimTier } from './simTier';
 import { computeStandings, type MatchRec, type StandingRow } from './tournament';
@@ -188,8 +190,10 @@ const eventBasis = (ev: RecordedEvent): Basis => ({ simVersion: typeof ev.simVer
 export interface EventSummary extends Basis {
   id: number | string;
   name: string;
-  /** another format or hand-arranged: its games count for ratings, never for titles or finishes */
+  /** custom: another format, two days, a drawn field with copies, or arranged by hand (src/lib/eventFormats.ts) */
   custom: boolean;
+  /** its places count for titles, top 8s, finishes and Swiss records (src/lib/eventPlaces.ts); its games always count */
+  placesCount: boolean;
   format: { label: string; stage: 'swiss' | 'rounds'; rounds: number; topCut: number; bestOf: number };
   entrants: number;
   champion: string | null;
@@ -216,6 +220,7 @@ export function eventSummary(ev: RecordedEvent): EventSummary {
     name: ev.name ?? `Event #${ev.id}`,
     ...eventBasis(ev),
     custom: !!ev.custom,
+    placesCount: placesCount(ev),
     format: { label: ev.format, stage: roundStage(ev), rounds: ev.rounds.length, topCut: first ? first.matches.length * 2 : 0, bestOf: eventBestOf(ev) },
     entrants: Object.keys(ev.decks).length,
     champion: ev.champion,
@@ -793,8 +798,9 @@ export const fileBasis = (f: { manifest?: { simVersion?: number; bot?: { level?:
 
 /**
  * A deck's competitive facts: its ratings row, Sim tier with its range, Swiss record, titles and both "top 8" counts
- * under their own names, and its finishes (eventFinishes in src/lib/deckRecord.ts). Titles and top-cut appearances
- * count the standard events of the ratings' pool (same sim version and bot), so they never mix versions.
+ * under their own names, and its finishes (eventFinishes in src/lib/deckRecord.ts, a copy "X #2" of a rated deck counted
+ * as X). Titles and top-cut appearances count the events of the ratings' pool (same sim version and bot) whose places
+ * count (src/lib/eventPlaces.ts), so they never mix versions.
  */
 export function deckCompetitive(deck: string, src: { ratings: RatingsInput; index: EventIndex; h2h?: H2HInput | null }): DeckCompetitive {
   const rows = src.ratings.decks;
@@ -803,7 +809,8 @@ export function deckCompetitive(deck: string, src: { ratings: RatingsInput; inde
   const basis = fileBasis(src.ratings);
   const inPool = (e: { simVersion?: number; bot?: string }) => (basis.simVersion === null || e.simVersion === basis.simVersion) && (basis.bot === null || e.bot === undefined || e.bot === basis.bot);
   const byId = new Map(src.index.events.map((e) => [e.id, e]));
-  const finishes: DeckFinish[] = eventFinishes(deck, src.index.events).map((f) => {
+  const rated = new Set(rows.map((r) => r.name));
+  const finishes: DeckFinish[] = eventFinishes(deck, src.index.events, (n) => rated.has(n)).map((f) => {
     const e = byId.get(f.id);
     return { event: f.id, recorded: f.date, simVersion: typeof e?.simVersion === 'number' ? e.simVersion : null, place: f.place, of: f.of, matchRecord: f.record, gameRecord: f.games, madeTopCut: f.top8, champion: f.champion };
   });

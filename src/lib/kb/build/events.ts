@@ -102,7 +102,7 @@ function eventRecord(file: string, ev: RecordedEvent, deckLink: (name: string | 
       ? `Champion: ${s.champion}, winner of the final ${s.final.winner === s.final.a ? `${s.final.score[0]}-${s.final.score[1]}` : `${s.final.score[1]}-${s.final.score[0]}`} against ${s.finalists[1]}.`
       : `Champion: ${s.champion}, first in the standings.`;
   const lines: (string | null)[] = [
-    `${s.name}: a recorded ${s.custom ? 'custom event (another format or arranged by hand: its games count for ratings, not for titles or finishes)' : 'tournament'} (${s.format.label}), played by ${playedBy(s)}, recorded ${day(s.asOf)}.`,
+    `${s.name}: a recorded ${!s.custom ? 'tournament' : s.placesCount ? 'custom event (two days, or a drawn field: its games count for ratings and its places for titles and finishes)' : 'custom event (another format or arranged by hand: its games count for ratings, not for titles or finishes)'} (${s.format.label}), played by ${playedBy(s)}, recorded ${day(s.asOf)}.`,
     champ,
     shape,
     `Games: ${s.games.total} (rounds ${s.games.rounds}, top cut ${s.games.topCut}).`,
@@ -131,6 +131,7 @@ function eventRecord(file: string, ev: RecordedEvent, deckLink: (name: string | 
       recorded: s.asOf,
       format: s.format.label,
       custom: s.custom,
+      placesCount: s.placesCount,
       rounds: s.format.rounds,
       topCut: s.format.topCut,
       bestOf: s.format.bestOf,

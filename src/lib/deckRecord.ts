@@ -8,6 +8,7 @@ import { CURRENT_SIM_VERSION, isHistorical, parseWL, ratingsHistorical, type Rat
 import { staleLeaderRow } from './parentStrength';
 import { entrantDeckName } from './entrants';
 import { isConstructedEvent } from './playFormat';
+import { placesCount } from './eventPlaces';
 export * from './playedRecord';
 
 export interface EventLite {
@@ -15,8 +16,10 @@ export interface EventLite {
   date: string;
   champion: string | null;
   simVersion?: number;
-  /** another format, or pairings set by hand (src/lib/eventFormats.ts): its games count, its finishes don't */
+  /** custom (src/lib/eventFormats.ts): another format, two days, a drawn field with copies, or arranged by hand */
   custom?: boolean;
+  /** a custom event whose places count all the same (src/lib/eventPlaces.ts; the events index's mark) */
+  placesCount?: boolean;
   /** the format of a non-Swiss event (absent for Swiss) */
   kind?: string;
   /** another format than constructed (src/lib/playFormat.ts): nothing of it is a deck's finish */
@@ -126,8 +129,8 @@ const ok = (x: unknown): x is number => typeof x === 'number' && Number.isFinite
 
 
 /**
- * Every standard recorded event the deck entered, newest first (custom events and other formats than constructed are not
- * finishes: see EventLite).
+ * Every recorded event whose places count (src/lib/eventPlaces.ts: standard, two-day and drawn-field events; not other
+ * formats than constructed, nor events arranged by hand) the deck entered, newest first.
  * With `isDeck` (whether a name is a library deck's), an entry "X #2" of the deck counts as the deck too (the narrow
  * rule of src/lib/entrants.ts `entrantDeckName`: the events index keeps no setup); its best entry is its finish.
  */
@@ -135,7 +138,7 @@ export function eventFinishes(name: string, events: EventLite[], isDeck?: (name:
   const out: Finish[] = [];
   const plays = (entrant: string | null) => entrant !== null && (entrant === name || (!!isDeck && entrantDeckName(null, entrant, isDeck) === name));
   for (const e of events) {
-    if (e.custom || !isConstructedEvent(e)) continue;
+    if (!placesCount(e) || !isConstructedEvent(e)) continue;
     const i = e.standings.findIndex((s) => plays(s.deck));
     const s = e.standings[i];
     if (!s) continue;

@@ -200,10 +200,11 @@ describe('ratings and head-to-heads from custom events', () => {
     rounds: [{ matches: [{ a: 'A', b: 'B', games: [g(0, 0), g(1, 0)] }] }],
     bracket: [],
   };
+  // custom because it is another format (a round robin): its places never count (src/lib/eventPlaces.ts)
   const custom: PoolEvent = {
     champion: 'B',
     custom: true,
-    setup: { entrants: [{ name: 'A' }, { name: 'B' }, { name: 'B #2', copyOf: 'B' }] },
+    setup: { format: 'round-robin', entrants: [{ name: 'A' }, { name: 'B' }, { name: 'B #2', copyOf: 'B' }] },
     standings: [
       { deck: 'B', mw: 3, ml: 0, gw: 6, gl: 0 },
       { deck: 'A', mw: 0, ml: 3, gw: 0, gl: 6 },
@@ -211,7 +212,7 @@ describe('ratings and head-to-heads from custom events', () => {
     rounds: [{ matches: [{ a: 'B #2', b: 'A', games: [g(0, 0), g(1, 'tie')] }, { a: 'B', b: 'B #2', games: [g(0, 1)] }] }],
     bracket: [],
   };
-  it('games from every event count (copies as their deck, mirrors left out); titles and finishes only from standard events', () => {
+  it('games from every event count (copies as their deck, mirrors left out); titles and finishes only from events whose places count', () => {
     const { games, results, customEvents } = poolEvents([standard, custom]);
     expect(customEvents).toBe(1);
     expect(games).toEqual([
@@ -222,6 +223,31 @@ describe('ratings and head-to-heads from custom events', () => {
     ]);
     expect(results.A).toMatchObject({ events: 1, titles: 1, top8: 1, mw: 2, ml: 0 });
     expect(results.B).toMatchObject({ events: 1, titles: 0, mw: 0, ml: 2 });
+  });
+  it('a drawn field (custom only for its copies) counts its places: the deck once at its best entry, the match between its entries left out', () => {
+    // B and its copy B #2 both entered; B #2 won the event and beat B in round 2 (the owner's rule of 2026-12-04)
+    const drawn: PoolEvent = {
+      champion: 'B #2',
+      custom: true,
+      setup: { format: 'swiss', entrants: [{ name: 'A' }, { name: 'B' }, { name: 'B #2', copyOf: 'B' }, { name: 'C' }] },
+      standings: [
+        { deck: 'B #2', mw: 2, ml: 0, gw: 4, gl: 1 },
+        { deck: 'A', mw: 1, ml: 1, gw: 3, gl: 2 },
+        { deck: 'B', mw: 1, ml: 1, gw: 2, gl: 3 },
+        { deck: 'C', mw: 0, ml: 2, gw: 1, gl: 4 },
+      ],
+      rounds: [
+        { matches: [{ a: 'B #2', b: 'A', winner: 'B #2', games: [g(0, 0), g(1, 1), g(0, 0)] }, { a: 'B', b: 'C', winner: 'B', games: [g(0, 0), g(1, 0)] }] },
+        { matches: [{ a: 'B #2', b: 'B', winner: 'B #2', games: [g(0, 0), g(1, 0)] }, { a: 'A', b: 'C', winner: 'A', games: [g(0, 0), g(1, 1), g(0, 0)] }] },
+      ],
+      bracket: [],
+    };
+    const { results, customEvents } = poolEvents([drawn]);
+    expect(customEvents).toBe(0);
+    // one event, one title, its best entry's place (first of four); the two entries' records less their match
+    expect(results.B).toEqual({ events: 1, titles: 1, top8: 1, finishes: [1], mw: 2, ml: 0, gw: 4, gl: 2 });
+    expect(results.A).toMatchObject({ events: 1, titles: 0, mw: 1, ml: 1 });
+    expect(Object.keys(results).sort()).toEqual(['A', 'B', 'C']);
   });
   it('the head-to-head file counts every game, pairs copies with their deck and skips mirror pairs', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nct-h2h-'));

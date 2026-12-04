@@ -12,8 +12,9 @@
 //     probability proportional to its weight, among the weighted combinations the pool has a deck of (the others are
 //     reported as `missing`), then a deck of that combination uniformly from the pool (each list once).
 //   - A random seat that draws a list already in the field is another entry of that deck: "X #2" (`copyName`,
-//     src/lib/entrants.ts). Such an event is custom: its games count for ratings and head-to-heads, never for titles,
-//     top 8s, finishes or Swiss records (`drawnFieldCustom`; scripts/check-data.ts holds the flag to it).
+//     src/lib/entrants.ts). Such an event is custom (`drawnFieldCustom`; scripts/check-data.ts holds the flag to it), but
+//     its places count for titles, top 8s, finishes and Swiss records, the copy's for its deck (src/lib/eventPlaces.ts,
+//     the owner's rule of 2026-12-04).
 //   - Colour combinations are compared as multisets of letters ("GRR" is "RRG") and written in the project's pill
 //     spelling (`normalizePill`).
 //   - The random stream is the seed's own (a keyed hash of "field-draw" and the seed): the same seed draws the same field.

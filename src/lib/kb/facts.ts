@@ -124,7 +124,7 @@ export function runFact(req: FactRequest, src: CompetitiveSources, resolve: Deck
           `${s.name} champion: ${s.champion ?? 'none recorded'}`,
           s.final ? `  final: ${s.final.a} ${s.final.score[0]}-${s.final.score[1]} ${s.final.b}` : null,
           s.finalists[1] ? `  runner-up: ${s.finalists[1]}` : null,
-          `  format: ${s.format.label}; ${s.entrants} entrants; ${s.games.total} games${s.custom ? '; custom event (not counted for titles)' : ''}`,
+          `  format: ${s.format.label}; ${s.entrants} entrants; ${s.games.total} games${s.custom ? (s.placesCount ? '; custom event (two days or a drawn field; counted for titles)' : '; custom event (not counted for titles)') : ''}`,
           `  ${sourceLine(ev!.file, s)}`,
         ];
         return out(text.filter(Boolean).join('\n'), { fact: 'champion', source: ev!.file, ...s });

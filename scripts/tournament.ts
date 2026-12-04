@@ -78,8 +78,9 @@
 //   --mix R           the share of the seats drawn at random (0 to 1; default 0): round(R × N) seats, each drawing a colour
 //                     combination (the deck's colour pill) by weight, then a list of that combination from the library,
 //                     uniformly. The fixed seats (base, then fill) do not depend on the draw. A random seat that draws a
-//                     list already in the field is its second entry ("X #2"), which makes the event custom: its games count
-//                     for ratings and head-to-heads, never for titles, top 8s, finishes or Swiss records. That is intended.
+//                     list already in the field is its second entry ("X #2"), which makes the event custom; its games count
+//                     for ratings and head-to-heads, and its places for titles, top 8s, finishes and Swiss records, the
+//                     copy's for its deck (src/lib/eventPlaces.ts).
 //                     Each event draws again, its seed the event id (so --events 4 plays four different draws).
 //   --pill-weights "RYY:24,RRG:19,BBG:19"   the colour weights (any letter order: GRR is RRG). Default: how many of the
 //                     library's Night City Showdown winning lists have each colour pill. A weighted combination no library

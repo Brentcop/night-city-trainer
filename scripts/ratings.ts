@@ -45,7 +45,7 @@ const selection = selectEvents(recorded, parsePoolFilter(V));
 for (const w of selection.warnings) console.log(w);
 const events = selection.kept;
 const { games, results, customEvents, runs } = poolEvents(events, currentListGate(lib));
-if (customEvents) console.log(`note: ${customEvents} custom event(s) (another format, or pairings set by hand): their games count, their titles and finishes don't`);
+if (customEvents) console.log(`note: ${customEvents} custom event(s) (another format, or pairings or seeds set by hand): their games count, their titles and finishes don't`);
 if (!games.length) {
   console.log('No tournament games yet (run scripts/tournament.ts).');
   process.exit(0);

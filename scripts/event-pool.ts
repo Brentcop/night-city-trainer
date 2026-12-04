@@ -4,8 +4,10 @@
 //   - Games: every recorded event counts, whatever its format or pairing method (custom events too). A deck entered
 //     twice ("X #2", src/lib/eventFormats.ts) plays as X; its games against its own copy are left out. The extraction is
 //     src/lib/ratingGames.ts, which the upset yardstick (src/lib/eventUpsets.ts) also reads.
-//   - Results: an event flagged `custom` (another format, or pairings or seeds set by hand) is skipped, so titles, top-8
-//     counts, finishes and Swiss records come only from standard Swiss events.
+//   - Results: titles, top-8 counts, finishes and Swiss records come from the events whose places count
+//     (src/lib/eventPlaces.ts `placesCount`: standard Swiss events, two-day events and drawn fields, the owner's rule of
+//     2026-12-04); an event with another format, or pairings or seeds set by hand, is skipped. A deck with several
+//     entries in one event counts it once (its best entry's place), and their matches against each other are left out.
 //   - Formats: only constructed events are pooled (`isConstructedEvent`, src/lib/playFormat.ts). Any other is not seen at
 //     all: neither pooled nor listed as left out, and never "the newest event".
 //   - Rating runs (data/series/run-N.json, docs/SERIES.md) are pooled beside the events: their games count, they have
@@ -15,6 +17,7 @@
 import { entrantBase, type EventSetup } from '../src/lib/eventFormats';
 import { eventRatedGames, type ListGate, type StoredList } from '../src/lib/ratingGames';
 import { isConstructedEvent } from '../src/lib/playFormat';
+import { placesCount } from '../src/lib/eventPlaces';
 import { listFingerprint } from '../src/engine/deck';
 
 /** The parts of a recorded event the pool reads. */
@@ -26,9 +29,9 @@ export interface PoolEvent {
   custom?: boolean;
   /** another format than constructed (src/lib/playFormat.ts): not pooled */
   playFormat?: unknown;
-  setup?: Pick<EventSetup, 'entrants'>;
+  setup?: Pick<EventSetup, 'entrants'> & Partial<Pick<EventSetup, 'format' | 'pairings' | 'cutSeeds' | 'seats'>>;
   standings: { deck: string; mw: number; ml: number; gw: number; gl: number }[];
-  rounds: { matches: { a: string; b: string | null; games: { first: 0 | 1; winner: 0 | 1 | 'tie' }[] }[] }[];
+  rounds: { matches: { a: string; b: string | null; winner?: string | null; games: { first: 0 | 1; winner: 0 | 1 | 'tie' }[] }[] }[];
   bracket: { matches: { a: string; b: string | null; games: { first: 0 | 1; winner: 0 | 1 | 'tie' }[] }[] }[];
 }
 export interface PooledGame {
@@ -151,18 +154,34 @@ export function poolEvents(events: readonly PoolEvent[], gate?: ListGate): { gam
     const n = e.standings.length;
     const base = (name: string) => entrantBase(e.setup, name);
     if (e.kind === RUN_KIND) runs++;
-    else if (e.custom) customEvents++;
+    // places count for standard events, two-day events and drawn fields (src/lib/eventPlaces.ts); the rest are custom
+    else if (!placesCount(e)) customEvents++;
     else {
+      // a deck with several entries ("X #2") counts the event once: its best entry (standings are in order) is its
+      // finish and its top 8; its Swiss record is all its entries' together, less the matches they played each other
+      const placed = new Set<string>();
       e.standings.forEach((s, i) => {
-        const r = (results[base(s.deck)] ??= { events: 0, titles: 0, top8: 0, finishes: [], mw: 0, ml: 0, gw: 0, gl: 0 });
-        r.events++;
-        r.finishes.push(1 - i / Math.max(1, n - 1));
-        if (i < 8) r.top8++;
+        const d = base(s.deck);
+        const r = (results[d] ??= { events: 0, titles: 0, top8: 0, finishes: [], mw: 0, ml: 0, gw: 0, gl: 0 });
         r.mw += s.mw;
         r.ml += s.ml;
         r.gw += s.gw;
         r.gl += s.gl;
+        if (placed.has(d)) return;
+        placed.add(d);
+        r.events++;
+        r.finishes.push(1 - i / Math.max(1, n - 1));
+        if (i < 8) r.top8++;
       });
+      for (const round of e.rounds)
+        for (const m of round.matches) {
+          if (m.b === null || base(m.a) !== base(m.b)) continue;
+          const r = results[base(m.a)];
+          if (!r) continue;
+          // one entry won what the other lost: take both out
+          if (m.winner) (r.mw--, r.ml--);
+          for (const g of m.games) if (g.winner !== 'tie') (r.gw--, r.gl--);
+        }
       const champ = e.champion ? results[base(e.champion)] : undefined;
       if (champ) champ.titles++;
     }
