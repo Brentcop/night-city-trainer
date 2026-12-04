@@ -4,17 +4,23 @@
 // What ships: the public records of twelve kinds. Left out on purpose: the FAQ paraphrases (`ruling`, decision D2 is
 // still open), the contributors' docs and code headers (`doc`, `code`), and every local record (data/raw, rule M6).
 // No text is written by a model: every record is a template sentence or the site's own content (decision D3).
-// Groups: the six authored kinds and the four tournament kinds load with the first search (the keyword ranker counts
-// the tournament kinds' words, so the ranking needs them from the start); each statistics kind loads only when a
-// question asks for it (`lateShardsFor`). The statistics kinds are left out of the keyword ranker's word counts
-// (search.ts STATS_FREE_KINDS) and are found only when asked for, so a search without them ranks every other record
-// exactly as the full pack does (tests/kb-site.test.ts checks it).
+// Groups: the six authored kinds and three tournament kinds (events, rounds, ratings) load with the first search (the
+// keyword ranker counts the tournament kinds' words, so the ranking needs them from the start); the matchup records
+// (one per pair of decks with enough games, so they grow with the square of the library) and each statistics kind load
+// only when a question asks for them (`lateShardsFor`). The statistics kinds are left out of the keyword ranker's word
+// counts (search.ts STATS_FREE_KINDS); the matchup records are counted in them (leaving them out was tried in RAG_PLAN
+// step 4.8 and not kept), so their word statistics (bm25.ts bm25Stats: how many, their lengths, how many hold each term)
+// load with the first search in the small `words` group and stand in for them until they arrive. Every record kind
+// that loads late is found only when asked for (search.ts CUE_ONLY_KINDS), so a search without the late groups ranks
+// every other record exactly as the full pack does (tests/kb-site.test.ts and tests/kb-site-flow.test.ts check it).
 // Parts: each group is cut into one or more part files (shards), each at most a per-file cap as the build measures
 // it (gzip; the measure and the cap are handed in, so this module never imports zlib). The files grow in number, not
 // in size. The events group is packed whole events at a time in event order, so a full part never changes when later
 // events are recorded and a returning visitor's browser keeps it cached; the other groups are packed in record id order.
+import { bm25Stats, type Bm25Stats } from './bm25';
 import { snippet } from './render';
 import { cuedKinds, rankExactHits, SEARCH_TUNING, statKinds, type KbIndex } from './search';
+import { STEM_MODES, words, type StemMode } from './text';
 import { byString, hashText, KB_KINDS, type KbFieldValue, type KbKind, type KbLink, type KbRecord } from './types';
 
 export const SITE_SHARD_KIND = 'nct-kb-shard';
@@ -28,6 +34,13 @@ export interface SiteGroupPlan {
   late: boolean;
   /** 'event': packed whole events at a time, in event order (the records' `event` field); else one record at a time, in id order */
   unit?: 'event';
+  /**
+   * a late group whose kinds count in the keyword ranker's word statistics: those statistics load with the first search
+   * (the `words` group) and stand in for its records until every part of it is in
+   */
+  standIn?: true;
+  /** the group that holds the stand-in word statistics of every `standIn` group (one part, no records) */
+  words?: true;
 }
 
 export const SITE_GROUPS: readonly SiteGroupPlan[] = [
@@ -38,7 +51,11 @@ export const SITE_GROUPS: readonly SiteGroupPlan[] = [
   // grows with every recorded event: an event and its rounds stay in one file
   { name: 'events', kinds: ['event', 'round'], late: false, unit: 'event' },
   // refitted after every event
-  { name: 'ratings', kinds: ['rating', 'matchup'], late: false },
+  { name: 'ratings', kinds: ['rating'], late: false },
+  // the matchup group's word statistics for the keyword ranker (about 3.5 kB gzip), in place of its records
+  { name: 'words', kinds: [], late: false, words: true },
+  // one record per pair of decks with enough games: grows with the square of the library (REVIEW_2026-12-03 A1)
+  { name: 'matchups', kinds: ['matchup'], late: true, standIn: true },
   { name: 'cardstat', kinds: ['cardstat'], late: true },
   { name: 'pkgstat', kinds: ['pkgstat'], late: true },
   { name: 'finding', kinds: ['finding'], late: true },
@@ -63,6 +80,14 @@ export interface SiteShard {
   schema: typeof SITE_SCHEMA;
   name: string;
   records: SiteRecord[];
+  /** the `words` group's part only: the word statistics of each `standIn` group, standing in for its records */
+  words?: SiteWords[];
+}
+
+/** A late group's word statistics, as the `words` part carries them (bm25.ts bm25Stats of the group's records). */
+export interface SiteWords {
+  group: string;
+  stats: Bm25Stats;
 }
 
 /** A part file as the build writes it (the manifest names it by content hash). */
@@ -208,12 +233,18 @@ export function siteShardFiles(records: readonly KbRecord[], sizing: SiteSizing)
   const recs = siteRecords(records);
   const shipped = new Set(recs.map((r) => r.id));
   const source = new Map(recs.map((r) => [r.id, r]));
+  const slimOf = (plan: SiteGroupPlan) => recs.filter((r) => plan.kinds.includes(r.kind)).map((r) => slim(r, shipped));
   return SITE_GROUPS.flatMap((plan) => {
-    const units = unitsOf(
-      plan,
-      recs.filter((r) => plan.kinds.includes(r.kind)).map((r) => slim(r, shipped)),
-      source,
-    );
+    if (plan.words) {
+      // the stand-in statistics are computed from the records exactly as the page reads them back (slim keeps the
+      // title, aliases and text), in the stem mode the page's index folds with
+      const words: SiteWords[] = SITE_GROUPS.filter((g) => g.standIn).map((g) => ({ group: g.name, stats: bm25Stats(slimOf(g), SEARCH_TUNING.stem) }));
+      const shard: SiteShard = { kind: SITE_SHARD_KIND, schema: SITE_SCHEMA, name: `${plan.name}-1`, records: [], words };
+      const json = JSON.stringify(shard);
+      if (sizing.size(json) > sizing.cap) throw new Error(`The ${plan.name} group's word statistics weigh ${sizing.size(json)} bytes, over the per-file cap of ${sizing.cap}: they cannot go in one part file.`);
+      return [{ name: `${plan.name}-1`, group: plan.name, part: 1, late: plan.late, records: 0, hash: hashText(json), json }];
+    }
+    const units = unitsOf(plan, slimOf(plan), source);
     const label = (u: readonly SiteRecord[]) => (plan.unit === 'event' ? `Event ${eventOf(source.get(u[0]!.id)!)} with its rounds (${u.length} records)` : `The record ${u[0]!.id}`);
     return packParts(units, (items, part) => partJson(plan.name, part, items), sizing, label).map((p, i) => ({
       name: `${plan.name}-${i + 1}`,
@@ -247,26 +278,67 @@ const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object
 
 /** Read a shard file back into records (scope public; no source or hash). Throws on anything that is not one. */
 export function parseShard(text: string, expect?: { name: string }): KbRecord[] {
+  return readShard(text, expect).records;
+}
+
+const isCount = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0;
+
+/**
+ * One stand-in entry of a `words` part, checked (a planned `standIn` group, a stem mode, whole numbers, each term held by
+ * 1 to `docs` records); one short message for anything else, to keep the page's chunk small.
+ */
+function readWords(x: unknown): SiteWords {
+  const w = isObj(x) ? x : {};
+  const st = isObj(w.stats) ? w.stats : null;
+  const docs = st?.docs;
+  if (!st || !SITE_GROUPS.some((g) => g.standIn && g.name === w.group) || !STEM_MODES.includes(st.stem as StemMode) || !isCount(docs) || !isCount(st.length) || !isObj(st.df) || !Object.values(st.df).every((n) => isCount(n) && n > 0 && n <= docs))
+    throw new Error('not word statistics');
+  return x as unknown as SiteWords;
+}
+
+/** A shard file read back: its records and, for the `words` part, the stand-in word statistics. Throws on anything that is not one. */
+export function readShard(text: string, expect?: { name: string }): { records: KbRecord[]; words: SiteWords[] } {
   const s = JSON.parse(text) as unknown;
   if (!isObj(s) || s.kind !== SITE_SHARD_KIND || s.schema !== SITE_SCHEMA || !Array.isArray(s.records)) throw new Error('not a knowledge pack shard');
   if (expect && s.name !== expect.name) throw new Error(`expected shard ${expect.name}, got ${String(s.name)}`);
-  return (s.records as unknown[]).map((x, i) => {
+  if (s.words !== undefined && !Array.isArray(s.words)) throw new Error('not a knowledge pack shard');
+  const records = (s.records as unknown[]).map((x, i) => {
     if (!isObj(x) || typeof x.id !== 'string' || typeof x.title !== 'string' || typeof x.text !== 'string' || !Array.isArray(x.links) || !SITE_KINDS.includes(x.kind as KbKind)) throw new Error(`shard record ${i + 1} is not a record`);
     const r = x as unknown as SiteRecord;
     return { ...r, links: r.links as KbLink[], source: { file: '' }, scope: 'public', hash: '' } satisfies KbRecord;
   });
+  return { records, words: ((s.words ?? []) as unknown[]).map(readWords) };
 }
+
+/**
+ * The stand-in word statistics for an index over the loaded groups: those of every `standIn` group not wholly loaded
+ * (`words`: what the loaded `words` part carries). Once a group is in, its records count for themselves.
+ */
+export function standInsFor(words: readonly SiteWords[], loaded: ReadonlySet<string>): Bm25Stats[] {
+  return words.filter((w) => !loaded.has(w.group)).map((w) => w.stats);
+}
+
+/**
+ * Words that ask for the matchup group although they are no cue of the search's (KIND_CUES): every matchup record's
+ * alias says "against" ("A against B"), so a question that names one by an alias holds it.
+ */
+export const MATCHUP_LOAD_WORDS: ReadonlySet<string> = new Set(['against']);
 
 /**
  * The late groups a question needs (their names; every part of each is loaded), read the way the search reads it: a
  * statistics kind it asks for by a cue word ("stats", "statistics", "telemetry"), or by naming a card or package beside
- * a word of STAT_WORDS (statsIntent). `ix` may be built without the late groups: the names it looks for are cards and
- * packages.
+ * a word of STAT_WORDS (statsIntent); the matchup group for a matchup cue word (KIND_CUES: matchup, vs, versus, head),
+ * for two decks named together (the search's deckPairMatchup; without the records it cannot tell whether the pair has
+ * one, so any two decks load it), and for a matchup record named exactly (its title says "vs", its aliases "vs" or
+ * "against", its id "matchup:"). It may load more than a question uses, never less. `ix` may be built without the late
+ * groups: the names it looks for are cards, packages and decks.
  */
 export function lateShardsFor(ix: KbIndex, query: string): string[] {
   const exact = rankExactHits(ix, query, { deckShortNames: SEARCH_TUNING.deckShortNames, packageShortNames: SEARCH_TUNING.statsIntent }).map((h) => h.id);
   const cued = cuedKinds(query);
   if (SEARCH_TUNING.statsIntent) for (const k of statKinds(ix, query, exact)) cued.add(k);
+  const decks = new Set(exact.filter((id) => ix.byId.get(id)?.kind === 'deck'));
+  if (decks.size >= 2 || words(query).some((w) => MATCHUP_LOAD_WORDS.has(w))) cued.add('matchup');
   return SITE_GROUPS.filter((s) => s.late && s.kinds.some((k) => cued.has(k))).map((s) => s.name);
 }
 

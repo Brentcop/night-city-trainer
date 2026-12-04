@@ -2,8 +2,9 @@
 // site ships (thirteen public kinds; no FAQ paraphrases, docs, code or local record; nothing from data/raw), that two
 // builds give the same bytes, the groups, their part files and the manifest, the packing (cap, order, whole events,
 // closed parts that never change), that the first-search groups rank every other question exactly as the whole pack
-// does, loading every part of a group (and again after a failed part), the late statistics groups, each kind's link,
-// the example questions, and the size budgets.
+// does, loading every part of a group (and again after a failed part), the late statistics and matchup groups (the
+// matchup group's word statistics standing in for it until it is in), each kind's link, the example questions, and the
+// size budgets. The page's flow over the whole question set is tests/kb-site-flow.test.ts.
 // Questions here are written for this test; the evaluation question set is never read.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,7 +14,8 @@ import { GLOSSARY } from '../src/content/glossary';
 import { ANALYSIS_SUMMARY as ANALYSIS } from '../src/data/analysisData';
 import { TOURNAMENT_INDEX } from '../src/data/tournamentIndex';
 import { isConstructedEvent } from '../src/lib/playFormat';
-import { buildIndex, search, STAT_KINDS } from '../src/lib/kb/search';
+import { bm25Stats } from '../src/lib/kb/bm25';
+import { buildIndex, search, SEARCH_TUNING, STAT_KINDS, STATS_FREE_KINDS } from '../src/lib/kb/search';
 import {
   associationLine,
   basisLine,
@@ -21,6 +23,7 @@ import {
   lateShardsFor,
   packParts,
   parseShard,
+  readShard,
   shardFileName,
   SITE_EXAMPLES,
   SITE_FIELDS,
@@ -31,6 +34,7 @@ import {
   siteManifest,
   siteRecords,
   siteShardFiles,
+  standInsFor,
   utf8Bytes,
   type SiteShardFile,
   type SiteSizing,
@@ -50,6 +54,11 @@ const files = sitePartFiles(built.records);
 const byName = new Map(files.map((f) => [f.name, f]));
 /** the records of every part of the named groups, read back as the page reads them */
 const groupRecords = (groups: readonly string[], from: readonly SiteShardFile[] = files) => groups.flatMap((g) => from.filter((f) => f.group === g).flatMap((f) => parseShard(f.json, { name: f.name })));
+/** the index the page builds over the named groups: their records, and the word statistics of each stand-in group not among them */
+const groupIndex = (groups: readonly string[], from: readonly SiteShardFile[] = files) => {
+  const words = from.filter((f) => groups.includes(f.group)).flatMap((f) => readShard(f.json, { name: f.name }).words);
+  return buildIndex(groupRecords(groups, from), { standIns: standInsFor(words, new Set(groups)) });
+};
 const FIRST = SITE_GROUPS.filter((s) => !s.late).map((s) => s.name);
 const ALL = SITE_GROUPS.map((s) => s.name);
 const shipped = groupRecords(ALL);
@@ -108,18 +117,23 @@ describe('what the site ships', () => {
 });
 
 describe('groups, parts and manifest', () => {
-  it('plans the groups: the authored and tournament kinds first, each statistics kind late, every kind once', () => {
+  it('plans the groups: the authored and tournament kinds first, the matchups and each statistics kind late, every kind once', () => {
     expect(SITE_GROUPS.map((s) => [s.name, s.late])).toEqual([
       ['core', false],
       ['decks', false],
       ['events', false],
       ['ratings', false],
+      ['words', false],
+      ['matchups', true],
       ['cardstat', true],
       ['pkgstat', true],
       ['finding', true],
     ]);
     const lateKinds = SITE_GROUPS.filter((s) => s.late).flatMap((s) => s.kinds).sort();
-    expect(lateKinds).toEqual([...STAT_KINDS, 'finding'].sort());
+    expect(lateKinds).toEqual([...STAT_KINDS, 'finding', 'matchup'].sort());
+    // the one late group the keyword ranker counts (not a STATS_FREE_KINDS kind) has its word statistics stand in
+    expect(SITE_GROUPS.filter((s) => s.late && s.kinds.some((k) => !STATS_FREE_KINDS.includes(k))).map((s) => [s.name, s.standIn])).toEqual([['matchups', true]]);
+    expect(SITE_GROUPS.filter((s) => s.words).map((s) => [s.name, s.late, s.kinds.length])).toEqual([['words', false, 0]]);
     expect(SITE_KINDS.length).toBe(new Set(SITE_KINDS).size);
     expect(SITE_GROUPS.filter((s) => s.unit === 'event').map((s) => s.name)).toEqual(['events']);
   });
@@ -198,6 +212,34 @@ describe('groups, parts and manifest', () => {
     const m2 = siteManifest(edited, (f) => `assets/${shardFileName(f)}`);
     expect(m2.pack).not.toBe(m.pack);
     expect(m2.parts.filter((s, i) => s.url !== m.parts[i]!.url).map((s) => s.name)).toEqual(['events-1']);
+  });
+
+  it("the words part holds no record and the matchup group's word statistics, as the page reads its records back", () => {
+    for (const cut of [files, small]) {
+      const parts = cut.filter((f) => f.group === 'words');
+      expect(parts.map((f) => [f.name, f.records, f.late])).toEqual([['words-1', 0, false]]);
+      const w = readShard(parts[0]!.json, { name: 'words-1' });
+      expect(w.records).toEqual([]);
+      const matchups = groupRecords(['matchups'], cut);
+      expect(matchups.length).toBeGreaterThan(1000);
+      expect(w.words).toEqual([{ group: 'matchups', stats: bm25Stats(matchups, SEARCH_TUNING.stem) }]);
+      expect(w.words[0]!.stats.docs).toBe(matchups.length);
+    }
+    // the other parts carry none
+    for (const f of files.filter((x) => x.group !== 'words')) expect(readShard(f.json, { name: f.name }).words, f.name).toEqual([]);
+    // checked as it is read: a group that does not stand in, a stem mode, whole numbers
+    const json = (words: unknown) => JSON.stringify({ kind: 'nct-kb-shard', schema: 1, name: 'words-1', records: [], words });
+    const stats = { stem: 's', docs: 2, length: 9, df: { vs: 2 } };
+    expect(readShard(json([{ group: 'matchups', stats }])).words[0]!.stats).toEqual(stats);
+    expect(() => readShard(json([{ group: 'ratings', stats }]))).toThrow(/not word statistics/);
+    expect(() => readShard(json([{ group: 'matchups', stats: { ...stats, stem: 'x' } }]))).toThrow(/not word statistics/);
+    expect(() => readShard(json([{ group: 'matchups', stats: { ...stats, df: { vs: 3 } } }]))).toThrow(/not word statistics/);
+    expect(() => readShard(json([{ group: 'matchups', stats: { ...stats, length: 1.5 } }]))).toThrow(/not word statistics/);
+    expect(() => readShard(json({}))).toThrow(/not a knowledge pack shard/);
+    // stand-ins only for the groups not loaded, and only in the stem mode they were counted in
+    expect(standInsFor([{ group: 'matchups', stats: stats as never }], new Set(['matchups']))).toEqual([]);
+    expect(standInsFor([{ group: 'matchups', stats: stats as never }], new Set(['core']))).toEqual([stats]);
+    expect(() => buildIndex([], { stem: 'porter', standIns: [stats as never] })).toThrow('stand-in stem mode s, index porter');
   });
 
   it('refuses a file that is not a part, or another part than the one asked for', () => {
@@ -307,14 +349,22 @@ describe('the events group, from made-up records', () => {
 });
 
 describe('searching what is loaded', () => {
-  const first = buildIndex(groupRecords(FIRST));
+  const first = groupIndex(FIRST);
   const full = buildIndex(shipped);
   const ids = (ix: ReturnType<typeof buildIndex>, q: string) => {
     const r = search(ix, q, { k: SITE_RESULTS });
     return [r.noMatch, ...r.hits.map((h) => h.record.id)];
   };
 
-  it('finds the same names with or without the statistics shards', () => {
+  it('counts the same keyword statistics as the whole pack, the matchup records standing in by their word statistics', () => {
+    expect(first.records.some((r) => r.kind === 'matchup')).toBe(false);
+    expect([first.bm25.statDocs, first.bm25.avgLen]).toEqual([full.bm25.statDocs, full.bm25.avgLen]);
+    expect([...first.bm25.df].sort()).toEqual([...full.bm25.df].sort());
+    // without them the first-search index would count fewer records
+    expect(buildIndex(groupRecords(FIRST)).bm25.statDocs).toBeLessThan(full.bm25.statDocs);
+  });
+
+  it('finds the same deck and package short names with or without the late groups', () => {
     expect([...first.deckNames.byName]).toEqual([...full.deckNames.byName]);
     expect([...first.packageNames.byName]).toEqual([...full.packageNames.byName]);
   });
@@ -333,6 +383,22 @@ describe('searching what is loaded', () => {
       compared++;
     }
     expect(compared).toBeGreaterThan(150);
+  });
+
+  it('asks for the matchup group for a matchup cue, two decks named together, or a matchup record named exactly', () => {
+    // a pairing of two decks whose titles a question can hold (no brackets: the phrase scan reads them as spaces)
+    const deckTitles = (r: KbRecord) => r.links.filter((l) => l.rel === 'deck').map((l) => full.byId.get(l.to)!.title);
+    const m = groupRecords(['matchups']).find((r) => deckTitles(r).length === 2 && deckTitles(r).every((t) => !/[()]/.test(t)))!;
+    const [a, b] = deckTitles(m);
+    for (const q of [m.title, ...m.aliases!, m.id, `${a} matchup`, `${a} versus ${b}`, `how does ${a} do head to head`, `${a} and ${b}`, `${a} or ${b}?`]) expect(lateShardsFor(first, q), q).toEqual(['matchups']);
+    // every matchup record's names say "vs" or "against" (the cue's words), and a name alone loads the group
+    for (const r of groupRecords(['matchups'])) {
+      expect(r.title, r.id).toMatch(/ vs /);
+      for (const x of r.aliases ?? []) expect(x, r.id).toMatch(/ (vs|against) /);
+    }
+    // one deck alone does not, nor a question about something else
+    expect(lateShardsFor(first, `${a} game plan`)).toEqual([]);
+    expect(lateShardsFor(first, 'Which decks play Detonate?')).toEqual([]);
   });
 
   it('asks for a statistics shard only when the question asks for statistics', () => {
@@ -374,7 +440,7 @@ describe('the search the page runs (SiteSearch)', () => {
   const q = 'how often does the bot play Detonate';
   /** let the other parts' fetches, still on their way when one failed, come in */
   const settle = () => new Promise<void>((done) => setTimeout(done, 0));
-  const full = (groups: readonly string[]) => search(buildIndex(groupRecords(groups)), q, { k: SITE_RESULTS }).hits.map((h) => h.record.id);
+  const full = (groups: readonly string[]) => search(groupIndex(groups), q, { k: SITE_RESULTS }).hits.map((h) => h.record.id);
 
   for (const [what, cut] of [
     ['the build', files],

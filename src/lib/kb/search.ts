@@ -18,7 +18,7 @@
 // exact names never use it. A deck's own text (its note, its guide's sections; step 4.9, `deckTextOnCue`) joins the
 // keyword and linked lists only when the question is about a deck (deckAsked), so notes that restate a card's effect
 // do not rank above the card.
-import { bm25Search, buildBm25, coverage, type Bm25Index, type Scored } from './bm25';
+import { bm25Search, buildBm25, coverage, type Bm25Index, type Bm25Stats, type Scored } from './bm25';
 import { rankDense, type DenseIndex } from './dense';
 import { buildNameIndex, deckNameForms, findNameHits, lookupName, packageNameForms, shortNames, type NameHit, type NameIndex } from './names';
 import { expandQuestion } from './synonyms';
@@ -159,9 +159,11 @@ export interface KbIndex {
 
 /**
  * Build the index. Links to records that are not in the set are left out of `edges`. `stem`: how the keyword ranker
- * folds word forms (default SEARCH_TUNING.stem); names are never stemmed.
+ * folds word forms (default SEARCH_TUNING.stem); names are never stemmed. `standIns`: the keyword ranker's statistics of
+ * records left out of the set (bm25Stats, in the same stem mode), counted as if they were in it, so the records in the
+ * set score exactly as in an index with them (the site search's late matchup group, src/lib/kb/site.ts).
  */
-export function buildIndex(records: readonly KbRecord[], o: { stem?: StemMode } = {}): KbIndex {
+export function buildIndex(records: readonly KbRecord[], o: { stem?: StemMode; standIns?: readonly Bm25Stats[] } = {}): KbIndex {
   const mode = o.stem ?? SEARCH_TUNING.stem;
   if (!STEM_MODES.includes(mode)) throw new Error(`unknown stem mode ${String(mode)}`);
   const sorted = [...records].sort((a, b) => byString(a.id, b.id));
@@ -178,7 +180,7 @@ export function buildIndex(records: readonly KbRecord[], o: { stem?: StemMode } 
   const names = buildNameIndex(sorted);
   const taken = (key: string) => names.byName.has(key);
   const extra = (kind: KbKind, forms: (title: string) => string[]) => buildNameIndex(shortNames(sorted.filter((r) => r.kind === kind), forms, taken).map((s) => ({ id: s.id, title: s.name })));
-  return { records: sorted, byId, names, deckNames: extra('deck', deckNameForms), packageNames: extra('package', packageNameForms), bm25: buildBm25(sorted, mode, { inStats }), edges };
+  return { records: sorted, byId, names, deckNames: extra('deck', deckNameForms), packageNames: extra('package', packageNameForms), bm25: buildBm25(sorted, mode, { inStats, ...(o.standIns?.length ? { standIns: o.standIns } : {}) }), edges };
 }
 
 /** The records named `q` exactly (id, title or alias). */

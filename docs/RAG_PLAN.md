@@ -450,6 +450,21 @@ Each step lists its goal, how to build it, the files it owns, and when it counts
     pairings that reached the 6 games a matchup record needs; about 0.56 kB per library deck; 222.3 kB once
     the 18 player lists' notes were drafted, 0.69 kB a note). Loading older events only when asked would need the
     ranker's word counts shipped apart from the records: a later, larger piece of work.
+  - Changed 2026-12-03 (REVIEW_2026-12-03 §6 and A1): the matchup records left the first download. They are
+    one per pair of decks with 6 games or more, so they grow with the square of the library (2,292 records,
+    163 kB of the 385.6 kB first search; a newly rated deck added about 34 of them, 2.3 kB). They are a late
+    group, `matchups` (two parts, 149 kB), and the ranker's word counts for them ship apart from them, as
+    planned above: the small `words` group (one part, 3.5 kB gzip, no records) holds what the keyword ranker
+    counts for the matchup records (how many there are, their lengths summed, and how many hold each of their
+    982 terms; `bm25Stats` in `bm25.ts`, whole numbers, so the sums are exact), and the index counts it in
+    their place until the group is in (`buildIndex`'s `standIns`; `standInsFor` in `site.ts`). The ratings
+    group keeps the rating records. `lateShardsFor` loads the matchup group for the kind's cue words (matchup,
+    vs, versus, head), for any two decks named together (without the records it cannot tell whether the pair
+    has one), and for the word "against" (every alias of a matchup record says "vs" or "against"; the title
+    says "vs", the id "matchup"). First search 385.6 to 239.7 kB. Every question of the set, every split, gets
+    exactly the same results, scores and "no match" from the page's flow as from the search over every group
+    (`tests/kb-site-flow.test.ts`), and the site evaluation is identical (see the experiments table). The page
+    chunk grew by 0.48 kB (12.98 to 13.46 kB gzip), past its 13 kB budget, which was raised to 14.
   - With the flag off the site is unchanged apart from 577 bytes in the entry chunk (the route and the
     flag's text). `#/search` then says the page is turned off.
   - Looked at in a browser on a fresh port (no saved games involved): flag off, flag previewed on, a
@@ -774,7 +789,9 @@ kinds are also left out of the keyword ranker's word counts (`STATS_FREE_KINDS`)
 cannot move the ranking of anything else. The four older kinds are still counted: leaving them out too
 was tried in step 4.8 and not kept. Since step 4.7b two more things count as asking: two decks named
 together ask for their matchup (`deckPairMatchup`), and a card or package named beside an everyday word
-for how it went asks for its statistics (`STAT_WORDS`, `statKinds`, `rankStats`).
+for how it went asks for its statistics (`STAT_WORDS`, `statKinds`, `rankStats`). On the site the matchup
+records load late since 2026-12-03, and their word counts load with the first search in their place
+(step 3, `words` group), so the counts every search sees are the same.
 
 **Short names (step 4.7b)**: a deck is also found by its title without the colour and set codes
 ("Wakako Midrange" for "RRB Wakako Midrange"), and a package without its bracketed note, a leading "The"
@@ -882,6 +899,7 @@ Numbers over time. A row is added when a step lands or an experiment ends; old r
 | 2026-11-16 | Site pack after events 17 to 19 (71 decks each), gzip | events-1 59.3 kB (4.4 kB an event); ratings-1 58.7 kB (3.8 kB an event: 551 to 720 matchup records); core-1, decks-1, cardstat-1 and pkgstat-1 unchanged, byte for byte; first search 209.9 kB of 300, so room for about 11 more full-field events | step 3 |
 | 2026-11-16 | Site pack after the 18 player lists' placeholder notes became drafted notes, gzip | decks-1 46.8 to 59.3 kB (0.69 kB a note); the other parts unchanged, byte for byte; first search 222.3 kB of 300, so room for about 9 more full-field events | step 3 |
 | 2026-11-16 | Default search before and after those 18 notes, the same questions paired (2,000 resamples) | Site scope, answerable (195): top 5 70.8% to 68.2% (−2.6 points, 95% interval −5.1 to −0.5), top 10 74.9% to 73.9%, MRR 0.598 to 0.586 (−0.012, −0.021 to −0.005). Public scope (228): top 5 71.5% to 69.7% (−1.8, −3.5 to −0.4), MRR 0.600 to 0.597. Only paraphrase questions moved (site: 16 of 66, all down; top 5 53.0% to 45.5%): notes that restate a card's effect rank above the card, and notes of like decks above the one a question means. Not a ranking change, so nothing was tuned; one for a later step | step 4 |
+| 2026-12-03 | Site pack with the matchup records late, gzip | ratings-1 86 records 13.9 kB and words-1 3.5 kB (first search); matchups-1 and -2, 2,292 records, 90.0 and 59.4 kB (late); core, decks and events unchanged, byte for byte; first search 385.6 to 239.7 kB of 450; page chunk 12.98 to 13.46 kB (0.40 of code, 0.07 for two more manifest entries; its budget raised from 13 to 14) | step 3 |
 | 2026-11-16 | Site pack cut into part files, gzip (events 1 to 15 / with event 16) | core-1 45.0 kB; decks-1 46.8 kB; events-1 41.4 / 46.0 kB; ratings-1 42.6 / 47.3 kB; cardstat-1 81.9 kB; pkgstat-1 87.3 kB (late); first search 175.9 / 185.2 kB (the two old shards together: 175.3 / 184.7 kB); page chunk 11.8 to 12.0 kB; the site evaluation identical before and after | step 3 |
 | 2026-11-14 | Do earlier ratings name a match winner? Events re-recorded on SIM_VERSION 9, 642 judged matches, events 3 to 7 | favourite given 50 to 60% a game won 130 of 253 (51%); 60 to 70%: 130 of 211 (62%); 70% or more: 138 of 178 (78%); 40 upsets | step 2.1 |
 | 2026-11-14 | Evaluation re-run on the SIM_VERSION 9 data | the 11 two-deck questions whose pairing has fewer than 6 games on version 9 (q107, q113, q145, q198, q280-q286; 4 held out) expected a matchup record no longer in the pack; on the other 257 answerable questions no rank moved (default search: top 5 ±0.0, MRR +0.000) | SIM_VERSION 9 |
@@ -915,6 +933,7 @@ Numbers over time. A row is added when a step lands or an experiment ends; old r
 | 2026-11-14 | Records found only when asked for should not shape the keyword scores of everything else | Round, event, rating and matchup records left out of the keyword ranker's word counts, like the statistics records | No `test` look. On `dev`: recall at 5 −0.6 points [−1.9, 0]; MRR +0.001 [−0.002, +0.005]; answerable questions wrongly refused 9 to 10 | Not kept: stopped on `dev` by the rule written beforehand (refusals worse) |
 | 2026-11-14 | A question naming a card or package and asking how it went wants its statistics record | Everyday words for frequency, outcome, stage, assembly and the coach cue the statistics kinds beside a named card or package; the record linked to most of what is named leads | Recall at 5: +9.3 points [+3.7, +15.7]; MRR +0.093 [+0.037, +0.157]; statistics questions 0 to 10 of 16; every other type and the "counting words, other answer" questions unchanged | Kept. One look, measured on top of the row above. The word list was chosen on `dev` (79% there, 62% held out) |
 | 2026-11-16 | Game-plan notes and deck guides restate their cards' effects, so they outrank a card described without its name, and more so with every deck added | A deck's own text (its note, its guide's sections) joins the keyword and linked lists only when the question is about a deck; the floors read the lists before it is held back | Recall at 5: +5.2 points [+1.5, +8.9]; MRR +0.027 [+0.013, +0.044]; paraphrase questions +13.2 points [+3.8, +22.6]; no type worse; refusals unchanged; on the site's pack +10.3 points [+4.7, +15.9]. On `dev` it had been +5.5 [+2.5, +8.5] and +10.4 [+5.8, +15.6] | Kept. One look, rule written before it, on a split with 27 fresh questions written blind |
+| 2026-12-03 | The matchup records can leave the site's first download without moving any ranking, if the keyword ranker's word counts for them stay (REVIEW_2026-12-03 A1) | Matchups a late group, loaded for the kind's cue words, any two decks named, or "against"; their word counts (3.5 kB gzip) ship with the first search and stand in for them until they arrive | Not a ranking change, so no bootstrap look: every question of the set (352, both splits, read by id only) gives the same ids, order, scores and "no match" through the page's flow as with every group loaded; the site evaluation identical to the report before, field for field (every paired difference 0, interval 0 to 0); first search 385.6 to 239.7 kB gzip | Kept. The rule, written before measuring: (a) the flow equals the all-loaded search on every question, (b) that search equals today's, (c) the first search shrinks by 100 kB or more. All three held |
 
 ## 8. Decisions and stopgaps
 

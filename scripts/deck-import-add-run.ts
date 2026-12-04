@@ -41,6 +41,9 @@ export const IMPACT_FILE = 'src/data/impact.json';
  * meets. Measured 2026-12-01 on four new decks: 345.5 kB before, 347.1 with them, 354.8 after the series rated them (900
  * games, 225 a deck), 1.9 kB a deck; a little more is kept because a deck that reaches the top 16 gets the matchup block's
  * pairings too. Without it the weekly job would add decks that the next night's rating run could not commit.
+ * Since 2026-12-03 the matchup records load late (src/lib/kb/site.ts), so a rated deck adds only its rating record (about
+ * 0.16 kB) and a few words to the first search: 2.5 kB is now generous by about 2.3 kB a deck, which costs nothing while
+ * the first search (239.7 kB that day) is far under its budget; kept as it was.
  */
 export const RATED_DECK_KB = 2.5;
 

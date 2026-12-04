@@ -117,13 +117,24 @@ export function budgetProblems(files: readonly { name: string; bytes: number }[]
 // REVIEW_2026-12-03 A1, the last raise ROADMAP3 section 4 allows): 385.6 kB that day with 90 lists, five of them imported
 // that day and not rated yet. A rated deck now costs about 3 to 3.5 kB (its matchup records about 2.3 of it), so
 // this is room for about 15 to 20 more decks. The lasting fix is to load the matchup records only for matchup questions.
+// Done 2026-12-03 (REVIEW_2026-12-03 A1; docs/RAG_PLAN.md step 3): the matchup records are a late group (`matchups`,
+// 2,292 records in two parts, 149.4 kB gzip), loaded only for a matchup question; the keyword ranker's word counts for
+// them load with the first search in the `words` group (one part, 3.5 kB gzip), so every ranking is what it was. The
+// first search went from 385.6 to 239.7 kB (ratings-1 13.9 kB with the 86 rating records). The budget stays at 450: a
+// rated deck now costs the first search its rating record (about 0.16 kB) and a few words in `words`, not its matchups.
 
 /** gzip kB: the most one knowledge-pack part file may weigh (the packing in src/lib/kb/site.ts cuts to it). */
 export const KB_FILE_CAP_KB = 90;
 /** gzip kB: every part that loads with the first search, together. */
 export const KB_FIRST_SEARCH_BUDGET_KB = 450;
-/** gzip kB of the search page's chunk (Search-<hash>.js: the page and the search core; 12.26 kB since RAG_PLAN step 4.9). */
-export const SEARCH_CHUNK_BUDGET_KB = 13;
+/**
+ * gzip kB of the search page's chunk (Search-<hash>.js: the page, the search core and the manifest; 12.26 kB since
+ * RAG_PLAN step 4.9). Raised from 13 to 14 on 2026-12-03 with the late matchup group: the chunk was 12,980 bytes, 20
+ * under the old budget, and the change adds 478 (403 of code: the stand-in statistics in the index, reading them from
+ * the `words` part, the matchup cue; 75 for two more parts in the manifest), 13,457 bytes in all, against the 145.9 kB
+ * it takes off the first search. Each part file adds about 40 bytes here (its manifest entry).
+ */
+export const SEARCH_CHUNK_BUDGET_KB = 14;
 
 /** "kb-events-2-0123abcd.json" → { group: 'events', part: 2 }; null for any other name (an older shard name too). */
 export function kbPartName(file: string): { group: string; part: number } | null {

@@ -4,6 +4,9 @@
 // in one mode (text.ts StemMode, default `s`) and every query against it is stemmed the same way.
 // The corpus statistics (document count, document frequencies, mean length) can leave some documents out (`inStats`):
 // those are still scored, against the statistics of the others, so adding them moves no other document's score.
+// They can also count documents that are not in the index (`standIns`: the statistics `bm25Stats` gives for them, all
+// whole numbers), so an index built without some documents scores the others exactly as one built with them does (the
+// site search ships its late matchup group's statistics with the first search: src/lib/kb/site.ts).
 import { tokenize, type StemMode } from './text';
 import { byString } from './types';
 
@@ -29,8 +32,10 @@ export interface Bm25Index {
   avgLen: number;
   /** documents containing each term (of the documents counted in the statistics) */
   df: Map<string, number>;
-  /** how many documents the statistics count (all of them unless `inStats` left some out) */
+  /** how many documents the statistics count (all of them unless `inStats` left some out, plus every stand-in) */
   statDocs: number;
+  /** how many documents of the index the statistics leave out (`inStats`) */
+  uncounted: number;
   /** how the records were stemmed; queries are stemmed the same way */
   stem: StemMode;
 }
@@ -40,34 +45,71 @@ export interface Scored {
   score: number;
 }
 
-/** `inStats`: whether a document counts in the corpus statistics (default all); the others are scored against them. */
-export function buildBm25(docs: readonly Bm25Doc[], stem: StemMode = 's', o: { inStats?: (d: Bm25Doc) => boolean } = {}): Bm25Index {
+/** A document's term frequencies (title and alias tokens weighted) and its length (their sum, a whole number). */
+function termsOf(d: Bm25Doc, stem: StemMode): { tf: Map<string, number>; len: number } {
+  const m = new Map<string, number>();
+  const add = (t: string, w: number) => m.set(t, (m.get(t) ?? 0) + w);
+  for (const t of tokenize([d.title, ...(d.aliases ?? [])].join(' '), stem)) add(t, TITLE_WEIGHT);
+  for (const t of tokenize(d.text, stem)) add(t, 1);
+  let n = 0;
+  for (const c of m.values()) n += c;
+  return { tf: m, len: n };
+}
+
+/**
+ * What a set of documents adds to the corpus statistics, in one stem mode: how many there are, their lengths summed,
+ * and how many of them hold each term (terms in code-unit order). All whole numbers, so the sums are exact.
+ */
+export interface Bm25Stats {
+  stem: StemMode;
+  docs: number;
+  length: number;
+  df: Readonly<Record<string, number>>;
+}
+
+/** The corpus statistics of `docs` (what buildBm25 would count for them), to stand in for them in an index without them. */
+export function bm25Stats(docs: readonly Bm25Doc[], stem: StemMode = 's'): Bm25Stats {
+  const df = new Map<string, number>();
+  let length = 0;
+  for (const d of docs) {
+    const { tf, len } = termsOf(d, stem);
+    length += len;
+    for (const t of tf.keys()) df.set(t, (df.get(t) ?? 0) + 1);
+  }
+  return { stem, docs: docs.length, length, df: Object.fromEntries([...df].sort((a, b) => byString(a[0], b[0]))) };
+}
+
+/**
+ * `inStats`: whether a document counts in the corpus statistics (default all); the others are scored against them.
+ * `standIns`: statistics of documents not in the index (bm25Stats, in this stem mode), counted as if they were.
+ */
+export function buildBm25(docs: readonly Bm25Doc[], stem: StemMode = 's', o: { inStats?: (d: Bm25Doc) => boolean; standIns?: readonly Bm25Stats[] } = {}): Bm25Index {
   const ids: string[] = [];
   const tf: Map<string, number>[] = [];
   const len: number[] = [];
   const df = new Map<string, number>();
   let total = 0;
   let statDocs = 0;
+  let uncounted = 0;
   for (const d of docs) {
-    const m = new Map<string, number>();
-    const add = (t: string, w: number) => m.set(t, (m.get(t) ?? 0) + w);
-    for (const t of tokenize([d.title, ...(d.aliases ?? [])].join(' '), stem)) add(t, TITLE_WEIGHT);
-    for (const t of tokenize(d.text, stem)) add(t, 1);
+    const { tf: m, len: n } = termsOf(d, stem);
     const counted = o.inStats ? o.inStats(d) : true;
-    let n = 0;
-    for (const [t, c] of m) {
-      n += c;
-      if (counted) df.set(t, (df.get(t) ?? 0) + 1);
-    }
     if (counted) {
+      for (const t of m.keys()) df.set(t, (df.get(t) ?? 0) + 1);
       total += n;
       statDocs++;
-    }
+    } else uncounted++;
     ids.push(d.id);
     tf.push(m);
     len.push(n);
   }
-  return { ids, pos: new Map(ids.map((id, i) => [id, i])), tf, len, avgLen: statDocs ? total / statDocs : 0, df, statDocs, stem };
+  for (const s of o.standIns ?? []) {
+    if (s.stem !== stem) throw new Error(`stand-in stem mode ${s.stem}, index ${stem}`);
+    for (const [t, n] of Object.entries(s.df)) df.set(t, (df.get(t) ?? 0) + n);
+    total += s.length;
+    statDocs += s.docs;
+  }
+  return { ids, pos: new Map(ids.map((id, i) => [id, i])), tf, len, avgLen: statDocs ? total / statDocs : 0, df, statDocs, uncounted, stem };
 }
 
 export const idf = (ix: Bm25Index, term: string): number => {
@@ -89,7 +131,7 @@ export function bm25Search(ix: Bm25Index, query: string, added?: AddedTerms): Sc
   const own = [...new Set(tokenize(query, ix.stem))];
   const extra = added && added.weight > 0 ? [...new Set(added.terms)].filter((t) => !own.includes(t)) : [];
   // a term only the uncounted documents hold has no document frequency: it gets the idf of a term held by none
-  const terms = [...own, ...extra].filter((t) => ix.df.has(t) || ix.statDocs < ix.ids.length);
+  const terms = [...own, ...extra].filter((t) => ix.df.has(t) || ix.uncounted > 0);
   if (!terms.length) return [];
   const weights = terms.map((t) => idf(ix, t) * (own.includes(t) ? 1 : added!.weight));
   const out: Scored[] = [];

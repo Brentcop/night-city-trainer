@@ -1,8 +1,9 @@
 /// <reference path="../kbSite.d.ts" />
 // #/search (feature `search`, off by default; docs/SITE_CONFIG.md): answers a question from the site's knowledge pack,
 // entirely in this browser (docs/RAG_PLAN.md step 3; src/lib/kb/site.ts, siteSearch.ts). Nothing is fetched until the
-// visitor types: then every part file of the groups every search needs, and a statistics group's parts only for a
-// question that asks for statistics (the results are searched again when they arrive). Results as you type (debounced), up to eight, each with
+// visitor types: then every part file of the groups every search needs, and a late group's parts (statistics, matchups)
+// only for a question that asks for them (the results are searched again when they arrive; the status line calls both
+// "the statistics": a matchup record is the pair's win figures). Results as you type (debounced), up to eight, each with
 // what it is, its title linking to where it lives on the site, a short excerpt, and for measured records what they rest
 // on, their "association, not value" sentence and a stale mark. No question is sent anywhere or stored.
 // This is the one file under src/ui that imports src/lib/kb (tests/kb-guards.test.ts); it is a lazy page of its own.

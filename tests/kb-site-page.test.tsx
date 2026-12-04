@@ -220,5 +220,5 @@ describe('two small changes on the way', () => {
 
 // the groups every first search needs are the ones named in the plan
 it('the plan of groups matches what the page loads first', () => {
-  expect(SITE_GROUPS.filter((s) => !s.late).map((s) => s.name)).toEqual(['core', 'decks', 'events', 'ratings']);
+  expect(SITE_GROUPS.filter((s) => !s.late).map((s) => s.name)).toEqual(['core', 'decks', 'events', 'ratings', 'words']);
 });
