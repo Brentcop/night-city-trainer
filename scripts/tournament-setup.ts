@@ -10,6 +10,7 @@ import type { DeckList } from '../src/engine/types';
 import { distinctLists, type SameList } from '../src/lib/distinctLists';
 import { listOf } from '../src/lib/listTwin';
 import { isShowdownWinner } from '../src/lib/importedOrigin';
+import { drawField, FieldDrawError, fieldDrawRecord, type DrawnField, type FieldDrawRecord, type PillWeights, type RatedRow } from '../src/lib/mixedField';
 import {
   autoRounds,
   BEST_OF,
@@ -38,8 +39,11 @@ export const eventIdProblem = (first: number, events: number): string | null =>
     ? `--start ${first} with ${events} event${events === 1 ? '' : 's'} reaches event ${first + events - 1}: an event id is also its seed, and from event ${MAX_EVENT_ID + 1} on its games would use the rating series' seeds`
     : null;
 
+/** The flags of a drawn field (src/lib/mixedField.ts): only with --field-size. */
+export const DRAW_FLAGS = ['field-size', 'fill', 'mix', 'pill-weights'] as const;
+
 /** The flags of a constructed event (its field, format and arrangements): a sealed event takes none of them. */
-export const CONSTRUCTED_FLAGS = ['field', 'entrants', 'allow-same-lists', 'format', 'preset', 'day2-points', 'day2-rounds', 'pair', 'cut-seeds', 'bracket-bo', 'bracket', 'matches', 'times', 'mirror', 'groups', 'advance', 'game1', 'next'] as const;
+export const CONSTRUCTED_FLAGS = ['field', 'entrants', 'allow-same-lists', 'format', 'preset', 'day2-points', 'day2-rounds', 'pair', 'cut-seeds', 'bracket-bo', 'bracket', 'matches', 'times', 'mirror', 'groups', 'advance', 'game1', 'next', ...DRAW_FLAGS, 'show-field'] as const;
 
 /** The flags given on a command line, by name ("--field=x" and "--field x" alike). */
 export const flagsGiven = (argv: readonly string[]): string[] => argv.flatMap((a) => /^--([^=]+)/.exec(a)?.[1] ?? []);
@@ -132,6 +136,25 @@ export interface SetupFlags {
   cutSeeds?: string;
   /** --allow-same-lists: enter decks whose lists are the same (otherwise a field holds each list once) */
   allowSameLists?: boolean;
+  /** --field-size and its flags: a drawn field (src/lib/mixedField.ts), the --field decks being its base */
+  draw?: DrawFlags;
+}
+
+/** A drawn field's options (--field-size, --mix, --pill-weights): the --field decks are its base. */
+export interface DrawFlags {
+  size: number;
+  share: number;
+  weights: PillWeights;
+  weightsFrom: 'showdown' | 'given';
+  /** the draw's seed: the event id */
+  seed: number;
+  /** what --field said */
+  base: string;
+  /** the decks the fill and the random seats come from (the library's automatic-field pool) */
+  pool: readonly LibraryDeck[];
+  /** the ratings table's rows, and its `updated` stamp */
+  rated: readonly RatedRow[];
+  ratingsStamp?: string;
 }
 /** An event's row in the index (src/data/tournaments.json), from its recorded file. */
 export function eventIndexRow(e: RecordedEvent) {
@@ -167,6 +190,9 @@ export interface BuiltEvent {
   rounds: number;
   top: number;
   bestOf: BestOf;
+  /** a drawn field: the seats as drawn and the record the event keeps (absent on every other event) */
+  drawn?: DrawnField<LibraryDeck>;
+  fieldDraw?: FieldDrawRecord;
 }
 
 /** The --preset names: the published regionals, and our own scaled format for small fields. */
@@ -181,6 +207,13 @@ const COPY = /^(.*\S) #(\d+)$/;
 
 /** The --field presets; anything else is a comma list of deck files or names. */
 export const FIELD_KEYS = ['all', 'meta', 'ladder', 'original', 'guide', 'shared', 'showdown', 'top16'] as const;
+
+/** `added:YYYY-MM-DD`: the decks whose provenance header's Added line is that day or later. */
+const ADDED = /^added:(\d{4}-\d{2}-\d{2})$/;
+/** Whether a --field value (or one item of a comma list) is a preset. */
+const isPreset = (x: string) => (FIELD_KEYS as readonly string[]).includes(x) || x.startsWith('added:');
+/** The day a deck was added to the library (its Added line), or '' when it has none. */
+export const addedDay = (d: LibraryDeck): string => /^\d{4}-\d{2}-\d{2}/.exec(d.prov.added ?? '')?.[0] ?? '';
 
 /**
  * The decks the automatic fields are picked from, in library order: every library deck except tournament "-eor" builds
@@ -206,6 +239,11 @@ export function pickField(field: string, pool: readonly LibraryDeck[], find: (re
   if (field === 'all') return [...pool];
   if (['meta', 'ladder', 'original', 'guide', 'shared'].includes(field)) return pool.filter((d) => d.kind === field);
   if (field === 'showdown') return pool.filter((d) => isShowdownWinner(d.prov.origin));
+  if (field.startsWith('added:')) {
+    const day = ADDED.exec(field)?.[1];
+    if (!day || Number.isNaN(Date.parse(`${day}T00:00:00Z`))) throw new Error(`"${field}" must be added:YYYY-MM-DD (the decks added to the library on that day or later)`);
+    return pool.filter((d) => addedDay(d) >= day);
+  }
   if (field === 'top16') {
     const ranked = rated.map((r) => pool.find((d) => d.deck.name === r.name)).filter((d): d is LibraryDeck => !!d);
     if (o.allowSameLists) return ranked.slice(0, 16);
@@ -221,7 +259,14 @@ export function pickField(field: string, pool: readonly LibraryDeck[], find: (re
     }
     return out;
   }
-  return field.split(',').map((x) => find(x.trim()));
+  const items = field.split(',').map((x) => x.trim());
+  // a comma list naming a preset ("showdown,added:2026-12-03") is their union in order, each deck once
+  if (items.length > 1 && items.some(isPreset)) {
+    const out: LibraryDeck[] = [];
+    for (const x of items) for (const d of isPreset(x) ? pickField(x, pool, find, rated, o) : [find(x)]) if (!out.some((y) => y.file === d.file)) out.push(d);
+    return out;
+  }
+  return items.map((x) => find(x));
 }
 
 /**
@@ -342,7 +387,27 @@ export function buildEvent(f: SetupFlags, field: () => LibraryDeck[], resolve: (
   }
   let sameList: SameList<LibraryDeck>[] = [];
   const auto = format !== 'matches' && !(format === 'single-elim' && f.bracket !== undefined) && !f.entrants;
-  if (auto) {
+  let drawn: DrawnField<LibraryDeck> | undefined;
+  let fieldDraw: FieldDrawRecord | undefined;
+  if (f.draw) {
+    if (!auto) throw new ArgError('--field-size draws a field around the --field decks; it takes no --entrants, --matches or --bracket');
+    if (format !== 'swiss') throw new ArgError('--field-size draws the field of a Swiss event');
+    if (f.allowSameLists) throw new ArgError('--field-size enters each list once (a random seat that draws a list already in it is its second entry); it takes no --allow-same-lists');
+    const r = distinctLists(field());
+    sameList = r.left;
+    const d = f.draw;
+    try {
+      drawn = drawField({ base: r.kept, pool: distinctLists(d.pool).kept, rated: d.rated, size: d.size, share: d.share, weights: d.weights, seed: d.seed });
+    } catch (e) {
+      if (e instanceof FieldDrawError) throw new ArgError(`--field-size ${d.size}: ${e.message}`);
+      throw e;
+    }
+    for (const s of drawn.seats) {
+      const name = E.enter(s.deck.file);
+      if (name !== s.name) throw new Error(`the drawn seat "${s.name}" was entered as "${name}"`);
+    }
+    fieldDraw = fieldDrawRecord(drawn, { size: d.size, share: d.share, seed: d.seed, base: d.base, weightsFrom: d.weightsFrom, ratings: d.ratingsStamp });
+  } else if (auto) {
     // an automatic field holds each list once unless asked otherwise; the run prints what was left out and why
     const r = f.allowSameLists ? { kept: field(), left: [] } : distinctLists(field());
     sameList = r.left;
@@ -393,5 +458,5 @@ export function buildEvent(f: SetupFlags, field: () => LibraryDeck[], resolve: (
   };
   const problems = setupProblems(setup);
   if (problems.length) throw new ArgError(problems.join('; '));
-  return { decks: E.decks, sameList, setup: isPlainSetup(setup) ? undefined : setup, rounds, top, bestOf };
+  return { decks: E.decks, sameList, setup: isPlainSetup(setup) ? undefined : setup, rounds, top, bestOf, ...(drawn ? { drawn, fieldDraw } : {}) };
 }

@@ -24,6 +24,8 @@
 //     Season 1 on 2026-11-11, so nothing recorded predates them any more)
 //   - an event with a setup (another format, or pairings set by hand: src/lib/eventFormats.ts) names exactly its stored
 //     decks as entrants, is flagged `custom` exactly when it is not a standard event, and the index carries the same flag
+//   - an event with a drawn field (`fieldDraw`, --field-size; src/lib/mixedField.ts) records a seat for every entrant with
+//     its pill and how it was filled, the random seats its share gives, and is custom exactly when it enters a deck twice
 //   - public/site-config.json (the owner's site config, src/lib/siteConfig.ts) reads without a problem, and the decks and
 //     event it names exist
 //   - public/data/package-effects.json (the paired package measurements the coach reads, src/ai/packageEffect.ts),
@@ -98,6 +100,7 @@ import { sealedEventProblems } from '../src/lib/sealedEvent';
 import { teamEventProblems } from '../src/lib/teamCheck';
 import { factsOf } from '../src/content/sealed/packContents';
 import { CARD_BY_ID } from '../src/engine/cards';
+import { drawnFieldCustom, fieldDrawProblems } from '../src/lib/mixedField';
 
 type StoredDeck = RecordedEventInput['decks'][string];
 interface EventMatch {
@@ -124,6 +127,8 @@ export interface CheckEvent {
   sealed?: unknown;
   /** a team event's teams and estimates (src/lib/teamRecord.ts; absent on every other event) */
   teams?: unknown;
+  /** a drawn field's record (src/lib/mixedField.ts; absent on every other event) */
+  fieldDraw?: unknown;
   /** a rating run's kind and schema (absent on events) */
   kind?: unknown;
   schema?: unknown;
@@ -609,6 +614,8 @@ export function checkData(input: CheckInput): CheckResult {
   const beforeSetups = failures.length;
   let setups = 0;
   for (const { file, event } of input.events) {
+    // a drawn field (--field-size): its record names every entrant, how its seat was filled and its pill
+    for (const p of fieldDrawProblems(event)) failures.push(`${file}: ${p}`);
     if (!event.setup) {
       if (event.custom) failures.push(`${file}: flagged custom but records no setup`);
       continue;
@@ -625,7 +632,9 @@ export function checkData(input: CheckInput): CheckResult {
     for (const p of setupProblems(s)) failures.push(`${file}: setup: ${p}`);
     // a two-day event (src/lib/twoDay.ts): its day-2 rounds and cut are the ones its day-1 results give
     for (const p of twoDayProblems(event as unknown as FactsEvent)) failures.push(`${file}: ${p}`);
-    if (!!event.custom !== !isStandardSetup(s)) failures.push(`${file}: ${event.custom ? 'flagged custom but its setup is a standard Swiss event' : 'its setup is not a standard Swiss event but it is not flagged custom'}`);
+    // a drawn field that enters a deck twice is custom as well (src/lib/mixedField.ts drawnFieldCustom)
+    const custom = !isStandardSetup(s) || drawnFieldCustom(event);
+    if (!!event.custom !== custom) failures.push(`${file}: ${event.custom ? 'flagged custom but its setup is a standard Swiss event' : drawnFieldCustom(event) ? 'its drawn field enters a deck twice but it is not flagged custom' : 'its setup is not a standard Swiss event but it is not flagged custom'}`);
   }
   if (setups && failures.length === beforeSetups) passed.push(`event setups and custom flags (${setups} arranged event(s))`);
 

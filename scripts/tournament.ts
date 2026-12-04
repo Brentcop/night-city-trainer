@@ -9,7 +9,9 @@
 //             so an archived id is never reused). The event id is also its seed, so an id of 1000 or more is refused
 //             (its games would use the rating series' seeds).
 //   --force   allow overwriting events that are already recorded (otherwise the run refuses before playing anything)
-//   --field   all | meta | ladder | original | guide | shared | showdown | top16 | a comma list of deck files/names (e.g. meta-rry-smasher-aggro,s2-08-explorer-rrg)
+//   --field   all | meta | ladder | original | guide | shared | showdown | top16 | added:YYYY-MM-DD (the decks whose Added line
+//             is that day or later) | a comma list of deck files/names (e.g. meta-rry-smasher-aggro,s2-08-explorer-rrg), which
+//             may name presets too: showdown,added:2026-12-03 is both, in that order, each deck once
 //   --allow-same-lists   enter decks whose lists are the same (see "One entry per list" below)
 //   --rounds  number of Swiss rounds, or auto (log2 of the field, plus a few)
 //   --top     top-cut size (0 = none; rounded down to a power of two that fits the field)
@@ -66,17 +68,54 @@
 // anything is played; --entrants, --matches and --bracket refuse two different decks with the same list. To enter a list
 // twice on purpose, name one deck twice in --entrants (it plays as "Name #2", a custom event), or pass --allow-same-lists.
 //
+// Drawn fields (src/lib/mixedField.ts; the regional test fields): the --field decks are the base (the new decks), then the
+// best-rated decks fill the field to its size, and a share of the seats can be drawn at random.
+//   --field-size N    seats in all (2 to 256). The base comes first, each list once; then the fill: the decks with the best
+//                     expected win rate against the library (wrField in src/data/ratings.json), each list once, skipping
+//                     lists already entered. A base longer than its seats, or a fill that runs out of rated lists, exits 2
+//                     with the size that would fit; nothing is cut short.
+//   --fill top        how the fixed seats after the base are filled (the best-rated lists; the only rule so far, the default)
+//   --mix R           the share of the seats drawn at random (0 to 1; default 0): round(R × N) seats, each drawing a colour
+//                     combination (the deck's colour pill) by weight, then a list of that combination from the library,
+//                     uniformly. The fixed seats (base, then fill) do not depend on the draw. A random seat that draws a
+//                     list already in the field is its second entry ("X #2"), which makes the event custom: its games count
+//                     for ratings and head-to-heads, never for titles, top 8s, finishes or Swiss records. That is intended.
+//                     Each event draws again, its seed the event id (so --events 4 plays four different draws).
+//   --pill-weights "RYY:24,RRG:19,BBG:19"   the colour weights (any letter order: GRR is RRG). Default: how many of the
+//                     library's Night City Showdown winning lists have each colour pill. A weighted combination no library
+//                     deck has is never drawn and is named.
+//   --show-field      print every entrant of each planned event and how its seat was filled, then exit; nothing is played
+//                     or written
+// The event records the draw (fieldDraw: size, share, seed, base, weights, and each seat's pill and how it was filled).
+//
+// The four regional test types (assumptions, the owner may change them): the base is the Night City Showdown winning
+// lists and the decks added on or after 2026-12-03 (43 lists on that day); 25% random seats in the mixed fields.
+//   Showdown style: Swiss, best of 3, rounds by attendance (auto), no top cut. 64 entrants: a Showdown store event is
+//     assumed to be 32 players, but the new decks need more seats than that, and 64 leaves room for the fill.
+//   Chicago style: --preset chicago (8 rounds, 18 points for day 2, 3 more rounds, top 16, best of 3). 112 entrants: 128
+//     was the size wanted (256 is the most), but the library holds 122 different lists, so a fixed field of 128 cannot
+//     be filled without entering a list twice; at 112 about 16 players reach day 2, the cut's size.
+//     1. Showdown, fixed:  npx tsx scripts/tournament.ts --field showdown,added:2026-12-03 --field-size 64 --top 0 --events 1 --start 31
+//     2. Showdown, mixed:  npx tsx scripts/tournament.ts --field showdown,added:2026-12-03 --field-size 64 --mix 0.25 --top 0 --events 1 --start 32
+//     3. Chicago, fixed:   npx tsx scripts/tournament.ts --field showdown,added:2026-12-03 --field-size 112 --preset chicago --events 1 --start 33
+//     4. Chicago, mixed:   npx tsx scripts/tournament.ts --field showdown,added:2026-12-03 --field-size 112 --mix 0.25 --preset chicago --events 1 --start 34
+//   On several seeds: --events K --start S plays events S to S+K-1, each its own seed (and, mixed, its own draw), e.g.
+//   the same four commands with --events 5 and --start 41, 46, 51 and 56 (events 41 to 60); leave out --start to
+//   continue after the highest recorded event. Add --show-field to a command to see its fields; it plays nothing.
+//
 // A game that throws aborts the event (nothing is recorded for it) and the run exits 1; it is never scored as a tie.
 // Bad flags or an event that can't run (unknown deck, a deck paired twice, a bad bracket) exit 2 before anything is played.
 // Outputs: public/tournaments/event-<n>.json (the one copy: the site fetches it and the scripts read it) and the index src/data/tournaments.json.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ARCHIVED_EVENTS_DIR, ArgError, bool, cli, EVENTS_DIR, existing, int, loadLibrary, many, maxEventId, oneOf, readEvents, resolveDeck, str, threadsOpt, TIER_BOTS, workerPool, workerSource, writeJsonStamped } from './lib-node';
+import { ARCHIVED_EVENTS_DIR, ArgError, bool, cli, EVENTS_DIR, existing, int, loadLibrary, many, maxEventId, num, oneOf, readEvents, resolveDeck, str, threadsOpt, TIER_BOTS, workerPool, workerSource, writeJsonStamped } from './lib-node';
 import { cutSize, formatLabel, runTournament, type BestOf, type BotLevel, type EventFormat, type Game1Rule, type NextRule, type PlayGame, type TourneyEvent } from '../src/lib/tournament';
 import type { MatchJob, MatchResult } from './worker';
 import { buildH2H } from './build-h2h';
 import { rebuildEvidence } from './build-evidence';
-import { buildEvent, eventIdProblem, eventIndexRow, fieldPool, choomsFromFlags, choomsTeams, flagsGiven, pickField, PRESET_KEYS, sealedFromFlags, type BuiltEvent, type ChoomsTeams } from './tournament-setup';
+import { buildEvent, DRAW_FLAGS, eventIdProblem, eventIndexRow, fieldPool, choomsFromFlags, choomsTeams, flagsGiven, pickField, PRESET_KEYS, sealedFromFlags, type BuiltEvent, type ChoomsTeams, type DrawFlags } from './tournament-setup';
+import { FIELD_DRAW_MAX, fieldDrawLines, parsePillWeights, showdownWeights, type PillWeights } from '../src/lib/mixedField';
+import { isShowdownWinner } from '../src/lib/importedOrigin';
 import { REGIONAL_PRESETS, SCALED_NOTE, TWO_DAY_NOT_MODELLED, twoDayWords } from '../src/lib/twoDay';
 import { leftOutLine } from '../src/lib/distinctLists';
 import type { LibraryDeck } from '../src/lib/library';
@@ -120,6 +159,11 @@ const { values: V } = cli(import.meta.url, {
   game1: oneOf(['coin', 'a', 'b', 'alternate'], 'coin'),
   next: oneOf(['loser', 'alternate'], 'loser'),
   'allow-same-lists': bool(),
+  'field-size': int(undefined, { min: 2, max: FIELD_DRAW_MAX }),
+  fill: oneOf(['top']),
+  mix: num(undefined, { min: 0, max: 1 }),
+  'pill-weights': str(),
+  'show-field': bool(),
 });
 const OUT = V.out;
 const EV_DIR = OUT ?? EVENTS_DIR;
@@ -132,6 +176,7 @@ const BOT = V.bot as BotLevel;
 const FIELD = V.field;
 const RECORD = V.record !== 'false';
 const THREADS = Math.min(V.threads, 16);
+const SHOW_FIELD = V['show-field'];
 
 // ---------------------------------------------------------------- refuse ids that meet the rating series' seeds
 const idProblem = eventIdProblem(START, EVENTS);
@@ -160,7 +205,7 @@ try {
 
 // ---------------------------------------------------------------- refuse to overwrite recorded events
 const planned = Array.from({ length: EVENTS }, (_, k) => START + k);
-if (RECORD) {
+if (RECORD && !SHOW_FIELD) {
   const clash = existing(planned.map((n) => `${EV_DIR}/event-${n}.json`));
   if (clash.length && !V.force) {
     console.error(`error: these events are already recorded: ${clash.join(', ')}.\nLeave out --start to continue after event ${maxEventId(EV_DIR, ARCHIVED_EVENTS_DIR)}, or pass --force to overwrite them.`);
@@ -213,9 +258,30 @@ try {
   usage(e);
 }
 
-let built: BuiltEvent = { decks: [], sameList: [], setup: undefined, rounds: 0, top: 0, bestOf: 3 };
+// ---------------------------------------------------------------- a drawn field (--field-size; src/lib/mixedField.ts)
+let draw: Omit<DrawFlags, 'seed'> | null = null;
 try {
-  if (!sealed && !chooms) built = buildEvent(
+  const argv = process.argv.slice(2);
+  const drawGiven = flagsGiven(argv).filter((x) => (DRAW_FLAGS as readonly string[]).includes(x) && x !== 'field-size');
+  if (V['field-size'] === undefined && drawGiven.length) throw new ArgError(`--${drawGiven.join(' and --')} draw${drawGiven.length === 1 ? 's' : ''} a field: give its size with --field-size N`);
+  if (V['pill-weights'] !== undefined && !(V.mix! > 0)) throw new ArgError('--pill-weights weights the random seats: give their share with --mix R (above 0)');
+  if (V['field-size'] !== undefined && !sealed && !chooms) {
+    let weights: PillWeights;
+    try {
+      weights = V['pill-weights'] !== undefined ? parsePillWeights(V['pill-weights']) : showdownWeights(ALL);
+    } catch (e) {
+      throw new ArgError(`--pill-weights: ${(e as Error).message}`);
+    }
+    const table = fs.existsSync('src/data/ratings.json') ? (JSON.parse(fs.readFileSync('src/data/ratings.json', 'utf8')) as { updated?: string; decks: { name: string; file?: string; wrField?: number }[] }) : { decks: [] };
+    draw = { size: V['field-size'], share: V.mix ?? 0, weights, weightsFrom: V['pill-weights'] !== undefined ? 'given' : 'showdown', base: FIELD, pool: ALL, rated: table.decks, ...(table.updated ? { ratingsStamp: table.updated } : {}) };
+  }
+} catch (e) {
+  usage(e);
+}
+
+/** The event's decks and setup; a drawn field's random seats depend on the event id (its seed), so it is built per event. */
+const buildFor = (seed: number): BuiltEvent =>
+  buildEvent(
     {
       format: V.format as EventFormat | undefined,
       bo: given.bo ?? 3,
@@ -238,6 +304,7 @@ try {
       next: V.next as NextRule,
       cutSeeds: V['cut-seeds'],
       allowSameLists: V['allow-same-lists'],
+      ...(draw ? { draw: { ...draw, seed } } : {}),
     },
     () => {
       try {
@@ -248,6 +315,9 @@ try {
     },
     find,
   );
+let built: BuiltEvent = { decks: [], sameList: [], setup: undefined, rounds: 0, top: 0, bestOf: 3 };
+try {
+  if (!sealed && !chooms) built = buildFor(START);
 } catch (e) {
   usage(e);
 }
@@ -259,7 +329,27 @@ const ROUNDS = built.rounds;
 const TOP = built.top;
 const BO = built.bestOf;
 // said before anything is played: the decks the field left out because their list was already in it
-if (built.sameList.length) console.log(`${leftOutLine(built.sameList)} (Pass --allow-same-lists to enter ${built.sameList.length === 1 ? 'it' : 'them'} too.)`);
+if (built.sameList.length) console.log(`${leftOutLine(built.sameList)}${draw ? '' : ` (Pass --allow-same-lists to enter ${built.sameList.length === 1 ? 'it' : 'them'} too.)`}`);
+
+// ---------------------------------------------------------------- --show-field: the entrants and how each seat was filled, nothing played
+if (SHOW_FIELD) {
+  if (sealed || chooms) usage(new ArgError('--show-field shows a constructed field (a sealed or team event builds its decks as it starts)'));
+  /** why a constructed event will be custom, in words ('' when it is not) */
+  const customWhy = (b: BuiltEvent) => {
+    const why = [...(b.setup?.day2 ? ['a two-day event'] : []), ...(b.fieldDraw && b.setup?.entrants.some((e) => e.copyOf) ? ['a deck is entered twice'] : [])];
+    return why.length ? ` (custom: ${why.join(', ')})` : '';
+  };
+  const shape = built.setup?.day2 ? formatLabel(built.setup, built.decks.length) : `Swiss ${ROUNDS} rounds Bo${BO}${cutSize(TOP, built.decks.length) ? ` + top ${cutSize(TOP, built.decks.length)}` : ''}`;
+  for (const n of planned) {
+    const b = n === START ? built : buildFor(n);
+    console.log(`Event ${n} (seed ${n}): ${b.decks.length} entrants, ${built.setup && built.setup.format !== 'swiss' ? built.setup.format : shape}${customWhy(b)}`);
+    if (b.drawn) {
+      const lines = fieldDrawLines(b.drawn, { base: FIELD, share: draw!.share, weightsFrom: draw!.weightsFrom, showdownLists: ALL.filter((d) => isShowdownWinner(d.prov.origin)).length });
+      for (const l of lines) console.log(l);
+    } else b.decks.forEach((d, i) => console.log(`  ${String(i + 1).padStart(String(b.decks.length).length)}. ${d.name}`));
+  }
+  process.exit(0);
+}
 
 // ---------------------------------------------------------------- games: the shared worker pool, one game per message
 class GameError extends Error {}
@@ -340,11 +430,17 @@ async function main() {
     const note = V.preset === 'scaled' ? SCALED_NOTE : REGIONAL_PRESETS.find((p) => p.key === V.preset)?.note;
     console.log([`${twoDayWords(ROUNDS, s.day2)} ${TWO_DAY_NOT_MODELLED}`, ...(note ? [`--preset ${V.preset}: ${note} This field has ${built.decks.length} players.`] : [])].join('\n'));
   }
+  if (draw) {
+    const c = built.fieldDraw!;
+    console.log(`Drawn field: ${draw.size} seats around --field ${FIELD}, ${c.seats.filter((x) => x.how === 'random').length} drawn at random (share ${draw.share}${draw.share > 0 ? `; a new draw each event, its seed the event id` : ''}). See it with --show-field.`);
+  }
   const pool = nodePool(THREADS);
   for (const n of planned) {
     let ev: TourneyEvent;
     try {
-      ev = await runTournament(built.decks, { name: `Event #${n}`, rounds: ROUNDS, top: TOP, bestOf: BO, bot: BOT, seed: n }, pool.play, { id: n, ...(s ? { setup: s } : {}) });
+      const b = draw && n !== START ? buildFor(n) : built;
+      const bs = b.setup;
+      ev = await runTournament(b.decks, { name: `Event #${n}`, rounds: ROUNDS, top: TOP, bestOf: BO, bot: BOT, seed: n }, pool.play, { id: n, ...(bs ? { setup: bs } : {}), ...(b.fieldDraw ? { fieldDraw: b.fieldDraw } : {}) });
     } catch (e) {
       console.error(`\nerror: event ${n} aborted, nothing recorded for it. ${e instanceof GameError ? e.message : String((e as Error)?.stack ?? e)}`);
       process.exit(1);

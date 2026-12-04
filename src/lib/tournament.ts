@@ -12,6 +12,7 @@ import type { GameOptions } from '../engine/engine';
 import type { DeckList } from '../engine/types';
 import { createRunManifest, type RunManifest } from './runManifest';
 import type { PlayFormat } from './playFormat';
+import type { FieldDrawRecord } from './mixedField';
 import type { SealedBlock } from './sealedRecord';
 import type { TeamBlock } from './teamRecord';
 import { RULES_VERSIONS } from './rulesVersions';
@@ -243,6 +244,11 @@ export interface TourneyEvent {
   sealed?: SealedBlock;
   /** A team event's teams and the captains' estimates (src/lib/teamRecord.ts); absent on every other event. */
   teams?: TeamBlock;
+  /**
+   * A drawn field's record (src/lib/mixedField.ts: the command line's --field-size): its size, random share, seed, base,
+   * colour weights and how each seat was filled. Absent on every other event. With a deck entered twice the event is custom.
+   */
+  fieldDraw?: FieldDrawRecord;
   /** round-robin groups (format round-robin with groups) */
   groups?: { name: string; decks: string[] }[];
   /**
@@ -342,6 +348,8 @@ export interface RunOptions {
   deckFor?: (name: string, stage: 'swiss' | 'rounds' | 'bracket', round: number) => Pick<DeckList, 'legends' | 'main'>;
   /** the entrants are teams (a plain Swiss event: no setup); absent = every deck is an entrant */
   teams?: TeamRun;
+  /** a drawn field's record, kept on the event as it is (src/lib/mixedField.ts); absent = the field was not drawn */
+  fieldDraw?: FieldDrawRecord;
   /** called before every round and before the top cut is seeded (round-by-round runs wait here for the owner) */
   beforeRound?: (step: RoundStep) => Promise<RoundInput | void> | RoundInput | void;
 }
@@ -407,6 +415,7 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
     ...(opts.playFormat !== undefined ? { playFormat: opts.playFormat } : {}),
     ...(opts.sealed ? { sealed: opts.sealed } : {}),
     ...(team ? { teams: team.block } : {}),
+    ...(opts.fieldDraw ? { fieldDraw: opts.fieldDraw } : {}),
     // the sideboard is kept (when there is one) so the stored list reproduces the deck id; games never use it
     decks: Object.fromEntries(
       decks.map((d) => [d.name, { id: deckFingerprint(d), file: d.file, legends: [...d.legends], main: [...d.main], ...(d.sideboard?.length ? { sideboard: [...d.sideboard] } : {}) }]),
@@ -438,7 +447,8 @@ export async function runTournament(decks: (DeckList & { file?: string })[], cfg
   const arrange = () => {
     if (isPlainSetup(setup)) return;
     ev.setup = setup;
-    if (!isStandardSetup(setup)) ev.custom = true;
+    // a drawn field that enters a deck twice is custom too (src/lib/mixedField.ts drawnFieldCustom)
+    if (!isStandardSetup(setup) || (opts.fieldDraw && setup.entrants.some((e) => e.copyOf))) ev.custom = true;
     else delete ev.custom;
     ev.format = formatLabel(setup, n);
     ev.manifest!.field.mode = fieldMode(setup);
