@@ -11,7 +11,7 @@ import { CURRENT_SIM_VERSION, isHistorical, SMALL_SAMPLE } from '../src/lib/play
 import { DeckTile } from '../src/ui/components/DeckIdentity';
 import { deckFacts, DeckGallery } from '../src/ui/components/DeckGallery';
 import { deckOptionTail } from '../src/ui/components/DeckPicker';
-import { leadOf } from '../src/ui/components/TierBadges';
+import { leadOf, recordedRow } from '../src/ui/components/TierBadges';
 
 function memoryStorage() {
   const m = new Map<string, string>();
@@ -50,12 +50,12 @@ describe('the lead number', () => {
 });
 
 describe('the tile number is the sort key', () => {
-  it('for every library deck: the tile shows the number the gallery sorts by, from the deck’s own ratings row', () => {
+  it('for every library deck: the tile shows the number the gallery sorts by, from the deck’s ratings row (a tournament build’s is its parent’s)', () => {
     const facts = new Map(deckFacts(BUILTIN, new Set()).map((f) => [f.file, f]));
     for (const d of BUILTIN) {
       const power = facts.get(d.file)!.power;
       const html = renderToStaticMarkup(<DeckTile d={d} />);
-      const r = RATINGS.decks.find((x) => x.name === d.deck.name);
+      const r = recordedRow(d);
       if (r && r.games > 0) {
         expect(power, d.file).toBe(r.wrField);
         expect(shown(html), d.file).toBe(leadPct(r.wrField));

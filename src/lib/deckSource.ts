@@ -2,6 +2,9 @@
 // Built from LibraryDeck.kind (meta / guide / ladder / shared / original / custom) and, where one kind covers two sources, the
 // provenance header (Trainer originals vs bred season decks) or the browser record (tuned / Lab-bred / my decks).
 import type { LibraryDeck } from './library';
+import { isTournamentBuild } from './listTwin';
+
+export { isTournamentBuild };
 
 export type SourceKey = 'meta' | 'guide' | 'nc' | 'ladder' | 'shared' | 'bred' | 'mine' | 'tuned' | 'lab';
 
@@ -20,7 +23,7 @@ export interface SourceInfo {
 export const SOURCES: readonly SourceInfo[] = [
   { key: 'meta', label: 'choom.gg meta', icon: '◆', help: 'The archetypes choom.gg tracks as the current meta, with their tier.', browser: false },
   { key: 'guide', label: 'choom.gg guides', icon: '✎', help: 'Lists from community strategy guides, credited to their authors.', browser: false },
-  { key: 'nc', label: 'Trainer originals (NC)', icon: '⚙', help: 'Hand-built by this trainer around a single plan, then forged.', browser: false },
+  { key: 'nc', label: 'Trainer originals (NC)', icon: '⚙', help: 'Hand-built by this trainer around a single plan, then forged; and its tournament builds, a library list with a sideboard chosen by matchup runs.', browser: false },
   {
     key: 'ladder',
     label: 'Sim ladder (owner imports)',
@@ -51,7 +54,9 @@ export const TUNED_NAME = / \(tuned(, partial)?(, not shown better)?\)$/;
 export const LAB_BRED_NAME = /^Lab-\d{3}-\d{2}\b/;
 
 /** The source of a library deck. */
-export function deckSource(d: Pick<LibraryDeck, 'kind' | 'prov' | 'deck' | 'tuned' | 'manifest'>): SourceKey {
+export function deckSource(d: Pick<LibraryDeck, 'kind' | 'prov' | 'deck' | 'tuned' | 'manifest'> & { file?: string }): SourceKey {
+  // a tournament build shipped with the site (data/decks/custom/<deck>-eor.txt, scripts/eor-build.ts): the trainer's own list
+  if (d.file && isTournamentBuild(d.file)) return 'nc';
   switch (d.kind) {
     case 'meta':
       return 'meta';

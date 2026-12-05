@@ -37,6 +37,7 @@ import { cli, loadLibrary, mergeProvenance, Refusal, resolveDeck, runJobs as run
 import { ALL_FLAGS, analyzeFlagProblem, analyzeOutputs, COMMANDS, protectedOutputs, wantsSynergies } from './sim-flags';
 import { shortCredit, type LibraryDeck } from '../src/lib/library';
 import { SIM_VERSION } from '../src/lib/tournament';
+import { distinctLists } from '../src/lib/distinctLists';
 import { gameRunManifest, type RunManifest } from '../src/lib/runManifest';
 import type { MatchJob, MatchResult } from './worker';
 
@@ -149,7 +150,8 @@ function fieldDecks(kind: string | undefined) {
       .map((e) => e.name);
     return [...lib.filter((d) => d.kind === 'meta'), ...lib.filter((d) => top.includes(d.deck.name))];
   }
-  if (kind === 'all') return lib;
+  // one deck per list (src/lib/distinctLists.ts): a tournament build (<deck>-eor.txt) is its parent's list
+  if (kind === 'all') return distinctLists(lib).kept;
   if (kind === 'custom') return lib.filter((d) => d.kind === 'custom' || d.kind === 'original');
   return lib.filter((d) => d.kind === 'meta');
 }

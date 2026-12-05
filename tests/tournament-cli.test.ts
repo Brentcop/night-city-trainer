@@ -173,8 +173,9 @@ describe('one entry per list (--field, --entrants, --allow-same-lists)', () => {
       expect(b.sameList, field).toEqual([]);
       expect(b.decks.map((d) => d.file), field).toEqual(oldPick(field).map((d) => d.file));
     }
-    // no two decks in the library share a list today
-    expect(distinctLists(LIB).left).toEqual([]);
+    // no two decks in the library share a list today, but for a tournament build (<deck>-eor.txt), its parent's list
+    // with a sideboard, which the fields leave out by name
+    expect(distinctLists(LIB).left.map((x) => x.deck.file).filter((f) => !/-eor\.txt$/.test(f))).toEqual([]);
   });
   it('--field showdown is every Night City Showdown winning list the owner added, and nothing else', () => {
     const pool = fieldPool(loadLibrary());

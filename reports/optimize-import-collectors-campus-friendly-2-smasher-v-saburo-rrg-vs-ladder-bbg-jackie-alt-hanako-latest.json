@@ -1,0 +1,389 @@
+{
+ "deck": "Collectors Campus Friendly #2: Smasher / V / Saburo (RRG)",
+ "file": "import-collectors-campus-friendly-2-smasher-v-saburo-rrg.txt",
+ "vs": "Ladder: Jackie / Alt / Hanako (BBG)",
+ "vsFile": "ladder-bbg-jackie-alt-hanako.txt",
+ "date": "2026-12-04",
+ "bot": "lookahead",
+ "screen": 70,
+ "confirm": 280,
+ "baseline": 65.9,
+ "rows": [
+  {
+   "change": "-1 Bonnie and Clyde / +1 MaxTac AV",
+   "s1": 74.3,
+   "s2": 64.8,
+   "delta": -1.1,
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "heldOutGames": 560
+  },
+  {
+   "change": "-1 Satori: Sword of Saburo / +1 Royce: Don't Call Me Simon",
+   "s1": 71.4,
+   "s2": 65.7,
+   "delta": -0.2,
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "heldOutGames": 560
+  },
+  {
+   "change": "-1 Bonnie and Clyde / +1 Valentino Street Racer",
+   "s1": 70,
+   "s2": 65.5,
+   "delta": -0.4,
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "heldOutGames": 560
+  },
+  {
+   "change": "-1 Memory Relapse / +1 Johnny Silverhand: Never Stop Fighting",
+   "s1": 70,
+   "s2": 65.4,
+   "delta": 0.5,
+   "outcome": "inconclusive"
+  },
+  {
+   "change": "-1 Bonnie and Clyde / +1 Screw: Lovelorn Fool",
+   "s1": 70,
+   "s2": 64.5,
+   "delta": -1.4,
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "heldOutGames": 560
+  },
+  {
+   "change": "-1 Bonnie and Clyde / +1 Nadia: Fighting Through Grief",
+   "s1": 70,
+   "s2": 63.9,
+   "delta": -2,
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "heldOutGames": 560
+  }
+ ],
+ "nominees": [
+  {
+   "label": "-1 Bonnie and Clyde / +1 MaxTac AV",
+   "screen": {
+    "games": 70,
+    "mean": 0.0571,
+    "lower": -0.0215,
+    "upper": 0.1358
+   },
+   "heldOut": {
+    "games": 560,
+    "mean": -0.0107,
+    "lower": -0.0588,
+    "upper": 0.0374,
+    "z": 3.8869,
+    "looks": 2,
+    "baseWr": 0.6589,
+    "candWr": 0.6482
+   },
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "byOpp": [
+    {
+     "opp": "e7b0b38e8ab5b225",
+     "games": 560,
+     "mean": -0.0107,
+     "se": 0.0124
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 280,
+     "mean": -0.0214,
+     "se": 0.0167
+    },
+    {
+     "first": 1,
+     "games": 280,
+     "mean": 0,
+     "se": 0.0182
+    }
+   ]
+  },
+  {
+   "label": "-1 Satori: Sword of Saburo / +1 Royce: Don't Call Me Simon",
+   "screen": {
+    "games": 70,
+    "mean": 0.0286,
+    "lower": -0.0274,
+    "upper": 0.0846
+   },
+   "heldOut": {
+    "games": 560,
+    "mean": -0.0018,
+    "lower": -0.0405,
+    "upper": 0.0369,
+    "z": 3.8869,
+    "looks": 2,
+    "baseWr": 0.6589,
+    "candWr": 0.6571
+   },
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "byOpp": [
+    {
+     "opp": "e7b0b38e8ab5b225",
+     "games": 560,
+     "mean": -0.0018,
+     "se": 0.01
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 280,
+     "mean": -0.0107,
+     "se": 0.0138
+    },
+    {
+     "first": 1,
+     "games": 280,
+     "mean": 0.0071,
+     "se": 0.0143
+    }
+   ]
+  },
+  {
+   "label": "-1 Bonnie and Clyde / +1 Valentino Street Racer",
+   "screen": {
+    "games": 70,
+    "mean": 0.0143,
+    "lower": -0.0487,
+    "upper": 0.0773
+   },
+   "heldOut": {
+    "games": 560,
+    "mean": -0.0036,
+    "lower": -0.0507,
+    "upper": 0.0435,
+    "z": 3.8869,
+    "looks": 2,
+    "baseWr": 0.6589,
+    "candWr": 0.6554
+   },
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "byOpp": [
+    {
+     "opp": "e7b0b38e8ab5b225",
+     "games": 560,
+     "mean": -0.0036,
+     "se": 0.0121
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 280,
+     "mean": -0.0179,
+     "se": 0.0164
+    },
+    {
+     "first": 1,
+     "games": 280,
+     "mean": 0.0107,
+     "se": 0.0179
+    }
+   ]
+  },
+  {
+   "label": "-1 Memory Relapse / +1 Johnny Silverhand: Never Stop Fighting",
+   "screen": {
+    "games": 70,
+    "mean": 0.0143,
+    "lower": -0.0603,
+    "upper": 0.0888
+   },
+   "heldOut": {
+    "games": 1120,
+    "mean": 0.0054,
+    "lower": -0.0143,
+    "upper": 0.025,
+    "z": 2.6635,
+    "looks": 4,
+    "baseWr": 0.6482,
+    "candWr": 0.6536
+   },
+   "outcome": "inconclusive",
+   "byOpp": [
+    {
+     "opp": "e7b0b38e8ab5b225",
+     "games": 1120,
+     "mean": 0.0054,
+     "se": 0.0074
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 560,
+     "mean": 0.0161,
+     "se": 0.0099
+    },
+    {
+     "first": 1,
+     "games": 560,
+     "mean": -0.0054,
+     "se": 0.0109
+    }
+   ]
+  },
+  {
+   "label": "-1 Bonnie and Clyde / +1 Screw: Lovelorn Fool",
+   "screen": {
+    "games": 70,
+    "mean": 0.0143,
+    "lower": -0.0487,
+    "upper": 0.0773
+   },
+   "heldOut": {
+    "games": 560,
+    "mean": -0.0143,
+    "lower": -0.0603,
+    "upper": 0.0317,
+    "z": 3.8869,
+    "looks": 2,
+    "baseWr": 0.6589,
+    "candWr": 0.6446
+   },
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "byOpp": [
+    {
+     "opp": "e7b0b38e8ab5b225",
+     "games": 560,
+     "mean": -0.0143,
+     "se": 0.0118
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 280,
+     "mean": -0.0214,
+     "se": 0.0159
+    },
+    {
+     "first": 1,
+     "games": 280,
+     "mean": -0.0071,
+     "se": 0.0175
+    }
+   ]
+  },
+  {
+   "label": "-1 Bonnie and Clyde / +1 Nadia: Fighting Through Grief",
+   "screen": {
+    "games": 70,
+    "mean": 0.0143,
+    "lower": -0.0344,
+    "upper": 0.063
+   },
+   "heldOut": {
+    "games": 560,
+    "mean": -0.0196,
+    "lower": -0.0672,
+    "upper": 0.0279,
+    "z": 3.8869,
+    "looks": 2,
+    "baseWr": 0.6589,
+    "candWr": 0.6393
+   },
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "byOpp": [
+    {
+     "opp": "e7b0b38e8ab5b225",
+     "games": 560,
+     "mean": -0.0196,
+     "se": 0.0122
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 280,
+     "mean": -0.0179,
+     "se": 0.0164
+    },
+    {
+     "first": 1,
+     "games": 280,
+     "mean": -0.0214,
+     "se": 0.0182
+    }
+   ]
+  }
+ ],
+ "best": null,
+ "adoption": {
+  "text": "evidence: stages of 280 fresh paired games up to 1120; adopt when the lower bound of the paired gain is above 1 point with at least 200 games, reject when the upper bound is below it, otherwise could not tell; a nominee with no gain after 2 stages (560 games) stops early as could not tell; α = 0.05 split over 6 nominees (Bonferroni) and spent over 4 looks (O'Brien–Fleming-type, z = 5.61 / 3.89 / 3.11 / 2.66)"
+ },
+ "manifest": {
+  "schema": 1,
+  "runId": "optimize:2026-12-04T23:35:40.165Z:424242",
+  "createdAt": "2026-12-04T23:35:40.165Z",
+  "purpose": "optimize",
+  "simVersion": 13,
+  "rulesVersion": "2026-10-29",
+  "faqVersion": "2026-11-09T15:28:32.570Z",
+  "errataVersion": null,
+  "bot": {
+   "level": "lookahead"
+  },
+  "decks": [
+   {
+    "id": "e2158d25ebee5eee",
+    "name": "Collectors Campus Friendly #2: Smasher / V / Saburo (RRG)",
+    "file": "import-collectors-campus-friendly-2-smasher-v-saburo-rrg.txt"
+   },
+   {
+    "id": "e7b0b38e8ab5b225",
+    "name": "Ladder: Jackie / Alt / Hanako (BBG)",
+    "file": "ladder-bbg-jackie-alt-hanako.txt"
+   }
+  ],
+  "field": {
+   "mode": "vs:ladder-bbg-jackie-alt-hanako.txt",
+   "deckIds": [
+    "e7b0b38e8ab5b225"
+   ]
+  },
+  "sample": {
+   "plannedGames": 10710,
+   "completedGames": 10710,
+   "gamesPerPair": null
+  },
+  "seedBase": 424242,
+  "seatPolicy": "alternate",
+  "trace": false,
+  "adoption": {
+   "rule": "evidence",
+   "minGainPp": 1,
+   "packageMinGainPp": 1,
+   "alpha": 0.05,
+   "correction": "obrien-fleming",
+   "lookZ": [
+    5.6118,
+    3.8869,
+    3.1147,
+    2.6635
+   ],
+   "capStages": 4,
+   "minGames": 200,
+   "firstStage": 280,
+   "nominees": 6,
+   "cardsPerChange": 1,
+   "packagesPerChange": 1,
+   "futilityAfterStages": 2,
+   "futilityMaxGainPp": 0
+  },
+  "cardDataVersion": "fnv1a64:93e933351cc80262"
+ }
+}

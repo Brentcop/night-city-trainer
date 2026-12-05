@@ -150,9 +150,9 @@ describe('the views', () => {
 
 describe('newestDecks', () => {
   const deck = (file: string, added?: string): LibraryDeck => ({ file, deck: { name: file, legends: [], main: [], sideboard: [] }, kind: 'shared', prov: added ? { added } : {} });
-  it('finds the newest Added day and its count, and counts the unrated library decks, leaving browser decks out', () => {
-    const lib = [deck('a.txt', '2026-12-03'), deck('b.txt', '2026-12-03'), deck('c.txt', '2026-11-16'), deck('d.txt'), deck('custom:Mine', '2026-12-04')];
-    expect(newestDecks(lib, (d) => d.file !== 'b.txt' && d.file !== 'custom:Mine')).toEqual({ day: '2026-12-03', count: 2, unrated: 1 });
+  it('finds the newest Added day and its count, and counts the unrated library decks, leaving browser decks and tournament builds out', () => {
+    const lib = [deck('a.txt', '2026-12-03'), deck('b.txt', '2026-12-03'), deck('c.txt', '2026-11-16'), deck('d.txt'), deck('custom:Mine', '2026-12-04'), deck('a-eor.txt', '2026-12-05')];
+    expect(newestDecks(lib, (d) => d.file !== 'b.txt' && d.file !== 'custom:Mine' && d.file !== 'a-eor.txt')).toEqual({ day: '2026-12-03', count: 2, unrated: 1 });
     expect(newestDecks([deck('x.txt')], () => true)).toBeNull();
   });
 });

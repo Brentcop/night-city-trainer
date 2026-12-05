@@ -10,7 +10,7 @@ import { RATINGS } from '../../data/index';
 import { BUILTIN } from '../../lib/browserLibrary';
 import { deckLead, type DeckLead } from '../../lib/deckLead';
 import type { LibraryDeck } from '../../lib/library';
-import { libraryTwin, isSavedHere } from '../../lib/listTwin';
+import { libraryTwin, isSavedHere, isTournamentBuild } from '../../lib/listTwin';
 import { provisionalTierText, simTier, simTierShort, simTierText, simTierVersionNote, type SimTier } from '../../lib/simTier';
 
 /** Ratings rows by deck name (ratings.json is in the entry chunk anyway, through the Home page). */
@@ -28,7 +28,8 @@ export const simTierFor = (name: string): SimTier => simTier(RATED.get(name));
  * those of the library deck with the same list (`twin`, preferring one with a recorded rating), or none.
  */
 export function recordedSource(d: Pick<LibraryDeck, 'file' | 'deck'>, library: readonly LibraryDeck[] = BUILTIN): { name: string; file: string; twin: LibraryDeck | null } | null {
-  if (!isSavedHere(d)) return { name: d.deck.name, file: d.file, twin: null };
+  // a library deck resolves by its own name; a deck saved here or a tournament build (its parent's list) by its twin
+  if (!isSavedHere(d) && !isTournamentBuild(d.file)) return { name: d.deck.name, file: d.file, twin: null };
   const twin = libraryTwin(d, library, (t) => RATED.has(t.deck.name));
   return twin ? { name: twin.deck.name, file: twin.file, twin } : null;
 }

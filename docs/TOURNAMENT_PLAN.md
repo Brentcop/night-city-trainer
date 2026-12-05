@@ -16,7 +16,12 @@
   - **Mulligans:** the bot mulliganed in 21% of 968 games, and won 65% of those (66% overall).
   - **First Legend flipped:** Adam Smasher: Ender of Legends 73% (333 games) · Saburo Arasaka: Stubborn Patriarch 68% (320 games) · V: Streetkid 57% (309 games). Win rate by the first Legend Called; the flip is blind, but these gaps carry no interval, so small ones may be chance.
   - **Reactive Calls:** the bot made 17% of its Legend Calls during the rival's attack, over 968 games.
-- **Ready-to-register list:** the list on the Decks page.
+- **Ready-to-register list:** [Collectors Campus Friendly #2: Smasher / V / Saburo (RRG) — EOR build](#/deck?d=import-collectors-campus-friendly-2-smasher-v-saburo-rrg-eor.txt) (`import-collectors-campus-friendly-2-smasher-v-saburo-rrg-eor.txt`, Decks page → Tournament builds): the list plus a data-chosen 7-card sideboard: 1 MaxTac AV, 2 Nadia: Fighting Through Grief, 1 Detonate, 2 Valentino Street Racer, 1 Riot Shield.
+- **Between games** (sideboard swaps on held-out games, Hard bot, played 2026-12-04 to 2026-12-05):
+  - vs [Discord 5k #7: Smasher / River / Viktor (RYY)](#/deck?d=import-discord-5k-7-smasher-river-viktor-ryy.txt): no swap gained 2 points or more: keep the main deck.
+  - vs [Showdown Nov 29: Dexter / Jackie / Padre (RGG)](#/deck?d=import-showdown-2026-11-29-dexter-jackie-padre-rgg.txt): -1 6th Street Recruits / +1 MaxTac AV (+4.6 points held out, adopted); -1 Mantis Blades / +1 MaxTac AV (+2.7 points held out, could not tell); -1 Memory Relapse / +1 MaxTac AV (+2.3 points held out, could not tell).
+  - vs [Ladder: Jackie / Alt / Hanako (BBG)](#/deck?d=ladder-bbg-jackie-alt-hanako.txt): -1 Mantis Blades / +1 MaxTac AV (+2.1 points held out, could not tell).
+  - vs [RRG Dexter Midrange](#/deck?d=meta-rrg-dexter-midrange.txt): no swap gained 2 points or more: keep the main deck.
 - **Backup / sideboard partner:** [RRG Dexter Midrange](#/deck?d=meta-rrg-dexter-midrange.txt) (aggro, expected 68% against the meta decks). Practise it second, in case the room skews hard against control decks.
 
 ## Power ratings (all decks, 25 tournament events and 9 rating runs)
@@ -60,16 +65,18 @@ Ranking uses the **finals** (`sim test` vs the meta archetypes, 600 games per de
 | [YYB Rogue Gear](#/deck?d=meta-yyb-rogue-gear.txt) (aggro) | **72%** | — |  | Stabilise: blockers and removal first; Gigs come back once the rival runs out of Units. |
 
 ## List tuning
-The optimizer found no single-card change that clearly beats the stock list, so register it as-is.
+The optimizer has not been run on this list against the meta decks.
 
 ## Head-to-heads with Collectors Campus Friendly #2: Smasher / V / Saburo (RRG)
 Dedicated runs of Collectors Campus Friendly #2: Smasher / V / Saburo (RRG) against one deck at a time (Hard bot, simulator v13, played 2026-12-04), worst matchup first. With 400 games a run's 95% range is about ±5 points; with 1,000, about ±3.
 
 ### vs [Showdown Nov 29: Dexter / Jackie / Padre (RGG)](#/deck?d=import-showdown-2026-11-29-dexter-jackie-padre-rgg.txt)
 Head-to-head: **49.5%** over 400 games (56% on the play, 43% on the draw). Plan: Trade removal for threats one-for-one; win with card advantage in the long game.
+**Sideboard candidates for this matchup** (paired test on held-out games against the stock list, Medium bot): -1 Memory Relapse / +1 MaxTac AV (+2.9 points held out, adopted).
 
 ### vs [RRG Dexter Midrange](#/deck?d=meta-rrg-dexter-midrange.txt)
 Head-to-head: **51.8%** over 1,000 games (62% on the play, 42% on the draw). Plan: Stabilise: blockers and removal first; Gigs come back once the rival runs out of Units.
+No single-card swap gained 2 points or more on held-out games in this matchup (Medium bot); win it with play, not sideboarding.
 
 ### vs [Showdown week Dec 3 #28: V / Jackie / Padre (RGG)](#/deck?d=import-showdown-week-dec-3-28-v-jackie-padre-rgg.txt)
 Head-to-head: **57.3%** over 400 games (61% on the play, 54% on the draw). Plan: Trade removal for threats one-for-one; win with card advantage in the long game.

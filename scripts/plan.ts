@@ -12,8 +12,10 @@ import type { DeckReport } from '../src/analysis/analyze';
 import { hFromEdge } from '../src/lib/anchoredRating';
 import { seatAverage } from '../src/lib/ratingModel';
 import { SIM_VERSION } from '../src/lib/tournament';
+import { counts, listFingerprint, parseDeck } from '../src/engine/deck';
+import { CARD_BY_ID, cardLabel, findCard } from '../src/engine/cards';
 import { botWord, finalsGamesWords } from '../src/lib/playedRecord';
-import type { RecommendationFacts } from '../src/lib/homeTimeline';
+import { localDay, type RecommendationFacts } from '../src/lib/homeTimeline';
 import { cli, loadLibrary } from './lib-node';
 import { daysUntil, EVENT } from '../src/content/event';
 
@@ -160,12 +162,39 @@ if (useRatings) {
   if (b) backup = { name: b.name, file: lib.find((x) => x.deck.name === b.name)!.file, winRate: b.wrField, games: b.games, field: metaRecord(b.name), worst: 0 } as any;
 }
 const rep = A.decks.find((d) => d.deck === pick.name);
-const opt = fs.existsSync(`reports/optimize-${pick.file.replace(/\.txt$/, '')}-latest.md`) ? fs.readFileSync(`reports/optimize-${pick.file.replace(/\.txt$/, '')}-latest.md`, 'utf8') : '';
-const optRows = opt
-  .split('\n')
-  .filter((l) => /^\| [^|]+ \| [\d.]+% \| [\d.]+% \| [+-][\d.]+ \|$/.test(l))
-  .map((l) => l.split('|').map((x) => x.trim()))
-  .filter((c) => parseFloat(c[4]) >= 3);
+interface OptRow {
+  change: string;
+  /** the held-out paired gain, points */
+  gain: number;
+  /** "adopted" or "could not tell" */
+  word: string;
+}
+/**
+ * An optimizer report's changes that held up on held-out games with at least `min` points of gain: adopted, or not
+ * rejected (reports/optimize-<name>-latest.json, the JSON twin; a report made before it, its Markdown's old four-column
+ * table, until 2026-12-04 the only one read, which no longer matched any report the optimizer writes). With the bot.
+ */
+function optimizerRows(name: string, min: number): { rows: OptRow[]; bot?: string } | null {
+  const json = `reports/optimize-${name}-latest.json`;
+  if (fs.existsSync(json)) {
+    const j = JSON.parse(fs.readFileSync(json, 'utf8')) as { bot?: string; rows: { change: string; s2: number | null; delta: number; outcome?: string }[] };
+    const rows = j.rows.filter((r) => r.s2 !== null && r.outcome !== 'reject' && r.delta >= min).map((r) => ({ change: r.change, gain: r.delta, word: r.outcome === 'inconclusive' ? 'could not tell' : 'adopted' }));
+    return { rows, ...(j.bot ? { bot: j.bot } : {}) };
+  }
+  const md = `reports/optimize-${name}-latest.md`;
+  if (!fs.existsSync(md)) return null;
+  const rows = fs
+    .readFileSync(md, 'utf8')
+    .split('\n')
+    .filter((l) => /^\| [^|]+ \| [\d.]+% \| [\d.]+% \| [+-][\d.]+ \|$/.test(l))
+    .map((l) => l.split('|').map((x) => x.trim()))
+    .filter((c) => parseFloat(c[4]!) >= min)
+    .map((c) => ({ change: c[1]!, gain: parseFloat(c[4]!), word: 'adopted' }));
+  return { rows };
+}
+const gainWords = (r: OptRow) => `${r.gain >= 0 ? '+' : ''}${r.gain.toFixed(1)} points held out, ${r.word}`;
+const optFound = optimizerRows(pick.file.replace(/\.txt$/, ''), 3);
+const optRows = optFound?.rows ?? [];
 
 const matchupLines = metaNames
   .filter((o) => o !== pick.name && expWr(pick.name, o) !== undefined)
@@ -227,33 +256,58 @@ for (const h of pickH2H) {
     `### vs ${link(opp)}`,
     `Head-to-head: **${pct1(h.w)}** over ${h.games.toLocaleString()} games (${pct(h.play)} on the play, ${pct(h.draw)} on the draw). Plan: ${PLAN_TEXT[`${arch(pick.name)}>${arch(opp)}` as ProfileKey]}`,
   );
-  const of = `reports/optimize-${pickSlug}-vs-${oppSlug}-latest.md`;
-  if (fs.existsSync(of)) {
-    const rows = fs
-      .readFileSync(of, 'utf8')
-      .split('\n')
-      .filter((l) => /^\| [^|]+ \| [\d.]+% \| [\d.]+% \| [+-][\d.]+ \|$/.test(l))
-      .map((l) => l.split('|').map((x) => x.trim()))
-      .filter((c) => parseFloat(c[4]) >= 2);
+  const found = optimizerRows(`${pickSlug}-vs-${oppSlug}`, 2);
+  if (found) {
+    const rows = found.rows;
+    const bw = botWord(found.bot);
     // Legends can't be sideboarded (tournament rules), so report Legend swaps as deck-choice notes.
-    const sb = rows.filter((c) => !c[1].startsWith('Legend'));
-    const leg = rows.filter((c) => c[1].startsWith('Legend'));
+    const sb = rows.filter((c) => !c.change.startsWith('Legend'));
+    const leg = rows.filter((c) => c.change.startsWith('Legend'));
     problemLines.push(
       sb.length
-        ? `**Sideboard candidates for this matchup** (paired test, Δ vs stock list): ${sb.map((c) => `${c[1]} (${c[4]})`).join('; ')}.`
-        : 'No single-card swap clearly improved this matchup; win it with play, not sideboarding.',
+        ? `**Sideboard candidates for this matchup** (paired test on held-out games against the stock list${bw ? `, ${bw} bot` : ''}): ${sb.map((c) => `${c.change} (${gainWords(c)})`).join('; ')}.`
+        : `No single-card swap gained 2 points or more on held-out games in this matchup${bw ? ` (${bw} bot)` : ''}; win it with play, not sideboarding.`,
     );
     if (leg.length)
       problemLines.push(
-        `*Deck-choice note:* ${leg.map((c) => `${c[1].replace('Legend: ', '')} (${c[4]})`).join('; ')}. Legends can't be sideboarded, so this only matters if you expect a lot of this deck when you register.`,
+        `*Deck-choice note:* ${leg.map((c) => `${c.change.replace('Legend: ', '')} (${gainWords(c)})`).join('; ')}. Legends can't be sideboarded, so this only matters if you expect a lot of this deck when you register.`,
       );
   }
   problemLines.push('');
 }
 
-// Ready-to-register build: <slug>-eor.txt (or the hand-made RRG build for the stock meta list).
-const eorFile = pick.file === 'meta-rrg-dexter-midrange.txt' ? 'rrg-eor-build.txt' : pick.file.replace(/\.txt$/, '-eor.txt');
+// Ready-to-register build: <slug>-eor.txt (scripts/eor-build.ts; the hand-made rrg-eor-build.txt was archived on 2026-11-11)
+const eorFile = pick.file.replace(/\.txt$/, '-eor.txt');
 const eorDeck = lib.find((x) => x.file === eorFile);
+
+// Between games: the sideboard runs kept in reports/sideboard/ (optimize.ts --sideboard on a copy of the pick with its
+// sideboard pool, the copy beside them), matched to the pick by list (its Legends and main deck), on the current
+// simulator; per opponent, the swaps that bring in a card of the build's sideboard and gained 2 points or more on
+// held-out games without a rejection. A sideboard swap's games are those of the main deck it makes, so a run on a
+// larger pool measures the build's swaps exactly.
+const SIDE_DIR = 'reports/sideboard';
+const betweenLines: string[] = [];
+const betweenMeta = { bots: new Set<string>(), days: new Set<string>() };
+if (eorDeck && fs.existsSync(SIDE_DIR)) {
+  const side = new Set(eorDeck.deck.sideboard);
+  const main = new Set(eorDeck.deck.main);
+  const pickList = listFingerprint(eorDeck.deck);
+  for (const f of fs.readdirSync(SIDE_DIR).filter((x) => x.endsWith('-latest.json')).sort()) {
+    const j = JSON.parse(fs.readFileSync(`${SIDE_DIR}/${f}`, 'utf8')) as { file?: string; vs?: string; bot?: string; date?: string; manifest?: { simVersion?: number; field?: { mode?: string } }; rows: { change: string; s2: number | null; delta: number; outcome?: string }[] };
+    if (!j.manifest?.field?.mode?.endsWith(':sideboard') || j.manifest.simVersion !== SIM_VERSION || !j.file || !j.vs) continue;
+    const own = `${SIDE_DIR}/${j.file}`;
+    if (!fs.existsSync(own) || listFingerprint(parseDeck(fs.readFileSync(own, 'utf8'), j.file).deck) !== pickList) continue; // another deck's run
+    const kept = j.rows
+      .map((r) => ({ r, m: r.change.match(/^-1 (.+?) \/ \+1 (.+)$/) }))
+      .filter(({ r, m }) => m && r.s2 !== null && r.outcome !== 'reject' && r.delta >= 2 && main.has(findCard(m[1]!)?.id ?? '') && side.has(findCard(m[2]!)?.id ?? ''))
+      .sort((a, b) => b.r.delta - a.r.delta)
+      .map(({ r }) => `${r.change} (${gainWords({ change: r.change, gain: r.delta, word: r.outcome === 'inconclusive' ? 'could not tell' : 'adopted' })})`);
+    betweenLines.push(`  - vs ${link(j.vs)}: ${kept.length ? kept.join('; ') : 'no swap gained 2 points or more: keep the main deck'}.`);
+    if (j.bot) betweenMeta.bots.add(botWord(j.bot) ?? j.bot);
+    if (j.date) betweenMeta.days.add(j.date);
+  }
+}
+const betweenDays = [...betweenMeta.days].sort();
 
 const today = new Date();
 // The site recomputes this count when the plan is shown (withLiveCountdown, src/content/event.ts), so the number
@@ -261,7 +315,7 @@ const today = new Date();
 const days = daysUntil(EVENT.start, today);
 
 const plan = `
-> Generated ${today.toISOString().slice(0, 10)}. ${useRatings ? `The pick, the power ratings and the matchup plan: ${ratingsSource()}, ${RT!.games.toLocaleString()} games (${RT!.manifest?.bot?.level ?? 'unknown'} bot, simulator v${RT!.manifest?.simVersion ?? '?'}). The ranking against the meta decks: ${reviewWords}${reviewOlder ? ', an older measurement' : ''}. Plus telemetry.` : `From ${reviewWords} plus telemetry.`}
+> Generated ${localDay(today.getTime())}. ${useRatings ? `The pick, the power ratings and the matchup plan: ${ratingsSource()}, ${RT!.games.toLocaleString()} games (${RT!.manifest?.bot?.level ?? 'unknown'} bot, simulator v${RT!.manifest?.simVersion ?? '?'}). The ranking against the meta decks: ${reviewWords}${reviewOlder ? ', an older measurement' : ''}. Plus telemetry.` : `From ${reviewWords} plus telemetry.`}
 
 ## Register: ${link(pick.name)}
 - **Full stats:** [${pick.name} deck profile](#/deck?d=${encodeURIComponent(pick.file)}) — lineage, finals per opponent, head-to-heads, forge history and the visual decklist.
@@ -269,7 +323,7 @@ const plan = `
 ${pickReason ? `- **Why this one:** ${pickReason}` : ''}
 ${rep ? `- **Why (from ${rep.games} telemetry games):**
 ${rep.insights.map((x) => `  - ${x}`).join(String.fromCharCode(10))}` : '- **Telemetry:** this deck is not in the analysed field (`src/data/analysis.json`), so there are no card insights for it yet.'}
-- **Ready-to-register list:** ${eorDeck ? `${link(eorDeck.deck.name)} (\`${eorFile}\`, Decks page → Tournament builds): the list plus a data-chosen 7-card sideboard.` : 'the list on the Decks page.'}
+- **Ready-to-register list:** ${eorDeck ? `${link(eorDeck.deck.name)} (\`${eorFile}\`, Decks page → Tournament builds): the list plus a data-chosen 7-card sideboard: ${[...counts(eorDeck.deck.sideboard)].map(([id, n]) => `${n} ${cardLabel(CARD_BY_ID[id]!)}`).join(', ')}.` : 'the list on the Decks page.'}${betweenLines.length ? `\n- **Between games** (sideboard swaps on held-out games, ${[...betweenMeta.bots].join(' and ') || 'bot not recorded'} bot, played ${betweenDays.length > 1 ? `${betweenDays[0]} to ${betweenDays[betweenDays.length - 1]}` : (betweenDays[0] ?? 'on a day not recorded')}):\n${betweenLines.join('\n')}` : ''}
 - **Backup / sideboard partner:** ${link(backup.name)} (${arch(backup.name)}, ${useRatings ? `expected ${pct(backup.field)} against the meta decks` : `meta-weighted score ${pct(backup.field)}`}). Practise it second, in case the room skews hard against ${arch(pick.name)} decks.
 
 ${
@@ -305,7 +359,7 @@ ${hasFinals ? `Ranking uses the **finals** (\`sim test\` vs the meta archetypes,
 |---|---|---|---|---|
 ${matchupLines.join('\n')}
 
-${optRows.length ? `## List tuning (optimizer)\nThese single-card changes beat the stock list in confirmation runs (same seeds; ±3 pts is noise):\n${optRows.map((c) => `- ${c[1]}: ${c[3]} (${c[4]} pts)`).join('\n')}` : '## List tuning\nThe optimizer found no single-card change that clearly beats the stock list, so register it as-is.'}
+${optRows.length ? `## List tuning (optimizer)\nThese single-card changes held up against the stock list on held-out games (paired, the same seeds):\n${optRows.map((c) => `- ${c.change}: ${gainWords(c)}`).join('\n')}` : optFound ? '## List tuning\nThe optimizer found no single-card change that clearly beats the stock list, so register it as-is.' : '## List tuning\nThe optimizer has not been run on this list against the meta decks.'}
 
 ${problemLines.length ? `## Head-to-heads with ${pick.name}\n${problemLines.join('\n')}` : ''}
 
@@ -334,7 +388,7 @@ fs.writeFileSync('src/content/tournamentPlan.ts', `// Generated by scripts/plan.
 // What Home shows beside the pick: when it was made, from which ratings, why, and the pick's own finals and head-to-heads
 // (src/lib/homeTimeline.ts reads it; it flags a pick made before the ratings last changed)
 const facts: RecommendationFacts = {
-  generated: today.toISOString().slice(0, 10),
+  generated: localDay(today.getTime()), // the day where the plan was made (the ISO day would be tomorrow's in an American evening)
   pick: pick.name,
   reason: pickReason,
   ...(useRatings

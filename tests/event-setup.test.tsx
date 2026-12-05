@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { BUILTIN, CUSTOM_KEY } from '../src/lib/browserLibrary';
 import type { LibraryDeck } from '../src/lib/library';
 import { HIDDEN_KEY } from '../src/lib/hiddenDecks';
+import { isTournamentBuild } from '../src/lib/deckSource';
 import {
   addEntrant,
   copyCount,
@@ -188,7 +189,8 @@ describe('one entry per list', () => {
   const [a, b] = meta.map((d) => d.file);
   it('the pool offers decks with the same list under different names (not a second deck of one name)', () => {
     expect(pool.some((d) => d.file === twin.file)).toBe(true);
-    expect(runnerPool([...BUILTIN, { ...twin, deck: { ...twin.deck, name: meta[0]!.deck.name } }])).toHaveLength(BUILTIN.length);
+    // the pool leaves out the tournament builds (data/decks/custom/<deck>-eor.txt, their parents' lists) and a second deck of one name
+    expect(runnerPool([...BUILTIN, { ...twin, deck: { ...twin.deck, name: meta[0]!.deck.name } }])).toHaveLength(BUILTIN.filter((d) => !isTournamentBuild(d.file)).length);
     expect(DEFAULT_DRAFT.oneList).toBe(true);
   });
   it('a bulk pick enters one deck per list and says which it left out; off, it enters them all', () => {

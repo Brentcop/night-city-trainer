@@ -239,7 +239,8 @@ export interface MyDeck {
  */
 export function myDecks(lib: readonly LibraryDeck[]): MyDeck[] {
   return lib
-    .filter((d) => d.kind === 'custom')
+    // decks saved in this browser (a library file in data/decks/custom/, such as a tournament build, is not one)
+    .filter((d) => d.kind === 'custom' && d.file.startsWith('custom:'))
     .map((d) => {
       const src = deckSource(d);
       const group: MyDeckGroup = src === 'tuned' ? 'tuned' : src === 'lab' ? 'bred' : (d.saved ?? 'unrecorded');

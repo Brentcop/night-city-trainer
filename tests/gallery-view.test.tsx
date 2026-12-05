@@ -45,7 +45,8 @@ describe('deck sources', () => {
     expect(by('ladder').every((f) => f.startsWith('ladder-'))).toBe(true);
     expect(by('bred').length).toBeGreaterThan(0);
     expect(by('bred').every((f) => /^s\d+-/.test(f))).toBe(true);
-    expect(by('nc').every((f) => f.startsWith('nc-'))).toBe(true);
+    // the hand-built NC decks, and the tournament builds shipped with the site (<deck>-eor.txt)
+    expect(by('nc').every((f) => f.startsWith('nc-') || f.endsWith('-eor.txt'))).toBe(true);
     // lists players shared, imported by link: their own source (never the guides), known by the Origin the import writes
     expect(by('shared').length).toBeGreaterThan(0);
     expect(BUILTIN.filter((d) => deckSource(d) === 'shared').every((d) => d.kind === 'shared' && d.prov.origin!.startsWith('Imported from '))).toBe(true);

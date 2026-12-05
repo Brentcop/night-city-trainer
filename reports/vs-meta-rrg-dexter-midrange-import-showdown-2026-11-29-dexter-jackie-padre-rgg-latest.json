@@ -1,0 +1,57 @@
+{
+ "a": "RRG Dexter Midrange",
+ "b": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+ "games": 400,
+ "aWins": 194,
+ "bWins": 206,
+ "ties": 0,
+ "aFirstWins": 119,
+ "aFirstGames": 200,
+ "aSecondWins": 75,
+ "aSecondGames": 200,
+ "bFirstWins": 125,
+ "bSecondWins": 81,
+ "turns": 5203,
+ "overtime": 143,
+ "manifest": {
+  "schema": 1,
+  "runId": "matchup:2026-12-04T23:01:38.451Z:1",
+  "createdAt": "2026-12-04T23:01:38.451Z",
+  "purpose": "matchup",
+  "simVersion": 13,
+  "rulesVersion": "2026-10-29",
+  "faqVersion": "2026-11-09T15:28:32.570Z",
+  "errataVersion": null,
+  "bot": {
+   "level": "hard"
+  },
+  "decks": [
+   {
+    "id": "d615ca2a4ad09bf8",
+    "name": "RRG Dexter Midrange",
+    "file": "meta-rrg-dexter-midrange.txt"
+   },
+   {
+    "id": "58c0dce89f5900fd",
+    "name": "Showdown Nov 29: Dexter / Jackie / Padre (RGG)",
+    "file": "import-showdown-2026-11-29-dexter-jackie-padre-rgg.txt"
+   }
+  ],
+  "field": {
+   "mode": "head-to-head",
+   "deckIds": [
+    "d615ca2a4ad09bf8",
+    "58c0dce89f5900fd"
+   ]
+  },
+  "sample": {
+   "plannedGames": 400,
+   "completedGames": 400,
+   "gamesPerPair": 400
+  },
+  "seedBase": 1,
+  "seatPolicy": "alternate",
+  "trace": false,
+  "cardDataVersion": "fnv1a64:93e933351cc80262"
+ }
+}

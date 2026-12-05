@@ -354,8 +354,11 @@ export async function buildFromSources(root: string, o: { raw?: boolean } = {}):
   const activeIds = new Set(active.map((r) => r.id));
   records.push(...buildCompetitive(loadArchived(root), { deckId, skipped, archived: true }).filter((r) => !activeIds.has(r.id)));
 
-  // measured: the evidence cells (numbers from src/lib/cardFacts.ts), for library lists matched by fingerprint
-  const deckByList = new Map(decks.map((d) => [d.listId, { file: d.file, name: d.name }]));
+  // measured: the evidence cells (numbers from src/lib/cardFacts.ts), for library lists matched by fingerprint; one deck
+  // per list, the first in the library's order (a tournament build, <deck>-eor.txt, has its parent's list: the parent keeps
+  // the statistics, as in src/lib/distinctLists.ts)
+  const deckByList = new Map<string, { file: string; name: string }>();
+  for (const d of decks) if (!deckByList.has(d.listId)) deckByList.set(d.listId, { file: d.file, name: d.name });
   records.push(
     ...buildStats(loadStats(root, CATALOGUE_VERSION), {
       deckOf: (listId) => deckByList.get(listId),
@@ -369,7 +372,7 @@ export async function buildFromSources(root: string, o: { raw?: boolean } = {}):
   // measured: evidence findings (ROADMAP2 §11 D27), from public/data/evidence/
   const evidence = loadEvidence(root);
   if (evidence) {
-    const listToFile = new Map(decks.map((d) => [d.listId, d.file]));
+    const listToFile = new Map([...deckByList].map(([listId, d]) => [listId, d.file]));
     records.push(
       ...buildFindings(evidence.index, evidence.readDeck, {
         hasDeck: (file) => deckIds.has(deckRecordId(file)),

@@ -22,6 +22,7 @@ import { entrantDeckName } from '../../lib/entrants';
 import { RecordedAt } from '../components/RecordedAt';
 import { DeckTile, LegendStrip, OriginBadge, ColorPips } from '../components/DeckIdentity';
 import { leadOf, recordedRow } from '../components/TierBadges';
+import { isTournamentBuild } from '../../lib/listTwin';
 import { ok, profileHref, StatTile, WrBar } from '../components/DeckStats';
 
 type ReportsModule = typeof import('../../data/deckReportsData');
@@ -374,9 +375,10 @@ function loadAnalysisSummary(): Promise<AnalysisModule['ANALYSIS_SUMMARY'] | nul
   );
 }
 
-/** The library's newest decks (by their Added line) and how many library decks have no rating yet (browser decks left out). */
+/** The library's newest decks (by their Added line) and how many library decks have no rating yet (browser decks and tournament builds left out). */
 export function newestDecks(lib: readonly LibraryDeck[], rated: (d: LibraryDeck) => boolean): TimelineInput['newestDecks'] {
-  const built = lib.filter((d) => !d.file.startsWith('custom:'));
+  // a tournament build is its parent's list with a sideboard, not a new list
+  const built = lib.filter((d) => !d.file.startsWith('custom:') && !isTournamentBuild(d.file));
   const days = built.map((d) => d.prov.added ?? '').filter((a) => /^\d{4}-\d{2}-\d{2}$/.test(a));
   if (!days.length) return null;
   const day = days.reduce((a, b) => (b > a ? b : a));

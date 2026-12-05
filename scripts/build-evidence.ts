@@ -30,6 +30,7 @@ import { CATALOGUE_VERSION } from '../src/content/synergies';
 import { CURRENT_SIM_VERSION } from '../src/lib/playedRecord';
 import { idProblems, strengthOf, type DeckEvidence, type EvidenceIds, type EvidenceIndex, type Finding } from '../src/lib/findings';
 import { parseRemeasureFile } from '../src/lib/remeasure';
+import { distinctLists } from '../src/lib/distinctLists';
 
 export const EVIDENCE_DIR = 'public/data/evidence';
 export const LEDGER_DIR = 'data/ledger';
@@ -98,7 +99,9 @@ export function loadEvidenceInputs(root = '.', o: { ledgerDir?: string; adjusted
   }
   const seriesDir = o.seriesDir !== undefined ? o.seriesDir : o.eventsDir === undefined ? SERIES_DIR : null;
   const inputs: EvidenceInputs = {
-    library: loadLibrary(at('data/decks')).map((d) => ({ file: d.file, deck: d.deck })),
+    // one deck per list (src/lib/distinctLists.ts): a tournament build (<deck>-eor.txt) has its parent's list, and the
+    // findings and the evidence file are keyed by the list, so the parent, first in the library's order, keeps them
+    library: distinctLists(loadLibrary(at('data/decks'))).kept.map((d) => ({ file: d.file, deck: d.deck })),
     history,
     events: readEvents(at(o.eventsDir ?? EVENTS_DIR)),
     // the site's rating runs; an experiment that writes its events elsewhere (eventsDir) pools its events alone

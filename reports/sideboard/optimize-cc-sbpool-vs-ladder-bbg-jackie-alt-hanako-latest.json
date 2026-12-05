@@ -1,0 +1,282 @@
+{
+ "deck": "CC sideboard pool",
+ "file": "cc-sbpool.txt",
+ "vs": "Ladder: Jackie / Alt / Hanako (BBG)",
+ "vsFile": "ladder-bbg-jackie-alt-hanako.txt",
+ "date": "2026-12-05",
+ "bot": "hard",
+ "screen": 70,
+ "confirm": 280,
+ "baseline": 58.4,
+ "rows": [
+  {
+   "change": "-1 Bonnie and Clyde / +1 Valentino Street Racer",
+   "s1": 72.9,
+   "s2": 56.6,
+   "delta": -1.8,
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "heldOutGames": 560
+  },
+  {
+   "change": "-1 Peace Offering / +1 Nadia: Fighting Through Grief",
+   "s1": 70,
+   "s2": 58.4,
+   "delta": 0,
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "heldOutGames": 560
+  },
+  {
+   "change": "-1 Mantis Blades / +1 MaxTac AV",
+   "s1": 68.6,
+   "s2": 60.2,
+   "delta": 2.1,
+   "outcome": "inconclusive"
+  },
+  {
+   "change": "-1 Industrial Assembly / +1 Riot Shield",
+   "s1": 68.6,
+   "s2": 56.4,
+   "delta": -2,
+   "outcome": "reject"
+  }
+ ],
+ "nominees": [
+  {
+   "label": "-1 Bonnie and Clyde / +1 Valentino Street Racer",
+   "screen": {
+    "games": 70,
+    "mean": 0.0714,
+    "lower": -0.0013,
+    "upper": 0.1441
+   },
+   "heldOut": {
+    "games": 560,
+    "mean": -0.0179,
+    "lower": -0.0689,
+    "upper": 0.0332,
+    "z": 3.6945,
+    "looks": 2,
+    "baseWr": 0.5839,
+    "candWr": 0.5661
+   },
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "byOpp": [
+    {
+     "opp": "e7b0b38e8ab5b225",
+     "games": 560,
+     "mean": -0.0179,
+     "se": 0.0138
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 280,
+     "mean": -0.0143,
+     "se": 0.0189
+    },
+    {
+     "first": 1,
+     "games": 280,
+     "mean": -0.0214,
+     "se": 0.0202
+    }
+   ]
+  },
+  {
+   "label": "-1 Peace Offering / +1 Nadia: Fighting Through Grief",
+   "screen": {
+    "games": 70,
+    "mean": 0.0429,
+    "lower": -0.0501,
+    "upper": 0.1358
+   },
+   "heldOut": {
+    "games": 560,
+    "mean": 0,
+    "lower": -0.0467,
+    "upper": 0.0467,
+    "z": 3.6945,
+    "looks": 2,
+    "baseWr": 0.5839,
+    "candWr": 0.5839
+   },
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "byOpp": [
+    {
+     "opp": "e7b0b38e8ab5b225",
+     "games": 560,
+     "mean": 0,
+     "se": 0.0126
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 280,
+     "mean": 0.0107,
+     "se": 0.0186
+    },
+    {
+     "first": 1,
+     "games": 280,
+     "mean": -0.0107,
+     "se": 0.0171
+    }
+   ]
+  },
+  {
+   "label": "-1 Mantis Blades / +1 MaxTac AV",
+   "screen": {
+    "games": 70,
+    "mean": 0.0286,
+    "lower": -0.0509,
+    "upper": 0.1081
+   },
+   "heldOut": {
+    "games": 1120,
+    "mean": 0.0205,
+    "lower": -0.0005,
+    "upper": 0.0415,
+    "z": 2.5275,
+    "looks": 4,
+    "baseWr": 0.5813,
+    "candWr": 0.6018
+   },
+   "outcome": "inconclusive",
+   "byOpp": [
+    {
+     "opp": "e7b0b38e8ab5b225",
+     "games": 1120,
+     "mean": 0.0205,
+     "se": 0.0083
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 560,
+     "mean": 0.0143,
+     "se": 0.0126
+    },
+    {
+     "first": 1,
+     "games": 560,
+     "mean": 0.0268,
+     "se": 0.0108
+    }
+   ]
+  },
+  {
+   "label": "-1 Industrial Assembly / +1 Riot Shield",
+   "screen": {
+    "games": 70,
+    "mean": 0.0286,
+    "lower": -0.0107,
+    "upper": 0.0679
+   },
+   "heldOut": {
+    "games": 560,
+    "mean": -0.0196,
+    "lower": -0.0483,
+    "upper": 0.009,
+    "z": 3.6945,
+    "looks": 2,
+    "baseWr": 0.5839,
+    "candWr": 0.5643
+   },
+   "outcome": "reject",
+   "byOpp": [
+    {
+     "opp": "e7b0b38e8ab5b225",
+     "games": 560,
+     "mean": -0.0196,
+     "se": 0.0077
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 280,
+     "mean": -0.0214,
+     "se": 0.0123
+    },
+    {
+     "first": 1,
+     "games": 280,
+     "mean": -0.0179,
+     "se": 0.0094
+    }
+   ]
+  }
+ ],
+ "best": null,
+ "adoption": {
+  "text": "evidence: stages of 280 fresh paired games up to 1120; adopt when the lower bound of the paired gain is above 1 point with at least 200 games, reject when the upper bound is below it, otherwise could not tell; a nominee with no gain after 2 stages (560 games) stops early as could not tell; α = 0.05 split over 4 nominees (Bonferroni) and spent over 4 looks (O'Brien–Fleming-type, z = 5.34 / 3.69 / 2.96 / 2.53)"
+ },
+ "manifest": {
+  "schema": 1,
+  "runId": "optimize:2026-12-05T00:19:00.040Z:424242",
+  "createdAt": "2026-12-05T00:19:00.040Z",
+  "purpose": "optimize",
+  "simVersion": 13,
+  "rulesVersion": "2026-10-29",
+  "faqVersion": "2026-11-09T15:28:32.570Z",
+  "errataVersion": null,
+  "bot": {
+   "level": "hard"
+  },
+  "decks": [
+   {
+    "id": "e390f5de35019dd0",
+    "name": "CC sideboard pool",
+    "file": "cc-sbpool.txt"
+   },
+   {
+    "id": "e7b0b38e8ab5b225",
+    "name": "Ladder: Jackie / Alt / Hanako (BBG)",
+    "file": "ladder-bbg-jackie-alt-hanako.txt"
+   }
+  ],
+  "field": {
+   "mode": "vs:ladder-bbg-jackie-alt-hanako.txt:sideboard",
+   "deckIds": [
+    "e7b0b38e8ab5b225"
+   ]
+  },
+  "sample": {
+   "plannedGames": 8470,
+   "completedGames": 8470,
+   "gamesPerPair": null
+  },
+  "seedBase": 424242,
+  "seatPolicy": "alternate",
+  "trace": false,
+  "adoption": {
+   "rule": "evidence",
+   "minGainPp": 1,
+   "packageMinGainPp": 1,
+   "alpha": 0.05,
+   "correction": "obrien-fleming",
+   "lookZ": [
+    5.3445,
+    3.6945,
+    2.9567,
+    2.5275
+   ],
+   "capStages": 4,
+   "minGames": 200,
+   "firstStage": 280,
+   "nominees": 4,
+   "cardsPerChange": 1,
+   "packagesPerChange": 1,
+   "futilityAfterStages": 2,
+   "futilityMaxGainPp": 0
+  },
+  "cardDataVersion": "fnv1a64:93e933351cc80262"
+ }
+}

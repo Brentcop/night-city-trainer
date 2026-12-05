@@ -1,0 +1,392 @@
+{
+ "deck": "Collectors Campus Friendly #2: Smasher / V / Saburo (RRG)",
+ "file": "import-collectors-campus-friendly-2-smasher-v-saburo-rrg.txt",
+ "vs": "RRG Dexter Midrange",
+ "vsFile": "meta-rrg-dexter-midrange.txt",
+ "date": "2026-12-04",
+ "bot": "lookahead",
+ "screen": 70,
+ "confirm": 280,
+ "baseline": 57.3,
+ "rows": [
+  {
+   "change": "-1 Satori: Sword of Saburo / +1 Screw: Lovelorn Fool",
+   "s1": 67.1,
+   "s2": 56.3,
+   "delta": -1.1,
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "heldOutGames": 560
+  },
+  {
+   "change": "-1 Memory Relapse / +1 Johnny Silverhand: Never Stop Fighting",
+   "s1": 65.7,
+   "s2": 56.1,
+   "delta": -1.3,
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "heldOutGames": 560
+  },
+  {
+   "change": "-1 Memory Relapse / +1 MaxTac AV",
+   "s1": 65.7,
+   "s2": 56.4,
+   "delta": -0.9,
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "heldOutGames": 560
+  },
+  {
+   "change": "-1 6th Street Recruits / +1 Royce: Don't Call Me Simon",
+   "s1": 64.3,
+   "s2": 54.3,
+   "delta": -3,
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "heldOutGames": 560
+  },
+  {
+   "change": "-1 Memory Relapse / +1 Octant",
+   "s1": 64.3,
+   "s2": 55.4,
+   "delta": -2,
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "heldOutGames": 560
+  },
+  {
+   "change": "-1 Satori: Sword of Saburo / +1 Chrome Fang",
+   "s1": 64.3,
+   "s2": 54.6,
+   "delta": -2.7,
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "heldOutGames": 560
+  }
+ ],
+ "nominees": [
+  {
+   "label": "-1 Satori: Sword of Saburo / +1 Screw: Lovelorn Fool",
+   "screen": {
+    "games": 70,
+    "mean": 0.0571,
+    "lower": -0.0106,
+    "upper": 0.1249
+   },
+   "heldOut": {
+    "games": 560,
+    "mean": -0.0107,
+    "lower": -0.0546,
+    "upper": 0.0332,
+    "z": 3.8869,
+    "looks": 2,
+    "baseWr": 0.5732,
+    "candWr": 0.5625
+   },
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "byOpp": [
+    {
+     "opp": "d615ca2a4ad09bf8",
+     "games": 560,
+     "mean": -0.0107,
+     "se": 0.0113
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 280,
+     "mean": 0,
+     "se": 0.0152
+    },
+    {
+     "first": 1,
+     "games": 280,
+     "mean": -0.0214,
+     "se": 0.0167
+    }
+   ]
+  },
+  {
+   "label": "-1 Memory Relapse / +1 Johnny Silverhand: Never Stop Fighting",
+   "screen": {
+    "games": 70,
+    "mean": 0.0429,
+    "lower": -0.0311,
+    "upper": 0.1168
+   },
+   "heldOut": {
+    "games": 560,
+    "mean": -0.0125,
+    "lower": -0.0611,
+    "upper": 0.0361,
+    "z": 3.8869,
+    "looks": 2,
+    "baseWr": 0.5732,
+    "candWr": 0.5607
+   },
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "byOpp": [
+    {
+     "opp": "d615ca2a4ad09bf8",
+     "games": 560,
+     "mean": -0.0125,
+     "se": 0.0125
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 280,
+     "mean": -0.0071,
+     "se": 0.0189
+    },
+    {
+     "first": 1,
+     "games": 280,
+     "mean": -0.0179,
+     "se": 0.0164
+    }
+   ]
+  },
+  {
+   "label": "-1 Memory Relapse / +1 MaxTac AV",
+   "screen": {
+    "games": 70,
+    "mean": 0.0429,
+    "lower": -0.0194,
+    "upper": 0.1051
+   },
+   "heldOut": {
+    "games": 560,
+    "mean": -0.0089,
+    "lower": -0.0604,
+    "upper": 0.0426,
+    "z": 3.8869,
+    "looks": 2,
+    "baseWr": 0.5732,
+    "candWr": 0.5643
+   },
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "byOpp": [
+    {
+     "opp": "d615ca2a4ad09bf8",
+     "games": 560,
+     "mean": -0.0089,
+     "se": 0.0132
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 280,
+     "mean": -0.0036,
+     "se": 0.0199
+    },
+    {
+     "first": 1,
+     "games": 280,
+     "mean": -0.0143,
+     "se": 0.0175
+    }
+   ]
+  },
+  {
+   "label": "-1 6th Street Recruits / +1 Royce: Don't Call Me Simon",
+   "screen": {
+    "games": 70,
+    "mean": 0.0286,
+    "lower": -0.0274,
+    "upper": 0.0846
+   },
+   "heldOut": {
+    "games": 560,
+    "mean": -0.0304,
+    "lower": -0.0712,
+    "upper": 0.0104,
+    "z": 3.8869,
+    "looks": 2,
+    "baseWr": 0.5732,
+    "candWr": 0.5429
+   },
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "byOpp": [
+    {
+     "opp": "d615ca2a4ad09bf8",
+     "games": 560,
+     "mean": -0.0304,
+     "se": 0.0105
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 280,
+     "mean": -0.0179,
+     "se": 0.0138
+    },
+    {
+     "first": 1,
+     "games": 280,
+     "mean": -0.0429,
+     "se": 0.0158
+    }
+   ]
+  },
+  {
+   "label": "-1 Memory Relapse / +1 Octant",
+   "screen": {
+    "games": 70,
+    "mean": 0.0286,
+    "lower": -0.0274,
+    "upper": 0.0846
+   },
+   "heldOut": {
+    "games": 560,
+    "mean": -0.0196,
+    "lower": -0.0606,
+    "upper": 0.0213,
+    "z": 3.8869,
+    "looks": 2,
+    "baseWr": 0.5732,
+    "candWr": 0.5536
+   },
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "byOpp": [
+    {
+     "opp": "d615ca2a4ad09bf8",
+     "games": 560,
+     "mean": -0.0196,
+     "se": 0.0105
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 280,
+     "mean": -0.0286,
+     "se": 0.0159
+    },
+    {
+     "first": 1,
+     "games": 280,
+     "mean": -0.0107,
+     "se": 0.0138
+    }
+   ]
+  },
+  {
+   "label": "-1 Satori: Sword of Saburo / +1 Chrome Fang",
+   "screen": {
+    "games": 70,
+    "mean": 0.0286,
+    "lower": -0.0107,
+    "upper": 0.0679
+   },
+   "heldOut": {
+    "games": 560,
+    "mean": -0.0268,
+    "lower": -0.0665,
+    "upper": 0.0129,
+    "z": 3.8869,
+    "looks": 2,
+    "baseWr": 0.5732,
+    "candWr": 0.5464
+   },
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "byOpp": [
+    {
+     "opp": "d615ca2a4ad09bf8",
+     "games": 560,
+     "mean": -0.0268,
+     "se": 0.0102
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 280,
+     "mean": -0.0143,
+     "se": 0.0134
+    },
+    {
+     "first": 1,
+     "games": 280,
+     "mean": -0.0393,
+     "se": 0.0154
+    }
+   ]
+  }
+ ],
+ "best": null,
+ "adoption": {
+  "text": "evidence: stages of 280 fresh paired games up to 1120; adopt when the lower bound of the paired gain is above 1 point with at least 200 games, reject when the upper bound is below it, otherwise could not tell; a nominee with no gain after 2 stages (560 games) stops early as could not tell; α = 0.05 split over 6 nominees (Bonferroni) and spent over 4 looks (O'Brien–Fleming-type, z = 5.61 / 3.89 / 3.11 / 2.66)"
+ },
+ "manifest": {
+  "schema": 1,
+  "runId": "optimize:2026-12-04T23:34:07.020Z:424242",
+  "createdAt": "2026-12-04T23:34:07.020Z",
+  "purpose": "optimize",
+  "simVersion": 13,
+  "rulesVersion": "2026-10-29",
+  "faqVersion": "2026-11-09T15:28:32.570Z",
+  "errataVersion": null,
+  "bot": {
+   "level": "lookahead"
+  },
+  "decks": [
+   {
+    "id": "e2158d25ebee5eee",
+    "name": "Collectors Campus Friendly #2: Smasher / V / Saburo (RRG)",
+    "file": "import-collectors-campus-friendly-2-smasher-v-saburo-rrg.txt"
+   },
+   {
+    "id": "d615ca2a4ad09bf8",
+    "name": "RRG Dexter Midrange",
+    "file": "meta-rrg-dexter-midrange.txt"
+   }
+  ],
+  "field": {
+   "mode": "vs:meta-rrg-dexter-midrange.txt",
+   "deckIds": [
+    "d615ca2a4ad09bf8"
+   ]
+  },
+  "sample": {
+   "plannedGames": 10710,
+   "completedGames": 10710,
+   "gamesPerPair": null
+  },
+  "seedBase": 424242,
+  "seatPolicy": "alternate",
+  "trace": false,
+  "adoption": {
+   "rule": "evidence",
+   "minGainPp": 1,
+   "packageMinGainPp": 1,
+   "alpha": 0.05,
+   "correction": "obrien-fleming",
+   "lookZ": [
+    5.6118,
+    3.8869,
+    3.1147,
+    2.6635
+   ],
+   "capStages": 4,
+   "minGames": 200,
+   "firstStage": 280,
+   "nominees": 6,
+   "cardsPerChange": 1,
+   "packagesPerChange": 1,
+   "futilityAfterStages": 2,
+   "futilityMaxGainPp": 0
+  },
+  "cardDataVersion": "fnv1a64:93e933351cc80262"
+ }
+}
