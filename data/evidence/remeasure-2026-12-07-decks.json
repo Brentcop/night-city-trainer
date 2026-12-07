@@ -1,0 +1,491 @@
+{
+ "kind": "nct-remeasure",
+ "schema": 1,
+ "note": "Deck review of 2026-12-07 (docs/REVIEW_2026-12-07-decks.md): one-card changes to the recommended deck and its backup, re-measured on Hard against the 7 meta decks.",
+ "measurements": [
+  {
+   "id": "import-collectors-campus-friendly-2-smas-ae5c1356-hard",
+   "deck": "import-collectors-campus-friendly-2-smasher-v-saburo-rrg.txt",
+   "label": "-1 Memory Relapse → +1 MaxTac AV",
+   "baseListId": "c3305790a4c49adf",
+   "candListId": "cea0c42ac0640a55",
+   "cuts": [
+    "memory_relapse"
+   ],
+   "adds": [
+    "maxtac_av"
+   ],
+   "bot": "hard",
+   "simVersion": 13,
+   "games": 1120,
+   "mean": -0.00625,
+   "se": 0.008975,
+   "sd": 0.300367,
+   "byOpp": [
+    {
+     "opp": "BBG Cunningham Econ",
+     "oppListId": "0b6272134a22585c",
+     "games": 160,
+     "mean": -0.025,
+     "se": 0.02934
+    },
+    {
+     "opp": "GRY Trauma Team",
+     "oppListId": "3d6b0327f672d914",
+     "games": 160,
+     "mean": -0.00625,
+     "se": 0.018802
+    },
+    {
+     "opp": "Rainbow Fixer Stuff",
+     "oppListId": "189f8a3b59f1117f",
+     "games": 160,
+     "mean": -0.0375,
+     "se": 0.02327
+    },
+    {
+     "opp": "RRB Wakako Midrange",
+     "oppListId": "06552ee884386887",
+     "games": 160,
+     "mean": 0.00625,
+     "se": 0.020788
+    },
+    {
+     "opp": "RRG Dexter Midrange",
+     "oppListId": "d615ca2a4ad09bf8",
+     "games": 160,
+     "mean": 0.00625,
+     "se": 0.027324
+    },
+    {
+     "opp": "RRY Smasher Aggro",
+     "oppListId": "ee779ed4dea87217",
+     "games": 160,
+     "mean": 0.0125,
+     "se": 0.017705
+    },
+    {
+     "opp": "YYB Rogue Gear",
+     "oppListId": "078ce02dba6dd2c0",
+     "games": 160,
+     "mean": 0,
+     "se": 0.0266
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 560,
+     "mean": 0,
+     "se": 0.012383
+    },
+    {
+     "first": 1,
+     "games": 560,
+     "mean": -0.0125,
+     "se": 0.013001
+    }
+   ],
+   "opponents": [
+    "0b6272134a22585c",
+    "3d6b0327f672d914",
+    "189f8a3b59f1117f",
+    "06552ee884386887",
+    "d615ca2a4ad09bf8",
+    "ee779ed4dea87217",
+    "078ce02dba6dd2c0"
+   ],
+   "seed": 5000000,
+   "date": "2026-12-07",
+   "script": "scripts/remeasure.ts",
+   "record": "the per-matchup optimizer runs of 2026-12-04 (Medium, against one opponent each)"
+  },
+  {
+   "id": "import-collectors-campus-friendly-2-smas-c12cb2e8-hard",
+   "deck": "import-collectors-campus-friendly-2-smasher-v-saburo-rrg.txt",
+   "label": "-1 6th Street Recruits → +1 MaxTac AV",
+   "baseListId": "c3305790a4c49adf",
+   "candListId": "23f11068a31315c9",
+   "cuts": [
+    "6th_street_recruits"
+   ],
+   "adds": [
+    "maxtac_av"
+   ],
+   "bot": "hard",
+   "simVersion": 13,
+   "games": 1120,
+   "mean": -0.000893,
+   "se": 0.009326,
+   "sd": 0.312102,
+   "byOpp": [
+    {
+     "opp": "BBG Cunningham Econ",
+     "oppListId": "0b6272134a22585c",
+     "games": 160,
+     "mean": -0.01875,
+     "se": 0.025808
+    },
+    {
+     "opp": "GRY Trauma Team",
+     "oppListId": "3d6b0327f672d914",
+     "games": 160,
+     "mean": 0.00625,
+     "se": 0.020788
+    },
+    {
+     "opp": "Rainbow Fixer Stuff",
+     "oppListId": "189f8a3b59f1117f",
+     "games": 160,
+     "mean": -0.025,
+     "se": 0.026526
+    },
+    {
+     "opp": "RRB Wakako Midrange",
+     "oppListId": "06552ee884386887",
+     "games": 160,
+     "mean": -0.0125,
+     "se": 0.023438
+    },
+    {
+     "opp": "RRG Dexter Midrange",
+     "oppListId": "d615ca2a4ad09bf8",
+     "games": 160,
+     "mean": 0.01875,
+     "se": 0.025808
+    },
+    {
+     "opp": "RRY Smasher Aggro",
+     "oppListId": "ee779ed4dea87217",
+     "games": 160,
+     "mean": 0.01875,
+     "se": 0.025808
+    },
+    {
+     "opp": "YYB Rogue Gear",
+     "oppListId": "078ce02dba6dd2c0",
+     "games": 160,
+     "mean": 0.00625,
+     "se": 0.024277
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 560,
+     "mean": 0.016071,
+     "se": 0.013712
+    },
+    {
+     "first": 1,
+     "games": 560,
+     "mean": -0.017857,
+     "se": 0.012616
+    }
+   ],
+   "opponents": [
+    "0b6272134a22585c",
+    "3d6b0327f672d914",
+    "189f8a3b59f1117f",
+    "06552ee884386887",
+    "d615ca2a4ad09bf8",
+    "ee779ed4dea87217",
+    "078ce02dba6dd2c0"
+   ],
+   "seed": 5000000,
+   "date": "2026-12-07",
+   "script": "scripts/remeasure.ts",
+   "record": "the per-matchup optimizer and sideboard runs of 2026-12-04 (one opponent each)"
+  },
+  {
+   "id": "import-collectors-campus-friendly-2-smas-76972e37-hard",
+   "deck": "import-collectors-campus-friendly-2-smasher-v-saburo-rrg.txt",
+   "label": "-1 Carnage at the Colosseum → +1 MaxTac AV",
+   "baseListId": "c3305790a4c49adf",
+   "candListId": "a617983b8c1b4ab7",
+   "cuts": [
+    "carnage_at_the_colosseum"
+   ],
+   "adds": [
+    "maxtac_av"
+   ],
+   "bot": "hard",
+   "simVersion": 13,
+   "games": 1120,
+   "mean": 0.022321,
+   "se": 0.009302,
+   "sd": 0.311303,
+   "byOpp": [
+    {
+     "opp": "BBG Cunningham Econ",
+     "oppListId": "0b6272134a22585c",
+     "games": 160,
+     "mean": 0.00625,
+     "se": 0.027324
+    },
+    {
+     "opp": "GRY Trauma Team",
+     "oppListId": "3d6b0327f672d914",
+     "games": 160,
+     "mean": 0.04375,
+     "se": 0.024033
+    },
+    {
+     "opp": "Rainbow Fixer Stuff",
+     "oppListId": "189f8a3b59f1117f",
+     "games": 160,
+     "mean": -0.01875,
+     "se": 0.025808
+    },
+    {
+     "opp": "RRB Wakako Midrange",
+     "oppListId": "06552ee884386887",
+     "games": 160,
+     "mean": 0.03125,
+     "se": 0.020646
+    },
+    {
+     "opp": "RRG Dexter Midrange",
+     "oppListId": "d615ca2a4ad09bf8",
+     "games": 160,
+     "mean": 0.025,
+     "se": 0.02934
+    },
+    {
+     "opp": "RRY Smasher Aggro",
+     "oppListId": "ee779ed4dea87217",
+     "games": 160,
+     "mean": 0.025,
+     "se": 0.021628
+    },
+    {
+     "opp": "YYB Rogue Gear",
+     "oppListId": "078ce02dba6dd2c0",
+     "games": 160,
+     "mean": 0.04375,
+     "se": 0.022338
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 560,
+     "mean": 0.021429,
+     "se": 0.013582
+    },
+    {
+     "first": 1,
+     "games": 560,
+     "mean": 0.023214,
+     "se": 0.012726
+    }
+   ],
+   "opponents": [
+    "0b6272134a22585c",
+    "3d6b0327f672d914",
+    "189f8a3b59f1117f",
+    "06552ee884386887",
+    "d615ca2a4ad09bf8",
+    "ee779ed4dea87217",
+    "078ce02dba6dd2c0"
+   ],
+   "seed": 5000000,
+   "date": "2026-12-07",
+   "script": "scripts/remeasure.ts"
+  },
+  {
+   "id": "cc2-carnage-maxtac-hard-fresh",
+   "deck": "import-collectors-campus-friendly-2-smasher-v-saburo-rrg.txt",
+   "label": "-1 Carnage at the Colosseum → +1 MaxTac AV",
+   "baseListId": "c3305790a4c49adf",
+   "candListId": "a617983b8c1b4ab7",
+   "cuts": [
+    "carnage_at_the_colosseum"
+   ],
+   "adds": [
+    "maxtac_av"
+   ],
+   "bot": "hard",
+   "simVersion": 13,
+   "games": 3360,
+   "mean": 0.016964,
+   "se": 0.005473,
+   "sd": 0.31723,
+   "byOpp": [
+    {
+     "opp": "BBG Cunningham Econ",
+     "oppListId": "0b6272134a22585c",
+     "games": 480,
+     "mean": -0.010417,
+     "se": 0.015738
+    },
+    {
+     "opp": "GRY Trauma Team",
+     "oppListId": "3d6b0327f672d914",
+     "games": 480,
+     "mean": 0.035417,
+     "se": 0.013255
+    },
+    {
+     "opp": "Rainbow Fixer Stuff",
+     "oppListId": "189f8a3b59f1117f",
+     "games": 480,
+     "mean": 0.022917,
+     "se": 0.012982
+    },
+    {
+     "opp": "RRB Wakako Midrange",
+     "oppListId": "06552ee884386887",
+     "games": 480,
+     "mean": 0.014583,
+     "se": 0.013337
+    },
+    {
+     "opp": "RRG Dexter Midrange",
+     "oppListId": "d615ca2a4ad09bf8",
+     "games": 480,
+     "mean": 0.03125,
+     "se": 0.015955
+    },
+    {
+     "opp": "RRY Smasher Aggro",
+     "oppListId": "ee779ed4dea87217",
+     "games": 480,
+     "mean": 0,
+     "se": 0.013834
+    },
+    {
+     "opp": "YYB Rogue Gear",
+     "oppListId": "078ce02dba6dd2c0",
+     "games": 480,
+     "mean": 0.025,
+     "se": 0.015842
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 1680,
+     "mean": 0.016071,
+     "se": 0.007867
+    },
+    {
+     "first": 1,
+     "games": 1680,
+     "mean": 0.017857,
+     "se": 0.007613
+    }
+   ],
+   "opponents": [
+    "0b6272134a22585c",
+    "3d6b0327f672d914",
+    "189f8a3b59f1117f",
+    "06552ee884386887",
+    "d615ca2a4ad09bf8",
+    "ee779ed4dea87217",
+    "078ce02dba6dd2c0"
+   ],
+   "seed": 6000000,
+   "date": "2026-12-07",
+   "script": "scripts/remeasure.ts",
+   "record": "a fresh-seed confirmation of the same change measured on seeds 5,000,000 to 5,001,119 the same day (+2.2 points, 95% +0.4 to +4.1, one of three changes tried)"
+  },
+  {
+   "id": "meta-rrg-dexter-midrange-82bc4560-hard",
+   "deck": "meta-rrg-dexter-midrange.txt",
+   "label": "-1 Meredith Stout: Stone Cold Corpo → +1 MaxTac AV",
+   "baseListId": "d615ca2a4ad09bf8",
+   "candListId": "dd5d8f2d6ae28de9",
+   "cuts": [
+    "meredith_stout_stone_cold_corpo"
+   ],
+   "adds": [
+    "maxtac_av"
+   ],
+   "bot": "hard",
+   "simVersion": 13,
+   "games": 2240,
+   "mean": 0.022321,
+   "se": 0.006666,
+   "sd": 0.315509,
+   "byOpp": [
+    {
+     "opp": "BBG Cunningham Econ",
+     "oppListId": "0b6272134a22585c",
+     "games": 320,
+     "mean": 0.003125,
+     "se": 0.016854
+    },
+    {
+     "opp": "GRY Trauma Team",
+     "oppListId": "3d6b0327f672d914",
+     "games": 320,
+     "mean": 0.0375,
+     "se": 0.020175
+    },
+    {
+     "opp": "Rainbow Fixer Stuff",
+     "oppListId": "189f8a3b59f1117f",
+     "games": 320,
+     "mean": 0.0125,
+     "se": 0.015944
+    },
+    {
+     "opp": "RRB Wakako Midrange",
+     "oppListId": "06552ee884386887",
+     "games": 320,
+     "mean": 0.0125,
+     "se": 0.015944
+    },
+    {
+     "opp": "RRG Dexter Midrange",
+     "oppListId": "d615ca2a4ad09bf8",
+     "games": 320,
+     "mean": 0.0375,
+     "se": 0.018129
+    },
+    {
+     "opp": "RRY Smasher Aggro",
+     "oppListId": "ee779ed4dea87217",
+     "games": 320,
+     "mean": 0.053125,
+     "se": 0.017732
+    },
+    {
+     "opp": "YYB Rogue Gear",
+     "oppListId": "078ce02dba6dd2c0",
+     "games": 320,
+     "mean": 0,
+     "se": 0.01825
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 1120,
+     "mean": 0.016964,
+     "se": 0.009139
+    },
+    {
+     "first": 1,
+     "games": 1120,
+     "mean": 0.027679,
+     "se": 0.009709
+    }
+   ],
+   "opponents": [
+    "0b6272134a22585c",
+    "3d6b0327f672d914",
+    "189f8a3b59f1117f",
+    "06552ee884386887",
+    "d615ca2a4ad09bf8",
+    "ee779ed4dea87217",
+    "078ce02dba6dd2c0"
+   ],
+   "seed": 6100000,
+   "date": "2026-12-07",
+   "script": "scripts/remeasure.ts",
+   "record": "the forge nominee of 2026-12-07 (Medium screen, Hard confirmation on the meta 7 and the top 7: +2.0 points, 95% -0.8 to +4.8, 1,400 games, could not tell)"
+  }
+ ]
+}
