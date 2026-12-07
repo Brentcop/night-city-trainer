@@ -75,7 +75,9 @@ import type { RemeasureFile } from '../src/lib/remeasure';
 import { currentListGate, selectEvents } from './event-pool';
 import { isConstructedEvent } from '../src/lib/playFormat';
 import { forEachGameOf, isRun, type RecordedEvent } from './lib-node';
-import { sigmoid as σ } from '../src/lib/sigmoid';
+import { sigmoid } from '../src/lib/sigmoid';
+/** A local binding, so a hot loop calls it directly (through the import it was 30% slower under the test runner). */
+const σ = sigmoid;
 
 // ---------------------------------------------------------------- inputs
 

@@ -22,7 +22,9 @@ import { invertSpd, seatAverage, type RatedGame } from './ratingModel';
 import { isConstructedEvent } from './playFormat';
 import { eventRatedGames, type GamesEvent, type StoredList } from './ratingGames';
 import { entrantBase, isPlayedSetup, type EventSetup } from './eventFormats';
-import { sigmoid as σ } from './sigmoid';
+import { sigmoid } from './sigmoid';
+/** A local binding, so a hot loop calls it directly (through the import it was 30% slower under the test runner). */
+const σ = sigmoid;
 
 
 /** Simulated tournaments per event format, and the seed they start from. A share of 13% is then good to about ±1 point. */

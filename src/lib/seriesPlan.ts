@@ -28,7 +28,9 @@
 // Seeds: game k of run n plays seed seriesSeed(n, k) = 1,000,000,000 + n × 100,000 + k, outside every event's, the gate's,
 // the forge's and the re-measurements' ranges, below 2³¹ up to run 11,473 (docs/SERIES.md "Seeds").
 import { fieldGradient, fieldInterval, fitRatings, seededRandom, type RatedGame, type RatingFit } from './ratingModel';
-import { sigmoid as σ } from './sigmoid';
+import { sigmoid } from './sigmoid';
+/** A local binding, so a hot loop calls it directly (through the import it was 30% slower under the test runner). */
+const σ = sigmoid;
 
 /** Games between refits, and games a pick plays (one pairing, best of one, seats alternating). */
 export const SERIES_CHUNK = 300;
