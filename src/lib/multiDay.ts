@@ -17,6 +17,7 @@ import type { PracticeReplay } from './practiceReplays';
 import { parseSavedGame, replayOf, staleLine, versionProblem, type SavedGame } from './savedGames';
 import { isStateHash } from './stateHash';
 import { localStorageOrNull } from './browserStorage';
+import { isStr } from './guards';
 
 export const DAY_MS = 86_400_000;
 export const BOT_MD_KIND = 'nct-multiday-bot';
@@ -117,7 +118,6 @@ export function timedOutRecords(e: BotMultiDay, now: number): { entry: PracticeG
 
 // ---------------------------------------------------------------- reading
 
-const isStr = (x: unknown): x is string => typeof x === 'string';
 
 /** A stored or imported bot game, or why it is not one. Never throws. */
 export function parseBotMultiDay(x: unknown): { ok: true; value: BotMultiDay } | { ok: false; why: string } {

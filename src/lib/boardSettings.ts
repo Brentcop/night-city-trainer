@@ -7,6 +7,7 @@
 // or missing storage means defaults). The React side is src/ui/useBoardSettings.ts; the dialog is
 // src/ui/components/board/SettingsDialog.tsx.
 import { localStorageOrNull } from './browserStorage';
+import { isObj } from './guards';
 
 export const BOARD_SETTINGS_KEY = 'nct.boardSettings.v1';
 export const BOARD_SETTINGS_VERSION = 1;
@@ -155,7 +156,6 @@ export function defaultBoardSettings(): BoardSettings {
 
 const pick = <T extends string>(list: readonly T[], v: unknown, fallback: T): T => (typeof v === 'string' && (list as readonly string[]).includes(v) ? (v as T) : fallback);
 const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /**
  * Bring a stored object up to the current shape. There is one version so far; an object without a version is read as
