@@ -1,9 +1,8 @@
 // Knowledge pack builders for prose: guide sections (split at second-level headings), doc passages (CLAUDE.md,
 // README.md and docs/*.md, split by heading into passages of at most about 120 words) and code headers (the opening
 // comment block of a source file, one record per file).
-import { slug } from '../text';
 import type { KbLink, KbRecord } from '../types';
-import { MAX_WORDS, mdSections, passages, plainInline } from './markdown';
+import { MAX_WORDS, mdSections, passages } from './markdown';
 import type { MentionLinker } from './mentions';
 import { finishRecord, linksTo } from './record';
 
@@ -137,5 +136,3 @@ export function buildCodeHeader(path: string, src: string, o: { linker: MentionL
   });
 }
 
-/** Ids the doc builder would give a heading in a file (for tests and cross-links). */
-export const docId = (path: string, heading: string): string => `doc:${path}#${slug(plainInline(heading)) || 'intro'}`;

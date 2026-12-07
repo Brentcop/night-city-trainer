@@ -23,7 +23,6 @@ import { ArgError, bool, int, loadLibrary, oneOf, parseArgs, resolveDeck, SIM_BO
 import { remeasureJobs } from './remeasure-run';
 import type { MatchJob, MatchResult } from './worker';
 
-export const PACKAGE_EFFECTS_SCRIPT = 'scripts/package-effects.ts';
 export const DEFAULT_GAMES = 1120;
 /** Seeds 9,000,000 + k: apart from the forge's, the season's and remeasure's (5,000,000) blocks. */
 export const DEFAULT_SEED = 9_000_000;

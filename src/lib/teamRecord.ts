@@ -9,6 +9,7 @@
 import { cutSize } from './eventFormats';
 import { eventFormat, PLAY_FORMATS, type PlayFormat } from './playFormat';
 import type { BlankEddies, RunOptions, TeamPick } from './tournament';
+import { isNum, isObj } from './guards';
 
 export type TeamFormat = Extract<PlayFormat, 'chooms' | 'chooms-sealed'>;
 export const TEAM_FORMATS: readonly TeamFormat[] = ['chooms', 'chooms-sealed'];
@@ -186,9 +187,7 @@ export interface TeamBlock {
   sealed?: TeamSealed;
 }
 
-const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const isIds = (x: unknown): x is string[] => Array.isArray(x) && x.every((s) => typeof s === 'string');
-const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 
 /** The format of an event played by teams, or null. */
 export function teamFormatOf(ev: unknown): TeamFormat | null {

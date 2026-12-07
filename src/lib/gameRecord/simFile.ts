@@ -13,6 +13,7 @@
 import { CARD_BY_ID, CARDS } from '../../engine/cards';
 import type { PlayerId } from '../../engine/types';
 import { cleanText } from '../cleanText';
+import { isObj } from '../guards';
 
 export const SIM_FORMAT = 'cyberpunk-tcg-replay';
 export const SIM_SCHEMA = 2;
@@ -141,7 +142,6 @@ function copier(budget: { nodes: number }) {
 }
 
 const own = (o: object, k: string | number) => Object.prototype.hasOwnProperty.call(o, k);
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 type Seg = string | number;
 function readPath(v: unknown): Seg[] | null {

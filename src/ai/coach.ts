@@ -714,8 +714,6 @@ export interface MoveGrade {
   notMeasured?: 'mulligan' | 'gig' | 'check';
 }
 
-/** Verdicts the scorecard counts as handled well (all of them measured: agreeing on a rule-decided choice is 'unscored'). */
-export const FINE_VERDICTS: readonly MoveVerdict[] = ['agree', 'best', 'close'];
 /** Verdicts that cost something (Slip, Mistake, Blunder): always confirmed on fresh worlds before they show. */
 export const COSTLY_VERDICTS: readonly MoveVerdict[] = ['inaccuracy', 'mistake'];
 

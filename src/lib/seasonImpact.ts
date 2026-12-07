@@ -10,6 +10,8 @@
 // The per-list file beside it (data/seasons/deck-impact.json, src/lib/seasonDeckImpact.ts) is kept the same way and
 // shares the types here. Pure: the scripts read and write the files.
 import { ledgerBot } from './changeLedger';
+import { isObj } from './guards';
+export { isObj };
 
 /** Σ (Δ when drawn × games the card was drawn) and Σ games drawn, for one card. */
 export interface CardAcc {
@@ -49,7 +51,6 @@ export const sameSource = (a: ImpactSource, b: ImpactSource): boolean =>
   a.kind === 'season' && b.kind === 'season' ? a.season === b.season : a.kind === 'series' && b.kind === 'series' ? a.run === b.run : a.kind === 'analysis' && b.kind === 'analysis' ? a.runId === b.runId : false;
 
 // ---------------------------------------------------------------- shared checks
-export const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 export const isAcc = (x: unknown): x is CardAcc => isObj(x) && typeof x.s === 'number' && Number.isFinite(x.s) && typeof x.n === 'number' && Number.isFinite(x.n) && x.n >= 0;
 export const isCards = (x: unknown): x is Record<string, CardAcc> => isObj(x) && Object.values(x).every(isAcc);
 

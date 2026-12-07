@@ -5,6 +5,7 @@ import { entrantKey, entrantsToList, type EventDraft } from '../lib/eventDraft';
 import { seatFor, seatsFromLink, seatsToLink, type DraftSeats, type EntrantSeat } from '../lib/playedEvent';
 import { isTeamFormat, TEAM_LIMITS, TEAM_PLAYERS, TEAM_TOPS, teamDraft, type TeamDraft } from '../lib/teamRecord';
 import { isSealedEventFormat, SEALED_LIMITS, SEALED_TOPS, sealedDefaults, type SealedSetup } from '../lib/sealedRecord';
+import { isObj } from '../lib/guards';
 
 const RUN_FIELDS = ['meta', 'ladder', 'top16', 'original', 'guide', 'shared', 'all', 'custom'] as const;
 export type RunField = (typeof RUN_FIELDS)[number];
@@ -183,7 +184,6 @@ export function draftLinkQuery(
   });
 }
 
-const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const isMatch = (m: unknown) =>
   isObj(m) && typeof m.a === 'string' && (m.b === null || typeof m.b === 'string') && Array.isArray(m.games) && Array.isArray(m.score) && typeof m.winner === 'string';
 const isRounds = (x: unknown, key: 'round' | 'name') => Array.isArray(x) && x.every((r) => isObj(r) && (key === 'round' ? typeof r.round === 'number' : typeof r.name === 'string') && Array.isArray(r.matches) && r.matches.every(isMatch));

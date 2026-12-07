@@ -10,19 +10,14 @@ import { setSiteHiddenDecks } from '../lib/hiddenDecks';
 import { loadBoardSettings, setSiteBoardDefaults } from '../lib/boardSettings';
 import { notifyLibraryChanged } from '../lib/browserLibrary';
 import { applyLook } from './useBoardSettings';
+import { localStorageOrNull } from '../lib/browserStorage';
 
 /** The editor's draft (the file's text) and whether this browser previews it. */
 export const DRAFT_KEY = 'nct.siteConfig.draft.v1';
 export const PREVIEW_KEY = 'nct.siteConfig.preview.v1';
 export const INLINE_ID = 'nct-site-config';
 
-const store = () => {
-  try {
-    return typeof localStorage !== 'undefined' ? localStorage : null;
-  } catch {
-    return null;
-  }
-};
+const store = localStorageOrNull;
 
 function readInline(): SiteConfig | null {
   if (typeof document === 'undefined') return null;

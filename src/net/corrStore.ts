@@ -6,10 +6,8 @@ import { ongoingChanged } from '../lib/ongoingBadge';
 import { CORR_CHAT_KEEP, CORR_GAMES_KEY, CORR_KIND, CORR_SCHEMA, DAY_MS, type ChainLink, type CorrGame, type CorrStage } from './corr';
 import { parseHostSave } from './hostGame';
 import { readDecision, readDeck, readRecord, readViewState, tryRead } from './protocol';
+import { isInt, isNum, isStr } from '../lib/guards';
 
-const isStr = (x: unknown): x is string => typeof x === 'string';
-const isInt = (x: unknown): x is number => Number.isInteger(x);
-const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const HEX = (len: number) => (x: unknown): x is string => isStr(x) && x.length === len && /^[0-9a-f]+$/.test(x);
 const isLink = (x: unknown): x is ChainLink => {
   const l = x as ChainLink | null;

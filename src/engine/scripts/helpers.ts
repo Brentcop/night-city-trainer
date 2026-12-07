@@ -1,5 +1,6 @@
 // Shared building blocks for card scripts.
-import { other, type Game } from '../engine';
+import type { Game } from '../engine';
+import { other } from '../game/common';
 import type { CardInst, CardType, Intent, PlayerId } from '../types';
 import { shuffleInPlace } from '../rng';
 

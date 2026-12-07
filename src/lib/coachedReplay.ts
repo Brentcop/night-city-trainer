@@ -8,6 +8,7 @@ import type { Advice, GradedOption, MoveGrade, MoveVerdict } from '../ai/coach';
 import type { Decision, DecisionKind } from '../engine/types';
 import { asReplay, practiceSpec, type PracticeReplay } from './practiceReplays';
 import type { PracticeReviewSpec } from '../sim/practiceReview';
+import { isNum } from './guards';
 
 export const COACHED_REPLAY_KIND = 'nct-coached-replay';
 export const COACHED_REPLAY_SCHEMA = 1;
@@ -126,7 +127,6 @@ export function buildCoachedReplay(replay: PracticeReplay, grades: readonly Coac
 }
 
 const VERDICTS: readonly MoveVerdict[] = ['agree', 'best', 'close', 'inaccuracy', 'mistake', 'pending', 'unscored'];
-const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const isScore = (x: unknown) => {
   const o = x as GradedOption | null;
   return !!o && isNum(o.i) && isNum(o.v) && (o.w === undefined || (Array.isArray(o.w) && o.w.every(isNum)));

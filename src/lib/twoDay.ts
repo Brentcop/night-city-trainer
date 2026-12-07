@@ -14,6 +14,7 @@
 //   - An odd number on day 2: the bye goes to the lowest-ranked player without one, day 1's byes counted.
 //   - Day-2 rounds and the top-cut seeds are never set by hand.
 
+import { isObj } from './guards';
 /** Day 2 of a two-day event: who plays it (match points after day 1) and how many Swiss rounds it adds. */
 export interface DayTwo {
   /** players with at least this many match points after day 1 play day 2 (3 a win) */
@@ -25,7 +26,6 @@ export interface DayTwo {
 /** Most Swiss rounds an event may play, both days together. */
 export const MAX_SWISS_ROUNDS = 30;
 
-const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const whole = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x);
 
 /** Problems with day 2 of a Swiss setup with `day1` rounds before it (empty when it is fine). */

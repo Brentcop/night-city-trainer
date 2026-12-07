@@ -10,6 +10,7 @@ import type { Agent, Decision, DeckList, GameState, PlayerId } from '../engine/t
 import { stateHash } from '../lib/savedGames';
 import { SIM_VERSION } from '../lib/tournament';
 import { viewDecision, viewFor } from './view';
+import { isInt } from '../lib/guards';
 
 /** Everything that decides the game besides the answers. The seed never leaves the host before the game is over. */
 export interface OnlineSetup {
@@ -410,7 +411,6 @@ export class HostGame {
   }
 }
 
-const isInt = (x: unknown): x is number => Number.isInteger(x);
 const isAnswers = (x: unknown): x is number[][] => Array.isArray(x) && x.length <= 5000 && x.every((a) => Array.isArray(a) && a.length > 0 && a.length <= 10 && a.every((i) => isInt(i) && i >= 0));
 const isDeck = (x: unknown): x is DeckList => {
   const d = x as DeckList | null;

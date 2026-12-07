@@ -13,11 +13,11 @@ import { entrantBase, isPlayedSetup } from './eventFormats';
 import { isConstructedEvent } from './playFormat';
 import { eventRatedGames, type GamesEvent } from './ratingGames';
 import { addRun, loadLedger, saveLedger, type Ledger, type LedgerGame, type LedgerRun } from './runLedger';
+import { isObj } from './guards';
 
 /** The runner's saved runs (src/ui/pages/TournamentRunner.tsx): read here, never written. */
 export const SAVED_RUNS_KEY = 'nct.runs.v1';
 
-const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const strings = (x: unknown): x is string[] => Array.isArray(x) && x.every((s) => typeof s === 'string');
 
 /** The matches of a round or bracket part, keeping only well-formed games. */

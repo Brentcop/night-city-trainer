@@ -335,10 +335,6 @@ export function rangeKindWords(f: Pick<Finding, 'sequential' | 'level'>): string
 /** Whether a finding passed its family's test, after the family line. */
 export const familyPassWords = (passed: boolean): string => (passed ? 'this one passes the family’s test' : 'this one does not pass the family’s test');
 
-/** The games behind a row, named: a ratings-based matchup's are its direct games, an effect's are paired. */
-export const gamesWords = (f: Pick<Finding, 'games' | 'kind' | 'method' | 'nature'>): string =>
-  plural(f.games, f.kind === 'matchup' && f.method === 'shrunk' ? 'direct game' : f.nature === 'effect' ? 'paired game' : 'game');
-
 /** Short flag words for a chip (the full words are FLAG_WORDS). */
 export const FLAG_SHORT: Readonly<Record<FlagCode, string>> = {
   stale: 'older version',

@@ -22,6 +22,7 @@ import { snippet } from './render';
 import { cuedKinds, rankExactHits, SEARCH_TUNING, statKinds, type KbIndex } from './search';
 import { STEM_MODES, words, type StemMode } from './text';
 import { byString, hashText, KB_KINDS, type KbFieldValue, type KbKind, type KbLink, type KbRecord } from './types';
+import { isObj } from '../guards';
 
 export const SITE_SHARD_KIND = 'nct-kb-shard';
 export const SITE_MANIFEST_KIND = 'nct-kb-site';
@@ -274,7 +275,6 @@ export function siteManifest(files: readonly SiteShardFile[], url: (f: SiteShard
 /** The size of a string in UTF-8 bytes (what the file weighs). */
 export const utf8Bytes = (s: string): number => new TextEncoder().encode(s).length;
 
-const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
 /** Read a shard file back into records (scope public; no source or hash). Throws on anything that is not one. */
 export function parseShard(text: string, expect?: { name: string }): KbRecord[] {

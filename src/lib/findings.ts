@@ -30,7 +30,6 @@ export const EVIDENCE_IDS_KIND = 'nct-evidence-ids';
 export const EVIDENCE_SCHEMA = 1;
 
 export type FindingKind = 'deck-strength' | 'matchup' | 'seat' | 'length' | 'ending' | 'card-assoc' | 'package-assoc' | 'change';
-export const FINDING_KINDS: readonly FindingKind[] = ['deck-strength', 'matchup', 'seat', 'length', 'ending', 'card-assoc', 'package-assoc', 'change'];
 
 export type Nature = 'result' | 'effect' | 'association';
 export const NATURE_OF: Readonly<Record<FindingKind, Nature>> = {
@@ -391,9 +390,6 @@ export function bhPass(ps: readonly number[], q: number = BH_Q): boolean[] {
   for (let r = 0; r < k; r++) out[order[r]!.i] = true;
   return out;
 }
-
-/** About how many of a family's interval-excluding findings chance alone would give (m · 0.05 when nothing is real). */
-export const expectedByChance = (familySize: number): number => familySize * 0.05;
 
 // ---------------------------------------------------------------- ids
 
