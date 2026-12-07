@@ -37,7 +37,7 @@ export const SITE_CONFIG_FILE = 'site-config.json';
 
 // ---------------------------------------------------------------- features
 
-export const FEATURES = ['coach', 'gameReview', 'savedGames', 'profile', 'profileSharing', 'deckLab', 'tournamentRunner', 'playedTournaments', 'yourTournamentStats', 'watchMatches', 'tunedDecks', 'cardArtToggle', 'multiplayer', 'multiDayGames', 'chat', 'search', 'forecast', 'outsideMeta', 'metaOverlay', 'luck', 'forPeople', 'sealedEvents', 'teamEvents', 'sideboardGuide'] as const;
+export const FEATURES = ['coach', 'gameReview', 'savedGames', 'profile', 'profileSharing', 'deckLab', 'tournamentRunner', 'playedTournaments', 'yourTournamentStats', 'watchMatches', 'tunedDecks', 'cardArtToggle', 'multiplayer', 'multiDayGames', 'chat', 'search', 'forecast', 'outsideMeta', 'metaOverlay', 'luck', 'forPeople', 'sealedEvents', 'teamEvents', 'sideboardGuide', 'matchJournal'] as const;
 export type FeatureName = (typeof FEATURES)[number];
 export const FEATURE_INFO: Record<FeatureName, { label: string; help: string; default: boolean }> = {
   coach: { label: 'Coach', help: 'The coach in Play: suggested moves, warnings and the move grades.', default: true },
@@ -116,6 +116,11 @@ export const FEATURE_INFO: Record<FeatureName, { label: string; help: string; de
     help: 'The Sideboard guide page (Tournaments → Sideboard guide, #/sideboard): for a deck with a sideboard and an opponent (a library deck, or the one to three Legends seen), which sideboard cards to bring in and why, from the matchup runs’ held-out games where they exist and as a labelled estimate where they do not. Bot games only. On by default.',
     default: true,
   },
+  matchJournal: {
+    label: 'Match journal',
+    help: 'The Match journal page (Tournaments → Match journal, #/journal): a visitor logs the matches they play at in-person events (their deck, the opponent’s Legends and cards seen, each game’s result, who went first and the final Gigs) and sees their record by opponent colour pill and Legend. Kept in the visitor’s browser only, with export and import. On by default.',
+    default: true,
+  },
 };
 
 // ---------------------------------------------------------------- automatic jobs (GitHub Actions)
@@ -176,7 +181,7 @@ export const NAV_CATALOG: readonly { id: SectionId; label: string; icon: string;
   { id: 'home', label: 'Home', icon: '⌂', pages: ['home'], extra: [], subnav: false },
   { id: 'decks', label: 'Decks', icon: '▤', pages: ['decks', 'tuned', 'lab', 'evidence'], extra: ['deck'], subnav: true },
   { id: 'play', label: 'Play', icon: '▶', pages: ['play'], extra: [], subnav: false },
-  { id: 'tournaments', label: 'Tournaments', icon: '🏆', pages: ['tournaments', 'run', 'ratings', 'forecast', 'sideboard', 'seasons', 'meta', 'arena'], extra: [], subnav: true },
+  { id: 'tournaments', label: 'Tournaments', icon: '🏆', pages: ['tournaments', 'run', 'ratings', 'forecast', 'sideboard', 'seasons', 'meta', 'arena', 'journal'], extra: [], subnav: true },
   { id: 'learn', label: 'Learn', icon: '♟', pages: ['tutorial', 'guides', 'cards', 'glossary', 'insights', 'credits', 'search'], extra: [], subnav: true },
   { id: 'profile', label: 'Profile', icon: '◉', pages: ['profile'], extra: ['u'], subnav: false },
 ];
@@ -195,6 +200,7 @@ export const PAGE_LABEL: Readonly<Record<string, string>> = {
   ratings: 'Power ratings',
   forecast: 'Regionals forecast',
   sideboard: 'Sideboard guide',
+  journal: 'Match journal',
   seasons: 'Breeding seasons',
   meta: 'choom.gg meta',
   arena: 'Matchup Lab',
@@ -217,6 +223,7 @@ export const PAGE_FEATURES: Readonly<Record<string, readonly FeatureName[]>> = {
   search: ['search'],
   forecast: ['forecast'],
   sideboard: ['sideboardGuide'],
+  journal: ['matchJournal'],
   profile: ['profile'],
   u: ['profile', 'profileSharing'],
 };

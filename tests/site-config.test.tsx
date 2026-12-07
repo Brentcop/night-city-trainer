@@ -178,7 +178,7 @@ describe('parser', () => {
     });
     expect(p.config.nav.sections.map((s) => s.id)).toEqual(['play', 'home', 'tournaments', 'decks', 'learn', 'profile']);
     expect(p.config.nav.sections[1]!.label).toBe('Start');
-    expect(p.config.nav.sections[2]!.pages.map((x) => x.path)).toEqual(['ratings', 'tournaments', 'run', 'forecast', 'sideboard', 'seasons', 'meta', 'arena']);
+    expect(p.config.nav.sections[2]!.pages.map((x) => x.path)).toEqual(['ratings', 'tournaments', 'run', 'forecast', 'sideboard', 'seasons', 'meta', 'arena', 'journal']);
     expect(p.errors.map((e) => e.path)).toEqual(['nav.sections[2].id', 'nav.sections[3].id', 'nav.sections[4].pages[1].path']);
   });
   it('Home and Play cannot both be hidden (Play comes back)', () => {

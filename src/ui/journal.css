@@ -1,0 +1,199 @@
+/* #/journal (src/ui/pages/Journal.tsx): the match journal. The site's tokens only, so every theme follows. Built for a
+   phone at a table: controls wrap, buttons are at least 40 px tall, tables scroll inside their panel (.scroll-x).
+   Nothing animates. */
+
+.journal-page {
+  min-width: 0;
+}
+.jr-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+}
+.jr-line > input[type='text'],
+.jr-event-name {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.jr-end {
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.jr-alert {
+  border-color: var(--red);
+}
+.jr-events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.jr-round > summary {
+  cursor: pointer;
+  min-height: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.jr-round-body {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  min-width: 0;
+}
+.jr-h {
+  margin: 8px 0 0;
+  font-size: 0.95em;
+}
+.jr-num {
+  width: 4.5em;
+}
+.jr-mydeck,
+.jr-legends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.jr-mydeck select,
+.jr-legends select {
+  flex: 1 1 200px;
+  min-width: 0;
+  max-width: 100%;
+}
+.jr-mydeck input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.jr-round-body textarea,
+.jr-event textarea,
+.jr-round-body > input[type='text'],
+.jr-round-body > div > input[type='text'],
+.jr-seen input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.jr-games {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.jr-game {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: 8px;
+}
+.jr-game.jr-win {
+  border-left-color: var(--green);
+}
+.jr-game.jr-loss {
+  border-left-color: var(--red);
+}
+.jr-game-n {
+  font-weight: 700;
+  min-width: 2em;
+}
+.jr-gigs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.jr-gigs input {
+  width: 3.6em;
+}
+.jr-add-game {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.jr-add-game button,
+.jr-new-round {
+  min-height: 44px;
+  min-width: 72px;
+  font-weight: 600;
+}
+.jr-add-game .jr-win {
+  border-color: var(--green);
+}
+.jr-add-game .jr-loss {
+  border-color: var(--red);
+}
+.jr-m-win {
+  color: var(--green);
+  font-weight: 600;
+}
+.jr-m-loss {
+  color: var(--red);
+  font-weight: 600;
+}
+.jr-hits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.jr-hits button {
+  min-height: 40px;
+}
+.jr-chips {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.jr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 0 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel-2);
+}
+.jr-chip button,
+.jr-x {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0 8px;
+  border: 0;
+}
+.jr-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-bottom: 8px;
+}
+.jr-tiles .stat {
+  display: grid;
+  gap: 2px;
+}
+.jr-table {
+  border-collapse: collapse;
+  margin-top: 10px;
+  min-width: 280px;
+}
+.jr-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 4px;
+}
+.jr-table th,
+.jr-table td {
+  padding: 4px 10px 4px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
