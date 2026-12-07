@@ -399,6 +399,19 @@
   border-radius: 3px 3px 0 0;
   min-height: 1px;
 }
+/* a bar stacked by card type (DeckCurve.tsx): Units at the bottom, in the type split's colours */
+.dp-curve .col.stacked {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1px;
+  overflow: hidden;
+  background: none;
+  box-shadow: none;
+}
+.dp-curve .col.stacked > div {
+  flex-basis: 0;
+  min-height: 2px;
+}
 .dp-type-legend {
   margin-top: 8px;
 }
