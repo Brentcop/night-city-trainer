@@ -514,6 +514,32 @@ The tools pick changes with the Medium bot and, by default, confirm them with it
 
 **Checked on real games.** A one-generation forge run on S2-08 with `--confirm-bot hard --ledger` kept its screening batches under Medium and four held-out stages of 56 games under Hard; `npm run remeasure` on the same seeds gives the run's held-out figure exactly with Hard (+1.8 points over 224 games, 43.3% against 45.1%) and +0.0 with Medium (41.5% both). A Quick Deck Lab run in a browser (BBG Cunningham Econ against the meta, Hard confirming, 448 Hard games in about a minute and a half) kept 224 screening games that replay exactly with Medium in Node, and 224 held-out games that replay exactly with Hard and not with Medium (65 and 67 of each stage's 112 games the same).
 
+### The regional field (`--field regional`, `src/lib/tuningField.ts`, 2026-12-07)
+
+The tools that measure a change played the 7 meta decks (choom.gg's lists), or those and the library's top N lists (`--field-top N`). docs/REVIEW_2026-12-07-decks.md §1.1 found that field holds no Smasher / River / Viktor (RYY) list, the trio players bring most, and four lists rated under 46%; the top lists are all Red/Green. The owner asked for a field the regional brings (§5 item 3).
+
+**The rule** (`regionalField`, pure, with its tests in `tests/regional-field.test.ts`):
+1. Sources of what players bring: the library's Night City Showdown winning lists (each list one win, `isShowdownWinner`), and each report in `src/data/outsideMeta.json` when the file is there (each trio's share of that report's field).
+2. A Legend trio's weight is the mean of its share over the sources, a source that does not list it counting 0. Each source is one vote whatever its size: a 37-player event weighs as much as a 4,059-player season. That is an assumption.
+3. The trios by weight (ties by key). For each, the library's best-rated list of exactly those three Legends: rated is 100 or more games on its current list (`parentRated`, the breeder's rule), best is the highest power rating (`wrField`, ties by name). Never a tournament build (`-eor`, its parent's list) or a deck saved in a browser. A trio with no rated list is passed over and printed.
+4. The first 7 trios that have one (`REGIONAL_FIELD_SIZE`, as many as the meta decks, so `remeasure`'s multiple of 14 and the gate's 20 rounds per stage stay). Distinct trios are distinct lists, so each list is in once.
+
+Every list plays the same number of games, in the tools' layout (game k plays field deck k mod n). The weights choose the lists; they do not weight the games. The adoption rule, the change ledger, "until settled" and the gate all judge an unweighted mean of per-game differences, so weighting opponents would mean weights in each of them; that was not done. The outside figures only choose trios: no figure of ours is computed from them.
+
+On the data of 2026-12-07 (4 sources: the 38 Showdown winners and the three outside reports collected 2026-11-23) the field is, with each trio's weight: Ladder: Jackie / Alt / Hanako (BBG, 18.2%), Discord 5k #7: Smasher / River / Viktor (RYY, 16.0%), Collectors Campus Friendly #2: Smasher / V / Saburo (RRG, 6.5%; the recommended deck itself), Showdown week Dec 3 #29: V / Jackie / Padre (RGG, 6.2%), Ladder: V / Smasher / Padre (RRG, 4.6%), Showdown week Dec 3 #32: Smasher / Reyes / River (RYY, 4.5%), Ladder S1 #9: River / Reyes / Rogue (YYY, 1.7%). The field follows its inputs: when the ratings or the library change, a trio's best list may change, and every run prints the lists and why.
+
+**Named lists.** `--field a.txt,b.txt` plays the library files named, in that order (`namedField`): an unknown file, a file named twice or two files with the same list (`distinctLists`) is refused with exit 2.
+
+**Where.** The flag is one definition (`scripts/field-flags.ts`):
+- the forge (`--field regional`, beside `meta` and `all`; not with `--field-top`; the manifest's field mode is `regional` or `named`), which plays the deck under test against its own list when that list is in the field, as it does a meta deck;
+- the optimizer (not with `--vs`; the deck itself is left out, as with the meta decks; its report is `optimize-<deck>-field-regional-latest`, which the deck page does not bundle);
+- `npm run remeasure` (the row records `field: "regional"` or `"named"` beside its opponents; `--games` a multiple of twice the field's lists; the deck under test plays its own unchanged list when it is in the field);
+- `npm run gate` (the field less the deck and its reference; the record's settings say `field`);
+- the season (`--field regional|<files>` replaces the meta decks and the top lists for the screen, the gate and the forge step, which gets the same lists by name; not with an explicit `--field-top`);
+- the Deck Lab's "Tune against" choice "Regional field" (the outside reports only while the owner's "Figures from other sites" switch is on, loaded only for this field; the deck being tuned does not play itself, as in the Lab's other fields).
+
+Without the flag every tool's field, output and pinned test is what it was. The change ledger keys an entry on the field's list fingerprints (`fieldFingerprint`), so a regional or named field starts new entries, and its games never pool with games against the meta decks (`tests/regional-field.test.ts` runs a tiny forge with named lists and reads the key back).
+
 ### A bred deck's test against its parent (`src/lib/breedGate.ts`, `scripts/season.ts`, `npm run gate`)
 
 The tuning study found that bred decks rate 11.5 points below the mean of their parents under the Hard bot, and that nothing tested a bred deck before it took a season slot (docs/TUNING_STUDY_2026-11-13.md, cause 7 and plan P7). The gate is that test. Its rule was written down before any game was played.

@@ -49,7 +49,7 @@ import { deckByFile } from '../deckLookup';
 import { useLibraryVersion } from '../useLibrary';
 import '../deckprofile.css';
 
-const FIELD_WORDS: Record<string, string> = { meta: 'the choom.gg meta', 'meta+ladder': 'the meta and the sim ladder', top8: 'the top 8 rated decks' };
+const FIELD_WORDS: Record<string, string> = { meta: 'the choom.gg meta', 'meta+ladder': 'the meta and the sim ladder', top8: 'the top 8 rated decks', regional: 'the regional field (one list per common Legend trio)' };
 const fieldWords = (mode: string) => {
   const k = mode.replace(/^deck-lab-tune:/, '');
   return FIELD_WORDS[k] ?? k;

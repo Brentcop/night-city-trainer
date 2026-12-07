@@ -2,6 +2,8 @@
 // jobs in the forge's layout, a play function over runJobs, the gate's flags (shared with scripts/season.ts), the record
 // and the words both write, and npm run gate (scripts/gate.ts, whose header is the usage). The game runner and the
 // output are handed in, so tests run the command without playing a game.
+import { chooseField, fieldFlag, parseFieldSpec } from './field-flags';
+import type { FieldPreset } from '../src/lib/tuningField';
 import fs from 'node:fs';
 import path from 'node:path';
 import { exportOfficial, listFingerprint, parseDeck } from '../src/engine/deck';
@@ -145,11 +147,13 @@ export interface GateSettings {
   keepOut: KeepOutRule;
   /** the field: the meta decks, or the meta decks and the library's top N lists (`fieldTop`, a season's --field-top) */
   fieldTop?: number;
+  /** the field when it replaces the meta decks (--field regional or named lists; since 2026-12-07) */
+  field?: FieldPreset;
   /** every stage was played (no early stop) */
   fullStages?: true;
 }
 
-export const gateSettings = (o: GateOptions, extra: { fieldTop?: number } = {}): GateSettings => ({
+export const gateSettings = (o: GateOptions, extra: { fieldTop?: number; field?: FieldPreset } = {}): GateSettings => ({
   bot: o.bot,
   confirmBot: confirmBotOf(o.bot, o.confirmBot),
   rounds: o.rounds,
@@ -160,6 +164,7 @@ export const gateSettings = (o: GateOptions, extra: { fieldTop?: number } = {}):
   ...(o.reference ? { reference: o.reference } : {}),
   keepOut: o.keepOut ?? GATE_DEFAULTS.keepOut,
   ...(extra.fieldTop ? { fieldTop: extra.fieldTop } : {}),
+  ...(extra.field ? { field: extra.field } : {}),
   ...(o.fullStages ? { fullStages: true as const } : {}),
 });
 
@@ -228,6 +233,7 @@ export const GATE_FLAGS = {
   seed: int(GATE_CLI_SEEDS.first, { min: 0 }),
   'confirm-seed': int(GATE_CLI_SEEDS.confirm, { min: 0 }),
   'keep-out': oneOf(KEEP_OUT_RULES, GATE_DEFAULTS.keepOut),
+  ...fieldFlag(),
   'no-early-stop': bool(),
   threads: threadsOpt(),
   cache: bool(),
@@ -281,9 +287,12 @@ async function run(argv: string[], io: GateIO): Promise<number> {
   const target = find(positionals[0]!, 'the deck');
   const ref = find(V.ref!, 'the reference');
   if (listFingerprint(target.deck) === listFingerprint(ref.deck)) refuse(`${target.deck.name} and ${ref.deck.name} are the same list: there is nothing to compare`);
-  const meta = lib.filter((d) => d.kind === 'meta').map((d) => d.deck);
+  // the field: the meta decks (default), the regional field or named lists (scripts/field-flags.ts), less the two decks
+  const chosen = chooseField(parseFieldSpec(V.field), lib);
+  if (chosen && 'problems' in chosen) return refuse(`--field: ${chosen.problems.join('; ')}`);
+  const meta = (chosen ? chosen.field : lib.filter((d) => d.kind === 'meta')).map((d) => d.deck);
   const field = gateField(meta, ref.deck, target.deck);
-  if (!field.length) refuse('there is no meta deck left to play against');
+  if (!field.length) refuse(chosen ? 'there is no deck of the field left to play against' : 'there is no meta deck left to play against');
   const o: GateOptions = {
     bot: V.bot,
     confirmBot: V['confirm-bot'] === 'none' ? null : V['confirm-bot'],
@@ -307,6 +316,7 @@ async function run(argv: string[], io: GateIO): Promise<number> {
     lines.push(l);
     if (!V.json) io.out(l);
   };
+  if (chosen) for (const l of chosen.lines) say(l);
   say(`${target.deck.name} against ${ref.deck.name}, simulator version ${SIM_VERSION}; field: ${field.map((f) => f.name).join(', ')}.`);
   for (const l of gateHeaderLines(o, [field.length])) say(l);
   if (o.fullStages) say('Every stage is played (--no-early-stop); the verdict is still where the staged rule would have stopped.');
@@ -327,7 +337,7 @@ async function run(argv: string[], io: GateIO): Promise<number> {
     schema: 1,
     date: (io.now ?? (() => new Date()))().toISOString(),
     simVersion: SIM_VERSION,
-    settings: gateSettings(o),
+    settings: gateSettings(o, chosen ? { field: chosen.preset } : {}),
     words: { rule: gateRuleWords({ ...o, opponents: [field.length] }), guarantee: gateGuaranteeWords(o), detect: gateDetectWords({ ...o, opponents: [field.length] }), spread: spreadSeenWords([outcome]) },
     spreadSeen: spreadSeen([outcome]),
     decks: [gateDeckRecord(outcome, target.deck, { file: target.file, referenceFile: ref.file })],
