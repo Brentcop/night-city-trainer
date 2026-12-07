@@ -11,6 +11,7 @@ import { LADDER_OBJECTIVES } from './ladder';
 import { SEASON_OBJECTIVES } from './seasons';
 import { IMPORTED_OBJECTIVES } from './imported';
 import { BUILD_OBJECTIVES } from './builds';
+import { VARIANT_OBJECTIVES } from './variants';
 import type { DeckObjective, ObjectiveTable } from './vocabulary';
 
 export * from './vocabulary';
@@ -26,6 +27,7 @@ export const DECK_OBJECTIVES: ObjectiveTable = {
   ...LADDER_OBJECTIVES,
   ...IMPORTED_OBJECTIVES,
   ...BUILD_OBJECTIVES,
+  ...VARIANT_OBJECTIVES,
 };
 
 /**

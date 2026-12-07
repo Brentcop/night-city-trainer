@@ -23,7 +23,7 @@ export interface SourceInfo {
 export const SOURCES: readonly SourceInfo[] = [
   { key: 'meta', label: 'choom.gg meta', icon: '◆', help: 'The archetypes choom.gg tracks as the current meta, with their tier.', browser: false },
   { key: 'guide', label: 'choom.gg guides', icon: '✎', help: 'Lists from community strategy guides, credited to their authors.', browser: false },
-  { key: 'nc', label: 'Trainer originals (NC)', icon: '⚙', help: 'Hand-built by this trainer around a single plan, then forged; and its tournament builds, a library list with a sideboard chosen by matchup runs.', browser: false },
+  { key: 'nc', label: 'Trainer originals (NC)', icon: '⚙', help: 'Hand-built by this trainer around a single plan, then forged; its tournament builds, a library list with a sideboard chosen by matchup runs; and variants of a library list with one change measured on held-out games.', browser: false },
   {
     key: 'ladder',
     label: 'Sim ladder (owner imports)',
@@ -53,10 +53,16 @@ export const TUNED_NAME = / \(tuned(, partial)?(, not shown better)?\)$/;
 /** A Lab-bred deck's name (src/lib/deckLab.ts breedInBrowser): "Lab-123-04 …". */
 export const LAB_BRED_NAME = /^Lab-\d{3}-\d{2}\b/;
 
+/** A deck file shipped with the site (data/decks or data/decks/custom), never a saved or Lab deck's `custom:` / `lab:` key. */
+const LIBRARY_FILE = /^[^:]+\.txt$/;
+
 /** The source of a library deck. */
 export function deckSource(d: Pick<LibraryDeck, 'kind' | 'prov' | 'deck' | 'tuned' | 'manifest'> & { file?: string }): SourceKey {
-  // a tournament build shipped with the site (data/decks/custom/<deck>-eor.txt, scripts/eor-build.ts): the trainer's own list
-  if (d.file && isTournamentBuild(d.file)) return 'nc';
+  // a list in data/decks/custom/ shipped with the site: a tournament build (<deck>-eor.txt, scripts/eor-build.ts), or a
+  // variant of a library list with one measured change (rrg-dexter-midrange-maxtac.txt): the trainer's own list. The
+  // folder's kind is `custom`, as a deck saved in this browser is (`custom:…`) or a Lab result shown as one (`lab:…`); a
+  // library file is a plain `<name>.txt`.
+  if (d.file && (isTournamentBuild(d.file) || (d.kind === 'custom' && LIBRARY_FILE.test(d.file)))) return 'nc';
   switch (d.kind) {
     case 'meta':
       return 'meta';

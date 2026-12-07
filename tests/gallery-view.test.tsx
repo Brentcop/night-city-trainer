@@ -45,8 +45,10 @@ describe('deck sources', () => {
     expect(by('ladder').every((f) => f.startsWith('ladder-'))).toBe(true);
     expect(by('bred').length).toBeGreaterThan(0);
     expect(by('bred').every((f) => /^s\d+-/.test(f))).toBe(true);
-    // the hand-built NC decks, and the tournament builds shipped with the site (<deck>-eor.txt)
-    expect(by('nc').every((f) => f.startsWith('nc-') || f.endsWith('-eor.txt'))).toBe(true);
+    // the hand-built NC decks, and the lists in data/decks/custom/ shipped with the site: tournament builds (<deck>-eor.txt)
+    // and variants of a library list with one measured change
+    expect(BUILTIN.filter((d) => deckSource(d) === 'nc').every((d) => d.file.startsWith('nc-') || d.kind === 'custom')).toBe(true);
+    expect(by('nc')).toContain('rrg-dexter-midrange-maxtac.txt');
     // lists players shared, imported by link: their own source (never the guides), known by the Origin the import writes
     expect(by('shared').length).toBeGreaterThan(0);
     expect(BUILTIN.filter((d) => deckSource(d) === 'shared').every((d) => d.kind === 'shared' && d.prov.origin!.startsWith('Imported from '))).toBe(true);
@@ -56,6 +58,10 @@ describe('deck sources', () => {
   it('decks saved in this browser are mine, tuned (record or name) or Lab-bred', () => {
     const base = { kind: 'custom' as const, prov: {}, deck: { name: 'Mine', legends: [], main: [], sideboard: [] } };
     expect(deckSource(base)).toBe('mine');
+    // by its key, never taken for a library file in data/decks/custom/
+    expect(deckSource({ ...base, file: 'custom:Mine' })).toBe('mine');
+    expect(deckSource({ ...base, file: 'custom:mine.txt' })).toBe('mine');
+    expect(deckSource({ ...base, file: 'lab:Lab-123-04 Mutant (RRY)', deck: { ...base.deck, name: 'Lab-123-04 Mutant (RRY)' } })).toBe('lab');
     expect(deckSource({ ...base, deck: { ...base.deck, name: 'X (tuned, partial)' } })).toBe('tuned');
     expect(deckSource({ ...base, deck: { ...base.deck, name: 'Lab-123-04 Mutant (RRY)' } })).toBe('lab');
     // a Lab-bred deck saved under another name is known by the manifest of its test, the old quick test's or today's
