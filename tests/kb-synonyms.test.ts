@@ -2,7 +2,6 @@
 // duplicate, no word mapped to itself, no chain or cycle), every term it maps to is in a pack built from the real public
 // sources, no word it maps from is a game term or card name of its own, `expand` on examples, and with the table off
 // (synonymWeight 0, synonymCoverage false) the search returns exactly what it returned before the table existed.
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CARDS } from '../src/engine/cards';
 import { GLOSSARY } from '../src/content/glossary';
@@ -15,10 +14,9 @@ import { expand, expandQuestion, SYNONYMS, wordForms } from '../src/lib/kb/synon
 import { tokenize } from '../src/lib/kb/text';
 import { kindOfId } from '../src/lib/kb/types';
 import { EVAL_SPEC, runEval } from '../scripts/kb-eval';
-import { buildFromSources } from '../scripts/kb-sources';
+import { publicBuild } from './kbBuild';
 import { parseArgs } from '../scripts/lib-node';
 
-const ROOT = path.resolve(__dirname, '..');
 const key = (s: string) => tokenize(s).join(' ');
 
 describe('the synonym table', () => {
@@ -51,7 +49,7 @@ describe('the synonym table', () => {
   });
 
   it('maps only to terms that occur in a pack built from the real public sources', async () => {
-    const { records } = await buildFromSources(ROOT, { raw: false });
+    const { records } = await publicBuild();
     const ix = buildIndex(records.filter((r) => r.scope === 'public'));
     const stale = SYNONYMS.flatMap((e) => e.means.flatMap((m) => tokenize(m))).filter((t) => !ix.bm25.df.has(t));
     expect(stale).toEqual([]);
