@@ -45,3 +45,7 @@ __pycache__/
 
 # private preparation notes and reports (docs/ROADMAP3.md Wave 3): never committed, the repository is public
 /reports/private/
+
+# The whole decision report is stored only as the site slices public/data/decisions.json + decisions/ since 2026-12-07
+# (scripts/decision-report.ts, docs/GENERATED_DATA.md); a focused run writes reports/decisions-<deck>-latest.json
+/reports/decisions-latest.json

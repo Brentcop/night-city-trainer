@@ -18,6 +18,7 @@ import { h2hOf } from './build-h2h';
 import { currentListGate, selectEvents, type GateDeck } from './event-pool';
 import { isConstructedEvent } from '../src/lib/playFormat';
 import { ARCHIVED_EVENTS_DIR, runFiles, SERIES_DIR, type RecordedEvent } from './lib-node';
+import { DECISION_REPORT_FILE, decisionReportFiles, readDecisionReport } from './decision-report';
 import type { UpsetRun } from '../src/lib/eventUpsets';
 import { buildCards, cardDataVersion, type CardInput } from '../src/lib/kb/build/cards';
 import { buildDecks, buildObjectives, deckRecordId, type DeckInput, type ObjectiveDeck } from '../src/lib/kb/build/decks';
@@ -48,7 +49,8 @@ export const RATINGS_FILE = 'src/data/ratings.json';
 export const H2H_FILE = 'public/data/h2h.json';
 /** The measured reports behind the evidence cells (plan step 2.4). */
 export const STATS_FILES = {
-  decisions: 'reports/decisions-latest.json',
+  // the decision report's index; its parts sit beside it (scripts/decision-report.ts puts the report together)
+  decisions: DECISION_REPORT_FILE,
   synergies: 'public/data/synergies.json',
   analysis: 'src/data/analysis.json',
   impact: 'src/data/impact.json',
@@ -178,9 +180,9 @@ export function loadCompetitive(root: string): CompetitiveSources {
   };
 }
 
-/** The measured reports that exist (decisions, synergies, deck analysis, impact). */
+/** The measured reports that exist (decisions with its parts, synergies, deck analysis, impact). */
 export function statsFiles(root: string): string[] {
-  return Object.values(STATS_FILES).filter((f) => fs.existsSync(path.join(root, f)));
+  return [...Object.values(STATS_FILES).filter((f) => fs.existsSync(path.join(root, f))), ...decisionReportFiles(root).slice(1)];
 }
 
 /** The evidence files that exist (the index plus each deck file). */
@@ -208,7 +210,7 @@ export function loadEvidence(root: string): { index: import('../src/lib/findings
 export function loadStats(root: string, catalogueVersion: string): StatsSources {
   const maybe = <T,>(f: string): { file: string; data: T } | null => (fs.existsSync(path.join(root, f)) ? { file: f, data: JSON.parse(fs.readFileSync(path.join(root, f), 'utf8')) as T } : null);
   return {
-    decisions: maybe(STATS_FILES.decisions),
+    decisions: ((r) => (r ? { file: STATS_FILES.decisions, data: r } : null))(readDecisionReport(root)),
     synergies: maybe(STATS_FILES.synergies),
     analysis: maybe(STATS_FILES.analysis),
     impact: maybe(STATS_FILES.impact),

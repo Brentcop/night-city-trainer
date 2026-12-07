@@ -66,7 +66,7 @@ export interface EvidenceInputs {
   h2h: H2HInput | null;
   analysis: AnalysisInput | null;
   synergies: SynergyReport | null;
-  /** the decision telemetry report (reports/decisions-latest.json, the full report): each card's sells out of its uses from hand (src/lib/sellShare.ts); absent or null, card rows carry none */
+  /** the decision telemetry report (put together from public/data/decisions.json and its parts, scripts/decision-report.ts): each card's sells out of its uses from hand (src/lib/sellShare.ts); absent or null, card rows carry none */
   decisions?: DecisionReport | null;
   /** the current synergy catalogue version (CATALOGUE_VERSION) */
   catalogueVersion: string;

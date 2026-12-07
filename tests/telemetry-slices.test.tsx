@@ -1,5 +1,6 @@
 // The slices of the telemetry reports the site loads (src/lib/telemetrySlices.ts, 2026-11-24): each is cut from the
 // stored report, gives the same numbers as the report it is cut from, and the stored files are that cut (check:data).
+// Since 2026-12-07 the decision report is stored only as its index and parts (scripts/decision-report.ts).
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -7,18 +8,19 @@ import type { DecisionReport } from '../src/analysis/decisions';
 import { CARD_BY_ID } from '../src/engine/cards';
 import { DECISION_TELEMETRY_SCHEMA } from '../src/engine/telemetry';
 import { sellShares } from '../src/lib/sellShare';
-import { analysisSummary, decisionIndex, isDeckStub, readSellSlice, sellReportOf, sellSlice, telemetrySliceFiles, type AnalysisSite } from '../src/lib/telemetrySlices';
+import { analysisSummary, assembleDecisionReport, decisionIndex, isDeckStub, readSellSlice, sellReportOf, sellSlice, telemetrySliceFiles, type AnalysisSite } from '../src/lib/telemetrySlices';
 import { labSellLookup } from '../src/ui/components/LabSells';
 import { DecisionReportView, readReport } from '../src/ui/components/DecisionStats';
 import { sliceProblems } from '../scripts/build-telemetry-slices';
+import { readDecisionReport } from '../scripts/decision-report';
 
-const DEC = JSON.parse(fs.readFileSync('reports/decisions-latest.json', 'utf8')) as DecisionReport;
+const DEC = readDecisionReport()!;
 const ANA = JSON.parse(fs.readFileSync('src/data/analysis.json', 'utf8')) as AnalysisSite;
 const program = (id: string) => CARD_BY_ID[id]?.type === 'Program';
 const plain = (xs: ReturnType<typeof sellShares>) => xs.map((s) => [s.cardId, s.sold, s.uses, s.sells]).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
 
 describe('the stored slices', () => {
-  it('are the cut of reports/decisions-latest.json and src/data/analysis.json (rebuild with npx tsx scripts/build-telemetry-slices.ts)', () => {
+  it('are the cut of the decision report and src/data/analysis.json (rebuild with npx tsx scripts/build-telemetry-slices.ts)', () => {
     expect(sliceProblems('.')).toMatchObject({ failures: [] });
     const files = telemetrySliceFiles({ decisions: DEC, analysis: ANA });
     expect(files.size).toBe(2 + DEC.decks.length + 1 + ANA.decks.filter((d) => d.id).length);
@@ -56,13 +58,24 @@ describe('the sells slice', () => {
 
 describe('the decision index and its deck parts', () => {
   const index = decisionIndex(DEC);
-  it('is the report without its decks’ bodies and calibration; a part is a deck as stored', () => {
-    expect(Object.keys(index)).toEqual(Object.keys(DEC).filter((k) => k !== 'calibration'));
+  it('is the report without its decks’ bodies; a part is a deck as stored', () => {
+    expect(Object.keys(index)).toEqual(Object.keys(DEC));
+    expect(index.calibration).toBe(DEC.calibration);
     expect(index.decks.every(isDeckStub)).toBe(true);
     expect(index.decks.map((d) => d.listId)).toEqual(DEC.decks.map((d) => d.listId));
     expect(index.pooled).toBe(DEC.pooled);
     expect(JSON.stringify(index).length).toBeLessThan(JSON.stringify(DEC).length / 5);
     expect(readReport(JSON.parse(JSON.stringify(index))).state).toBe('ready');
+  });
+  it('with its parts put back is the whole report, and refuses a missing part or one that is not its stub’s deck', () => {
+    const parts = new Map(DEC.decks.map((d) => [d.listId, d]));
+    const whole = assembleDecisionReport(JSON.parse(JSON.stringify(index)), (id) => parts.get(id) ?? null);
+    expect(whole.problems).toEqual([]);
+    expect(JSON.stringify(whole.report, null, 1)).toBe(JSON.stringify(DEC, null, 1));
+    const first = DEC.decks[0]!;
+    expect(assembleDecisionReport(index, (id) => (id === first.listId ? null : parts.get(id)!))).toEqual({ report: null, problems: [`no part for ${first.listId}`] });
+    const other: DecisionReport['decks'][number] = { ...first, games: first.games + 1 };
+    expect(assembleDecisionReport(index, (id) => (id === first.listId ? other : parts.get(id)!)).problems).toEqual([`the part of ${first.listId} is not its stub's deck`]);
   });
   it('the view shows a stub deck as loading until its part comes, and the pooled rows at once', () => {
     const loaded = readReport(JSON.parse(JSON.stringify(index)));

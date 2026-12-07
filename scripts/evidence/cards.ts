@@ -48,7 +48,9 @@ export function cards(ctx: Ctx, d: EvidenceDeck, listId: string, gaps: GapNote[]
   if (!ctx.inputs.adjusted) gaps.push({ code: 'no-adjusted' });
   const p = ctx.inputs.paths.analysis;
   const dec = ctx.inputs.decisions ?? null;
-  const dp = ctx.inputs.paths.decisions ?? 'reports/decisions-latest.json';
+  // a card's modes are in its deck's part of the decision report, beside the index in a directory of its name
+  // (public/data/decisions/<listId>.json, src/lib/telemetrySlices.ts)
+  const dp = `${(ctx.inputs.paths.decisions ?? 'public/data/decisions.json').replace(/\.json$/, '')}/${listId}.json`;
   const ddi = dec ? dec.decks.findIndex((x) => x.listId === listId) : -1;
   const out: Draft[] = [];
   let thin = 0;
@@ -83,7 +85,7 @@ export function cards(ctx: Ctx, d: EvidenceDeck, listId: string, gaps: GapNote[]
         { file: p, path: `decks[${di}].cards[${ci}].wrNotSeen` },
         { file: p, path: `decks[${di}].cards[${ci}].seenGames` },
         { file: p, path: `decks[${di}].games` },
-        ...(sold ? [{ file: dp, path: `decks[${ddi}].cards[${dci}].modes` }] : []),
+        ...(sold ? [{ file: dp, path: `cards[${dci}].modes` }] : []),
       ],
       family: { key: `${listId}:cards`, size: 0, correction: 'bh' },
       flags: [],

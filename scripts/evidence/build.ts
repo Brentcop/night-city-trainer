@@ -389,7 +389,7 @@ export function buildEvidence(inputs: EvidenceInputs): BuiltEvidence {
     { file: inputs.paths.h2h, runId: (inputs.h2h?.manifest as RunManifest | undefined)?.runId ?? null },
     { file: inputs.paths.analysis, runId: inputs.analysis?.manifest?.runId ?? null },
     { file: inputs.paths.synergies, runId: inputs.synergies?.manifest?.runId ?? null },
-    ...(inputs.decisions ? [{ file: inputs.paths.decisions ?? 'reports/decisions-latest.json', runId: inputs.decisions.manifest?.runId ?? null }] : []),
+    ...(inputs.decisions ? [{ file: inputs.paths.decisions ?? 'public/data/decisions.json', runId: inputs.decisions.manifest?.runId ?? null }] : []),
     ...pool.events.map((e) => ({ file: `${inputs.paths.events}/event-${e.id}.json`, runId: (e.manifest as RunManifest | undefined)?.runId ?? null })),
     ...pool.runs.map((e) => ({ file: `${inputs.paths.series ?? 'data/series'}/${e.id}.json`, runId: (e.manifest as RunManifest | undefined)?.runId ?? null })),
     ...inputs.forge.map((f) => ({ file: f.file, runId: f.report.manifest.runId })),

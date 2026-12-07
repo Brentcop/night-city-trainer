@@ -149,11 +149,12 @@ describe('sim analyze flags (scripts/sim-flags.ts)', () => {
       analysisMd: path.join('reports', 'analysis-latest.md'),
       analysisSite: path.join('src/data', 'analysis.json'),
       impact: path.join('src/data', 'impact.json'),
-      decisionsJson: path.join('reports', 'decisions-latest.json'),
       decisionsMd: path.join('reports', 'decisions-latest.md'),
       decisionsSite: 'public/data/decisions.json',
       decisionSamples: path.join('reports', 'decisions-samples-latest.json'),
     });
+    // a whole-field run stores the decision report only as the site's slices (scripts/decision-report.ts)
+    expect(def.decisionsJson).toBeUndefined();
     expect(protectedOutputs(def, {})).toEqual(['public/data/decisions.json']);
     expect(analyzeOutputs({}, null).decisionsJson).toBeUndefined();
     const focus = analyzeOutputs({ decisions: true }, 'meta-x');

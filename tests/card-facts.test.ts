@@ -24,14 +24,15 @@ import {
 } from '../src/lib/cardFacts';
 import { CURRENT_SIM_VERSION } from '../src/lib/playedRecord';
 import { buildStats, cardStatText, packageStatText } from '../src/lib/kb/build/stats';
+import { DECISION_REPORT_FILE, readDecisionReport } from '../scripts/decision-report';
 
 const ROOT = path.resolve(__dirname, '..');
 const read = <T,>(f: string): T | null => (fs.existsSync(path.join(ROOT, f)) ? (JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')) as T) : null);
-const DEC_FILE = 'reports/decisions-latest.json';
+const DEC_FILE = DECISION_REPORT_FILE;
 const SYN_FILE = 'public/data/synergies.json';
 const ANA_FILE = 'src/data/analysis.json';
 const IMP_FILE = 'src/data/impact.json';
-const DEC = read<DecisionReport>(DEC_FILE);
+const DEC: DecisionReport | null = readDecisionReport(ROOT);
 const SYN = read<SynergyReport>(SYN_FILE);
 const ANA = read<AnalysisInput>(ANA_FILE);
 const IMP = read<ImpactData>(IMP_FILE);

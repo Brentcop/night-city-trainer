@@ -79,7 +79,7 @@ export interface AnalyzeOutputs {
   impact?: string;
   decisionsJson?: string;
   decisionsMd?: string;
-  /** the index the site's Card stats page fetches, with its per-deck parts and the sells slice (whole-field runs only; cut from decisionsJson, src/lib/telemetrySlices.ts) */
+  /** the index the site's Card stats page fetches, with its per-deck parts and the sells slice (whole-field runs only, which then write no decisionsJson: the slices are the report, src/lib/telemetrySlices.ts) */
   decisionsSite?: string;
   decisionSamples?: string;
   synergiesJson?: string;
@@ -114,10 +114,12 @@ export function analyzeOutputs(v: AnalyzeFlags, focus: string | null): AnalyzeOu
     o.impact = at('src/data', 'impact.json');
   }
   if (v.decisions) {
-    o.decisionsJson = at('reports', `decisions${tag}-latest.json`);
     o.decisionsMd = at('reports', `decisions${tag}-latest.md`);
-    // the site copy is the same report, compact; an --out run keeps everything in its directory and writes no site copy
+    // a whole-field run stores the report only as the site's slices (the index and one part per deck, which put together
+    // are the report: scripts/decision-report.ts, docs/GENERATED_DATA.md); a focused or --out run writes the whole report
+    // as one file and no site copy
     if (!focus && !v.out) o.decisionsSite = 'public/data/decisions.json';
+    else o.decisionsJson = at('reports', `decisions${tag}-latest.json`);
     if ((v['decision-samples'] ?? 0) > 0) o.decisionSamples = at('reports', `decisions${tag}-samples-latest.json`);
   }
   if (v.synergies) {
@@ -138,7 +140,7 @@ export function analyzeOutputs(v: AnalyzeFlags, focus: string | null): AnalyzeOu
 /**
  * Outputs `sim analyze` won't overwrite without --force: everything in an --out directory, the site's decisions report
  * (recorded data the site serves), and every synergy output (reports/synergies-latest.*, the site copy and its lift slice). The
- * long-standing outputs (reports/analysis-latest.*, reports/decisions-latest.*, src/data/analysis.json, review.json,
+ * long-standing outputs (reports/analysis-latest.*, reports/decisions-latest.md, src/data/analysis.json, review.json,
  * impact.json) are rewritten by every analyze run, as before.
  */
 export function protectedOutputs(o: AnalyzeOutputs, v: AnalyzeFlags): string[] {

@@ -1,9 +1,11 @@
 // The slices of the telemetry reports the site loads (2026-11-24, after REVIEW_2026-11-24 B.2 made the reports cover all
 // 71 library lists): each page loads the part it shows, never the whole report. Every slice is cut from one stored file,
 // never recomputed, so a number is defined once:
-//   - from the decision report (reports/decisions-latest.json, the full report `sim analyze --decisions` writes):
-//       public/data/decisions.json            the index: the report without its decks' bodies and without the bot's
-//                                             calibration (the Card stats → Decisions view shows neither at first)
+//   - from the decision report (the full report `sim analyze --decisions` makes; since 2026-12-07 it is stored only as these
+//     slices, docs/GENERATED_DATA.md: the index with each deck's body put back is the report, key for key and byte for byte
+//     as it was, `assembleDecisionReport`; scripts/decision-report.ts reads it):
+//       public/data/decisions.json            the index: the report without its decks' bodies (the Card stats → Decisions
+//                                             view shows none at first); the bot's calibration, 3 kB, rides in it
 //       public/data/decisions/<listId>.json   one deck's body, fetched when the view shows that deck
 //       public/data/sells.json                per card, the counts the sell share reads (src/lib/sellShare.ts), per list
 //                                             and pooled, for the Deck Lab's "the bot sells this" tags
@@ -12,12 +14,11 @@
 //                                             the Card stats list show (win rates, the tempo row after turn 4, matchups)
 //       src/data/analysis/decks/<listId>.json one deck's whole report, loaded when a page shows that deck's insights
 // scripts/build-telemetry-slices.ts writes them (also `sim analyze` and `npm run refresh`); check:data compares them with
-// a rebuild. Pure: the scripts read and write the files.
+// a rebuild (for the decision slices: the report they make, cut again). Pure: the scripts read and write the files.
 import type { CardReport, DecisionReport, DeckDecisionReport } from '../analysis/decisions';
 import type { DeckReport } from '../analysis/analyze';
 import type { SellModes, SellReport } from './sellShare';
 
-export const DECISIONS_FULL_FILE = 'reports/decisions-latest.json';
 export const DECISIONS_INDEX_FILE = 'public/data/decisions.json';
 export const DECISION_PARTS_DIR = 'public/data/decisions';
 export const SELLS_FILE = 'public/data/sells.json';
@@ -29,17 +30,34 @@ export const ANALYSIS_PARTS_DIR = 'src/data/analysis/decks';
 
 /** A deck in the index: who it is and its totals; its body is public/data/decisions/<listId>.json. */
 export type DeckDecisionStub = Pick<DeckDecisionReport, 'listId' | 'name' | 'games' | 'winRate' | 'decisions'>;
-/** public/data/decisions.json: the report with stub decks and no calibration. */
-export type DecisionIndex = Omit<DecisionReport, 'decks' | 'calibration'> & { decks: DeckDecisionStub[] };
+/** public/data/decisions.json: the report with stub decks (the calibration kept, since 2026-12-07). */
+export type DecisionIndex = Omit<DecisionReport, 'decks'> & { decks: DeckDecisionStub[] };
 
-/** The index of a decision report (its keys in the report's order, `decks` stubbed, `calibration` left out). */
+/** The index of a decision report (its keys in the report's order, `decks` stubbed). */
 export function decisionIndex(r: DecisionReport): DecisionIndex {
   const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(r)) {
-    if (k === 'calibration') continue;
-    out[k] = k === 'decks' ? r.decks.map((d) => ({ listId: d.listId, name: d.name, games: d.games, winRate: d.winRate, decisions: d.decisions })) : v;
-  }
+  for (const [k, v] of Object.entries(r)) out[k] = k === 'decks' ? r.decks.map((d) => ({ listId: d.listId, name: d.name, games: d.games, winRate: d.winRate, decisions: d.decisions })) : v;
   return out as DecisionIndex;
+}
+
+/**
+ * The whole decision report from its index and its deck parts (`body(listId)`: the part, or null when it is missing):
+ * the index's keys in its order, each stub replaced by its part. Null when a part is missing, or when a part's own
+ * totals are not its stub's (then the files are not one report's slices).
+ */
+export function assembleDecisionReport(index: DecisionIndex, body: (listId: string) => DeckDecisionReport | null): { report: DecisionReport; problems: string[] } | { report: null; problems: string[] } {
+  const problems: string[] = [];
+  const decks: DeckDecisionReport[] = [];
+  for (const s of index.decks) {
+    const d = body(s.listId);
+    if (!d) problems.push(`no part for ${s.listId}`);
+    else if (d.listId !== s.listId || d.name !== s.name || d.games !== s.games || d.winRate !== s.winRate || d.decisions !== s.decisions) problems.push(`the part of ${s.listId} is not its stub's deck`);
+    else decks.push(d);
+  }
+  if (problems.length) return { report: null, problems };
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(index)) out[k] = k === 'decks' ? decks : v;
+  return { report: out as unknown as DecisionReport, problems };
 }
 
 /** A stub deck of the index (no body): its body must be fetched. */
