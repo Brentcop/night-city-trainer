@@ -159,6 +159,13 @@ export interface HeuristicOptions {
    * (default) = exactly as before.
    */
   fastTricks?: boolean;
+  /**
+   * REVIEW_2026-12-06 (docs/REVIEW_2026-12-06-video-notes.md, idea 5): when a Gear is equipped and one of its targets is a
+   * face-up Legend in the Legends area that has Go Solo and whose Go Solo this player could pay next turn (its Go Solo cost
+   * at most the player's Eddies plus Legends), equip that Legend instead of the usual Unit. Sub-choice rule of the live bot
+   * only. false (default) = exactly as before.
+   */
+  equipSolo?: boolean;
   /** Internal (fastTricks): the weights a fast agent values a trick with; set by fastAgents() from its parent's weights. */
   trickWeights?: EvalWeights | null;
   /**
@@ -351,6 +358,7 @@ export class HeuristicAgent implements Agent {
       seed: opts.seed ?? 7,
       readyTricks: opts.readyTricks ?? 0,
       fastTricks: opts.fastTricks ?? false,
+      equipSolo: opts.equipSolo ?? false,
       trickWeights: opts.trickWeights ?? null,
       quiet: opts.quiet ?? false,
       rolloutPool: opts.rolloutPool ?? undefined,
@@ -405,6 +413,7 @@ export class HeuristicAgent implements Agent {
     if (o.noise) parts.push(`noise${o.noise}`);
     if (o.readyTricks) parts.push(`ready${o.readyTricks}`);
     if (o.fastTricks) parts.push('ftricks');
+    if (o.equipSolo) parts.push('esolo');
     return parts.join(' ');
   }
 
@@ -1510,6 +1519,12 @@ export class HeuristicAgent implements Agent {
       if (isSpendTriggerGear(gearId)) {
         const leg = units.find(({ c }) => c.zone === 'legends');
         if (leg) return leg.i;
+      }
+      if (this.opts.equipSolo) {
+        const P = g.P(p);
+        const next = P.eddies.length + P.legends.length;
+        const solo = units.find(({ c }) => c.zone === 'legends' && c.faceUp && g.hasKw(c, 'goSolo') && g.playCost(c.uid, p, 'goSolo') <= next);
+        if (solo) return solo.i;
       }
       const field = units.filter(({ c }) => c.zone === 'field');
       const pool = field.length ? field : units;

@@ -44,6 +44,8 @@ export interface AgentSpec {
   readyTricks?: number;
   /** C.2 (HeuristicOptions.fastTricks): the fast agents of every projection play Quick Programs and quick abilities */
   fastTricks?: boolean;
+  /** REVIEW_2026-12-06 (HeuristicOptions.equipSolo): equip a Gear to a face-up Go Solo Legend that can go Solo next turn */
+  equipSolo?: boolean;
   /** HeuristicOptions.clampDeep: main-phase rollouts clamped to ±playOutClamp (the coach's setting) */
   clampDeep?: boolean;
   /** REVIEW_2026-12-03 B1 (HeuristicOptions.adaptWorlds / adaptMargin / adaptEqual): deepWorlds played only while the decision is close */
@@ -74,6 +76,6 @@ export function specWeights(spec: AgentSpec): EvalWeights | undefined {
 }
 
 export function fromSpec(spec: AgentSpec, seed: number): HeuristicAgent {
-  return new HeuristicAgent({ lookahead: spec.lookahead ?? true, weights: specWeights(spec), noise: spec.noise ?? 0.15, seed, deep: spec.deep ?? 0, impact: spec.impact ?? 0, impactSell: spec.impactSell, impactCards: spec.impactCards, deepAttacks: spec.deepAttacks ?? 0, sellLookahead: spec.sellLookahead ?? 0, sellHoldCut: spec.sellHoldCut ?? 0, deepReactions: spec.deepReactions ?? 0, rolloutWins: spec.rolloutWins ?? false, deepWorlds: spec.deepWorlds ?? 0, sellSearch: spec.sellSearch ?? false, sellEddieByStage: spec.sellEddieByStage ?? null, turnPlan: spec.turnPlan ?? 0, turnPlanNodes: spec.turnPlanNodes, turnPlanBeam: spec.turnPlanBeam, mulligan: spec.mulligan, easyGuard: spec.easyGuard, readyTricks: spec.readyTricks, fastTricks: spec.fastTricks, clampDeep: spec.clampDeep, adaptWorlds: spec.adaptWorlds, adaptMargin: spec.adaptMargin, adaptEqual: spec.adaptEqual, ownWorld: spec.ownWorld, profiles: spec.profiles === 'default' ? DEFAULT_PROFILES : spec.profiles === 'best' ? BEST_PROFILES : (spec.profiles as any) ?? null });
+  return new HeuristicAgent({ lookahead: spec.lookahead ?? true, weights: specWeights(spec), noise: spec.noise ?? 0.15, seed, deep: spec.deep ?? 0, impact: spec.impact ?? 0, impactSell: spec.impactSell, impactCards: spec.impactCards, deepAttacks: spec.deepAttacks ?? 0, sellLookahead: spec.sellLookahead ?? 0, sellHoldCut: spec.sellHoldCut ?? 0, deepReactions: spec.deepReactions ?? 0, rolloutWins: spec.rolloutWins ?? false, deepWorlds: spec.deepWorlds ?? 0, sellSearch: spec.sellSearch ?? false, sellEddieByStage: spec.sellEddieByStage ?? null, turnPlan: spec.turnPlan ?? 0, turnPlanNodes: spec.turnPlanNodes, turnPlanBeam: spec.turnPlanBeam, mulligan: spec.mulligan, easyGuard: spec.easyGuard, readyTricks: spec.readyTricks, fastTricks: spec.fastTricks, equipSolo: spec.equipSolo, clampDeep: spec.clampDeep, adaptWorlds: spec.adaptWorlds, adaptMargin: spec.adaptMargin, adaptEqual: spec.adaptEqual, ownWorld: spec.ownWorld, profiles: spec.profiles === 'default' ? DEFAULT_PROFILES : spec.profiles === 'best' ? BEST_PROFILES : (spec.profiles as any) ?? null });
 }
 
