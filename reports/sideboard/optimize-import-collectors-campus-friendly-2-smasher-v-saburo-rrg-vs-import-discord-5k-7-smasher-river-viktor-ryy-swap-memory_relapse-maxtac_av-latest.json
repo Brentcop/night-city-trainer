@@ -1,0 +1,134 @@
+{
+ "deck": "Collectors Campus Friendly #2: Smasher / V / Saburo (RRG)",
+ "file": "import-collectors-campus-friendly-2-smasher-v-saburo-rrg.txt",
+ "vs": "Discord 5k #7: Smasher / River / Viktor (RYY)",
+ "vsFile": "import-discord-5k-7-smasher-river-viktor-ryy.txt",
+ "date": "2026-12-07",
+ "bot": "hard",
+ "screen": 0,
+ "named": "-1 Memory Relapse / +1 MaxTac AV",
+ "confirmSeed": 900000,
+ "confirm": 280,
+ "baseline": 55.4,
+ "rows": [
+  {
+   "change": "-1 Memory Relapse / +1 MaxTac AV",
+   "s1": null,
+   "s2": 54.8,
+   "delta": -0.5,
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "heldOutGames": 560
+  }
+ ],
+ "nominees": [
+  {
+   "label": "-1 Memory Relapse / +1 MaxTac AV",
+   "screen": {
+    "games": 0,
+    "mean": 0,
+    "lower": -1,
+    "upper": 1
+   },
+   "heldOut": {
+    "games": 560,
+    "mean": -0.0054,
+    "lower": -0.048,
+    "upper": 0.0373,
+    "z": 2.9631,
+    "looks": 2,
+    "baseWr": 0.5536,
+    "candWr": 0.5482
+   },
+   "outcome": "inconclusive",
+   "stopped": "futility",
+   "byOpp": [
+    {
+     "opp": "95e79a39a67668bb",
+     "games": 560,
+     "mean": -0.0054,
+     "se": 0.0144
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 280,
+     "mean": -0.0036,
+     "se": 0.0186
+    },
+    {
+     "first": 1,
+     "games": 280,
+     "mean": -0.0071,
+     "se": 0.0221
+    }
+   ]
+  }
+ ],
+ "best": null,
+ "adoption": {
+  "text": "evidence: stages of 280 fresh paired games up to 1120; adopt when the lower bound of the paired gain is above 1 point with at least 200 games, reject when the upper bound is below it, otherwise could not tell; a nominee with no gain after 2 stages (560 games) stops early as could not tell; α = 0.05 spent over 4 looks (O'Brien–Fleming-type, z = 4.33 / 2.96 / 2.36 / 2.01)"
+ },
+ "manifest": {
+  "schema": 1,
+  "runId": "optimize:2026-12-07T22:28:47.925Z:900000",
+  "createdAt": "2026-12-07T22:28:47.925Z",
+  "purpose": "optimize",
+  "simVersion": 13,
+  "rulesVersion": "2026-10-29",
+  "faqVersion": "2026-11-09T15:28:32.570Z",
+  "errataVersion": null,
+  "bot": {
+   "level": "hard"
+  },
+  "decks": [
+   {
+    "id": "e2158d25ebee5eee",
+    "name": "Collectors Campus Friendly #2: Smasher / V / Saburo (RRG)",
+    "file": "import-collectors-campus-friendly-2-smasher-v-saburo-rrg.txt"
+   },
+   {
+    "id": "b87aac1500901632",
+    "name": "Discord 5k #7: Smasher / River / Viktor (RYY)",
+    "file": "import-discord-5k-7-smasher-river-viktor-ryy.txt"
+   }
+  ],
+  "field": {
+   "mode": "vs:import-discord-5k-7-smasher-river-viktor-ryy.txt",
+   "deckIds": [
+    "b87aac1500901632"
+   ]
+  },
+  "sample": {
+   "plannedGames": 2240,
+   "completedGames": 2240,
+   "gamesPerPair": null
+  },
+  "seedBase": 900000,
+  "seatPolicy": "alternate",
+  "trace": false,
+  "adoption": {
+   "rule": "evidence",
+   "minGainPp": 1,
+   "packageMinGainPp": 1,
+   "alpha": 0.05,
+   "correction": "obrien-fleming",
+   "lookZ": [
+    4.3326,
+    2.9631,
+    2.359,
+    2.0141
+   ],
+   "capStages": 4,
+   "minGames": 200,
+   "firstStage": 280,
+   "nominees": 1,
+   "cardsPerChange": 1,
+   "packagesPerChange": 1,
+   "futilityAfterStages": 2,
+   "futilityMaxGainPp": 0
+  },
+  "cardDataVersion": "fnv1a64:93e933351cc80262"
+ }
+}

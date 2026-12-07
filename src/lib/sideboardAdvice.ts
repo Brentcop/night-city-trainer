@@ -21,6 +21,13 @@
 //   - A card's verdict against one deck (`cardCall`): 'in' (a swap bringing it in gained), 'consider' (could not tell,
 //     leaning to a gain), 'no-gain', 'worse' (every swap tried was rejected), 'not-nominated' (in a sideboard run's pool,
 //     but screening did not nominate it, so it has no held-out games), 'unmeasured' (no run tried it).
+//   - Which bot decides (`cardCall`): a swap measured by both bots takes the Hard bot's figure. And since 2026-12-07 (the
+//     owner's "yes, do it"): when a card's verdict would be 'in' or 'consider' on a swap only the Medium bot measured,
+//     and the Hard bot measured other swaps bringing the same card in against the same opponent (another card out),
+//     the Hard bot's measurements decide the card alone; the Medium one is kept, set aside, as `overruled` when it would
+//     have read better. That is an estimate, and the words say so (`callWhy`): a different card goes out in Hard's
+//     swaps, so they stand in for the swap Hard did not play. A Medium-only 'no-gain' or 'worse' is left as it is.
+//     Played out on Hard, the swap itself decides by the first rule, and nothing is borrowed.
 //   - Basis: 'measured' (a run of this list against this opponent's list), 'estimate' (borrowed from the nearest measured
 //     opponent: most Legends shared, then the same colour pill; never a measurement of this deck), 'none'.
 //   - A set of opponents (a trio, some Legends, the likely field) is each library list once, equally weighted: how often
@@ -310,10 +317,18 @@ export interface CardCall {
   best: Measurement | null;
   /** every measurement of a swap bringing this card in, the deciding ones first */
   all: Measurement[];
+  /**
+   * the Medium-only measurement that would have made the verdict 'in' or 'consider', set aside because the Hard bot's
+   * runs of other swaps with this card show less (the header's rule; an estimate); absent otherwise
+   */
+  overruled?: Measurement;
 }
 
 /** The runs of my list against one opponent list. */
 export const runsVs = (data: SideboardData, my: Pick<DeckInfo, 'list'>, oppList: string): SbRun[] => data.runs.filter((r) => r.list === my.list && r.oppList === oppList);
+
+const byDecision = (a: Measurement, b: Measurement) =>
+  Number(b.decides) - Number(a.decides) || CLASS_RANK[b.cls] - CLASS_RANK[a.cls] || b.swap.mean - a.swap.mean || BOT_RANK(b.run.bot) - BOT_RANK(a.run.bot) || a.swap.cut.localeCompare(b.swap.cut);
 
 /** One sideboard card against the deck these runs measured. */
 export function cardCall(my: DeckInfo, runs: readonly SbRun[], card: string): CardCall {
@@ -325,10 +340,18 @@ export function cardCall(my: DeckInfo, runs: readonly SbRun[], card: string): Ca
   // one swap measured by two bots: the Hard bot's figure decides
   const topBot = new Map<string, number>();
   for (const m of ms) topBot.set(m.swap.cut, Math.max(topBot.get(m.swap.cut) ?? 0, BOT_RANK(m.run.bot)));
-  const all: Measurement[] = ms
-    .map((m) => ({ ...m, decides: BOT_RANK(m.run.bot) === topBot.get(m.swap.cut) }))
-    .sort((a, b) => Number(b.decides) - Number(a.decides) || CLASS_RANK[b.cls] - CLASS_RANK[a.cls] || b.swap.mean - a.swap.mean || BOT_RANK(b.run.bot) - BOT_RANK(a.run.bot) || a.swap.cut.localeCompare(b.swap.cut));
-  const best = all.find((m) => m.decides) ?? null;
+  const all: Measurement[] = ms.map((m) => ({ ...m, decides: BOT_RANK(m.run.bot) === topBot.get(m.swap.cut) })).sort(byDecision);
+  const first = all.find((m) => m.decides) ?? null;
+  // a Medium-only 'in' or 'consider' while the Hard bot measured other swaps of this card: the Hard bot's figures decide
+  const top = Math.max(0, ...all.map((m) => BOT_RANK(m.run.bot)));
+  if (first && (first.cls === 'gain' || first.cls === 'lean') && BOT_RANK(first.run.bot) < top) {
+    const hard: Measurement[] = all.map((m) => ({ ...m, decides: BOT_RANK(m.run.bot) === top })).sort(byDecision);
+    const best = hard.find((m) => m.decides)!;
+    const lower = CLASS_RANK[best.cls] < CLASS_RANK[first.cls];
+    const overruled = lower ? hard.find((m) => m.run === first.run && m.swap === first.swap) : undefined;
+    return { card, copies, verdict: CLASS_VERDICT[best.cls], best, all: hard, ...(overruled ? { overruled } : {}) };
+  }
+  const best = first;
   if (best) return { card, copies, verdict: CLASS_VERDICT[best.cls], best, all };
   const pooled = runs.some((r) => r.kind === 'between' && r.pool.includes(card));
   return { card, copies, verdict: pooled ? 'not-nominated' : 'unmeasured', best: null, all };
@@ -527,7 +550,31 @@ export const VERDICT_WHY: Record<Verdict, string> = {
   unmeasured: 'No run of this list against this deck tried it.',
 };
 
-const OUTCOME_WORD: Record<SbSwap['outcome'], string> = { adopt: 'adopted', reject: 'rejected', inconclusive: 'could not tell' };
+const HARD_SHOWS: Record<SwapClass, string> = {
+  gain: 'a gain',
+  lean: 'only a lean to a gain, could not tell',
+  none: 'none',
+  worse: 'none: they were rejected',
+};
+
+/** Why a card's verdict is what it is: the verdict's sentence, or, when the Hard bot overruled the Medium bot, that (an estimate). */
+export function callWhy(c: Pick<CardCall, 'card' | 'verdict' | 'best' | 'all' | 'overruled'>): string {
+  const med = c.overruled;
+  const hard = c.best;
+  if (!med || !hard) return VERDICT_WHY[c.verdict];
+  const outs = [...new Set(c.all.filter((m) => m.decides).map((m) => cardName(m.swap.cut)))].join(', ');
+  const saw = med.cls === 'gain' ? 'a gain' : 'a lean to a gain (could not tell)';
+  return `Estimate: the ${botWords(med.run.bot)} saw ${saw} on one swap (−1 ${cardName(med.swap.cut)} / +1 ${cardName(c.card)}), which the ${botWords(hard.run.bot)} has not played; the ${botWords(hard.run.bot)}’s runs of other swaps bringing ${cardName(c.card)} in against this deck (out: ${outs}) show ${HARD_SHOWS[hard.cls]}, and they decide. A different card goes out in them, so they stand in for that swap.`;
+}
+
+/** Why a measurement does not decide, or null when it does. */
+export function setAsideWords(m: Measurement, c: Pick<CardCall, 'all'>): string | null {
+  if (m.decides) return null;
+  const same = c.all.some((x) => x !== m && x.decides && x.swap.cut === m.swap.cut);
+  return same ? 'The Hard bot measured the same swap, and its figure decides.' : 'Set aside: the Hard bot measured other swaps bringing this card in against this deck, and its figures decide.';
+}
+
+const OUTCOME_WORD: Record<SbSwap['outcome'], string> ={ adopt: 'adopted', reject: 'rejected', inconclusive: 'could not tell' };
 
 /** "−1 6th Street Recruits / +1 MaxTac AV: +4.6 points (corrected range +1.1 to +8.2), 840 paired games, Hard bot, adopted; strength moderate." */
 export function measurementWords(m: Measurement): string {
