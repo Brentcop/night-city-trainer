@@ -14,6 +14,7 @@ import { distinctLists, type Listed } from './distinctLists';
 import { IMPORT_NO_AUTHOR, IMPORT_ORIGIN, libraryDeck } from './library';
 import { cleanText } from './cleanText';
 import { nameKey } from './cardNameKey';
+import { isObj } from './guards';
 
 export const IMPORT_KIND = 'nct-deck-import';
 export const IMPORT_SCHEMA = 1;
@@ -288,7 +289,6 @@ export function scriptCommand(links: readonly string[], out: string = IMPORT_FIL
 
 export type ReadResult = { ok: true; doc: ImportDoc; warnings: string[] } | { ok: false; why: string };
 
-const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const text = (v: unknown, max: number) => cleanText(v, max);
 const wholeFrom1 = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= max;
 

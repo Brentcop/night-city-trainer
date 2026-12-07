@@ -30,8 +30,8 @@
 // A deck whose games never reach a recorded deck (it met only other unrated decks, or played no game) is
 // `connected: false`: its place against the recorded field is the prior's alone, and its range is that wide.
 import { expectedVs, expectedVsSlope, invertSpd, type RatedGame } from './ratingModel';
+import { sigmoid as σ } from './sigmoid';
 
-const σ = (x: number) => 1 / (1 + Math.exp(-x));
 
 /** The going-first term h from ratings.json's `firstPlayerEdge` (= σ(h) − 0.5). */
 export function hFromEdge(edge: number): number {

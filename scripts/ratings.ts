@@ -33,10 +33,10 @@ import { checkSimVersionFlag, currentListGate, parsePoolFilter, poolEvents, pool
 import { expectedVs, fieldInterval, fitRatings } from '../src/lib/ratingModel';
 import { RANK_DRAWS, RANK_LEVEL, RANK_SEED, rankRanges } from '../src/lib/rankRanges';
 import { ordinal } from '../src/lib/playedRecord';
+import { sigmoid as σ } from '../src/lib/sigmoid';
 
 const { values: V } = cli(import.meta.url, { 'sim-version': str('latest', checkSimVersionFlag), bot: str('latest'), diagonal: bool() });
 
-const σ = (x: number) => 1 / (1 + Math.exp(-x));
 const lib = loadLibrary();
 const metaNames = new Set(lib.filter((d) => d.kind === 'meta').map((d) => d.deck.name));
 

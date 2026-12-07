@@ -28,6 +28,7 @@
 // operator sees both players' addresses (not the game: the data channel is encrypted, DTLS).
 import type { TurnServer } from '../lib/siteConfig';
 import { lockAvailable, lockBytes, lockedPurpose, keyFromPhrase, unlockBytes, WRONG_PHRASE, type CodeKey, type LockPurpose } from './codeLock';
+import { b64url, unb64url } from './base64url';
 import { Reassembler, splitMessage } from './framing';
 import type { LinkState, Transport } from './transport';
 
@@ -52,17 +53,7 @@ export const MAX_CODE = 20_000;
 const MAX_JSON = 60_000;
 
 /** Bytes as base64url (no padding), and back (shared with relayTransport.ts). */
-export const b64url = (bytes: Uint8Array) => {
-  let s = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-};
-export const unb64url = (s: string) => {
-  const t = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
-  const out = new Uint8Array(t.length);
-  for (let i = 0; i < t.length; i++) out[i] = t.charCodeAt(i);
-  return out;
-};
+export { b64url, unb64url };
 
 /** Run bytes through a (de)compression stream, stopping with an error past `cap` bytes out. */
 async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream, cap = Infinity): Promise<Uint8Array> {
@@ -172,16 +163,6 @@ export function sanitizeSdp(sdp: string, o: SanitizeOptions = {}): string {
     out.push(line);
   }
   return out.join('\r\n').concat('\r\n');
-}
-
-/** The SDP lines a data channel needs, unchanged otherwise (kept for older callers: sanitizeSdp does more). */
-export function trimSdp(sdp: string): string {
-  const drop = /^a=(extmap-allow-mixed|msid-semantic)/;
-  return sdp
-    .split(/\r?\n/)
-    .filter((l) => l && !drop.test(l))
-    .join('\r\n')
-    .concat('\r\n');
 }
 
 /** What a code reveals to whoever reads it. */

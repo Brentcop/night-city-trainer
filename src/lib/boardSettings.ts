@@ -6,6 +6,7 @@
 // Pure: defaults, validation and migration take plain values, and storage is passed in (blocked
 // or missing storage means defaults). The React side is src/ui/useBoardSettings.ts; the dialog is
 // src/ui/components/board/SettingsDialog.tsx.
+import { localStorageOrNull } from './browserStorage';
 
 export const BOARD_SETTINGS_KEY = 'nct.boardSettings.v1';
 export const BOARD_SETTINGS_VERSION = 1;
@@ -206,11 +207,7 @@ type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** localStorage, or null where it is missing or blocked. */
 export function localStore(): Store | null {
-  try {
-    return typeof localStorage !== 'undefined' ? localStorage : null;
-  } catch {
-    return null;
-  }
+  return localStorageOrNull();
 }
 
 export function loadBoardSettings(store: Store | null = localStore()): BoardSettings {

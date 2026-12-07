@@ -8,6 +8,7 @@
 // 2026-11-25, version 9), is always stale); an unreadable entry is dropped, never thrown.
 import { measuredAsNow, REVIEW_KIND, REVIEW_RULES, REVIEW_SCHEMA, RATINGS, rerateRecord, reviewCounts, type CoachRating, type GameReviewRecord, type KeptMeasure, type Rating, type ReviewMove } from './gameReview';
 import { annotateReview } from './practiceLog';
+import { isInt, isNum } from './guards';
 
 export const GAME_REVIEWS_KEY = 'nct.gameReviews.v1';
 const MAX = 25;
@@ -19,7 +20,6 @@ export interface StoredReviewEntry {
   review?: GameReviewRecord;
 }
 
-const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const RATING_SET = new Set<string>([...RATINGS, 'forced', 'unclear', 'unrated', 'nocost']);
 const VERDICTS = new Set(['agree', 'best', 'close', 'inaccuracy', 'mistake']);
 
@@ -72,7 +72,6 @@ function isFailed(x: unknown): boolean {
   return !!f && typeof f === 'object' && isNum(f.seq) && (f.p === 0 || f.p === 1) && isNum(f.at) && isNum(f.turn) && typeof f.cat === 'string' && typeof f.chosen === 'string' && typeof f.why === 'string';
 }
 
-const isInt = (x: unknown): x is number => Number.isInteger(x);
 const ints = (x: unknown, n?: number) => Array.isArray(x) && (n === undefined || x.length === n) && x.every(isInt);
 /** A pass [gap, SE ×100 or null]: the gap in points (≥ 0), the SE a whole number (KeptMeasure). */
 const isPass = (x: unknown) => Array.isArray(x) && x.length === 2 && isNum(x[0]) && x[0] >= 0 && (x[1] === null || (isInt(x[1]) && x[1] >= 0));

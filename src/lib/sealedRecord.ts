@@ -13,6 +13,7 @@ import { cutSize } from './eventFormats';
 import { eventFormat, isConstructedEvent, PLAY_FORMATS, type PlayFormat } from './playFormat';
 import { isTeamFormat, readTeams, teamFormatOf, teamGames, teamRun, type TeamGame } from './teamRecord';
 import type { BlankEddies, MatchRec, RunOptions, TourneyEvent } from './tournament';
+import { isObj } from './guards';
 
 /** The formats one player plays alone with packs of their own. */
 export type SealedEventFormat = Extract<PlayFormat, 'prerelease' | 'six-pack' | 'chroming-up'>;
@@ -112,7 +113,6 @@ export interface MatchAt {
   round: number;
 }
 
-const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const isIds = (x: unknown): x is string[] => Array.isArray(x) && x.every((s) => typeof s === 'string');
 const isRound = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 1;
 

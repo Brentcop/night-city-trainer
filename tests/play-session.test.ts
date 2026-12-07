@@ -7,7 +7,7 @@ import { ReplayDiverged, reviewGame, ScriptedAgent } from '../src/ai/reviewer';
 import { checkReplayed, practiceAgents, replayedEnd } from '../src/sim/practiceReview';
 import type { Agent, Decision, DeckList, GameState } from '../src/engine/types';
 import { canConcede, canUndo, CONCEDED_REASON, outcome, PracticeSession, rematchOf, type MatchSetup, type Running } from '../src/lib/practiceSession';
-import { HumanAgent } from '../src/ui/HumanAgent';
+import { HumanAgent } from '../src/lib/humanAgent';
 import { loadPractice, parsePractice, recordPractice } from '../src/lib/practiceLog';
 import { loadReplays, parseReplays, practiceSpec, type PracticeReplay } from '../src/lib/practiceReplays';
 import { buildSave, type SavedGame } from '../src/lib/savedGames';

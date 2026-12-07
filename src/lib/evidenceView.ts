@@ -359,13 +359,6 @@ export function shortTitleOf(f: Pick<Finding, 'kind' | 'claim' | 'method'> & { s
 /** The index's decks by list id. */
 export const decksById = (ix: Pick<EvidenceIndex, 'decks'> | null): Map<string, EvidenceIndex['decks'][number]> => new Map((ix?.decks ?? []).map((d) => [d.listId, d]));
 
-/** How much higher screening has read than held-out games, for a change measured this way: the ledger's runs for a ledger change, the forge's for a forge confirmation. */
-export function screenCurseOf(health: readonly ToolHealth[], method: Finding['method']): { mean: number; n: number } | null {
-  const tool = method === 'paired-pooled' ? 'ledger runs' : 'forge';
-  const h = health.find((x) => x.tool === tool && x.screenMinusHeldOut) ?? health.find((x) => x.screenMinusHeldOut);
-  return h?.screenMinusHeldOut ?? null;
-}
-
 /** A tool record's key: its tool, simulator version and bots (one record each, docs/EVIDENCE.md "The index"). */
 export const healthKey = (h: Pick<ToolHealth, 'tool' | 'simVersion' | 'bot' | 'confirmBot'>): string => [h.tool, h.simVersion ?? '', h.bot ?? '', h.confirmBot ?? ''].join('\u0001');
 

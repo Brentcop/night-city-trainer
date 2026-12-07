@@ -89,9 +89,6 @@ export function shortNames(records: readonly NamedRecord[], forms: (title: strin
   return all.filter((f) => owners.get(nameKey(f.name))!.size === 1 && !taken(nameKey(f.name)));
 }
 
-/** Deck short names (deckNameForms) safe to look for inside a question; see shortNames. */
-export const deckShortNames = (decks: readonly NamedRecord[], taken: (key: string) => boolean) => shortNames(decks, deckNameForms, taken);
-
 /** Strip a trailing possessive ('s or lone ') from a name-key phrase: "smasher's" → "smasher". */
 function stripPossessive(s: string): string {
   if (s.endsWith("'s")) return s.slice(0, -2);

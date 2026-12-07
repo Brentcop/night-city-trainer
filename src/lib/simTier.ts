@@ -166,5 +166,3 @@ export function provisionalTierText(t: SimTier, o: SimTierTextOptions = {}): str
 /** Every band in one line, for the explanations: "S 64% or more · A 55–64% · …". */
 export const bandsLine = (): string => SIM_TIER_LETTERS.map((l) => `${l} ${bandWords(l)}`).join(' · ');
 
-/** Sort key: S first, unrated last. */
-export const simTierRank = (t: SimTier): number => (t.letter ? SIM_TIER_LETTERS.indexOf(t.letter) : SIM_TIER_LETTERS.length);

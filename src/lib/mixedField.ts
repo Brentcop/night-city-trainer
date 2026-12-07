@@ -27,6 +27,7 @@ import { listOf } from './listTwin';
 import { hash64 } from './stateHash';
 import { nextRandom, randInt } from '../engine/rng';
 import type { DeckList } from '../engine/types';
+import { isObj } from './guards';
 
 /** The most entrants an event may have (the runner's MAX_ENTRANTS in src/lib/eventDraft.ts; tests hold them equal). */
 export const FIELD_DRAW_MAX = 256;
@@ -313,7 +314,6 @@ export function drawnFieldCustom(ev: { fieldDraw?: unknown; setup?: { entrants?:
   return ev.fieldDraw !== undefined && !!ev.setup?.entrants?.some((e) => e.copyOf);
 }
 
-const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const HOWS: readonly SeatHow[] = ['base', 'fill', 'random'];
 
 /** Problems with a recorded field draw (scripts/check-data.ts; untrusted input; empty when it is fine or absent). */

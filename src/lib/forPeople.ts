@@ -10,9 +10,9 @@
 //
 // Display only: no bot, breeder, rating, evidence, knowledge-pack or series code reads it. Pure, no imports, tiny (the
 // deck page and Power ratings use it; the feature switch is `forPeople`, src/lib/siteConfig.ts).
+import { sigmoid as σ } from './sigmoid';
 
 const logit = (p: number) => Math.log(p / (1 - p));
-const σ = (x: number) => 1 / (1 + Math.exp(-x));
 
 /** The scale on the logit (REVIEW_2026-12-01 P1) and its plausible range; `first`: the going-first term's own scale (P2). */
 export const FOR_PEOPLE = { scale: 0.35, lo: 0.2, hi: 0.6, first: logit(0.56) / logit(0.606) } as const;

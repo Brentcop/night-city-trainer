@@ -5,6 +5,7 @@
 // the script that produced it. Append a row (or add a file) for every new measurement; never edit an old one.
 //
 // Pure, Node and browser: parseRemeasureFile reads a file's parsed JSON strictly and returns the problems in words.
+import { isObj } from './guards';
 export const REMEASURE_KIND = 'nct-remeasure';
 export const REMEASURE_SCHEMA = 1;
 
@@ -68,7 +69,6 @@ export interface RemeasureFile {
   measurements: Remeasurement[];
 }
 
-const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const FP = /^[0-9a-f]{16}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ID = /^[a-z0-9][a-z0-9._-]{0,63}$/;

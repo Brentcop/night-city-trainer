@@ -4,6 +4,7 @@
 // stay in the file for a person to look at). What a clip's address means (which site, which kind of page, what is never
 // saved) is the extension's own table, handed in as ClipSites so the two never disagree. Pure.
 import { cleanText } from '../cleanText';
+import { isObj } from '../guards';
 
 export const CLIP_KIND = 'nct-clip';
 export const CLIP_SCHEMA = 1;
@@ -73,7 +74,6 @@ const L = CLIP_LIMITS;
 
 export type ClipResult = { ok: true; clip: Clip } | { ok: false; why: string };
 
-const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 /** An own value only: "__proto__", "constructor" and the like are never read through the prototype. */
 const own = (o: Record<string, unknown>, k: string): unknown => (Object.hasOwn(o, k) ? o[k] : undefined);
 const list = (v: unknown, most: number): unknown[] => (Array.isArray(v) ? v.slice(0, most) : []);

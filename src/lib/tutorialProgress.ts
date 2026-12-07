@@ -1,6 +1,8 @@
 // Tutorial progress in this browser: which lessons are done, and whether the Play page's "new here?" line was
 // dismissed. One small versioned key, read defensively (anything unreadable is no progress); Start over removes it.
 // Kept apart from the lessons so the Play setup screen can read it without loading the tutorial.
+import { localStorageOrNull } from './browserStorage';
+
 export const TUTORIAL_KEY = 'nct.tutorial.v1';
 const KIND = 'nct-tutorial';
 const SCHEMA = 1;
@@ -16,13 +18,7 @@ export interface TutorialProgress {
 
 const EMPTY = (): TutorialProgress => ({ done: [], nudgeHidden: false });
 
-const store = (): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null => {
-  try {
-    return typeof localStorage !== 'undefined' ? localStorage : null;
-  } catch {
-    return null;
-  }
-};
+const store: () => Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null = localStorageOrNull;
 
 /** Read the stored text: unknown kinds, other versions, unknown or repeated ids and junk are dropped. */
 export function parseTutorial(text: string | null): TutorialProgress {

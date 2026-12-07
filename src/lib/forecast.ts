@@ -38,14 +38,14 @@
 // TOP64_PLAYERS or more, to finish in the first 64 of the Swiss standings; its title chance is the cut's exact win chances
 // given the seeds (no bracket is sampled), which a few hundred tournaments a draw need. A plain forecast's numbers are
 // the same as before any of this existed (tests/forecast.test.ts pins them).
-import { predictPair, seededRandom, type PriorChoice, type RatedGame, type RatingFit } from './ratingModel';
+import { seededRandom, type PriorChoice, type RatedGame, type RatingFit } from './ratingModel';
 import { fitRatings } from './ratingModel';
 import { fitShrinkage, type H2HFileLike } from './h2hModel';
 import { bracketOrder, cutSize, swissPairings, type PairingRow } from './eventFormats';
 import { dayTwoProblems, type DayTwo } from './twoDay';
 import { FOR_PEOPLE } from './forPeople';
+import { sigmoid as σ } from './sigmoid';
 
-const σ = (x: number) => 1 / (1 + Math.exp(-x));
 const EPS = 1e-3;
 const clampP = (p: number) => Math.min(1 - EPS, Math.max(EPS, p));
 
@@ -1321,9 +1321,6 @@ export function pointEstimate(model: ForecastModel, x: number, y: number): numbe
   const p = pairProbabilities(model, model.r, model.h);
   return p[x * model.names.length + y]!;
 }
-
-/** The ratings' prediction alone for a pairing (no pair residual), for comparison. */
-export const ratingPrediction = (model: ForecastModel, x: number, y: number) => predictPair({ r: model.r, h: model.h }, x, y);
 
 // ---------------------------------------------------------------- for people (an estimate beside the bots' figures)
 

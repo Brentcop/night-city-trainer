@@ -28,6 +28,7 @@
 // Seeds: game k of run n plays seed seriesSeed(n, k) = 1,000,000,000 + n × 100,000 + k, outside every event's, the gate's,
 // the forge's and the re-measurements' ranges, below 2³¹ up to run 11,473 (docs/SERIES.md "Seeds").
 import { fieldGradient, fieldInterval, fitRatings, seededRandom, type RatedGame, type RatingFit } from './ratingModel';
+import { sigmoid as σ } from './sigmoid';
 
 /** Games between refits, and games a pick plays (one pairing, best of one, seats alternating). */
 export const SERIES_CHUNK = 300;
@@ -255,7 +256,6 @@ class Planner {
   }
 }
 
-const σ = (x: number) => 1 / (1 + Math.exp(-x));
 
 /** Sherman–Morrison for adding `amount` of information along e_i − e_j. */
 function addInfo(cov: number[][], i: number, j: number, amount: number) {

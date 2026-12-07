@@ -1,5 +1,6 @@
 // Yellow card scripts.
-import { other, type Game } from '../engine';
+import type { Game } from '../engine';
+import { other } from '../game/common';
 import type { CardInst, CardScript, DelayedMod, PlayerId } from '../types';
 import { costLE, defeatRival, isType, noEffect, pick, rival, rivalDiscards, rivalHasMoreGigs, searchTop } from './helpers';
 

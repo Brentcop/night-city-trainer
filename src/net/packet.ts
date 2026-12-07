@@ -16,6 +16,8 @@
 import type { Decision, GameState, LogEntry } from '../engine/types';
 import { keyFromPhrase, lockAvailable, lockBytes, lockedHeader, unlockBytes, WRONG_PHRASE, type CodeKey, type LockPurpose } from './codeLock';
 import { CAPS, readDeck, readDecision, readEnd, readRecord, readViewState, tryRead, type DeckMsg, type GameRecordMsg, type ViewMsg } from './protocol';
+import { isObj } from '../lib/guards';
+import { b64url, unb64url } from './base64url';
 
 export const PACKET_KIND = 'nct-turn';
 export const PACKET_VERSION = 1;
@@ -136,18 +138,6 @@ export const randomHex = (bytes: number) => {
   const b = new Uint8Array(bytes);
   crypto.getRandomValues(b);
   return toHex(b);
-};
-
-const b64url = (bytes: Uint8Array) => {
-  let s = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-};
-const unb64url = (s: string) => {
-  const t = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
-  const out = new Uint8Array(t.length);
-  for (let i = 0; i < t.length; i++) out[i] = t.charCodeAt(i);
-  return out;
 };
 
 async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream, cap = Infinity): Promise<Uint8Array> {
@@ -309,7 +299,6 @@ class Bad extends Error {}
 const fail = (why: string): never => {
   throw new Bad(why);
 };
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const obj = (v: unknown, what: string) => (isObj(v) ? v : fail(`${what} is not an object`));
 function str(v: unknown, what: string, max: number, empty = false): string {
   if (typeof v !== 'string') return fail(`${what} is not text`);

@@ -2,8 +2,8 @@
 // bar, a change written with its cards, the cite control and the one polite live region it speaks through. The words
 // are src/lib/findingWords.ts; the chips are text, and the bar is a picture of the sentence beside it with its own label.
 import { createContext, useContext, useState } from 'react';
-import { formatValue, STRENGTHS, unitOf, type ChangeSubject, type FindingKind, type FlagCode, type Nature, type Strength } from '../../../lib/findings';
-import { FLAG_SHORT, FLAG_WORDS, NATURE_WORDS, STRENGTH_WORDS } from '../../../lib/findingWords';
+import { formatValue, STRENGTHS, unitOf, type ChangeSubject, type FindingKind, type Nature, type Strength } from '../../../lib/findings';
+import { NATURE_WORDS, STRENGTH_WORDS } from '../../../lib/findingWords';
 import { changeParts, nameOf, placeOf } from '../../../lib/evidenceView';
 import { CardMention } from '../CardMention';
 
@@ -30,19 +30,6 @@ export function StrengthChip({ s }: { s: Strength }) {
 
 export function NatureChip({ n }: { n: Nature }) {
   return <span className={`ev-chip ev-n-${n}`}>{NATURE_WORDS[n]}</span>;
-}
-
-/** A finding's flags as short chips; the full words are the title (and the row's Details). */
-export function FlagChips({ flags, simVersion }: { flags: readonly FlagCode[]; simVersion: number }) {
-  return (
-    <>
-      {flags.map((c) => (
-        <span key={c} className={`ev-chip ev-flag ev-flag-${c}`} title={FLAG_WORDS[c]}>
-          {c === 'stale' ? `version ${simVersion}` : FLAG_SHORT[c]}
-        </span>
-      ))}
-    </>
-  );
 }
 
 /** Counts by strength word as chips (nothing for a word with none). */

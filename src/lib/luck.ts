@@ -22,8 +22,8 @@ import { invertSpd, seatAverage, type RatedGame } from './ratingModel';
 import { isConstructedEvent } from './playFormat';
 import { eventRatedGames, type GamesEvent, type StoredList } from './ratingGames';
 import { entrantBase, isPlayedSetup, type EventSetup } from './eventFormats';
+import { sigmoid as σ } from './sigmoid';
 
-const σ = (x: number) => 1 / (1 + Math.exp(-x));
 
 /** Simulated tournaments per event format, and the seed they start from. A share of 13% is then good to about ±1 point. */
 export const LUCK_TRIALS = 4000;

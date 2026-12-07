@@ -104,12 +104,6 @@ export async function oracleOutcome(ref: GameRef, k: number, choice: number, wor
   return scoreFor(s, p);
 }
 
-/** Ask `agent` for its move at decision k. The paused game is dropped afterwards. */
-export async function askAt(ref: GameRef, k: number, agent: Agent): Promise<number[]> {
-  const at = await pauseAt(ref, k);
-  return agent.decide(at.g, at.d);
-}
-
 // ---------------------------------------------------------------------------------------------------------- positions
 
 /** What the suite records about a decision when it is met in a game. */
