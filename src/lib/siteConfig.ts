@@ -114,6 +114,8 @@ export const FEATURE_INFO: Record<FeatureName, { label: string; help: string; de
   sideboardGuide: {
     label: 'Sideboard guide',
     help: 'The Sideboard guide page (Tournaments → Sideboard guide, #/sideboard): for a deck with a sideboard and an opponent (a library deck, or the one to three Legends seen), which sideboard cards to bring in and why, from the matchup runs’ held-out games where they exist and as a labelled estimate where they do not. Bot games only. On by default.',
+    default: true,
+  },
   matchJournal: {
     label: 'Match journal',
     help: 'The Match journal page (Tournaments → Match journal, #/journal): a visitor logs the matches they play at in-person events (their deck, the opponent’s Legends and cards seen, each game’s result, who went first and the final Gigs) and sees their record by opponent colour pill and Legend. Kept in the visitor’s browser only, with export and import. On by default.',
