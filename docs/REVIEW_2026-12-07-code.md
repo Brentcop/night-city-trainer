@@ -336,3 +336,82 @@ No file imports them and their own file does not use them (whole-word search ove
 Before removing one, read it: a few may be documentation of a rule (`NOT_COUNTED_WORDS`, `FINDING_KINDS`) that a doc or a test should then cite another way.
 
 ## Second review
+
+A second reader (an agent, piece 3 of the overnight list) checked main at `1fe2201`, after PRs #3 to #9 and #11 had merged, against the code itself. PR #10 (a deck review) was still open and was not read.
+
+**How it was done.**
+- The first review's scripts (the import graph and the duplicated bodies, on the compiler's parser) were run again on main.
+- Test time: the per-file durations of the two CI runs of `pages.yml` on either side of #8 (run 47772615387, after #11; run 47774491738, after #8).
+- A production build (`npx vite build`) for the first load and the worker sizes.
+- Each feature PR's diff read whole, and the files that several PRs touched (`src/lib/siteConfig.ts`, `src/App.tsx`, `public/site-config.json`, `docs/SITE_CONFIG.md`, `CLAUDE.md`) read on main.
+
+### What landed
+
+| Item of "To apply now" | Status | Measured on main |
+|---|---|---|
+| 1. Test time | Landed (#8) | CI's vitest 494 → 294 s; the step 8.3 → 4.9 min; the whole check job 12.0 → 7.8 min. Summed per-file time 1,140 → 660 s. `replay-bot-answers` 61.7 → 5.8 s, `game-review-replay` 64.0 → 16.1, `kb-text` 24.8 → 5.7, `kb-eval` 20.2 → 4.2 |
+| 2. Dead exports | Landed (#9) | 0 dead (was 27); the graph script and the new test agree |
+| 3. Cycles and the `lib → ui` edge | Landed (#9) | 0 runtime cycles in `src` (was 2); no `lib → ui` import. Left, as planned: the type-only `engine/deck.ts → lib/playFormat.ts` |
+| 4. Copied helpers | Mostly (#9), finished here | See below |
+| 5. Unused-export check | Landed (#9) | `tests/unused-exports.test.ts`, 3.5 s in CI |
+| 6. Split of `scripts/evidence-build.ts` | Landed (#11) | 10 files under `scripts/evidence/`, the largest 436 lines; the old file re-exports them. The PR shows byte-identical output (155 files) |
+| 7. Card table out of the game workers | Not done | Worker sizes unchanged: game 350.1 of 370 kB, coach 367.4 of 385, review 379.6 of 390, recordReview 413.2 of 429 |
+
+Behaviour: the game corpus, the benchmark, the replayed events and the event pins are in the suite, and both CI runs passed them unchanged.
+
+**The copied helpers.** After #9, `isObj` was still written out in four places: `matchJournal.ts` (merged in parallel), `profileShare.ts` and `siteConfig.ts` (other agents' files that night), and `net/packet.ts` under the name `isPlain`, beside an import of `isObj` from `guards.ts`. A storage getter was still inline in `net/corrStore.ts`. All five bodies are the same test as the shared one, so this PR folds them in. Left on purpose, each a different function or a rule: `forPeople.ts`'s σ (the module must import nothing, its test checks), the guarded σ inside `logistic.ts`, `teamRecord.ts`'s σ(d/100), `copyState.ts`'s `isPlainObject` (it also checks the constructor), and `profileShare.ts`'s base64url (its decoder pads and returns null on bad input).
+
+**The unused-export check.** It works and is cheap. Two gaps, both small: it counts a name's uses in its own file by a whole-word search of the text, so a dead export named in a comment of its own file passes; and it does not read `.mjs` / `.js` files.
+
+**The kb tests are still the slowest.** Of the 660 s, the five slowest kb files take 220 s: `kb-site` 61.9, `kb-synonyms` 50.5, `kb-dense` 42.3, `kb-site-flow` 39.1, `kb-cli` 27.0. `kb-dense` and `kb-cli` spawn the CLI, which builds its own pack in `.cache/kb/` and does not read the shared test build.
+
+### What the night cost
+
+- **The first load:** 174 → 175 kB gzip, 14 → 17 chunks. The three new chunks are `guards.ts`, `browserStorage.ts` and `dataStamp.ts`, 0.1 to 0.6 kB gzip each: a module shared by the entry and a lazy chunk becomes a chunk of its own. Three more requests on a first visit, about 1 kB. Harmless now, but every small shared helper will do the same.
+- **`CLAUDE.md`:** 191.9 → 199.5 kB in one night (the four feature bullets are 6.5 kB of it).
+- **Exports:** 5,583 → 5,776; exported but used only in their own file 922 → 953. The check keeps the dead count at 0; nothing keeps the unneeded `export` keyword down.
+- **The entry chunk's static closure:** 46 → 48 files, the two new ones being the shared helpers. None of the four new pages is in it.
+
+### The four new features
+
+All four keep the project's shape: pure logic in `src/lib/`, a lazy page or section, a feature flag (on by default), a CLAUDE.md bullet and their own tests (each well under a second in CI). Their functions are small: the largest is `SideboardTool`, 172 lines.
+
+- **Meta overlay (#4).** Pure `metaOverlay.ts`; the section loads lazily from Power ratings only. Honest words: the best list's rating is shown beside the median, because the best of several noisy figures reads high, and the Showdown counts carry their own precision (about ±13 points on 38 lists). Outside figures are never mixed into ours.
+- **Match journal (#5).** A strict reader (`readJournal`: caps, `cleanText`, unknown card ids kept apart and counted nowhere, a newer schema refused). Opponents' names stay in the browser and are left out of an export unless asked. Players' text is shown as text; cards are linked by id. The summary gives counts only and says why.
+- **Card search (#6).** It removed more duplication than it added: the Cards page and the deck editor now share one filter (`cardFilter.ts`), and the Cards page is now reached by a test.
+- **Sideboard guide (#7).** The data is a tracked file written by `scripts/build-sideboard.ts` and checked by `check:data`; reports of another simulator version are left out with a reason. Only held-out figures are shown, and the words say "could not tell" and "estimate" (close or loose) where they should. Today it rests on 8 runs, so most answers are estimates, and the page says so.
+
+**Duplication between them, and with older code** (none fixed here: each fix changes a behaviour or a name):
+- **Two models of "the opponent's Legends".** The journal keeps the Legends seen in each round; the guide takes the Legends seen as its question. Each has its own Legend picker (`LegendPicker` in `JournalParts.tsx`, plain selects in `Sideboard.tsx`), and nothing links a journal round to the guide.
+- **A third key for a Legend trio.** `trioKey` is exported by both `sideboardAdvice.ts` (any list of Legends) and `outsideMeta.ts` (a trio, null unless all three matched), beside `outsideMeta.ts`'s `legendsKey`. One idea, two signatures under one name.
+- **Card-name search and folding.** The journal's `cardMatches` is a plain substring search; #6's `foldText` folds accents and marks, and is nearly `nameKey` in `cardNameKey.ts`. Six functions now fold text with `normalize('NFKD')`.
+- **Small copies in the guide.** `canonicalBot` restates `ledgerBot` / `impactBot`; `isBuild` is `isTournamentBuild` without its `custom:` exemption; `median` is copied again in `metaOverlay.ts` (7 definitions, 5 bodies).
+- `loadJournal` tells a newer schema by matching the refusal's text (`/newer version/`). A flag on the read result would not break when the sentence is reworded.
+
+### Merge damage
+
+None found.
+- `FEATURES` holds `metaOverlay`, `sideboardGuide` and `matchJournal` once each, with one `FEATURE_INFO` entry each. The Tournaments tab's pages, `PAGE_LABEL` and `PAGE_FEATURES` name `sideboard` and `journal` once each.
+- `App.tsx` has each route once, and `journal` in `NESTED`.
+- `docs/SITE_CONFIG.md` has one row per feature, and its nav line names both pages.
+- `CLAUDE.md` has each feature bullet once, and the one-line edits of #8, #9 and #11 are all there.
+- Two cosmetic differences, left alone: `public/site-config.json` lists `sideboard` but not `journal` (the parser appends a page the file leaves out, so the journal shows last in its tab, as by default), and the features table in `docs/SITE_CONFIG.md` is not in the order of `FEATURES`.
+
+### Fixed in this PR (behaviour identical)
+- `isObj` from `guards.ts` in `matchJournal.ts`, `profileShare.ts` and `siteConfig.ts`; `net/packet.ts`'s `isPlain` replaced by the `isObj` it already imported.
+- `net/corrStore.ts` takes `localStorageOrNull()` from `browserStorage.ts`.
+- `tests/shared-helpers.test.ts` pins the shared helpers (`guards`, `sigmoid`, `normalQuantile`, `localStorageOrNull`, base64url). No test imported them directly, so a change to one would have shown only through its readers.
+
+### Direction
+
+Better than this morning. CI takes about two thirds of its time, the import graph has no cycle and no edge against the layers, there is no dead export and a test keeps it so, untrusted input goes through one set of guards, and the largest script is in ten files. The four features came in well shaped and cheap to test. What did not change is the growth: the workers still carry the card table, `CLAUDE.md` grew 4% in a night, the first load still has no budget, and the kb tests still grow with the library.
+
+### For next time, ranked
+1. **The card table out of the game workers** (finding 2, item 7 above). The budgets have not moved, and the weekly import will use the room.
+2. **The kb tests.** Let `kb-dense` and `kb-cli` start the CLI on a pack built once (seed `.cache/kb/` from the shared test build, or point the CLI at it), and compare `kb-site`'s determinism build against the shared build instead of building twice. Measure first; about 220 s are at stake.
+3. **`CLAUDE.md` as a short index** (finding 3, the owner's call). It is now 199.5 kB.
+4. **A first-load budget** (finding 8), set just above today's 175 kB gzip, then the slim seasons view.
+5. **One opponent model.** One Legend picker for the journal and the guide, one trio key in `src/lib`, and a link from a journal round to the guide with its Legends filled in.
+6. **One text fold for card names** (`cardNameKey.ts`) for the card filter and the journal's search; `ledgerBot` in place of `canonicalBot`; `isTournamentBuild` in the guide, after deciding the `custom:` case.
+7. **The unused-export check:** strip comments before counting a name's own uses, and read `.mjs` files.
+8. **The tiny shared chunks:** if more helpers follow `guards.ts`, keep the small pure ones in one module, or tell the bundler to keep them in the entry chunk, and measure.

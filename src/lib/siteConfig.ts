@@ -29,6 +29,7 @@ import {
 import { SORTS, type GallerySort } from './galleryView';
 import { SOURCES, type SourceKey } from './deckSource';
 import { EVENT } from '../content/event';
+import { isObj } from './guards';
 
 export const SITE_CONFIG_KIND = 'nct-site-config';
 export const SITE_CONFIG_SCHEMA = 1;
@@ -505,7 +506,6 @@ export interface ConfigIssue {
   message: string;
 }
 
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 

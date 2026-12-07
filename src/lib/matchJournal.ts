@@ -14,6 +14,7 @@
 import { CARD_BY_ID } from '../engine/cards';
 import { cleanText } from './cleanText';
 import { comboOf } from './colorSplit';
+import { isObj } from './guards';
 
 export const JOURNAL_KEY = 'nct.matchJournal.v1';
 export const JOURNAL_KIND = 'nct-match-journal';
@@ -146,7 +147,6 @@ export const newJournalId = (prefix: 'e' | 'r', now = Date.now()) => `${prefix}$
 
 export type ReadResult = { ok: true; doc: JournalDoc; problems: string[] } | { ok: false; why: string };
 
-const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_OK = (v: unknown): string => (typeof v === 'string' && v.length <= 40 && !Number.isNaN(Date.parse(v)) ? v : '');
 const validDate = (v: unknown): string => {
