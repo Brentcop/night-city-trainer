@@ -4,9 +4,10 @@ import { layoutMode, type BoardMode } from './layout';
 /**
  * Compact play layout: a narrow screen, or a short one (a phone in landscape). Short screens up to 1100px wide count
  * even without a touch pointer, because some browsers don't report one in landscape. board.css's compact media rules
- * use this query; the board itself decides with layoutMode() (layout.ts), the same test in script.
+ * use this query (COMPACT_QUERY):
+ *   (max-width: 720px), (max-height: 520px) and (max-width: 1100px), (max-height: 520px) and (pointer: coarse)
+ * the board itself decides with layoutMode() (layout.ts), the same test in script.
  */
-export const COMPACT_QUERY = '(max-width: 720px), (max-height: 520px) and (max-width: 1100px), (max-height: 520px) and (pointer: coarse)';
 
 export interface Viewport {
   mode: BoardMode;

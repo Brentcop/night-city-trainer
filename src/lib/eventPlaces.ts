@@ -38,5 +38,3 @@ export function placesCount(ev: PlacesEvent): boolean {
   return true;
 }
 
-/** The words for an event whose places do not count (custom: another format, or arranged by hand). */
-export const NOT_COUNTED_WORDS = 'another format, or pairings or seeds set by hand';

@@ -14,7 +14,7 @@ import { makeTierBot } from '../ai/tiers';
 import type { GameOptions } from '../engine/engine';
 import type { Agent, DeckList, GameState, PlayerId } from '../engine/types';
 import { stateHash } from '../lib/stateHash';
-import { CONCEDED_REASON, replayVersionProblem, sessionEnding, type SessionEnding } from '../lib/practiceVerdict';
+import { replayVersionProblem, sessionEnding, type SessionEnding } from '../lib/practiceVerdict';
 import type { GameReviewJob } from './gameReviewRun';
 import type { RecordReviewJob } from './recordReviewRun';
 import type { GameReviewRecord } from '../lib/gameReview';
@@ -89,12 +89,6 @@ export type ReviewRequest =
   | { kind: 'record'; job: RecordReviewJob }
   /** the win-chance line alone, for a stored review of an imported record */
   | { kind: 'recordChance'; job: RecordReviewJob; rec: GameReviewRecord };
-
-/** An agent whose first decision ends the game: you (seat 0) concede, the bot wins. */
-export const conceding: Agent = {
-  name: 'conceded',
-  decide: async (g) => g.endGame(1, CONCEDED_REASON),
-};
 
 /** An agent whose first decision ends the game the way the session ended it. */
 const ending = (e: SessionEnding): Agent => ({ name: 'ended', decide: async (g) => g.endGame(e.winner, e.reason) });

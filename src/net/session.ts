@@ -19,6 +19,7 @@ import { encode, parseGuestMessage, parseHostMessage, type DeckMsg, type GameRec
 import { browserRecorder, replayOf, type OnlineOutcome, type OnlineRecorder } from './record';
 import type { LinkState, Transport } from './transport';
 import { ViewGame, viewFor } from './view';
+import { localStorageOrNull } from '../lib/browserStorage';
 
 export const HOST_SAVE_KEY = 'nct.online.host.v1';
 export const GUEST_RESUME_KEY = 'nct.online.guest.v1';
@@ -39,11 +40,7 @@ export type Conn = 'idle' | 'connecting' | 'open' | 'lost';
 
 type KV = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 function localKV(): KV | null {
-  try {
-    return typeof localStorage !== 'undefined' ? localStorage : null;
-  } catch {
-    return null;
-  }
+  return localStorageOrNull();
 }
 
 /** A player name as it may be shown: plain text, one line, capped. */

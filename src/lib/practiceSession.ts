@@ -6,7 +6,7 @@ import type { Agent, Decision, DecisionKind, DeckList, GameState, PlayerId } fro
 import type { HeuristicAgent } from '../ai/heuristic';
 import type { CoachedGrade } from './coachedReplay';
 import { makeTierBot } from '../ai/tiers';
-import { HumanAgent } from '../ui/HumanAgent';
+import { HumanAgent } from './humanAgent';
 import { saveReplay, type PracticeReplay } from './practiceReplays';
 import { recordPractice, type PracticeGame } from './practiceLog';
 import { CONCEDED_REASON } from './practiceVerdict';

@@ -15,6 +15,7 @@
 // rows of that list), so a list's chance of naming any package with no effect stays at most 2.5%.
 // Plain data and pure; no engine, no bots: the coach worker and the Play page import it.
 
+import { isObj } from '../lib/guards';
 export const PACKAGE_EFFECTS_KIND = 'nct-package-effects';
 export const PACKAGE_EFFECTS_SCHEMA = 1;
 /** Where the measurement is published (fetched by the Play page with the coach on). */
@@ -71,7 +72,6 @@ export interface PackageEffectFile {
 /** What the coach knows of one seat's packages: null (no usable file: every package unmeasured), else this list's rows by package id. */
 export type SeatEffects = Record<string, PackageEffectRow> | null;
 
-const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const FP = /^[0-9a-f]{16}$/;
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const CARD = /^[a-z0-9_]+$/;

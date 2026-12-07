@@ -62,4 +62,3 @@ export function setHidden(files: readonly string[], hidden: boolean): boolean {
   return true;
 }
 
-export const isHidden = (file: string, hidden: ReadonlySet<string> = loadHidden()) => hidden.has(file);

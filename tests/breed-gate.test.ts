@@ -517,7 +517,7 @@ describe('the gate module stays light', () => {
 
   it('the Seasons page reads the bred decks’ words without the gate’s statistics (src/lib/bredDecks.ts stays light)', () => {
     const words = [...staticGraph([path.join(ROOT, 'src', 'lib', 'bredDecks.ts')])].map(rel).sort();
-    expect(words).toEqual(['src/lib/bredDecks.ts', 'src/lib/evidence.ts', 'src/lib/groupSequential.ts', 'src/lib/parentStrength.ts', 'src/lib/playedRecord.ts']);
+    expect(words).toEqual(['src/lib/bredDecks.ts', 'src/lib/evidence.ts', 'src/lib/groupSequential.ts', 'src/lib/normalQuantile.ts', 'src/lib/parentStrength.ts', 'src/lib/playedRecord.ts']);
     const page = [...staticGraph([path.join(ROOT, 'src', 'ui', 'pages', 'Seasons.tsx')])].map(rel);
     expect(page).toContain('src/lib/bredDecks.ts');
     expect(page.filter((f) => /^src\/lib\/(breedGate|deckSearch|deckPackages|changeLedger|changeLedgerRun|shortlist)\.ts$/.test(f))).toEqual([]);

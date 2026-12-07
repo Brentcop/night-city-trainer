@@ -34,15 +34,6 @@ export const MAX_PACKAGES_PER_CHANGE = 2;
 /** Defaults reproduce the breadth before depth existed: one change per candidate, one nominee. */
 export const DEPTH_DEFAULTS: Readonly<SearchDepth> = Object.freeze({ cardsPerChange: 1, packagesPerChange: 1, nominees: 1, combineFrom: 4 });
 
-export function depthProblems(d: SearchDepth): string[] {
-  const out: string[] = [];
-  if (!Number.isInteger(d.cardsPerChange) || d.cardsPerChange < 1 || d.cardsPerChange > MAX_CARDS_PER_CHANGE) out.push(`cards per change must be 1 to ${MAX_CARDS_PER_CHANGE} (got ${d.cardsPerChange})`);
-  if (!Number.isInteger(d.packagesPerChange) || d.packagesPerChange < 1 || d.packagesPerChange > MAX_PACKAGES_PER_CHANGE) out.push(`packages per change must be 1 to ${MAX_PACKAGES_PER_CHANGE} (got ${d.packagesPerChange})`);
-  if (!Number.isInteger(d.nominees) || d.nominees < 1) out.push(`nominees must be 1 or more (got ${d.nominees})`);
-  if (!Number.isInteger(d.combineFrom) || d.combineFrom < 2) out.push(`combine-from must be 2 or more (got ${d.combineFrom})`);
-  return out;
-}
-
 // ---------------------------------------------------------------- combining changes
 
 /** Order-free key of a list (Legends and main deck). */

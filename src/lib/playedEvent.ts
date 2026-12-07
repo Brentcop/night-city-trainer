@@ -49,9 +49,6 @@ export function matchKind(setup: Pick<EventSetup, 'seats'> | null | undefined, a
   return sa === 'you' || sb === 'you' ? 'you' : 'bots';
 }
 
-/** A played event: some entrant is run by a person. */
-export const isPlayedEvent = (ev: { setup?: unknown }) => isPlayedSetup(ev.setup);
-
 // ---------------------------------------------------------------- the setup form's seats
 
 /** The setup form's seats: an explicit seat per entrant row (by entrantKey), and the seat of every other row. */
@@ -365,8 +362,6 @@ export function personGames(ev: Pick<TourneyEvent, 'rounds' | 'bracket'>): numbe
 
 /** A match's results were recorded by hand. */
 export const byHand = (m: { games?: readonly { by?: string }[] }) => !!m.games?.some((g) => g.by === 'hand');
-/** A match you played on the board. */
-export const byYou = (m: { games?: readonly { by?: string }[] }) => !!m.games?.some((g) => g.by === 'you');
 
 // ---------------------------------------------------------------- the runner's saved runs
 

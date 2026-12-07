@@ -4,6 +4,7 @@
 // given moment (an answer to the decision actually waiting, a reveal after a commit…) is the session's check.
 import type { CardInst, Decision, DecisionKind, GameState, LogEntry, PlayerId, Zone } from '../engine/types';
 import { isStateHash } from '../lib/stateHash';
+import { isObj } from '../lib/guards';
 
 export const PROTOCOL_VERSION = 1;
 
@@ -129,7 +130,6 @@ export function tryRead<T>(f: () => T): { ok: true; value: T } | { ok: false; wh
     throw e;
   }
 }
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const obj = (v: unknown, what: string): Record<string, unknown> => (isObj(v) ? v : fail(`${what} is not an object`));
 function str(v: unknown, what: string, max: number, o: { empty?: boolean } = {}): string {
   if (typeof v !== 'string') return fail(`${what} is not text`);

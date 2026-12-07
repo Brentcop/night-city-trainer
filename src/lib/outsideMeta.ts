@@ -13,13 +13,13 @@
 // Pure and light: it imports no card data (the Legend cards are handed in), so the pages that show it stay small.
 import { nameKey } from './cardNameKey';
 import { cleanText } from './cleanText';
+import { isObj } from './guards';
 
 export const OUTSIDE_KIND = 'nct-outside-meta';
 export const OUTSIDE_SCHEMA = 1;
 /** The raw file the Python script writes (gitignored) and its kind. */
 export const RAW_KIND = 'nct-outside-meta-import';
 export const RAW_SCHEMA = 1;
-export const RAW_FILE = 'outside-meta-import.json';
 export const OUTSIDE_FILE = 'src/data/outsideMeta.json';
 export const OUTSIDE_SCRIPT = 'tools/import_outside_meta.py';
 
@@ -162,7 +162,6 @@ export function legendMatcher(legends: readonly LegendCard[]): (name: string) =>
 
 // ---------------------------------------------------------------- reading the raw file (untrusted)
 
-const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** A YYYY-MM-DD day that is a real date, or ''. A longer ISO stamp gives its day. */

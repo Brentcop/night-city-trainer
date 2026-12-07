@@ -11,6 +11,7 @@ import type { DeckList, PlayerId } from '../engine/types';
 import { cleanText } from './cleanText';
 import type { GameReviewRecord } from './gameReview';
 import { asReviewRecord } from './gameReviewStore';
+import { isObj } from './guards';
 
 export const IMPORTED_KEY = 'nct.importedGames.v1';
 export const IMPORTED_KIND = 'nct-imported-games';
@@ -48,7 +49,6 @@ export interface ImportedGame {
   review?: GameReviewRecord;
 }
 
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const ids = (v: unknown, max: number): string[] | null => {
   if (!Array.isArray(v) || v.length > max) return null;
   return v.every((x) => typeof x === 'string' && Object.prototype.hasOwnProperty.call(CARD_BY_ID, x)) ? (v as string[]) : null;

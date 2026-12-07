@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { EVIDENCE_IDS_KIND, EVIDENCE_INDEX_KIND, EVIDENCE_KIND, EVIDENCE_RUNS_KIND, EVIDENCE_SCHEMA, type DeckEvidence, type DeckRuns, type EvidenceIds, type EvidenceIndex } from '../lib/findings';
 import { isListId } from '../lib/evidenceView';
+import { isObj } from '../lib/guards';
 
 /**
  * - missing: no usable file (not there, the connection failed, or not an evidence file)
@@ -12,7 +13,6 @@ import { isListId } from '../lib/evidenceView';
  */
 export type Loaded<T> = { state: 'loading' } | { state: 'missing' } | { state: 'newer' } | { state: 'ready'; data: T };
 
-const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 
 /** What a fetched file holds: its `kind` must match, a newer `schema` is told apart, and the fields the page reads must be there. */
 function readAs<T>(j: unknown, kind: string, ok: (o: Record<string, unknown>) => boolean): Loaded<T> {

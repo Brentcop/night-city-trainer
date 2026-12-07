@@ -30,7 +30,6 @@ type HiddenZone = keyof typeof ZONE_CODE;
 
 /** The stand-in uid of the k-th hidden card of a zone of a seat (as numbered in the view). */
 export const hiddenUid = (viewSeat: PlayerId, zone: HiddenZone, k: number) => HIDDEN_BASE + viewSeat * 100_000 + ZONE_CODE[zone] * 10_000 + k;
-export const isHiddenUid = (uid: number) => uid >= HIDDEN_BASE;
 
 const blankDef = (id: string, type: CardDef['type'], name: string): CardDef => ({
   id,
@@ -284,31 +283,3 @@ export class ViewGame extends Game {
   }
 }
 
-/** An empty board for before the first view arrives. */
-export function emptyView(names: [string, string]): GameState {
-  const P = (id: PlayerId): PlayerState => ({ id, name: names[id], deck: [], hand: [], field: [], legends: [], eddies: [], trash: [], removed: [], fixer: [], gigs: [], sideboard: [] });
-  return {
-    rng: 0,
-    turn: 0,
-    active: 0,
-    first: 0,
-    phase: 'setup',
-    players: [P(0), P(1)],
-    cards: {},
-    gigs: {},
-    mods: [],
-    attack: null,
-    winner: null,
-    winReason: '',
-    overtime: false,
-    emptyFixerStreak: 0,
-    nextUid: 1,
-    nextModId: 1,
-    once: {},
-    counters: {},
-    turnEvents: [],
-    log: [],
-    stats: { attacks: [0, 0], gigsStolen: [0, 0], unitsDefeated: [0, 0], cardsPlayed: [0, 0], sold: [0, 0], calls: [0, 0] },
-    maxTurns: 60,
-  };
-}
