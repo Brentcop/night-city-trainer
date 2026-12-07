@@ -418,12 +418,10 @@ export function readPacket(v: unknown): { ok: true; value: Packet } | { ok: fals
 
 // ---------------------------------------------------------------- views: patches and hashes
 
-const isPlain = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-
 /** JSON with object keys sorted (the same value gives the same text whatever order its keys were made in). */
 export function canonJson(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(canonJson).join(',')}]`;
-  if (isPlain(v))
+  if (isObj(v))
     return `{${Object.keys(v)
       .filter((k) => v[k] !== undefined)
       .sort()
@@ -450,7 +448,7 @@ export function viewHash(v: unknown): string {
 export function diffView(a: unknown, b: unknown): Patch {
   const out: Patch = { s: [], r: [] };
   const walk = (x: unknown, y: unknown, path: string[]) => {
-    if (isPlain(x) && isPlain(y)) {
+    if (isObj(x) && isObj(y)) {
       for (const k of Object.keys(x)) if (!(k in y) || y[k] === undefined) out.r.push([...path, k]);
       for (const k of Object.keys(y)) {
         if (y[k] === undefined) continue;
@@ -475,17 +473,17 @@ export function applyPatch<T>(base: T, patch: Patch): T {
     }
     let o = root;
     for (const k of path.slice(0, -1)) {
-      if (!isPlain(o)) throw new Error('the patch does not fit this board');
-      if (!isPlain(o[k])) o[k] = {};
+      if (!isObj(o)) throw new Error('the patch does not fit this board');
+      if (!isObj(o[k])) o[k] = {};
       o = o[k];
     }
-    if (!isPlain(o)) throw new Error('the patch does not fit this board');
+    if (!isObj(o)) throw new Error('the patch does not fit this board');
     o[path[path.length - 1]!] = JSON.parse(JSON.stringify(value));
   }
   for (const path of patch.r) {
     let o = root;
-    for (const k of path.slice(0, -1)) o = isPlain(o) ? o[k] : undefined;
-    if (isPlain(o)) delete o[path[path.length - 1]!];
+    for (const k of path.slice(0, -1)) o = isObj(o) ? o[k] : undefined;
+    if (isObj(o)) delete o[path[path.length - 1]!];
   }
   return root as T;
 }

@@ -4,6 +4,7 @@
 // base64url) or as a file; nothing is uploaded anywhere, and a server could later store the same document unchanged.
 // Reading one back treats it as untrusted: every field is checked, every string cleaned and capped, unknown fields and
 // anything malformed dropped, and a newer schema refused with a plain message.
+import { isObj } from './guards';
 import type { LibraryDeck } from './library';
 import { scoredNow, type PracticeGame } from './practiceLog';
 import { CARD_ID, cleanText, NAME_MAX, PROFILE_SECTIONS, type ProfileDoc, type ProfileSection } from './profile';
@@ -184,7 +185,6 @@ export const sharedSections = (p: SharedProfile): ProfileSection[] => PROFILE_SE
 
 export type ParseResult = { ok: true; profile: SharedProfile } | { ok: false; why: string };
 
-const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const nat = (v: unknown, max = 1e6): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max ? v : null);
 const RESULTS: readonly Result[] = ['win', 'loss', 'draw'];
 const GRADES: readonly Grade[] = ['A', 'B', 'C', 'D'];

@@ -7,6 +7,7 @@ import { CORR_CHAT_KEEP, CORR_GAMES_KEY, CORR_KIND, CORR_SCHEMA, DAY_MS, type Ch
 import { parseHostSave } from './hostGame';
 import { readDecision, readDeck, readRecord, readViewState, tryRead } from './protocol';
 import { isInt, isNum, isStr } from '../lib/guards';
+import { localStorageOrNull } from '../lib/browserStorage';
 
 const HEX = (len: number) => (x: unknown): x is string => isStr(x) && x.length === len && /^[0-9a-f]+$/.test(x);
 const isLink = (x: unknown): x is ChainLink => {
@@ -242,12 +243,6 @@ export function kvCorrStore(kv: Pick<Storage, 'getItem' | 'setItem'> | null, key
 }
 
 export function browserCorrStore(): CorrStore {
-  let kv: Storage | null = null;
-  try {
-    kv = typeof localStorage !== 'undefined' ? localStorage : null;
-  } catch {
-    kv = null;
-  }
-  return kvCorrStore(kv);
+  return kvCorrStore(localStorageOrNull());
 }
 
