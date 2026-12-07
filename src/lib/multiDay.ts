@@ -16,6 +16,8 @@ import type { MultiDayMark, PracticeGame } from './practiceLog';
 import type { PracticeReplay } from './practiceReplays';
 import { parseSavedGame, replayOf, staleLine, versionProblem, type SavedGame } from './savedGames';
 import { isStateHash } from './stateHash';
+import { localStorageOrNull } from './browserStorage';
+import { isStr } from './guards';
 
 export const DAY_MS = 86_400_000;
 export const BOT_MD_KIND = 'nct-multiday-bot';
@@ -53,21 +55,6 @@ export function clampDays(n: number, range: { minDays: number; maxDays: number }
 
 /** The game's deadline has passed and you have not chosen to finish it anyway. */
 export const botExpired = (e: BotMultiDay, now: number) => !e.late && now > Date.parse(e.deadline);
-
-/** A new entry for a game that has reached its first decision. */
-export function newBotEntry(o: { save: SavedGame; days: number; created: number; now: number; wentFirst?: boolean }): BotMultiDay {
-  return {
-    kind: BOT_MD_KIND,
-    schema: 1,
-    id: o.save.replayId,
-    days: o.days,
-    created: new Date(o.created).toISOString(),
-    deadline: new Date(deadlineFrom(o.created, o.days)).toISOString(),
-    lastPlayed: new Date(o.now).toISOString(),
-    ...(o.wentFirst !== undefined ? { wentFirst: o.wentFirst } : {}),
-    save: o.save,
-  };
-}
 
 /** What the running game knows of its multi-day settings (src/ui/usePracticeGame.ts MultiDayRun). */
 export interface BotMultiDayRun {
@@ -131,7 +118,6 @@ export function timedOutRecords(e: BotMultiDay, now: number): { entry: PracticeG
 
 // ---------------------------------------------------------------- reading
 
-const isStr = (x: unknown): x is string => typeof x === 'string';
 
 /** A stored or imported bot game, or why it is not one. Never throws. */
 export function parseBotMultiDay(x: unknown): { ok: true; value: BotMultiDay } | { ok: false; why: string } {
@@ -319,11 +305,7 @@ export function parseOngoingFile(text: string, parseCorr?: (x: unknown) => Parse
 
 type KV = Pick<Storage, 'getItem' | 'setItem'>;
 function localKV(): KV | null {
-  try {
-    return typeof localStorage !== 'undefined' ? localStorage : null;
-  } catch {
-    return null;
-  }
+  return localStorageOrNull();
 }
 
 export function loadBotGames(kv: KV | null = localKV()): BotMultiDay[] {

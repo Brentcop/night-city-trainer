@@ -19,6 +19,8 @@ import { BOT_GAMES_KEY, CORR_GAMES_KEY, ongoingChanged } from '../lib/ongoingBad
 import type { EndWhy, HostSave } from './hostGame';
 import type { GameRecordMsg } from './protocol';
 import type { Side } from './packet';
+import { isObj } from '../lib/guards';
+import { localStorageOrNull } from '../lib/browserStorage';
 
 export const CORR_KIND = 'nct-corr-game';
 export const CORR_SCHEMA = 1;
@@ -183,7 +185,6 @@ export function spanText(ms: number): string {
 
 // ---------------------------------------------------------------- the list, read lightly
 
-const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const isPair = (x: unknown): x is [number, number] => Array.isArray(x) && x.length === 2 && x.every((n) => typeof n === 'number' && Number.isFinite(n));
 
 /**
@@ -207,11 +208,7 @@ export function lightCorrList(raw: string | null): CorrGame[] {
 }
 
 function localKV(): Pick<Storage, 'getItem' | 'setItem'> | null {
-  try {
-    return typeof localStorage !== 'undefined' ? localStorage : null;
-  } catch {
-    return null;
-  }
+  return localStorageOrNull();
 }
 
 /** The games against a person in this browser, read lightly (for the list). */

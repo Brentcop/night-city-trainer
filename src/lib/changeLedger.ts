@@ -23,6 +23,7 @@ import { fingerprintText, listFingerprint } from '../engine/deck';
 import type { DeckList } from '../engine/types';
 import { judgePooled, settleGamesFromSums, type AdoptionRule, type PairedInterval, type PairedScores } from './evidence';
 import { pairedGroup, splitPaired, type GroupSummary } from './pairedSplit';
+import { isObj } from './guards';
 
 export { POOL_RHO } from './evidence';
 
@@ -106,7 +107,6 @@ const BOT_NAMES: Readonly<Record<string, string | null>> = {
   random: 'random',
   'hard-v1': null,
 };
-export const LEDGER_BOTS: readonly string[] = [...new Set(Object.values(BOT_NAMES).filter((b): b is string => !!b))];
 
 /** The canonical bot name for the ledger, or why a bot cannot use it. */
 export function ledgerBot(name: string): { bot: string; problem?: undefined } | { bot?: undefined; problem: string } {
@@ -376,7 +376,6 @@ export const LEDGER_LIMITS = Object.freeze({ gamesPerBatch: 200_000, opps: 1_000
 const FP_RE = /^[0-9a-f]{16}$/;
 const BOT_RE = /^[a-z0-9-]{1,32}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const isStr = (x: unknown, max: number): x is string => typeof x === 'string' && x.length <= max;
 
 /** A stored batch back as a LedgerBatch, checked field by field (never throws: a problem in words instead). */

@@ -10,6 +10,7 @@
 // names them ("In the Deep bot's games, simulator version 9, …"): the report is played by the `deep` bot, not the Hard
 // bot the site's ratings use. The gate itself reads neither.
 import type { SynergyReport, SynergyRow } from '../analysis/synergies';
+import { isObj } from '../lib/guards';
 
 /** One package's measured lift on a list (or pooled over every list that holds it). Rates and bounds are 0–1. */
 export interface PackageLift {
@@ -128,7 +129,6 @@ export function seatLiftFromSlice(slice: LiftSlice | null | undefined, listId: s
   return stamp({ ...slice.pooled, ...(listId && has(slice.lists, listId) ? slice.lists[listId] : {}) }, src);
 }
 
-const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const rowsOk = (t: unknown) => isObj(t) && Object.values(t).every((r) => isObj(r) && (r.basis === 'list' || r.basis === 'pooled') && ['online', 'never', 'low95', 'high95'].every((k) => typeof r[k] === 'number'));
 
 /** What a fetched lift.json holds: the slice, or null when it is not one. */

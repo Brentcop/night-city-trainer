@@ -1,6 +1,7 @@
 // Play board preferences: the bot's pace (remembered in this browser) and panel states that last for the browser
 // session (the "All actions" list and the game log drawer). Storage is optional: blocked storage just means defaults.
 import { useCallback, useState } from 'react';
+import { localStorageOrNull } from '../../../lib/browserStorage';
 
 /** Bot pace after each of its actions, in ms. Normal is the default. */
 export const BOT_SPEEDS = [
@@ -24,13 +25,7 @@ export function normalizeBotSpeed(v: unknown): number {
 }
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
-const local = (): Store | null => {
-  try {
-    return typeof localStorage !== 'undefined' ? localStorage : null;
-  } catch {
-    return null;
-  }
-};
+const local: () => Store | null = localStorageOrNull;
 const session = (): Store | null => {
   try {
     return typeof sessionStorage !== 'undefined' ? sessionStorage : null;

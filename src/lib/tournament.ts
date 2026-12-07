@@ -750,5 +750,3 @@ export function resumePlay(
   return fn;
 }
 
-/** A standard event (counts for titles, top 8s, finishes and Swiss records): not flagged custom. */
-export const isStandardEvent = (ev: { custom?: boolean }) => !ev.custom;

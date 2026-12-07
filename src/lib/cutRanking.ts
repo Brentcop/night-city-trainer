@@ -397,11 +397,6 @@ export function cutReason(r: CutRow & { offered: boolean }, plainOffered?: boole
   return `${verdict} — ${parts.join('; ')}`;
 }
 
-/** Add credit in words: "deepens Low Gigs: assembly odds 61% → 78%". */
-export function addText(c: AddCredit): string {
-  return `${c.kind} ${c.pkgName}: assembly odds by turn ${ODDS_ROUND} ${pct(c.before)} → ${pct(c.after)}`;
-}
-
 /**
  * The rows a report shows: every card offered as a cut by either ranking, plus the package cards among the lowest
  * `max` plain scores (the ones the package view is most likely to move), lowest plain score first.

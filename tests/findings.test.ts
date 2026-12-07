@@ -331,7 +331,7 @@ describe('the model stays light', () => {
     const graph = [...staticGraph(MODEL)].map(rel).sort();
     expect(graph.filter((f) => /^(src\/(engine|ai|sim|analysis|data)\/|src\/lib\/kb\/|scripts\/|tools\/)/.test(f))).toEqual([]);
     // exactly these small, pure modules
-    expect(graph).toEqual(['src/lib/evidence.ts', 'src/lib/findingWords.ts', 'src/lib/findings.ts', 'src/lib/groupSequential.ts', 'src/lib/playedRecord.ts', 'src/lib/sellShare.ts', 'src/lib/stateHash.ts']);
+    expect(graph).toEqual(['src/lib/findingWords.ts', 'src/lib/findings.ts', 'src/lib/groupSequential.ts', 'src/lib/normalQuantile.ts', 'src/lib/playedRecord.ts', 'src/lib/sellShare.ts', 'src/lib/stateHash.ts']);
     const dynamic = MODEL.flatMap((f) => [...fs.readFileSync(f, 'utf8').matchAll(DYNAMIC)].map((m) => m[1]));
     expect(dynamic).toEqual([]);
     for (const f of MODEL) expect(fs.readFileSync(f, 'utf8')).not.toMatch(/from ['"]node:/);

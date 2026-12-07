@@ -18,6 +18,7 @@ import type { PracticeReplay } from './practiceReplays';
 import { isAnswerList } from './practiceVerdict';
 import { stateHash } from './stateHash';
 import { SIM_VERSION } from './tournament';
+import { isInt, isNum, isStr } from './guards';
 
 export const SAVED_GAME_KIND = 'nct-saved-game';
 export const SAVED_GAME_SCHEMA = 1;
@@ -192,9 +193,6 @@ export const MISMATCH_WHY = 'On this version of the app the saved moves no longe
 
 // ------------------------------------------------------------------ validation
 
-const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
-const isInt = (x: unknown): x is number => Number.isInteger(x);
-const isStr = (x: unknown): x is string => typeof x === 'string';
 const isStrArr = (x: unknown): x is string[] => Array.isArray(x) && x.every(isStr);
 
 function deckProblem(x: unknown): string | null {

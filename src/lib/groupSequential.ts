@@ -10,7 +10,7 @@
 //
 // With K = 4 equal looks and one-sided α = 0.025 the boundaries are 4.33, 2.96, 2.36, 2.01 (the published values);
 // a Bonferroni split of the same α would use 2.50 at every look.
-import { normalQuantile } from './evidence';
+import { normalQuantile } from './normalQuantile';
 
 const SQRT2PI = Math.sqrt(2 * Math.PI);
 const phi = (x: number) => Math.exp(-0.5 * x * x) / SQRT2PI;

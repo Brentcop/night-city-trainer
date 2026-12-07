@@ -75,6 +75,9 @@ import type { RemeasureFile } from '../src/lib/remeasure';
 import { currentListGate, selectEvents } from './event-pool';
 import { isConstructedEvent } from '../src/lib/playFormat';
 import { forEachGameOf, isRun, type RecordedEvent } from './lib-node';
+import { sigmoid } from '../src/lib/sigmoid';
+/** A local binding, so a hot loop calls it directly (through the import it was 30% slower under the test runner). */
+const σ = sigmoid;
 
 // ---------------------------------------------------------------- inputs
 
@@ -163,7 +166,6 @@ export function roundDeep<T>(x: T): T {
   if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, roundDeep(v)])) as T;
   return x;
 }
-const σ = (x: number) => 1 / (1 + Math.exp(-x));
 const logit = (p: number) => Math.log(p / (1 - p));
 const clamp01 = (p: number) => Math.min(1 - 1e-4, Math.max(1e-4, p));
 const byStr = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);

@@ -13,6 +13,7 @@
 //     so a run is taken in once, and clearing the ledger does not bring the saved runs back.
 //   - Size: at most LEDGER_MAX_RUNS runs and LEDGER_MAX_CHARS characters of JSON, oldest runs dropped first (see below).
 import { CURRENT_SIM_VERSION } from './playedRecord';
+import { isObj } from './guards';
 
 export const LEDGER_KEY = 'nct.yourTournaments.v1';
 export const LEDGER_KIND = 'nct-tournament-ledger';
@@ -64,7 +65,6 @@ export interface Ledger {
 
 export const emptyLedger = (): Ledger => ({ kind: LEDGER_KIND, schema: 1, runs: [], folded: [] });
 
-const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const str = (x: unknown, max: number): string | null => (typeof x === 'string' && x.length <= max ? x : null);
 const FP = /^[0-9a-z]{1,32}$/;
 
