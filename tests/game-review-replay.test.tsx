@@ -140,10 +140,11 @@ describe('the recorded position', () => {
     const e = await replayWith(wrong).catch((x: unknown) => x);
     expect(e).toBeInstanceOf(ReplayDiverged);
     expect((e as Error).message).toBe(DIFFERENT_END);
-    // the Game review itself: its replay hands its final position to the check
-    const ok = await runGameReview({ id: 'x', spec: { ...base, position: { hash: stateHash(st) } }, coach: [], rollouts: 1, confirm: 0, made: 'm' });
+    // the Game review itself: its replay hands its final position to the check (no Hard check or check to the end: the
+    // position check runs before either)
+    const ok = await runGameReview({ id: 'x', spec: { ...base, position: { hash: stateHash(st) } }, coach: [], rollouts: 1, confirm: 0, hard: 0, toEnd: 0, made: 'm' });
     expect(ok.turns).toBe(st.turn);
-    await expect(runGameReview({ id: 'x', spec: wrong, coach: [], rollouts: 1, confirm: 0, made: 'm' })).rejects.toThrow(DIFFERENT_END);
+    await expect(runGameReview({ id: 'x', spec: wrong, coach: [], rollouts: 1, confirm: 0, hard: 0, toEnd: 0, made: 'm' })).rejects.toThrow(DIFFERENT_END);
     // the check needs the final position: a caller that leaves it out is a bug, not a refusal
     const agents = practiceAgents(wrong);
     await Game.create(decks, agents, { seed: 42, first: 0, log: false }).run();
@@ -211,7 +212,8 @@ describe('an online game ended by the clock (REV-2)', () => {
       expect(st.winReason).toBe(timedOut === seat ? 'You ran out of time' : 'Riv ran out of time');
       expect(st.turn).toBe(turn);
     }
-    // the Game review rates nothing after the clock ran out, and grades the guest's seat as "you"
+    // the Game review rates nothing after the clock ran out, and grades the guest's seat as "you". Run with the production
+    // confirmation, Hard check and check to the end (only the screen is cut to 1 world): the suite's one whole review
     const rec = await runGameReview({
       id: 'g',
       spec: { decks, seed: 42, first: 0, botLevel: 'pvp', botSeed: 0, choices: b.choices, pvp: { rival: 'Host', seat: 1, rivalChoices: a.choices, timedOut }, expect: (1 - timedOut) as PlayerId },

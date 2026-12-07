@@ -140,13 +140,15 @@ describe("the bot's answers in the practice replay", () => {
     expect(otherVersionText(SIM_VERSION, { pvp: false })).toBe(
       `This game was played against an older bot (version ${SIM_VERSION} of the bots and rules engine; this is version ${SIM_VERSION + 1}). The bot's moves were kept with the game, so it replays to the same position, and every move is rated with the current bots.`,
     );
-    const rec = await runGameReview({ id: r.id, spec: practiceSpec(r), coach: [], rollouts: 1, confirm: 0, made: 'm' });
+    // no Hard check or check to the end: this is about which bots rate the game (tests/game-review-replay.test.tsx runs a review
+    // with every production check)
+    const rec = await runGameReview({ id: r.id, spec: practiceSpec(r), coach: [], rollouts: 1, confirm: 0, hard: 0, toEnd: 0, made: 'm' });
     expect(rec.simVersion).toBe(SIM_VERSION + 1);
     expect(rec.gameSimVersion).toBe(SIM_VERSION);
     expect(rec.turns).toBe(r.turns);
     expect(rec.moves.some((m) => m.p === 1)).toBe(true);
-    // measured as reviews are now (a test review plays 1 world and confirms on none: stored as the real ones are)
-    const asNow = { ...rec, rollouts: GAME_REVIEW_ROLLOUTS, confirm: GAME_REVIEW_CONFIRM };
+    // measured as reviews are now (a test review plays 1 world and confirms and checks on none: stored as the real ones are)
+    const asNow = { ...rec, rollouts: GAME_REVIEW_ROLLOUTS, confirm: GAME_REVIEW_CONFIRM, hard: GAME_REVIEW_HARD, toEnd: GAME_REVIEW_TO_END };
     expect(measuredAsNow(asNow)).toBe(true);
     // kept, read back and shown with the note
     saveGameReview(asNow);
@@ -320,7 +322,7 @@ describe('online records (both seats scripted already)', () => {
       };
       expect(replayVersionProblem(r)).toBeNull();
       expect(otherVersionText(SIM_VERSION, { pvp: true })).toMatch(/^This game was recorded with an older version of the rules engine/);
-      const rec = await runGameReview({ id: r.id, spec: practiceSpec(r), coach: [], rollouts: 1, confirm: 0, made: 'm' });
+      const rec = await runGameReview({ id: r.id, spec: practiceSpec(r), coach: [], rollouts: 1, confirm: 0, hard: 0, toEnd: 0, made: 'm' });
       expect(rec.me).toBe(seat);
       expect(rec.gameSimVersion).toBe(SIM_VERSION);
       // ended off the board (no position recorded): can't be checked on another version

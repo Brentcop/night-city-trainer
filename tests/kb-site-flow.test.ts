@@ -11,7 +11,7 @@ import { buildIndex, search, type SearchResult } from '../src/lib/kb/search';
 import { lateShardsFor, parseShard, shardFileName, siteManifest, SITE_GROUPS } from '../src/lib/kb/site';
 import { SiteSearch } from '../src/lib/kb/siteSearch';
 import type { KbQuestionFile } from '../src/lib/kb/eval';
-import { buildFromSources } from '../scripts/kb-sources';
+import { publicBuild } from './kbBuild';
 import { sitePartFiles } from '../tools/kb-site';
 
 const ROOT = path.resolve(__dirname, '..');
@@ -25,7 +25,7 @@ describe('the page flow over the question set', () => {
   it('gives every question exactly what the search over every group gives, and needs the stand-in statistics to', { timeout: 180_000 }, async () => {
     const qs = (JSON.parse(fs.readFileSync(path.join(ROOT, 'data/kb/questions.json'), 'utf8')) as KbQuestionFile).questions;
     expect(qs.length).toBeGreaterThan(300);
-    const files = sitePartFiles((await buildFromSources(ROOT, { raw: false })).records);
+    const files = sitePartFiles((await publicBuild()).records);
     const manifest = siteManifest(files, (f) => `assets/${shardFileName(f)}`);
     const served = new Map(manifest.parts.map((p) => [p.url, files.find((f) => f.name === p.name)!.json]));
     const fetchText = (url: string) => Promise.resolve(served.get(url)!);
