@@ -665,5 +665,6 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
   'import-showdown-week-dec-3-30-royce-v-river-rry.txt': importedPlaceholder('4b9fb01ea244dc45', ['river_ward_detective_on_the_hunt', 'royce_psycho_on_the_edge', 'v_streetkid']),
   'import-showdown-week-dec-3-31-smasher-river-viktor-ryy.txt': importedPlaceholder('90c3ee46a5f4559a', ['adam_smasher_ender_of_legends', 'river_ward_detective_on_the_hunt', 'viktor_vektor_sit_down_and_relax']),
   'import-showdown-week-dec-3-32-smasher-reyes-river-ryy.txt': importedPlaceholder('2f8784d9f81f2481', ['adam_smasher_ender_of_legends', 'muamar_reyes_el_capitan', 'river_ward_detective_on_the_hunt']),
+  'import-video-dec-6-smasher-reyes-river-ryy.txt': importedPlaceholder('f10717f773448d5b', ['adam_smasher_ender_of_legends', 'muamar_reyes_el_capitan', 'river_ward_detective_on_the_hunt']),
   // new imported decks are added above this line (scripts/import-links.ts)
 };
