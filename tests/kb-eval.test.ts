@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { evaluateScope, readQuestions, renderMarkdown, reportJson } from '../scripts/kb-eval';
-import { buildFromSources } from '../scripts/kb-sources';
+import { publicBuild } from './kbBuild';
 import { finishRecord } from '../src/lib/kb/build/record';
 import {
   availability,
@@ -268,7 +268,7 @@ describe('the question set', () => {
   });
 
   it('expects only records that exist: public records in a pack built from the real sources, files for docs and code', async () => {
-    const { records } = await buildFromSources(ROOT, { raw: false });
+    const { records } = await publicBuild();
     const ids = new Set(records.map((r) => r.id));
     const missing: string[] = [];
     for (const x of qs)

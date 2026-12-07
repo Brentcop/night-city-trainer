@@ -41,6 +41,7 @@ import {
 } from '../src/lib/kb/site';
 import { SITE_RESULTS, SiteSearch } from '../src/lib/kb/siteSearch';
 import { archivedEventFiles, buildFromSources, deckFiles, rawPresent } from '../scripts/kb-sources';
+import { publicBuild } from './kbBuild';
 import { EVAL_SPEC, evaluateScope } from '../scripts/kb-eval';
 import type { KbQuestion } from '../src/lib/kb/eval';
 import type { KbRecord } from '../src/lib/kb/types';
@@ -49,7 +50,8 @@ import { isKbFile, isSearchChunk, KB_FILE_CAP_KB, KB_FIRST_SEARCH_BUDGET_KB, kbP
 
 const ROOT = path.resolve(__dirname, '..');
 
-const built = await buildFromSources(ROOT, { raw: false });
+// shared with the other kb test files (tests/kbBuild.ts); 'builds the same bytes twice' below builds a second one itself
+const built = await publicBuild();
 const files = sitePartFiles(built.records);
 const byName = new Map(files.map((f) => [f.name, f]));
 /** the records of every part of the named groups, read back as the page reads them */

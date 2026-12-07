@@ -3,16 +3,14 @@
 // game's verbs; `porter` is the published Porter (1980) algorithm after the irregular forms, checked against the worked
 // examples of the paper. Short words, numbers and rule numbers are left alone; exact names are never stemmed; on the
 // real public records no two different records' names come to meet.
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { finishRecord } from '../src/lib/kb/build/record';
 import { parseTuning } from '../src/lib/kb/eval';
 import { buildIndex, lookup, PHRASE_KINDS, search, SEARCH_TUNING } from '../src/lib/kb/search';
 import { IRREGULAR, porterStem, stem, STEM_MODES, tokenize, type StemMode } from '../src/lib/kb/text';
 import { kindOfId, type KbRecord } from '../src/lib/kb/types';
-import { buildFromSources } from '../scripts/kb-sources';
+import { publicBuild } from './kbBuild';
 
-const ROOT = path.resolve(__dirname, '..');
 const FOLDING: readonly StemMode[] = ['light', 'porter'];
 const forms = (mode: StemMode, ws: string) => ws.split(' ').map((w) => stem(w, mode));
 
@@ -162,7 +160,7 @@ describe('the stem mode belongs to the index', () => {
 
 describe('on the real public records', () => {
   it('no two records with different names come to meet, and mode s searches exactly as the default index', async () => {
-    const { records } = await buildFromSources(ROOT, { raw: false });
+    const { records } = await publicBuild();
     const pub = records.filter((r) => r.scope === 'public');
     // the title of each record a question may name (PHRASE_KINDS; doc and code titles are headings and paths) as the
     // keyword ranker sees it: two different records whose titles meet in a mode must already have met under s. (Paths

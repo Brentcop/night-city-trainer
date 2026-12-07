@@ -26,6 +26,7 @@ import { wordCount } from '../src/lib/kb/text';
 import { buildIndex, cuedKinds, lookup, search, STATS_FREE_KINDS } from '../src/lib/kb/search';
 import { recordHash } from '../src/lib/kb/types';
 import { buildFromSources, loadArchived, loadCompetitive, RAW_FILES } from '../scripts/kb-sources';
+import { publicBuild } from './kbBuild';
 import { FAQ_MATRIX } from './faq/matrix';
 
 const ROOT = path.resolve(__dirname, '..');
@@ -449,7 +450,8 @@ describe('assembling the pack', () => {
 });
 
 describe('the real public sources', async () => {
-  const a = await buildFromSources(ROOT, { raw: false });
+  // two builds: the shared one (tests/kbBuild.ts, made by whichever test file needed it first) and one of this file's own
+  const a = await publicBuild();
   const b = await buildFromSources(ROOT, { raw: false });
   const ids = new Set(a.records.map((x) => x.id));
   const count = (k: string) => a.records.filter((x) => x.kind === k).length;
