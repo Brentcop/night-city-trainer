@@ -430,6 +430,13 @@ export function ProfileView({ d, lib, actions, data }: { d: LibraryDeck; lib: re
                 </a>
               </IfPage>
             )}
+            {d.deck.sideboard.length > 0 && (
+              <IfPage path="sideboard">
+                <a className="btn" href={`#/sideboard?d=${enc}`}>
+                  🔁 Sideboard guide
+                </a>
+              </IfPage>
+            )}
             <a className="btn" href={`#/decks?d=${enc}`}>
               ✎ Edit / Export
             </a>
