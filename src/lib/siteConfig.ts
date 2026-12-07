@@ -37,7 +37,7 @@ export const SITE_CONFIG_FILE = 'site-config.json';
 
 // ---------------------------------------------------------------- features
 
-export const FEATURES = ['coach', 'gameReview', 'savedGames', 'profile', 'profileSharing', 'deckLab', 'tournamentRunner', 'playedTournaments', 'yourTournamentStats', 'watchMatches', 'tunedDecks', 'cardArtToggle', 'multiplayer', 'multiDayGames', 'chat', 'search', 'forecast', 'outsideMeta', 'luck', 'forPeople', 'sealedEvents', 'teamEvents', 'matchJournal'] as const;
+export const FEATURES = ['coach', 'gameReview', 'savedGames', 'profile', 'profileSharing', 'deckLab', 'tournamentRunner', 'playedTournaments', 'yourTournamentStats', 'watchMatches', 'tunedDecks', 'cardArtToggle', 'multiplayer', 'multiDayGames', 'chat', 'search', 'forecast', 'outsideMeta', 'metaOverlay', 'luck', 'forPeople', 'sealedEvents', 'teamEvents', 'matchJournal'] as const;
 export type FeatureName = (typeof FEATURES)[number];
 export const FEATURE_INFO: Record<FeatureName, { label: string; help: string; default: boolean }> = {
   coach: { label: 'Coach', help: 'The coach in Play: suggested moves, warnings and the move grades.', default: true },
@@ -84,6 +84,11 @@ export const FEATURE_INFO: Record<FeatureName, { label: string; help: string; de
   outsideMeta: {
     label: 'Figures from other sites',
     help: 'cyberpunk-tcg-sim.online’s season and tournament figures beside ours: Power ratings → The outside picture, a deck page’s “What other sites say”, and the Credits line. A scheduled job (GitHub Actions, .github/workflows/outside-meta.yml) refreshes them from that site’s public report pages; unticking this hides them and makes the job stop reading that site at its next run. choom.gg’s own tier stays. On by default.',
+    default: true,
+  },
+  metaOverlay: {
+    label: 'Played, won and rated (by colour pill)',
+    help: 'A section on Power ratings that lays what people play and what won beside our ratings, by colour pill: each cyberpunk-tcg-sim.online report’s share of its field (only while “Figures from other sites” is on), the library’s Night City Showdown winning lists, choom.gg’s hand tiers, and our power rating of the library’s lists of each pill (median and best, with its 90% range). Every figure names its source and day; display only, read by nothing that computes (docs/META_OVERLAY.md). On by default.',
     default: true,
   },
   luck: {
