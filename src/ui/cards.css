@@ -557,3 +557,54 @@
 .modal-backdrop.card-mention-backdrop {
   z-index: 2700;
 }
+
+/* the card search's filters (CardFilterBar.tsx): two rows of controls, then the count and Clear */
+.card-filters {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.card-filters-text {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.card-filters-count {
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .card-filters .seg button {
+    min-height: 38px;
+    padding-inline: 10px;
+  }
+}
+
+/* the deck editor's card search as images (CardBrowser.tsx): each card fills its cell, the box fixed at 63:88 so the
+   grid does not move while images load */
+.cb-grid {
+  list-style: none;
+  margin: 6px 0;
+  padding: 2px 4px 2px 2px;
+  display: grid;
+  gap: 12px 10px;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  max-height: 680px;
+  overflow-y: auto;
+}
+.cb-cell {
+  --tcg-w: 100%;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.cb-cell.in-deck .tcg-inner {
+  box-shadow: 0 0 0 2px var(--accent), 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.cb-cell-foot {
+  gap: 4px;
+}
+@media (max-width: 640px) {
+  .cb-grid {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    max-height: 70vh;
+  }
+}
