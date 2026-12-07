@@ -53,6 +53,16 @@ export function placeZoom(card: Box, size: { w: number; h: number }, vp: { w: nu
   return { left, top };
 }
 
+/**
+ * What a card shows: its image only when art is on, its address is known and it has not failed; the text frame
+ * whenever there is no image and until the image has loaded, so the card's box never changes and a failed image
+ * leaves the frame.
+ */
+export function cardFace(o: { artOn: boolean; url?: string; broken: boolean; loaded: boolean }): { image: boolean; frame: boolean } {
+  const image = o.artOn && !!o.url && !o.broken;
+  return { image, frame: !image || !o.loaded };
+}
+
 export function TcgCard({ def, size = 'md', power, spent, selected, targetable, dim, badges, count, onClick, noZoom, title, ariaLabel, noPower }: TcgCardProps) {
   const { url, onError } = useArt(def.id);
   const [broken, setBroken] = useState(false);
@@ -66,7 +76,8 @@ export function TcgCard({ def, size = 'md', power, spent, selected, targetable, 
   // the hovered card's box: the preview renders at the document body, so no transformed, clipped or stacked parent
   // (a hand fan, a spent card's rotation, the hand bar above the field) can hide or turn it
   const [zoomAt, setZoomAt] = useState<Box | null>(null);
-  const showArt = artEnabled() && url && !broken;
+  const face = cardFace({ artOn: artEnabled(), url, broken, loaded });
+  const showArt = face.image;
   const pw = power ?? def.power;
   const boosted = power !== undefined && power !== null && def.power !== null && power !== def.power;
   const canZoom = !noZoom && size !== 'xl';
@@ -99,7 +110,7 @@ export function TcgCard({ def, size = 'md', power, spent, selected, targetable, 
       onKeyDown={(e) => onClick && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onClick())}
     >
       <div className="tcg-inner">
-        {(!showArt || !loaded) && <TextFrame def={def} size={size} />}
+        {face.frame && <TextFrame def={def} size={size} />}
         {showArt && (
           <img
             ref={imgRef}

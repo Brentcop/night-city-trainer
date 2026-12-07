@@ -57,6 +57,8 @@
 //     most 100 together), and every trio's ids Legend cards of src/data/cards.json or kept as text and listed unmatched
 //   - src/content/deckObjectives/noteSynergies.ts (the slim table of the deck notes' synergies the bots read) is what
 //     the notes say, byte for byte; `npx tsx scripts/note-synergies.ts` rewrites it
+//   - public/data/sideboard.json (the Sideboard guide's data) is the rebuild from the optimizer reports' matchup runs and
+//     src/data/analysis.json, byte for byte; `npx tsx scripts/build-sideboard.ts` rewrites it
 //   - data/series/run-N.json (rating runs, docs/SERIES.md), when the folder exists: each file's id is "run-N" and unique,
 //     its kind and schema, simVersion, bot and manifest (deck ids are the fingerprints of the stored lists, as for
 //     events), a setup that is a bots-only match list with no byes or bracket, readable games; a stored list that is not
@@ -93,6 +95,7 @@ import { changeBase, entryKey, gameId, parseBatchLine } from '../src/lib/changeL
 import { evidenceCheck } from './build-evidence';
 import { noteSynergiesCheck } from './note-synergies';
 import { sliceProblems } from './build-telemetry-slices';
+import { sideboardCheck } from './build-sideboard';
 import { ANALYSIS_FILE, buildImpactData, CARD_IMPACT_FILE, DECK_IMPACT_FILE, IMPACT_DATA_FILE } from './breed-data';
 import { outsideMetaProblems } from '../src/lib/outsideMeta';
 import { contentsProblems } from '../src/lib/sealedPools';
@@ -178,6 +181,8 @@ export interface CheckInput {
   evidence?: { failures: string[]; passed: string[] } | null;
   /** the slim table of the notes' synergies against the notes (noteSynergiesCheck in scripts/note-synergies.ts; absent: not checked) */
   noteSynergies?: { failures: string[]; passed: string[] } | null;
+  /** public/data/sideboard.json against its rebuild (sideboardCheck in scripts/build-sideboard.ts; absent: not checked) */
+  sideboard?: { failures: string[]; passed: string[] } | null;
   /** what is wrong with the sealed pack contents (contentsProblems; absent: not checked) */
   sealedContents?: string[] | null;
   /** src/data/outsideMeta.json, parsed (null or absent when the file does not exist: not checked) */
@@ -741,6 +746,11 @@ export function checkData(input: CheckInput): CheckResult {
     failures.push(...input.noteSynergies.failures);
     passed.push(...input.noteSynergies.passed);
   }
+  // ---- the Sideboard guide's data is the rebuild from the optimizer reports
+  if (input.sideboard) {
+    failures.push(...input.sideboard.failures);
+    passed.push(...input.sideboard.passed);
+  }
   // ---- what sealed packs and kits hold
   if (input.sealedContents) {
     failures.push(...input.sealedContents.map((p) => `src/content/sealed/packContents.ts: ${p}`));
@@ -816,6 +826,7 @@ export function loadCheckInput(root = '.'): CheckInput {
       : null,
     evidence: evidenceCheck(root),
     noteSynergies: noteSynergiesCheck(root),
+    sideboard: sideboardCheck(root),
     sealedContents: contentsProblems(),
     outsideMeta: read('src/data/outsideMeta.json'),
     deckFiles: LIBRARY_DIRS.flatMap((d) => {

@@ -18,6 +18,8 @@ import { FOR_PEOPLE_LABEL, FOR_PEOPLE_WORDS, forPeople, forPeopleShort } from '.
 
 // worked out from the ratings while the page is open (feature `luck`); loaded on demand, with the forecast engine
 const BestDeckLine = lazy(() => import('../components/luck/BestDeckLine'));
+// what is played and what won, by colour pill, beside our ratings (feature `metaOverlay`, docs/META_OVERLAY.md); on demand
+const MetaOverlaySection = lazy(() => import('../components/MetaOverlay'));
 
 const R = RATINGS;
 const pct = (x: number | null | undefined) => (typeof x === 'number' && Number.isFinite(x) ? `${(x * 100).toFixed(1)}%` : '—');
@@ -41,6 +43,7 @@ export function RatingsPage() {
   const luckOn = useFeature('luck');
   // beside the bot figure, never in its place: what it would read in people's games (an estimate; src/lib/forPeople.ts)
   const peopleOn = useFeature('forPeople');
+  const overlayOn = useFeature('metaOverlay');
   if (!R.decks.length)
     return (
       <div className="grid">
@@ -160,6 +163,11 @@ export function RatingsPage() {
         </table>
       </div>
       <YourDecks />
+      {overlayOn && (
+        <Suspense fallback={null}>
+          <MetaOverlaySection />
+        </Suspense>
+      )}
       <OutsidePictureSection lib={BUILTIN} />
     </div>
   );

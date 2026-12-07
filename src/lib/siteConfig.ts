@@ -37,7 +37,7 @@ export const SITE_CONFIG_FILE = 'site-config.json';
 
 // ---------------------------------------------------------------- features
 
-export const FEATURES = ['coach', 'gameReview', 'savedGames', 'profile', 'profileSharing', 'deckLab', 'tournamentRunner', 'playedTournaments', 'yourTournamentStats', 'watchMatches', 'tunedDecks', 'cardArtToggle', 'multiplayer', 'multiDayGames', 'chat', 'search', 'forecast', 'outsideMeta', 'luck', 'forPeople', 'sealedEvents', 'teamEvents'] as const;
+export const FEATURES = ['coach', 'gameReview', 'savedGames', 'profile', 'profileSharing', 'deckLab', 'tournamentRunner', 'playedTournaments', 'yourTournamentStats', 'watchMatches', 'tunedDecks', 'cardArtToggle', 'multiplayer', 'multiDayGames', 'chat', 'search', 'forecast', 'outsideMeta', 'metaOverlay', 'luck', 'forPeople', 'sealedEvents', 'teamEvents', 'sideboardGuide', 'matchJournal'] as const;
 export type FeatureName = (typeof FEATURES)[number];
 export const FEATURE_INFO: Record<FeatureName, { label: string; help: string; default: boolean }> = {
   coach: { label: 'Coach', help: 'The coach in Play: suggested moves, warnings and the move grades.', default: true },
@@ -86,6 +86,11 @@ export const FEATURE_INFO: Record<FeatureName, { label: string; help: string; de
     help: 'cyberpunk-tcg-sim.online’s season and tournament figures beside ours: Power ratings → The outside picture, a deck page’s “What other sites say”, and the Credits line. A scheduled job (GitHub Actions, .github/workflows/outside-meta.yml) refreshes them from that site’s public report pages; unticking this hides them and makes the job stop reading that site at its next run. choom.gg’s own tier stays. On by default.',
     default: true,
   },
+  metaOverlay: {
+    label: 'Played, won and rated (by colour pill)',
+    help: 'A section on Power ratings that lays what people play and what won beside our ratings, by colour pill: each cyberpunk-tcg-sim.online report’s share of its field (only while “Figures from other sites” is on), the library’s Night City Showdown winning lists, choom.gg’s hand tiers, and our power rating of the library’s lists of each pill (median and best, with its 90% range). Every figure names its source and day; display only, read by nothing that computes (docs/META_OVERLAY.md). On by default.',
+    default: true,
+  },
   luck: {
     label: 'How much is luck',
     help: 'The luck panels: on a deck’s page how often the stronger deck loses and its finishes against chance, on a recorded event how surprising its results were, and a line on Power ratings. Worked out in the visitor’s browser from the recorded events and the power ratings. On by default.',
@@ -104,6 +109,16 @@ export const FEATURE_INFO: Record<FeatureName, { label: string; help: string; de
   teamEvents: {
     label: 'Team events (Chooms)',
     help: 'In the tournament runner, Chooms and Chooms sealed: teams of three bots, three best-of-one games a match, with the captains picking who plays whom. Off, the two choices are gone and a link to one says so; team events already recorded can still be looked at. On by default.',
+    default: true,
+  },
+  sideboardGuide: {
+    label: 'Sideboard guide',
+    help: 'The Sideboard guide page (Tournaments → Sideboard guide, #/sideboard): for a deck with a sideboard and an opponent (a library deck, or the one to three Legends seen), which sideboard cards to bring in and why, from the matchup runs’ held-out games where they exist and as a labelled estimate where they do not. Bot games only. On by default.',
+    default: true,
+  },
+  matchJournal: {
+    label: 'Match journal',
+    help: 'The Match journal page (Tournaments → Match journal, #/journal): a visitor logs the matches they play at in-person events (their deck, the opponent’s Legends and cards seen, each game’s result, who went first and the final Gigs) and sees their record by opponent colour pill and Legend. Kept in the visitor’s browser only, with export and import. On by default.',
     default: true,
   },
 };
@@ -166,7 +181,7 @@ export const NAV_CATALOG: readonly { id: SectionId; label: string; icon: string;
   { id: 'home', label: 'Home', icon: '⌂', pages: ['home'], extra: [], subnav: false },
   { id: 'decks', label: 'Decks', icon: '▤', pages: ['decks', 'tuned', 'lab', 'evidence'], extra: ['deck'], subnav: true },
   { id: 'play', label: 'Play', icon: '▶', pages: ['play'], extra: [], subnav: false },
-  { id: 'tournaments', label: 'Tournaments', icon: '🏆', pages: ['tournaments', 'run', 'ratings', 'forecast', 'seasons', 'meta', 'arena'], extra: [], subnav: true },
+  { id: 'tournaments', label: 'Tournaments', icon: '🏆', pages: ['tournaments', 'run', 'ratings', 'forecast', 'sideboard', 'seasons', 'meta', 'arena', 'journal'], extra: [], subnav: true },
   { id: 'learn', label: 'Learn', icon: '♟', pages: ['tutorial', 'guides', 'cards', 'glossary', 'insights', 'credits', 'search'], extra: [], subnav: true },
   { id: 'profile', label: 'Profile', icon: '◉', pages: ['profile'], extra: ['u'], subnav: false },
 ];
@@ -184,6 +199,8 @@ export const PAGE_LABEL: Readonly<Record<string, string>> = {
   run: 'Run a tournament',
   ratings: 'Power ratings',
   forecast: 'Regionals forecast',
+  sideboard: 'Sideboard guide',
+  journal: 'Match journal',
   seasons: 'Breeding seasons',
   meta: 'choom.gg meta',
   arena: 'Matchup Lab',
@@ -205,6 +222,8 @@ export const PAGE_FEATURES: Readonly<Record<string, readonly FeatureName[]>> = {
   tuned: ['tunedDecks'],
   search: ['search'],
   forecast: ['forecast'],
+  sideboard: ['sideboardGuide'],
+  journal: ['matchJournal'],
   profile: ['profile'],
   u: ['profile', 'profileSharing'],
 };
