@@ -5,7 +5,8 @@ import type { CardDef, Color, DeckList } from '../../engine/types';
 import { ROLES } from '../../ai/knowledge';
 import { costLabel } from './CardView';
 import { TcgCard } from './TcgCard';
-import { CurveAndTypes } from './DeckCurve';
+import { CostCurve, CurveAndTypes } from './DeckCurve';
+import { TypeLegend } from './TypeSplit';
 import { CardNameButton, CardThumb, useCardDialog } from './DeckCards';
 
 const COLORS: Color[] = ['Red', 'Blue', 'Green', 'Yellow'];
@@ -25,9 +26,6 @@ export function DeckEditor({ deck, setDeck }: { deck: DeckList; setDeck: (d: Dec
     setDeck({ ...deck, [where]: list });
   };
   const byType = (t: CardDef['type']) => [...mainCounts.entries()].filter(([id]) => CARD_BY_ID[id].type === t).sort((a, b) => (CARD_BY_ID[a[0]].cost ?? 0) - (CARD_BY_ID[b[0]].cost ?? 0));
-  const curve: number[] = Array(10).fill(0);
-  for (const id of deck.main) curve[Math.min(9, CARD_BY_ID[id].cost ?? 0)]++;
-  const maxC = Math.max(1, ...curve);
   const sellable = deck.main.filter((id) => CARD_BY_ID[id].sellable).length;
   const units = deck.main.filter((id) => CARD_BY_ID[id].type === 'Unit').length;
 
@@ -112,15 +110,8 @@ export function DeckEditor({ deck, setDeck }: { deck: DeckList; setDeck: (d: Dec
         <div className="zone-label" style={{ marginTop: 10 }}>
           Cost curve
         </div>
-        <div className="row" style={{ alignItems: 'flex-end', height: 90, gap: 4 }}>
-          {curve.map((n, c) => (
-            <div key={c} style={{ textAlign: 'center', fontSize: 11 }}>
-              <div style={{ height: (70 * n) / maxC, width: 22, background: 'var(--accent)', borderRadius: 3 }} title={`${n} cards`} />
-              {c}
-              {c === 9 ? '+' : ''}
-            </div>
-          ))}
-        </div>
+        <CostCurve ids={deck.main.filter((id) => CARD_BY_ID[id])} />
+        <TypeLegend className="dp-type-legend" />
         <div className="zone-label" style={{ marginTop: 10 }}>
           Roles
         </div>
