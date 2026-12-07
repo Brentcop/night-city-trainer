@@ -81,6 +81,7 @@ const DeckProfilePage = lazy(() => import('./ui/pages/DeckProfile').then((m) => 
 const TournamentsPage = lazy(() => import('./ui/pages/Tournaments').then((m) => ({ default: m.TournamentsPage })));
 const RatingsPage = lazy(() => import('./ui/pages/Ratings').then((m) => ({ default: m.RatingsPage })));
 const ForecastPage = lazy(() => import('./ui/pages/Forecast').then((m) => ({ default: m.ForecastPage })));
+const JournalPage = lazy(() => import('./ui/pages/Journal').then((m) => ({ default: m.JournalPage })));
 const TournamentRunnerPage = lazy(() => import('./ui/pages/TournamentRunner').then((m) => ({ default: m.TournamentRunnerPage })));
 const TunedDecksPage = lazy(() => import('./ui/pages/TunedDecks').then((m) => ({ default: m.TunedDecksPage })));
 const DeckLabPage = lazy(() => import('./ui/pages/DeckLab').then((m) => ({ default: m.DeckLabPage })));
@@ -103,6 +104,7 @@ const ROUTES: { path: string; label: string; el: (q: URLSearchParams, sub: strin
   { path: 'run', label: 'Run a tournament', el: (q) => <TournamentRunnerPage q={q} /> },
   { path: 'ratings', label: 'Power ratings', el: () => <RatingsPage /> },
   { path: 'forecast', label: 'Regionals forecast', el: () => <ForecastPage /> },
+  { path: 'journal', label: 'Match journal', el: (_q, sub) => <JournalPage sub={sub} /> },
   { path: 'seasons', label: 'Breeding seasons', el: () => <SeasonsPage /> },
   { path: 'meta', label: 'choom.gg meta', el: () => <MetaPage /> },
   { path: 'arena', label: 'Matchup Lab', el: (q) => <ArenaPage q={q} /> },
@@ -119,8 +121,8 @@ const ROUTES: { path: string; label: string; el: (q: URLSearchParams, sub: strin
   { path: 'admin', label: 'Site config', el: () => <AdminPage /> },
 ];
 
-/** Routes whose pages take a sub-path (`#/profile/history`, `#/u/<payload>`, `#/play/join/<invite>`, `#/tutorial/<lesson>`, `#/evidence/<list>`); every other route matches its path exactly. */
-const NESTED = new Set(['profile', 'u', 'play', 'tutorial', 'evidence']);
+/** Routes whose pages take a sub-path (`#/profile/history`, `#/u/<payload>`, `#/play/join/<invite>`, `#/tutorial/<lesson>`, `#/evidence/<list>`, `#/journal/<event>`); every other route matches its path exactly. */
+const NESTED = new Set(['profile', 'u', 'play', 'tutorial', 'evidence', 'journal']);
 
 /** The top tabs and their pages are in the site config (visibleNav in src/lib/siteConfig.ts). */
 
