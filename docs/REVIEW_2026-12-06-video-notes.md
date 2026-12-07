@@ -31,7 +31,7 @@ The ideas came from judgement notes we keep locally. They are opinions, not evid
 | 7 | In overtime, getting one die ahead decides the game | The engine and the evaluation | **Already modelled**; nothing to change |
 | 8 | The top colour pills form a triangle or cycle (deck choice) | `public/data/h2h.json` by pill | **Our games disagree** on the BBG pairings; no scoring change (as briefed) |
 
-**Recommendation for the owner (yes or no): change nothing in the bots, the coach, the Game review or the deck scoring.** Keep `equipSolo` as an off-by-default switch beside `sellHoldCut` and `fastTricks` (yes), or delete it (no). No coach tip or review note was added, because no idea passed a test.
+**Recommendation for the owner (yes or no): change nothing in the bots, the coach, the Game review or the deck scoring.** Keep `equipSolo` as an off-by-default switch beside `sellHoldCut` and `fastTricks` (yes), or delete it (no). **The owner's decision (2026-12-06): keep it, off.** No coach tip or review note was added, because no idea passed a test.
 
 ## 1. BBG and a removal Program in the opening hand
 
