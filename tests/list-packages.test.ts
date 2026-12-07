@@ -17,13 +17,15 @@ import { loadLibrary } from '../scripts/lib-node';
 const LIB = loadLibrary();
 const noted = LIB.find((d) => NOTE_SYNERGIES[listFingerprint(d.deck)])!;
 const plain = LIB.find((d) => !NOTE_SYNERGIES[listFingerprint(d.deck)] && synergiesIn(d.deck).some((x) => x.builtAround))!;
+// a card the noted list does not hold, so swapping it in makes another list (the first card of each can be the same card)
+const other = plain.deck.main.find((id) => !noted.deck.main.includes(id))!;
 
 describe('the rules, in order', () => {
   it('the note in hand, then the slim table by fingerprint, then the lineage, then built around', () => {
     const fp = listFingerprint(noted.deck);
     expect(listPackages(noted.deck)).toEqual({ ids: NOTE_SYNERGIES[fp], source: 'note', from: fp });
     expect(listPackages(noted.deck, { note: ['arasaka', 'not-a-package'] })).toEqual({ ids: ['arasaka'], source: 'note' });
-    const tuned = { ...noted.deck, main: [...noted.deck.main.slice(1), plain.deck.main[0]!] };
+    const tuned = { ...noted.deck, main: [...noted.deck.main.slice(1), other] };
     expect(listPackages(tuned).source).toBe('built-around');
     expect(listPackages(tuned, { lineage: ['0000000000000000', fp] })).toEqual({ ids: NOTE_SYNERGIES[fp], source: 'parent-note', from: fp });
     const around = listPackages(plain.deck);
@@ -52,7 +54,7 @@ describe('every layer gives today’s library lists the answer it gave before', 
 describe('a list derived from a noted one', () => {
   it("the Deck Lab's default keep for a tuned deck is the packages of the list it was tuned from", () => {
     const fp = listFingerprint(noted.deck);
-    const tuned = { ...noted.deck, main: [...noted.deck.main.slice(1), plain.deck.main[0]!] };
+    const tuned = { ...noted.deck, main: [...noted.deck.main.slice(1), other] };
     expect(labDefaultKeep(tuned).from).toBe('built-around');
     expect(labDefaultKeep(tuned, undefined, [fp])).toEqual({ keep: [...NOTE_SYNERGIES[fp]!], from: 'objective' });
   });
