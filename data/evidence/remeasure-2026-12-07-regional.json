@@ -1,0 +1,105 @@
+{
+ "kind": "nct-remeasure",
+ "schema": 1,
+ "note": "Re-measurements on the regional field (src/lib/tuningField.ts regionalField, --field regional), 2026-12-07: the deck review's best change to the recommended deck, Hard, fresh seeds 8,500,000 and up. The rule was written before the games.",
+ "measurements": [
+  {
+   "id": "cc2-carnage-maxtac-hard-regional",
+   "deck": "import-collectors-campus-friendly-2-smasher-v-saburo-rrg.txt",
+   "label": "-1 Carnage at the Colosseum → +1 MaxTac AV",
+   "baseListId": "c3305790a4c49adf",
+   "candListId": "a617983b8c1b4ab7",
+   "cuts": [
+    "carnage_at_the_colosseum"
+   ],
+   "adds": [
+    "maxtac_av"
+   ],
+   "bot": "hard",
+   "simVersion": 13,
+   "games": 4480,
+   "mean": 0.004018,
+   "se": 0.004553,
+   "sd": 0.304732,
+   "byOpp": [
+    {
+     "opp": "Ladder: Jackie / Alt / Hanako (BBG)",
+     "oppListId": "e7b0b38e8ab5b225",
+     "games": 640,
+     "mean": 0.014063,
+     "se": 0.011998
+    },
+    {
+     "opp": "Discord 5k #7: Smasher / River / Viktor (RYY)",
+     "oppListId": "95e79a39a67668bb",
+     "games": 640,
+     "mean": -0.010937,
+     "se": 0.013535
+    },
+    {
+     "opp": "Collectors Campus Friendly #2: Smasher / V / Saburo (RRG)",
+     "oppListId": "c3305790a4c49adf",
+     "games": 640,
+     "mean": 0.007813,
+     "se": 0.011593
+    },
+    {
+     "opp": "Showdown week Dec 3 #29: V / Jackie / Padre (RGG)",
+     "oppListId": "6b61876bfbb38f7c",
+     "games": 640,
+     "mean": -0.001562,
+     "se": 0.012011
+    },
+    {
+     "opp": "Ladder: V / Smasher / Padre (RRG)",
+     "oppListId": "f375b2d8199f4566",
+     "games": 640,
+     "mean": 0.009375,
+     "se": 0.011903
+    },
+    {
+     "opp": "Showdown week Dec 3 #32: Smasher / Reyes / River (RYY)",
+     "oppListId": "2f8784d9f81f2481",
+     "games": 640,
+     "mean": -0.001562,
+     "se": 0.010946
+    },
+    {
+     "opp": "Ladder S1 #9: River / Reyes / Rogue (YYY)",
+     "oppListId": "d4c58ffe5fbbc984",
+     "games": 640,
+     "mean": 0.010938,
+     "se": 0.012205
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 2240,
+     "mean": -0.005804,
+     "se": 0.006202
+    },
+    {
+     "first": 1,
+     "games": 2240,
+     "mean": 0.013839,
+     "se": 0.006662
+    }
+   ],
+   "opponents": [
+    "e7b0b38e8ab5b225",
+    "95e79a39a67668bb",
+    "c3305790a4c49adf",
+    "6b61876bfbb38f7c",
+    "f375b2d8199f4566",
+    "2f8784d9f81f2481",
+    "d4c58ffe5fbbc984"
+   ],
+   "field": "regional",
+   "seed": 8500000,
+   "date": "2026-12-07",
+   "script": "scripts/remeasure.ts",
+   "record": "docs/REVIEW_2026-12-07-decks.md 3.2: the same change on the regional field, fresh seeds"
+  }
+ ]
+}
