@@ -83,7 +83,7 @@ describe('impact.json', () => {
     // a list the rating series has not traced yet has no entry either, and does not count here: one the weekly job or the
     // owner has just added, even when a tournament has already rated it (events 31 to 50 rated 37 such lists on 2026-12-04,
     // before the series played them). The series' runs of this simulator that carry their card impact are what the
-    // table is built from (CLAUDE.md "The card table"), so their lists must be in it.
+    // table is built from (docs/systems/rating-series.md "The card table"), so their lists must be in it.
     const bySeries = new Set(readRuns().filter((r) => (r as { impact?: unknown }).impact && r.simVersion === SIM_VERSION).flatMap((r) => Object.values(r.decks as Record<string, { legends: string[]; main: string[] }>).map((d) => listFingerprint(d))));
     expect(missing.filter((d) => bySeries.has(listFingerprint(d.deck))).length).toBeLessThan(lib.length / 10);
     for (const r of decks) if (r.id) expect(entries.find((e) => e.id === r.id)?.deck).toBe(r.deck);

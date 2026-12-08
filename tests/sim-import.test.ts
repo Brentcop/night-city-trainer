@@ -26,7 +26,7 @@ import { loadLibrary } from '../scripts/lib-node';
 import { inventReplay, NAMES } from './simFixture';
 import { steady } from './steadyLibrary';
 
-// A library deck added later must never change these tests (CLAUDE.md, tests/steadyLibrary.ts): the invented games play
+// A library deck added later must never change these tests (docs/systems/deck-import.md, tests/steadyLibrary.ts): the invented games play
 // decks named by file, and the converter's guess of a rival's deck is filled from the steady library, not the whole one.
 const lib = loadLibrary();
 const decks = steady(lib).map((x) => x.deck);

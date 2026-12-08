@@ -1,0 +1,12 @@
+# Checks before committing: the detail, moved from CLAUDE.md on 2026-12-07
+
+## Before committing
+
+- **Before committing:** `npm run typecheck && npx vitest run`. After adding a deck note that names `synergies`, or changing a note's `synergies` or `listId`, run `npx tsx scripts/note-synergies.ts` and commit the regenerated `src/content/deckObjectives/noteSynergies.ts` (`npm run check:data` and `tests/note-synergies.test.ts` fail until it matches). The default test timeout is 15 s (`test.testTimeout` in `vite.config.ts`; why is under History). The build fails when a worker bundle passes its size budget (`tools/size-budget.ts`, the `workerBudget` plugin in `vite.config.ts`); raise a budget only on purpose. `typecheck` is `tsc -b` over the solution `tsconfig.json`, which lists `tsconfig.app.json` (`src/`, DOM), `tsconfig.worker.json` (`src/sim/*.worker.ts`, WebWorker), `tsconfig.node.json` (`scripts/`, `tools/`, no DOM) and `tsconfig.test.json` (`tests/`), all extending `tsconfig.base.json` (strict, `noUnusedLocals`/`Parameters`); then `tools/check-index-access.ts` checks `src/lib` and `src/analysis` with `noUncheckedIndexedAccess`. A bare `npx tsc --noEmit` checks nothing now. `npm run lint` (react-hooks rules only) and `npm run test:cov` are optional; run `npm run check:data` after changing recorded data. There is no formatter check; `npm run lint` (react-hooks rules) and `npm run typecheck` are the checks. Node 22.12+ (`engines`; `.nvmrc` is `22`). `tests/unused-exports.test.ts` fails on an export that no file imports and its own file never uses: delete it, or list it in the test's `KEEP` with the reason. Small helpers have one home each (since 2026-12-07): `src/lib/guards.ts` (`isObj`, `isNum`, `isInt`, `isStr`), `src/lib/browserStorage.ts` (`localStorageOrNull`), `src/lib/sigmoid.ts`, `src/lib/normalQuantile.ts` and `src/net/base64url.ts` (`profileShare.ts`'s base64url and the import-free `forPeople.ts`'s σ are their own on purpose; `tests/shared-helpers.test.ts` pins the shared ones); the human seat's agent is `src/lib/humanAgent.ts`.
+
+## History
+
+Dated history moved out of the text above on 2026-12-07, as it was written.
+
+- The default test timeout is 15 s (`test.testTimeout` in `vite.config.ts`, since 2026-11-15): the seeded-game tests take about 2 s alone but sat at 4 to 5 s in a full run with every core busy, and one more test that spawns the forge tipped one over the old 5 s.
+- Prettier was dropped (2026-11-18): there is no formatter check; `npm run lint` (react-hooks rules) and `npm run typecheck` are the checks.

@@ -1,7 +1,7 @@
 // Every code identifier the contributor notes name must exist in the code (docs/REVIEW_2026-11-24.md §7 and §10 A.2:
 // ten claims in the notes and the roadmap had drifted from the code, among them functions that never existed).
 //
-// Checked: each backticked span of CLAUDE.md, and of the lines of docs/ROADMAP2.md that say an item is done ("Done" or
+// Checked: each backticked span of CLAUDE.md and of docs/systems/*.md (the text moved out of CLAUDE.md on 2026-12-07), and of the lines of docs/ROADMAP2.md that say an item is done ("Done" or
 // "built"), that is one code identifier: camelCase, PascalCase or CONSTANT_CASE, optionally followed by `()`. Skipped:
 // paths, flags, dotted names (JSON keys, `Game.clone()`), numbers, quoted strings, plain words, snake_case and anything
 // with spaces or punctuation. An identifier passes when it appears as a whole word in a source file under src/, scripts/,
@@ -20,7 +20,7 @@ const SELF = path.resolve(__filename);
 
 /** Names the documents may use that are not identifiers in the code, each with why. */
 const ALLOWED: Readonly<Record<string, string>> = {
-  noUnusedLocals: 'a TypeScript compiler option, set in tsconfig.base.json (CLAUDE.md "Before committing")',
+  noUnusedLocals: 'a TypeScript compiler option, set in tsconfig.base.json (docs/systems/tooling.md, "Before committing")',
 };
 
 /** camelCase (a lower-case start and an upper-case letter later), PascalCase or CONSTANT_CASE (capitals with an underscore). */
@@ -91,6 +91,13 @@ describe('identifiers named in the documents exist in the code', () => {
 
   it('CLAUDE.md', () => {
     expect(missing(read('CLAUDE.md'), words)).toEqual([]);
+  });
+
+  it('docs/systems/*.md', () => {
+    const dir = path.join(ROOT, 'docs', 'systems');
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith('.md')).sort();
+    expect(files.length).toBeGreaterThan(0);
+    for (const f of files) expect(missing(read(`docs/systems/${f}`), words), f).toEqual([]);
   });
 
   it("docs/ROADMAP2.md's done lines", () => {
