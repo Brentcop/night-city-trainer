@@ -23,6 +23,7 @@ import { buildCodeHeader, buildDocPassages, buildGuides, headerComment } from '.
 import { finishRecord } from '../src/lib/kb/build/record';
 import { buildRulings } from '../src/lib/kb/build/rulings';
 import { wordCount } from '../src/lib/kb/text';
+import { readDecisionReport } from '../scripts/decision-report';
 import { buildIndex, cuedKinds, lookup, search, STATS_FREE_KINDS } from '../src/lib/kb/search';
 import { recordHash } from '../src/lib/kb/types';
 import { buildFromSources, loadArchived, loadCompetitive, RAW_FILES } from '../scripts/kb-sources';
@@ -527,7 +528,7 @@ describe('the real public sources', async () => {
   });
 
   it('builds the evidence cells from the measured reports (step 2.4): one per card or package on a library list, and pooled', () => {
-    const dec = JSON.parse(fs.readFileSync(path.join(ROOT, 'reports/decisions-latest.json'), 'utf8')) as { decks: { listId: string; cards: { id: string }[] }[]; manifest: { simVersion: number; bot: { level: string } } };
+    const dec = readDecisionReport(ROOT)!;
     const syn = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/synergies.json'), 'utf8')) as { decks: { listId: string; synergies: { id: string }[] }[]; pooled: { id: string }[] };
     const libLists = new Set(a.records.filter((x) => x.kind === 'deck').map((x) => x.stamps!.listId));
     const cells = a.records.filter((x) => x.kind === 'cardstat' || x.kind === 'pkgstat');
@@ -584,7 +585,7 @@ describe('the real public sources', async () => {
     }
     const one = a.records.find((x) => x.id === `cardstat:meta-bbg-cunningham-econ/jacked_in_voodoo_boy`);
     if (one) expect(one.fields).toMatchObject({ card: 'jacked_in_voodoo_boy', file: 'meta-bbg-cunningham-econ.txt', association: true });
-    expect(dec.manifest.simVersion).toBe(cells[0]!.stamps!.simVersion);
+    expect(dec.manifest!.simVersion).toBe(cells[0]!.stamps!.simVersion);
   });
 
   it('the evidence cells join a search only when it asks for statistics, and are always found by id and as neighbours', () => {
@@ -616,8 +617,8 @@ describe('the real public sources', async () => {
     expect(ids.has('guide:tournament-plan#intro')).toBe(false);
   });
 
-  // its own evaluation reports (reports/kb-eval-*) are about itself; the decision report (reports/decisions-latest.json, the
-  // full report since 2026-11-24, when the site's copy was cut into slices) is a source like any other
+  // its own evaluation reports (reports/kb-eval-*) are about itself; the decision report (its index public/data/decisions.json
+  // and its parts, the whole report since 2026-12-07) is a source like any other
   it('indexes nothing about itself (rule M12): not its plan, not its own code headers, but still the CLAUDE.md bullet', () => {
     for (const x of a.records) expect(x.source.file).not.toMatch(/^docs\/RAG_PLAN\.md$|^src\/lib\/kb\/|^scripts\/kb(-[a-z]+)?\.ts$|^data\/kb\/|^reports\/kb-/);
     expect(ids.has('doc:CLAUDE.md#knowledge-pack-kb')).toBe(true);

@@ -7,6 +7,7 @@ import { cardSellShare, MIN_SELL_USES, SELLS_SHARE, sellBasis, sellShareOf, sell
 import { cardUse } from '../src/lib/cardFacts';
 import { CARD_BY_ID } from '../src/engine/cards';
 import type { DecisionReport } from '../src/analysis/decisions';
+import { DECISION_REPORT_FILE, readDecisionReport } from '../scripts/decision-report';
 
 const mode = (m: string, uses: number) => ({ mode: m, all: { uses } });
 
@@ -51,8 +52,8 @@ describe('sellShareOf', () => {
   });
 });
 
-const DEC_FILE = 'reports/decisions-latest.json';
-const DEC = fs.existsSync(DEC_FILE) ? (JSON.parse(fs.readFileSync(DEC_FILE, 'utf8')) as DecisionReport) : null;
+const DEC_FILE = DECISION_REPORT_FILE;
+const DEC: DecisionReport | null = readDecisionReport();
 
 describe('on the recorded decision report', () => {
   it.skipIf(!DEC)('the Quick Programs the review names are sold at or above the line, pooled', () => {

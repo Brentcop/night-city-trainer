@@ -1,3 +1,11 @@
 * text=auto eol=lf
 *.webp binary
 *.png binary
+# Generated data (docs/GENERATED_DATA.md): GitHub folds these in a pull request's diff and leaves them out of its language count
+public/data/** linguist-generated=true
+public/tournaments/** linguist-generated=true
+src/data/*.json linguist-generated=true
+src/data/analysis/** linguist-generated=true
+data/series/** linguist-generated=true
+data/ledger/** linguist-generated=true
+reports/*-latest.json linguist-generated=true

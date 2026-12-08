@@ -41,7 +41,7 @@
 //   - src/data/impact.json (the coach's and the Deck Lab's card table) is the rebuild of the lists of the pair the season
 //     breeder reads (scripts/breed-data.ts buildImpactData); `npx tsx scripts/build-impact.ts` rebuilds it
 //   - the telemetry slices the site loads (public/data/decisions.json and decisions/, public/data/sells.json,
-//     src/data/analysis/) are cut from reports/decisions-latest.json and src/data/analysis.json (src/lib/telemetrySlices.ts);
+//     src/data/analysis/) are cut from the decision report (stored as its own index and parts) and src/data/analysis.json (src/lib/telemetrySlices.ts);
 //     `npx tsx scripts/build-telemetry-slices.ts` rebuilds them
 //   - data/ledger/*.jsonl (the change ledger, src/lib/changeLedger.ts), when the folder exists: every line is a readable
 //     batch whose change starts from the file's list, no entry holds the same game twice (a game that came back with

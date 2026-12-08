@@ -11,7 +11,8 @@
 //                                   breeder reads: scripts/build-impact.ts; and its rankings, src/data/review.json for the meta field,
 //                                   else reports/review-<field>-latest.json). The tables the coach and the builders read come from
 //                                   --field all --bot hard since 2026-11-24 (REVIEW_2026-11-24 B.2).
-//        [--decisions]              also record every decision (docs/DECISION_TELEMETRY.md) -> reports/decisions-latest.{json,md}
+//        [--decisions]              also record every decision (docs/DECISION_TELEMETRY.md) -> reports/decisions-latest.md and
+//                                   the site's slices public/data/decisions{.json,/} (the whole report as one file with --deck or --out)
 //                                   and, for a whole field, public/data/decisions.json (the Card stats page's Decisions view)
 //        [--decision-samples N]     with --decisions: dump the raw records of the first N games -> reports/decisions-samples-latest.json
 //        [--synergies]              also observe the synergy packages (docs/SYNERGIES.md) -> reports/synergies-latest.{json,md}
@@ -383,7 +384,9 @@ async function main() {
           seconds,
         };
         const report = synergyReport(synergyAgg, { manifest, measurements });
-        write(out.synergiesJson!, JSON.stringify(report, null, 1));
+        // the whole reports are written compact since 2026-12-07 (a third smaller; the .md beside each is the copy to read;
+        // docs/GENERATED_DATA.md)
+        write(out.synergiesJson!, JSON.stringify(report));
         write(out.synergiesMd!, synergyMarkdown(report));
         // the site copy: compact, rates to 4 decimals (the page shows whole percents)
         if (out.synergiesSite) {
@@ -420,21 +423,23 @@ async function main() {
         console.log(`Adjusted card impact: ${adj.map((d) => `${d.deck} rho ${d.rhoOldAdj.toFixed(2)}`).join(', ')}. Saved ${out.impactAdjustedMd}`);
       }
       write(out.analysisMd!, md);
-      write(out.analysisJson!, JSON.stringify({ manifest, decks: reps }, null, 1));
+      write(out.analysisJson!, JSON.stringify({ manifest, decks: reps })); // compact since 2026-12-07, as the synergy report
+      let decisionsMade: import('../src/analysis/decisions').DecisionReport | undefined;
       if (V.decisions) {
         const { decisionMarkdown, decisionReport } = await import('../src/analysis/decisions');
         const g = Math.max(1, size.games);
         const measurements = { games: size.games, recordsPerGame: size.records / g, rawBytesPerGame: size.rawBytes / g, aggregateBytesPerGame: size.aggregateBytes / g, mergedBytes: JSON.stringify(decisionAgg).length, seconds };
         const report = decisionReport(decisionAgg, { manifest, measurements });
         const dmd = decisionMarkdown(report);
-        write(out.decisionsJson!, JSON.stringify(report, null, 1));
+        decisionsMade = report;
+        if (out.decisionsJson) write(out.decisionsJson, JSON.stringify(report, null, 1));
         write(out.decisionsMd!, dmd);
-        // the site's copy is cut into slices (public/data/decisions.json and decisions/, sells.json) below, from the full report
+        // a whole-field run stores the report as the site's slices (public/data/decisions.json and decisions/, sells.json), below
         if (out.decisionSamples) write(out.decisionSamples, JSON.stringify({ telemetrySchema: DECISION_TELEMETRY_SCHEMA, manifest, games: sampleGames }, null, 1));
         console.log(
           `Decision telemetry: ${size.records} records over ${size.games} games (${measurements.recordsPerGame.toFixed(0)}/game); ` +
             `${(measurements.rawBytesPerGame / 1024).toFixed(1)} KB raw vs ${(measurements.aggregateBytesPerGame / 1024).toFixed(1)} KB aggregated per game; ` +
-            `merged aggregate ${(measurements.mergedBytes / 1024).toFixed(1)} KB. Saved ${[out.decisionsMd, out.decisionsSite, out.decisionSamples].filter(Boolean).join(', ')}`,
+            `merged aggregate ${(measurements.mergedBytes / 1024).toFixed(1)} KB. Saved ${[out.decisionsJson, out.decisionsMd, out.decisionsSite, out.decisionSamples].filter(Boolean).join(', ')}`,
         );
       }
       if (!focus) {
@@ -475,10 +480,10 @@ async function main() {
         for (const l of impactDataWords(imp.tables, imp.data)) console.log(l);
       }
       if (!focus && !V.out) {
-        // the slices of the reports the site loads, cut from reports/decisions-latest.json and src/data/analysis.json
-        // (src/lib/telemetrySlices.ts; scripts/build-telemetry-slices.ts rebuilds them, check:data compares them)
+        // the slices of the reports the site loads, cut from this run's decision report (else the stored one) and
+        // src/data/analysis.json (src/lib/telemetrySlices.ts; scripts/build-telemetry-slices.ts rebuilds them, check:data compares them)
         const { writeTelemetrySlices } = await import('./build-telemetry-slices');
-        const sl = writeTelemetrySlices('.');
+        const sl = writeTelemetrySlices('.', decisionsMade ? { decisions: decisionsMade } : {});
         console.log(`Telemetry slices: ${sl.files} files (${sl.written} written, ${sl.removed} removed)`);
       }
       console.log(md.split(NL).slice(0, 60).join(NL));

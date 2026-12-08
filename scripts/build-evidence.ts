@@ -12,7 +12,7 @@
 //   --matchup-check    write nothing: print the leave-one-event-out check of the matchup interval
 //
 // Reads tracked files only: src/data/ratings.json, public/data/h2h.json, src/data/analysis.json, public/data/synergies.json,
-// reports/decisions-latest.json (the full decision report: each card's sells, src/lib/sellShare.ts),
+// the decision report (public/data/decisions.json and its parts, scripts/decision-report.ts: each card's sells, src/lib/sellShare.ts),
 // the recorded events (public/tournaments) and the rating runs (data/series, docs/SERIES.md), the forge reports (reports/forge/*.json), the re-measurements
 // (data/evidence/*.json), the change ledger, the library (data/decks) and its older lists (data/decks/custom/history).
 // A derived-data builder like scripts/build-h2h.ts: it overwrites its own output, and an unchanged rebuild leaves every
@@ -23,6 +23,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { bool, cli, EVENTS_DIR, isRun, loadLibrary, readEvents, readPooled, readRuns, SERIES_DIR, str, writeIfChanged } from './lib-node';
 import { readLedgerDir } from './ledger-store';
+import { DECISION_REPORT_FILE, readDecisionReport } from './decision-report';
 import { buildEvidence, eventMatches, matchupCheck, pairSpread, PAIRED_METHODS, type AdjustedFile, type BuiltEvidence, type EvidenceInputs, type ForgeReport } from './evidence-build';
 import { currentListGate, selectEvents } from './event-pool';
 import { parseDeck } from '../src/engine/deck';
@@ -110,13 +111,13 @@ export function loadEvidenceInputs(root = '.', o: { ledgerDir?: string; adjusted
     h2h: readJson(at(o.h2h ?? 'public/data/h2h.json')) as EvidenceInputs['h2h'],
     analysis: readJson(at('src/data/analysis.json')) as EvidenceInputs['analysis'],
     synergies: readJson(at('public/data/synergies.json')) as EvidenceInputs['synergies'],
-    decisions: readJson(at('reports/decisions-latest.json')) as EvidenceInputs['decisions'],
+    decisions: readDecisionReport(root),
     catalogueVersion: CATALOGUE_VERSION,
     ledger: ledger.files.map((f) => ({ file: f.file, batches: f.batches.map((b) => b.batch) })),
     forge,
     remeasure,
     adjusted,
-    paths: { ratings: 'src/data/ratings.json', h2h: shown(root, o.h2h ?? 'public/data/h2h.json'), analysis: 'src/data/analysis.json', synergies: 'public/data/synergies.json', decisions: 'reports/decisions-latest.json', events: shown(root, o.eventsDir ?? EVENTS_DIR), ledgerDir: shown(root, ledgerDir), ...(seriesDir ? { series: shown(root, seriesDir) } : {}) },
+    paths: { ratings: 'src/data/ratings.json', h2h: shown(root, o.h2h ?? 'public/data/h2h.json'), analysis: 'src/data/analysis.json', synergies: 'public/data/synergies.json', decisions: DECISION_REPORT_FILE, events: shown(root, o.eventsDir ?? EVENTS_DIR), ledgerDir: shown(root, ledgerDir), ...(seriesDir ? { series: shown(root, seriesDir) } : {}) },
     simVersion: CURRENT_SIM_VERSION,
   };
   return { inputs, problems };

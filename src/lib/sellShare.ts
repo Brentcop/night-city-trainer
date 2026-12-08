@@ -1,5 +1,5 @@
 // What the bots sell (docs/REVIEW_2026-11-24.md B1 and §10 A.12): per card, the share of the times a copy left the hand
-// that were sells, from the decision telemetry (src/analysis/decisions.ts's report, reports/decisions-latest.json; the site reads public/data/sells.json, src/lib/telemetrySlices.ts). No bot
+// that were sells, from the decision telemetry (src/analysis/decisions.ts's report, stored as public/data/decisions.json and its parts; the site reads public/data/sells.json, src/lib/telemetrySlices.ts). No bot
 // keeps Eddies ready for the rival's turn, so Quick Programs are sold in most of their uses at every tier: a low card
 // impact for such a card says what the bot does with it, not what the card is worth. A share at or above SELLS_SHARE
 // reads "the bot sells this".
