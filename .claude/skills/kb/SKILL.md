@@ -11,7 +11,7 @@ Plan, method and status: `docs/RAG_PLAN.md`.
 
 ## When to use it
 
-- Before opening a large doc (`CLAUDE.md`, anything in `docs/`) or a data file to answer a question.
+- Before opening a large doc (anything in `docs/`, including the detail `CLAUDE.md` points to in `docs/systems/`) or a data file to answer a question.
 - To find where something is implemented: code file headers are records.
 - To check a card's text, its rulings, the packages it belongs to, or the decks that play it.
 - To read a rule or an official ruling on this machine (local-only records, see the rules below).

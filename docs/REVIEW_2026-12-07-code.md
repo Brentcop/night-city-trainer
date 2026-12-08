@@ -152,6 +152,8 @@ The slowest files on 2026-12-07 (seconds, then on 2026-12-01):
 
 **Fix (the owner's call).** Keep `CLAUDE.md` as a short index, under about 15 kB: the stack, the hard rules (determinism, `SIM_VERSION`, privacy, the sites no agent opens, serverless), the commands before committing, and one line per system naming its doc and its entry files. Move each long bullet, as it is, into the doc it already cites (or a new `docs/systems/<name>.md`), and its history into that doc's own dated section. The kb already indexes `docs/`, so `npm run kb -- search` finds the detail. Do it in one quiet window (no other agent open), since every open PR edits this file.
 
+**Done 2026-12-07.** `CLAUDE.md` is a 14 kB index (stack, hard rules, one line per system). Every bullet moved, as written, into one of 36 files in `docs/systems/`, with some dated history in a History section at each file's end; the pack indexes them (`docFiles` in `scripts/kb-sources.ts`), `tests/doc-identifiers.test.ts` checks their identifiers, and the question set's `doc:CLAUDE.md#…` expectations name the records that now hold the text.
+
 ## 3. P2: worth doing soon
 
 ### 4. Three edges against the layers, two runtime cycles

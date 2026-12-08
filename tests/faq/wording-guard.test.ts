@@ -1,4 +1,4 @@
-// The repository holds our own paraphrases of the official FAQ and rules, never their wording (CLAUDE.md "Rules FAQ
+// The repository holds our own paraphrases of the official FAQ and rules, never their wording (docs/systems/engine.md "Rules FAQ
 // conformance"; NOTICE.md; docs/RAG_PLAN.md M6 and step 0.3). The official texts are local-only (data/raw/, gitignored),
 // so each source's scan is skipped, not failed, when its file is absent, as in consistency.test.ts.
 //

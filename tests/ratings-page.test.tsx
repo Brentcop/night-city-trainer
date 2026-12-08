@@ -62,7 +62,7 @@ describe('the Power ratings page', () => {
   });
 
   it('the sentence that overlapping ranges are not meaningfully different is gone everywhere', () => {
-    for (const f of ['src/ui/pages/Ratings.tsx', 'src/content/glossary.ts', 'src/content/tournamentPlan.ts', 'scripts/plan.ts', 'docs/TOURNAMENT_PLAN.md', 'CLAUDE.md'])
+    for (const f of ['src/ui/pages/Ratings.tsx', 'src/content/glossary.ts', 'src/content/tournamentPlan.ts', 'scripts/plan.ts', 'docs/TOURNAMENT_PLAN.md', 'CLAUDE.md', 'docs/systems/ratings.md', 'docs/systems/deck-figures.md'])
       expect(fs.readFileSync(f, 'utf8'), f).not.toMatch(/not meaningfully different/);
   });
 

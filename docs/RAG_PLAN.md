@@ -116,7 +116,7 @@ Status is one of: done, in progress, next, blocked (with the reason), waiting (o
 | Step | Outcome | Status | Landed in |
 |---|---|---|---|
 | 0.1 | Play reads a small lift slice, not the whole synergy report | done | 2026-11-13 |
-| 0.2 | Short `CLAUDE.md` core, per-directory files, wrapped doc lines | waiting: D7, and needs step 1.5 first | |
+| 0.2 | Short `CLAUDE.md` core, per-directory files, wrapped doc lines | core done another way: `CLAUDE.md` is a short index and its bullets moved, as written, into `docs/systems/*.md` (not per-directory files); doc lines not wrapped | 2026-12-07 |
 | 0.3 | Official-wording guard; quotes paraphrased; insights worded as association | done | 2026-11-13 |
 | 1.1 | Record model and search core in `src/lib/kb/` | done | 2026-11-13 |
 | 1.2 | Builders for authored, dev and local-only sources | done | 2026-11-13 |
@@ -228,7 +228,7 @@ Each step lists its goal, how to build it, the files it owns, and when it counts
   library decks (`data/decks/*.txt` through the library rules), deck notes (`src/content/deckObjectives/`),
   synergy packages (`src/content/synergies/`), glossary terms and the two vocabularies, and guide
   sections split at second-level headings.
-- Dev knowledge: `CLAUDE.md`, `README.md` and `docs/*.md` split by heading into passages of at most about
+- Dev knowledge: `CLAUDE.md`, `README.md`, `docs/*.md` and `docs/systems/*.md` split by heading into passages of at most about
   120 words, and one record per source file from its opening comment block. By rule M12 this plan and
   the pack's own code (`src/lib/kb/`, `scripts/kb*.ts`) are left out.
 - Local scope, only when `data/raw/` is present: rules by numbered rule, official FAQ wording linked to
@@ -947,7 +947,7 @@ The owner decides these. Until then the stopgap in the last column applies, and 
 | D4 | May a local tool send rules or FAQ wording to a hosted model? | No. Steps 0 to 3 call no API. |
 | D5 | Old sim versions: keep as history or keep only the current one? | Current only; older marked stale. |
 | D6 | "Top 8": any Swiss finish in the first eight, or a real top-cut appearance? | Unchanged; see below. |
-| D7 | Restructure `CLAUDE.md` into a core plus per-directory files? | Not started. |
+| D7 | Restructure `CLAUDE.md` into a core plus per-directory files? | Decided by the owner on 2026-12-07 (docs/REVIEW_2026-12-07-code.md, finding 3): a short index, the detail in `docs/systems/*.md`, which the pack indexes. |
 | D8 | Who writes the question set? | An agent drafts it, marked draft; the owner edits. |
 | D9 | Archived and history decks in the pack? | Not yet; the 47 library decks only. |
 | D10 | A nickname table for cards ("Smasher")? | None; ambiguous mentions are counted, not guessed. |

@@ -99,8 +99,13 @@ export function codeFiles(root: string): string[] {
   return CODE_DIRS.flatMap((d) => walk(root, d, (rel) => /\.tsx?$/.test(rel) && !CODE_SKIP.some((re) => re.test(rel)))).sort();
 }
 
+/** CLAUDE.md, README.md, docs/*.md (minus DOC_SKIP) and docs/systems/*.md (the detail CLAUDE.md's index points to). */
 export function docFiles(root: string): string[] {
-  return [...['CLAUDE.md', 'README.md'].filter((f) => fs.existsSync(path.join(root, f))), ...listDir(root, 'docs', '.md').filter((f) => !DOC_SKIP.has(f))];
+  return [
+    ...['CLAUDE.md', 'README.md'].filter((f) => fs.existsSync(path.join(root, f))),
+    ...listDir(root, 'docs', '.md').filter((f) => !DOC_SKIP.has(f)),
+    ...listDir(root, 'docs/systems', '.md'),
+  ];
 }
 
 /** The library deck files (LIBRARY_DIRS: the top level of data/decks and custom/), as paths from the root. */
