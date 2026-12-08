@@ -45,7 +45,7 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
     keyCards: [
       { id: 'river_ward_detective_on_the_hunt', role: 'Legend: Quick Spend plays a Gear costing 2 or less from hand for free.' },
       { id: 'muamar_reyes_el_capitan', role: 'Legend: Call keeps a friendly Unit from being defeated in a fight this turn, or draws; Spend adjusts a Gig by 1.' },
-      { id: 'safety_override', role: 'Quick: when the chosen Unit loses a fight this turn, the rival Unit it fought is defeated.' },
+      { id: 'safety_override', role: 'Quick: the next time a friendly Unit loses a fight this turn, the rival Unit it fought is defeated.' },
       { id: 'secondhand_bombus', role: 'A 2-cost 0-power Blocker: the body to block with, or to give up to Live with the Aftermath.' },
       { id: 'johnny_silverhand_never_stop_fighting', role: '8 power for 6: readies after his first won fight each turn.' },
       { id: 'adam_smasher_ender_of_legends', role: 'Legend: Go Solo for 9 defeats a rival Unit and attacks at once, with the Gear he carried as a Legend.' },
@@ -539,7 +539,7 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
       { id: 'sketchy_ripper', role: '0-power 2-drop whose attacks dig a Gear out of the top three cards.' },
       { id: 'rockn_rockerboy', role: '8 power for 5, the base for a 10-power Gear attack.' },
       { id: 'mandibular_upgrade', role: '1 €$ Gear that gives any Unit Blocker.' },
-      { id: 'safety_override', role: 'Quick: when the chosen Unit loses a fight this turn, the rival Unit it fought is defeated too.' },
+      { id: 'safety_override', role: 'Quick: the next time a friendly Unit loses a fight this turn, the rival Unit it fought is defeated too.' },
       { id: 'adam_smasher_ender_of_legends', role: 'Legend: Go Solo for 9 defeats a rival Unit and attacks the same turn.' },
     ],
     signals: [
@@ -573,7 +573,7 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
       { id: 'rogue_amendiares_preem_solo', role: 'Legend: Go Solo for 7; Gigs a friendly Legend steals draw a card (even) or make the rival discard (odd).' },
       { id: 'the_heist', role: 'Trashes 4 and keeps a Gear, free if its cost matches one of your Gig values.' },
       { id: 'gorilla_arms', role: 'Gear (+3): the first steal each turn takes one more rival Gig whose value none of yours shows.' },
-      { id: 'safety_override', role: 'Quick: when the chosen Unit loses a fight this turn, the rival Unit it fought is defeated.' },
+      { id: 'safety_override', role: 'Quick: the next time a friendly Unit loses a fight this turn, the rival Unit it fought is defeated.' },
     ],
     signals: [
       { text: 'Two Units or Legends with Gear equipped by round 3', terms: ['gear-equipped', 'round'] },
@@ -678,7 +678,7 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
     ],
     risks: [
       'Wild in the Streets and Overwatch need a spent target: a rival who keeps its Units home and ready dodges them until Memory Relapse, Padre or The Reaper spends one.',
-      'Without Gear or Saul Bright no Unit reaches 10 power, so most attacks steal one Gig.',
+      'Without Gear, Saul Bright or Dexter DeShawn: Off the Grid’s Call (a friendly Unit +2 power this turn) no Unit reaches 10 power, so most attacks steal one Gig.',
       'The list runs 41 cards, one over the minimum.',
     ],
     source: 'list',
@@ -721,7 +721,7 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
     plan: [
       { phase: 'early', text: 'Sell and Call on turn one. Corpo Security, Meredith Stout: Stone Cold Corpo, La Llorona: Ghost of the Past and a Unit carrying Riot Shield block; Riot Shield also makes the rival pay 2 more to Go Solo. Sandevistan readies its Unit at the end of your turn, so your attacker is still ready on the rival’s turn.' },
       { phase: 'mid', text: 'A rival Unit that attacked is still spent on your turn; Memory Relapse (which draws on an even Street Cred) and Padre’s Call spend others. Wild in the Streets defeats a spent Unit, Overwatch does it at Quick speed by discarding a card costing at least as much, and The Reaper spends every rival Unit, then defeats one. V: Streetkid’s Call trashes 3 and returns Memory Relapse or Peace Offering.' },
-      { phase: 'closing', text: 'Peace Offering or Padre’s Spend makes a value-pair: Pepe Najarro: Working Doubles then readies Jackie and V when it attacks. MaxTac AV (8) and Johnny Silverhand: Never Stop Fighting (8, readies after his first won fight each turn) steal two with a Mantis Blades or Satori: Sword of Saburo. Jackie Welles: Mama’s Favorite, face-up, can be removed for 1 €$ in place of a friendly Unit being defeated.' },
+      { phase: 'closing', text: 'Peace Offering makes a value-pair (Padre’s Spend can too, when a rival Gig shows the value of one of yours): Pepe Najarro: Working Doubles then readies Jackie and V when it attacks. MaxTac AV (8) and Johnny Silverhand: Never Stop Fighting (8, readies after his first won fight each turn) steal two with a Mantis Blades or Satori: Sword of Saburo. Jackie Welles: Mama’s Favorite, face-up, can be removed for 1 €$ in place of a friendly Unit being defeated.' },
     ],
     keyCards: [
       { id: 'padre_man_of_the_cross', role: 'Legend: Call spends a rival Unit or draws; Spend sets a Gig to another player’s Gig value.' },
@@ -752,7 +752,7 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
     plan: [
       { phase: 'early', text: 'Sell and Call on turn one. Block with Corpo Security, La Llorona: Ghost of the Past (two copies: it raises a Gig by up to 3 each time it blocks), Meredith Stout: Stone Cold Corpo or a Unit with Riot Shield. Sandevistan readies its Unit at the end of your turn, and Industrial Assembly raises a Gig by up to 4.' },
       { phase: 'mid', text: 'Rival Units that attacked stay spent through your turn; Memory Relapse and Padre’s Call spend more. Wild in the Streets defeats a spent Unit, Overwatch does it at Quick speed by discarding a card costing at least as much, and The Reaper spends every rival Unit, then defeats one. V: Streetkid’s Call trashes 3 and returns a BRAINDANCE Program.' },
-      { phase: 'closing', text: 'Peace Offering or Padre’s Spend makes a value-pair for Pepe Najarro: Working Doubles. MaxTac AV may swap a friendly Gig with a rival Gig, and with Mantis Blades or Satori: Sword of Saburo it or Johnny Silverhand: Never Stop Fighting attacks for 10. Jackie Welles: Mama’s Favorite Goes Solo for 6 as an 8-power attacker.' },
+      { phase: 'closing', text: 'Peace Offering makes a value-pair (Padre’s Spend can too, when a rival Gig shows the value of one of yours) for Pepe Najarro: Working Doubles. MaxTac AV may swap a friendly Gig with a rival Gig, and with Mantis Blades or Satori: Sword of Saburo it or Johnny Silverhand: Never Stop Fighting attacks for 10. Jackie Welles: Mama’s Favorite Goes Solo for 6 as an 8-power attacker.' },
     ],
     keyCards: [
       { id: 'padre_man_of_the_cross', role: 'Legend: Call spends a rival Unit or draws; Spend sets a Gig to another player’s Gig value.' },
@@ -839,7 +839,7 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
     plan: [
       { phase: 'early', text: 'Sell and Call on turn one. Corpo Security, La Llorona: Ghost of the Past and Meredith Stout: Stone Cold Corpo block; MaxTac Squadron readies a face-up Legend at the end of your turn when it is spent, and Sandevistan readies its own Unit then. Mantis Blades and Satori: Sword of Saburo (three each) arm the attackers.' },
       { phase: 'mid', text: 'Memory Relapse and Padre’s Call spend rival Units, and Units that attacked are spent already. Wild in the Streets defeats a spent Unit, Overwatch: Panam’s Gift does it at Quick speed by discarding a card costing at least as much, and (Don’t Fear) The Reaper spends them all, then defeats one. Synapse Burnout adds +1 power per friendly face-up Legend in a fight.' },
-      { phase: 'closing', text: 'Peace Offering or Padre’s Spend makes a value-pair, so Pepe Najarro: Working Doubles readies Jackie and V when it attacks. MaxTac AV and Johnny Silverhand: Never Stop Fighting reach 10 with a Gear; Satori draws each time its Unit wins a fight against a rival Unit.' },
+      { phase: 'closing', text: 'Peace Offering makes a value-pair (Padre’s Spend can too, when a rival Gig shows the value of one of yours), so Pepe Najarro: Working Doubles readies Jackie and V when it attacks. MaxTac AV and Johnny Silverhand: Never Stop Fighting reach 10 with a Gear; Satori draws each time its Unit wins a fight against a rival Unit.' },
     ],
     keyCards: [
       { id: 'padre_man_of_the_cross', role: 'Legend: Call spends a rival Unit or draws; Spend sets a Gig to another player’s Gig value.' },
@@ -926,7 +926,7 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
     plan: [
       { phase: 'early', text: 'Sell and Call on turn one. Corpo Security, Meredith Stout: Stone Cold Corpo and a Unit carrying Riot Shield block (Riot Shield also makes the rival pay 2 more to Go Solo). MaxTac Squadron readies a face-up Legend at the end of your turn when it is spent, and Sandevistan readies its own Unit then. Fool on the Hill gives you the top 2 cards or 2 fresh ones, the rival’s choice.' },
       { phase: 'mid', text: 'Memory Relapse and Padre’s Call spend rival Units, and Units that attacked are spent already. Wild in the Streets defeats a spent Unit, Overwatch does it at Quick speed by discarding a card costing at least as much, and The Reaper spends every rival Unit, then defeats one.' },
-      { phase: 'closing', text: 'Peace Offering or Padre’s Spend makes a value-pair, so Pepe Najarro: Working Doubles readies Jackie and V when it attacks. MaxTac AV may swap a friendly Gig with a rival Gig; with a Mantis Blades or Satori: Sword of Saburo it, or Johnny Silverhand: Never Stop Fighting, steals two.' },
+      { phase: 'closing', text: 'Peace Offering makes a value-pair (Padre’s Spend can too, when a rival Gig shows the value of one of yours), so Pepe Najarro: Working Doubles readies Jackie and V when it attacks. MaxTac AV may swap a friendly Gig with a rival Gig; with a Mantis Blades or Satori: Sword of Saburo it, or Johnny Silverhand: Never Stop Fighting, steals two.' },
     ],
     keyCards: [
       { id: 'padre_man_of_the_cross', role: 'Legend: Call spends a rival Unit or draws; Spend sets a Gig to another player’s Gig value.' },
@@ -1165,7 +1165,7 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
     keyCards: [
       { id: 'viktor_vektor_sit_down_and_relax', role: 'Legend: Call adds up to two Gear costing 2 or less from the top five cards.' },
       { id: 'river_ward_detective_on_the_hunt', role: 'Legend: Quick Spend plays a Gear costing 2 or less from hand for free.' },
-      { id: 'safety_override', role: 'Quick: when the chosen Unit loses a fight this turn, the rival Unit it fought is defeated.' },
+      { id: 'safety_override', role: 'Quick: the next time a friendly Unit loses a fight this turn, the rival Unit it fought is defeated.' },
       { id: 'johnny_silverhand_never_stop_fighting', role: '8 power for 6: readies after his first won fight each turn.' },
       { id: 'adam_smasher_ender_of_legends', role: 'Legend: Go Solo for 9 defeats a rival Unit and attacks at once.' },
     ],
@@ -1221,7 +1221,7 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
       { phase: 'closing', text: 'Keep an even and an odd Gig (Dexter, Zetatech Faceplate) so Bootleg Black Sapphire Show draws 2. Rockn’ Rockerboy and Johnny Silverhand: Never Stop Fighting steal two with one Gear; Adam Smasher Goes Solo for 9, defeats a Unit and attacks.' },
     ],
     keyCards: [
-      { id: 'safety_override', role: 'Quick: when the chosen Unit loses a fight this turn, the rival Unit it fought is defeated.' },
+      { id: 'safety_override', role: 'Quick: the next time a friendly Unit loses a fight this turn, the rival Unit it fought is defeated.' },
       { id: 'secondhand_bombus', role: 'A 2-cost 0-power Blocker.' },
       { id: 'river_ward_detective_on_the_hunt', role: 'Legend: Quick Spend plays a Gear costing 2 or less from hand for free.' },
       { id: 'johnny_silverhand_never_stop_fighting', role: '8 power for 6: readies after his first won fight each turn.' },
@@ -1363,7 +1363,7 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
     plan: [
       { phase: 'early', text: 'Call on turn one: if Viktor Vektor: Sit Down and Relax turns up, his Call adds up to two Gear costing 2 or less from your top five. Equip Secondhand Bombus and Dexter DeShawn: One Last Chance; River Ward’s Quick Spend plays a Gear costing 2 or less for free. Mandibular Upgrade makes a Blocker.' },
       { phase: 'mid', text: 'Offduty Malfini spends itself and a rival Unit as it enters; Royce: Don’t Call Me Simon defeats a small rival Unit; Live with the Aftermath makes each player defeat one of their Units (give up a Bombus). Meredith Stout: Stone Cold Corpo blocks at 5 (7 against a Legend), and Safety Override defeats the attacker when your blocker loses.' },
-      { phase: 'closing', text: 'Keep an even and an odd Gig (Dexter, Zetatech Faceplate) so Bootleg Black Sapphire Show draws 2 and Gorilla Arms finds a rival Gig whose value none of yours shows. Johnny Silverhand: Never Stop Fighting readies after his first won fight each turn; Adam Smasher Goes Solo for 9, defeats a Unit and attacks.' },
+      { phase: 'closing', text: 'Keep an even and an odd Gig (Dexter, Zetatech Faceplate) so Bootleg Black Sapphire Show draws 2; Gorilla Arms finds a rival Gig whose value none of yours shows. Johnny Silverhand: Never Stop Fighting readies after his first won fight each turn; Adam Smasher Goes Solo for 9, defeats a Unit and attacks.' },
     ],
     keyCards: [
       { id: 'river_ward_detective_on_the_hunt', role: 'Legend: Quick Spend plays a Gear costing 2 or less from hand for free.' },
@@ -1392,7 +1392,7 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
     plan: [
       { phase: 'early', text: 'Call on turn one: if Viktor Vektor: Sit Down and Relax turns up, his Call adds up to two Gear costing 2 or less from your top five. Equip Secondhand Bombus, Sketchy Ripper and Augmented Negotiators; River Ward’s Quick Spend plays a Gear costing 2 or less for free. Augmented Negotiators blocks and makes the rival discard 1.' },
       { phase: 'mid', text: 'Royce: Don’t Call Me Simon defeats a rival Unit with power 2 or less (3 with more Street Cred), Heywood Ripperdoc may defeat a Gear as it enters, Offduty Malfini spends itself and a rival Unit, and Live with the Aftermath makes each player defeat one of their Units. Arasaka Emergency Radioport looks at a face-down Legend when its holder is spent and Calls Adam Smasher free.' },
-      { phase: 'closing', text: 'Zetatech Faceplate keeps an even and an odd Gig for Bootleg Black Sapphire Show’s 2 cards and for Gorilla Arms, which steals one more Gig on its holder’s first steal each turn. Johnny Silverhand: Never Stop Fighting and Heywood (8 power) steal two with one Gear; Adam Smasher Goes Solo for 9, defeats a Unit and attacks.' },
+      { phase: 'closing', text: 'Zetatech Faceplate keeps an even and an odd Gig for Bootleg Black Sapphire Show’s 2 cards; Gorilla Arms steals one more Gig on its holder’s first steal each turn, one whose value no friendly Gig shares. Johnny Silverhand: Never Stop Fighting and Heywood (8 power) steal two with one Gear; Adam Smasher Goes Solo for 9, defeats a Unit and attacks.' },
     ],
     keyCards: [
       { id: 'viktor_vektor_sit_down_and_relax', role: 'Legend: Call adds up to two Gear costing 2 or less from the top five cards.' },
@@ -1537,7 +1537,7 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
     plan: [
       { phase: 'early', text: 'Call on turn one: if Viktor Vektor: Sit Down and Relax turns up, his Call adds up to two Gear costing 2 or less from your top five. Equip Secondhand Bombus and Sketchy Ripper (three each); Sketchy Ripper finds a Gear in the top three cards each time it attacks, and River Ward’s Quick Spend plays a Gear costing 2 or less for free.' },
       { phase: 'mid', text: 'Block with Meredith Stout: Stone Cold Corpo (7 against a Legend), Secondhand Bombus or a Unit carrying Mandibular Upgrade, and arm Safety Override: when your blocker loses, the attacker is defeated too. Detonate (three) defeats a rival Gear with power 2 or less. Arasaka Emergency Radioport looks at a face-down Legend when its holder is spent and Calls Adam Smasher free.' },
-      { phase: 'closing', text: 'Zetatech Faceplate keeps an even and an odd Gig for Bootleg Black Sapphire Show’s 2 cards and for Gorilla Arms’ extra steal. Rockn’ Rockerboy and Johnny Silverhand: Never Stop Fighting reach 10 with one Gear; Adam Smasher Goes Solo for 9, defeats a Unit and attacks.' },
+      { phase: 'closing', text: 'Zetatech Faceplate keeps an even and an odd Gig for Bootleg Black Sapphire Show’s 2 cards; Gorilla Arms’ extra steal takes a rival Gig whose value no friendly Gig shares. Rockn’ Rockerboy and Johnny Silverhand: Never Stop Fighting reach 10 with one Gear; Adam Smasher Goes Solo for 9, defeats a Unit and attacks.' },
     ],
     keyCards: [
       { id: 'viktor_vektor_sit_down_and_relax', role: 'Legend: Call adds up to two Gear costing 2 or less from the top five cards.' },
@@ -1629,7 +1629,7 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
     keyCards: [
       { id: 'muamar_reyes_el_capitan', role: 'Legend: Call keeps a friendly Unit from being defeated in a fight this turn, or draws; Spend adjusts a Gig by 1.' },
       { id: 'river_ward_detective_on_the_hunt', role: 'Legend: Quick Spend plays a Gear costing 2 or less from hand for free.' },
-      { id: 'safety_override', role: 'Quick: when the chosen Unit loses a fight this turn, the rival Unit it fought is defeated.' },
+      { id: 'safety_override', role: 'Quick: the next time a friendly Unit loses a fight this turn, the rival Unit it fought is defeated.' },
       { id: 'johnny_silverhand_never_stop_fighting', role: '8 power for 6: readies after his first won fight each turn.' },
       { id: 'adam_smasher_ender_of_legends', role: 'Legend: Go Solo for 9 defeats a rival Unit and attacks at once.' },
     ],
@@ -1682,12 +1682,12 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
     plan: [
       { phase: 'early', text: 'Sell and Call on turn one. Equip Secondhand Bombus, Augmented Negotiators and Dexter DeShawn: One Last Chance; River Ward’s Quick Spend plays a Gear costing 2 or less for free, even during the rival’s turn. Dying Night: V’s Pistol lowers a Gig by up to 2 each time its Unit attacks, and on V: Corporate Exile it readies 2 Eddies at the end of your turn.' },
       { phase: 'mid', text: 'Block with Augmented Negotiators (the rival discards 1), Bombus, Rita Wheeler or a Unit carrying Mandibular Upgrade. Safety Override defeats the attacker when your blocker loses, and Reboot Optics keeps a rival Unit from defeating yours in its next fight. Caliber: Totentanz’s Top Dog defeats a rival Unit costing 2 or less as it enters; Live with the Aftermath makes each player defeat one of their Units.' },
-      { phase: 'closing', text: 'Dexter and Zetatech Faceplate keep an even and an odd Gig for Bootleg Black Sapphire Show’s 2 cards and Gorilla Arms’ extra steal. V Goes Solo for 5 at 8 power and Rogue Amendiares: Preem Solo for 7, carrying the Gear they had as face-up Legends; Gigs they steal draw (even) or make the rival discard (odd). Placide: Voodoo Sentinel discards a Program to bottom-deck a rival Unit.' },
+      { phase: 'closing', text: 'Dexter and Zetatech Faceplate keep an even and an odd Gig for Bootleg Black Sapphire Show’s 2 cards; Gorilla Arms’ extra steal takes a rival Gig whose value no friendly Gig shares. V Goes Solo for 5 at 8 power and Rogue Amendiares: Preem Solo for 7, carrying the Gear they had as face-up Legends; Gigs they steal draw (even) or make the rival discard (odd). Placide: Voodoo Sentinel discards a Program to bottom-deck a rival Unit.' },
     ],
     keyCards: [
       { id: 'river_ward_detective_on_the_hunt', role: 'Legend: Quick Spend plays a Gear costing 2 or less from hand for free.' },
       { id: 'rogue_amendiares_preem_solo', role: 'Legend: Go Solo for 7; each Gig a friendly Legend steals draws a card (even) or makes the rival discard (odd).' },
-      { id: 'safety_override', role: 'Quick: when the chosen Unit loses a fight this turn, the rival Unit it fought is defeated.' },
+      { id: 'safety_override', role: 'Quick: the next time a friendly Unit loses a fight this turn, the rival Unit it fought is defeated.' },
       { id: 'reboot_optics', role: 'Quick: the next time a rival Unit fights this turn, it doesn’t defeat your Unit.' },
       { id: 'caliber_totentanz_s_top_dog', role: 'Defeats a rival Unit costing 2 or less as it enters; the rival discards when it is defeated.' },
     ],
@@ -1885,12 +1885,12 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
     plan: [
       { phase: 'early', text: 'Sell and Call on turn one. Equip Sketchy Ripper (it finds a Gear in the top three cards each time it attacks) and Augmented Negotiators with Mantis Blades, Satori: Sword of Saburo, Zetatech Faceplate or Adrenaline Converter; River Ward’s Quick Spend plays a Gear costing 2 or less for free, even during the rival’s turn.' },
       { phase: 'mid', text: 'Block with Meredith Stout: Stone Cold Corpo (7 against a Legend), Augmented Negotiators (the rival discards 1) or a Unit carrying Mandibular Upgrade, then arm Safety Override: when your blocker loses, the attacker is defeated too. If a Call during that attack turns up Muamar Reyes, his Call also keeps the blocker from being defeated. MaxTac Suppression Team stops rival Units attacking the turn they are played.' },
-      { phase: 'closing', text: 'Muamar’s Spend and Zetatech Faceplate keep an even and an odd Gig for Bootleg Black Sapphire Show’s 2 cards and Gorilla Arms’ extra steal. Johnny Silverhand: Never Stop Fighting steals two with one Gear; Adam Smasher Goes Solo for 9, defeats a Unit and attacks.' },
+      { phase: 'closing', text: 'Muamar’s Spend and Zetatech Faceplate keep an even and an odd Gig for Bootleg Black Sapphire Show’s 2 cards; Gorilla Arms’ extra steal takes a rival Gig whose value no friendly Gig shares. Johnny Silverhand: Never Stop Fighting steals two with one Gear; Adam Smasher Goes Solo for 9, defeats a Unit and attacks.' },
     ],
     keyCards: [
       { id: 'muamar_reyes_el_capitan', role: 'Legend: Call keeps a friendly Unit from being defeated in a fight this turn, or draws; Spend adjusts a Gig by 1.' },
       { id: 'river_ward_detective_on_the_hunt', role: 'Legend: Quick Spend plays a Gear costing 2 or less from hand for free.' },
-      { id: 'safety_override', role: 'Quick: when the chosen Unit loses a fight this turn, the rival Unit it fought is defeated.' },
+      { id: 'safety_override', role: 'Quick: the next time a friendly Unit loses a fight this turn, the rival Unit it fought is defeated.' },
       { id: 'augmented_negotiators', role: '2-power Blocker for 3: the rival discards 1 when it blocks.' },
       { id: 'adam_smasher_ender_of_legends', role: 'Legend: Go Solo for 9 defeats a rival Unit and attacks at once.' },
     ],
@@ -1900,7 +1900,7 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
       { text: 'A two-Gig steal by round 6', terms: ['double-steal', 'round'] },
     ],
     risks: [
-      'Only Johnny Silverhand (8) and MaxTac Suppression Team (7) reach 10 with one Gear; the smaller Units need two.',
+      'Johnny Silverhand (8) reaches 10 with any one Gear, MaxTac Suppression Team (7) only with a 3-power Gear (Adrenaline Converter or Gorilla Arms), and a Go Solo Adam Smasher (9) with any; the smaller Units need two.',
       'Safety Override needs the rival to attack into your blocker.',
     ],
     source: 'list',
