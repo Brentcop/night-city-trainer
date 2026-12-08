@@ -160,9 +160,15 @@ describe('run (a tiny budget, a stub player)', () => {
     const s = await statusOf();
     if (!s.needed) return;
     const h = harness({ secondsPerGame: 3 });
-    // one chunk of 300 games takes 15 minutes on this clock; a 10-minute budget stops after the first
-    expect(await h.run(['run', '--minutes', '10', '--out', 'v'])).toBe(EXIT.budget);
-    expect(h.played()).toBe(300);
+    // one chunk of 300 games takes 15 minutes on this clock; a 10-minute budget stops after the first. When the
+    // recorded data needs no more than that one chunk (one new deck to rate, as on 2026-12-07), the run is done
+    // before the clock can stop it: then it ends with the rule met, never past the first chunk.
+    const code = await h.run(['run', '--minutes', '10', '--out', 'v']);
+    expect(h.played()).toBeLessThanOrEqual(300);
+    if (code !== EXIT.done) {
+      expect(code).toBe(EXIT.budget);
+      expect(h.played()).toBe(300);
+    }
   });
   it('refuses, naming the game, when a recorded game no longer replays (exit 4): nothing played, nothing written', async () => {
     const s = await statusOf();
