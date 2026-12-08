@@ -1,7 +1,11 @@
 // Deck forge: telemetry-guided, multi-generation deck iteration against the meta field.
 //
-//   npx tsx scripts/forge.ts <deck...> [--gens 2] [--games 140] [--cands 6] [--bot lookahead] [--field meta|all] [--field-top N] [--seed 1] [--threads N]
+//   npx tsx scripts/forge.ts <deck...> [--gens 2] [--games 140] [--cands 6] [--bot lookahead] [--field meta|all|regional|<file,...>] [--field-top N] [--seed 1] [--threads N]
 //   npx tsx scripts/forge.ts --nc          # all data/decks/custom/nc-*.txt
+//   --field F   meta (default): the 7 meta decks; all: every library deck but the custom ones; regional: one library
+//               list per common Legend trio (src/lib/tuningField.ts regionalField, printed with the rule and why each
+//               list); or a comma list of library deck files (an unknown file or two with the same list is refused).
+//               The manifest's field mode is then regional or named, and the ledger keys new entries on the field
 //   --field-top N  (with --field meta) the field is the meta decks and the library's top N lists by rating, one entry
 //               per list (src/lib/tuningField.ts; "by rating" is parent strength's order). Default 0: the meta decks
 //               alone. The change ledger keys its entries on the field's lists, so a run with another field starts new
@@ -147,6 +151,7 @@ import { detect, detectWords, estimateGames, heldoutSdSamples, listKeyOf, perGam
 import { forgeStrengthWord, forgeSummaryMarkdown } from './forge-summary';
 import { loadImpactTables, readRatedDecks, SEASON_BOT } from './breed-data';
 import { DEFAULT_FIELD_TOP, tuningField } from '../src/lib/tuningField';
+import { chooseFieldOrExit, fieldFlag, parseFieldSpec } from './field-flags';
 import { parentStrength, rankParents } from '../src/lib/parentStrength';
 import { cardSellShare, sellBasis, type SellReport, type SellShare } from '../src/lib/sellShare';
 import { readDecisionReport } from './decision-report';
@@ -158,7 +163,7 @@ const { values: V, positionals } = cli(
     games: int(140, { min: 1 }),
     cands: int(6, { min: 1 }),
     bot: oneOf(SIM_BOTS, 'lookahead'),
-    field: oneOf(['meta', 'all'], 'meta'),
+    ...fieldFlag({ all: true }),
     'field-top': int(DEFAULT_FIELD_TOP, { min: 0, max: 64 }),
     nc: bool(),
     seed: int(1, { min: 0 }),
@@ -182,7 +187,8 @@ const GENS = V.gens;
 const GAMES = V.games;
 const CANDS = V.cands;
 const BOT = V.bot;
-const FIELD = V.field;
+/** --field: meta (default), all, regional or named lists (scripts/field-flags.ts) */
+const FIELD = parseFieldSpec(V.field);
 const FIELD_TOP = V['field-top'];
 const THREADS = Math.min(V.threads, 16);
 /** --cache: games already played with the same code are read from .cache/games (scripts/game-cache.ts) */
@@ -265,15 +271,17 @@ if (GAMES > CONFIRM_GAP || FIRST_STAGE * STAGES > CONFIRM_GAP) {
   process.exit(2);
 }
 const lib = loadLibrary();
-if (FIELD_TOP > 0 && FIELD === 'all') {
-  console.error('error: --field-top adds the library\'s top lists to the meta field; it does not go with --field all.\nRun with --help for usage.');
+if (FIELD_TOP > 0 && FIELD.kind !== 'meta') {
+  console.error(`error: --field-top adds the library's top lists to the meta field; it does not go with --field ${FIELD.kind === 'named' ? 'naming lists' : FIELD.kind}.\nRun with --help for usage.`);
   process.exit(2);
 }
+/** --field regional or named lists: the field that replaces the meta decks (null for meta and all) */
+const CHOSEN = chooseFieldOrExit(FIELD, lib);
 /** --field-top N: the meta decks and the library's top N lists by rating, one entry per list (src/lib/tuningField.ts) */
 const TOP_FIELD = FIELD_TOP > 0 ? tuningField(lib, rankParents(parentStrength(readRatedDecks()?.decks ?? []), lib), FIELD_TOP) : null;
-const field = TOP_FIELD ? TOP_FIELD.field : lib.filter((d) => (FIELD === 'all' ? d.kind !== 'custom' : d.kind === 'meta'));
+const field = CHOSEN ? CHOSEN.field : TOP_FIELD ? TOP_FIELD.field : lib.filter((d) => (FIELD.kind === 'all' ? d.kind !== 'custom' : d.kind === 'meta'));
 /** the manifest's field mode: meta, all, or meta+top<N> */
-const FIELD_MODE = TOP_FIELD ? `meta+top${TOP_FIELD.added.length}` : FIELD;
+const FIELD_MODE = CHOSEN ? CHOSEN.mode : TOP_FIELD ? `meta+top${TOP_FIELD.added.length}` : FIELD.kind;
 /** --ledger: where the change ledger is kept and the bot's canonical name (null when off) */
 const LEDGER = ledgerFromFlags(V, { bot: BOT, out: OUT });
 /** --confirm-bot: the screening and confirming bots when another bot confirms (null when --bot confirms, as before) */
@@ -849,6 +857,7 @@ async function forge(target: (typeof lib)[number]) {
 
 async function main() {
   console.log(`Forging ${targets.length} deck(s) × ${GENS} generations vs ${field.length} field decks`);
+  if (CHOSEN) for (const l of CHOSEN.lines) console.log(l);
   const settled = SETTLE ? { untilSettled: SETTLE } : {};
   const bots = CONFIRM ? { confirmedWith: CONFIRM } : {};
   console.log(`Adoption rule: ${describeRule(RULE, { firstStage: FIRST_STAGE, nominees: DEPTH.nominees, ledger: !!LEDGER, ...settled, ...bots })}`);

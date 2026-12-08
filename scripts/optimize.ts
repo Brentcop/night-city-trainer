@@ -1,6 +1,10 @@
 // Deck optimizer: hill-climb single-card swaps (and legend swaps) against the meta field.
 //   npx tsx scripts/optimize.ts <deck> [--screen 70] [--confirm 280] [--candidates 40] [--bot lookahead] [--threads N]
 //   npx tsx scripts/optimize.ts <deck> --vs <opponent> --sideboard     (Bo3 plan: only swaps using the deck's 7-card sideboard)
+//   --field F   meta (default): the meta decks but the deck itself; regional: one library list per common Legend trio
+//               (src/lib/tuningField.ts, printed with why), or a comma list of library deck files; the deck itself is
+//               left out of either. Not with --vs. The report is then optimize-<deck>-field-regional|named-latest
+//               (not bundled to the deck page), and the ledger keys new entries on the field
 //   --out DIR   write the reports to DIR instead of reports/
 //   --cache     read games already played with the same code, decks, seeds and bot from .cache/games and store new
 //               ones (scripts/game-cache.ts); prints how many games were hits
@@ -36,11 +40,18 @@
 // stages are capped so the run stays within --budget; --force lifts the cap with the budget). Not under --adopt any-gain.
 // Before the run one line says what it can detect (the real gain a first confirmation adopts 8 times in 10, and with
 // --until-settled within the reach), from this list's changes in the ledger when it holds enough, else DEFAULT_SD.
+// One named swap (2026-12-07, the sideboard guide's Hard checks): --cut <card> --add <card> (an id or the exact name)
+// skips stage 1 and confirms that one-card swap alone, made as stage 1 makes a swap (the add in the cut's place), so
+// its α is not split; with --confirm-seed N (default 777777) its stage 2 plays seeds from N, e.g. seeds another run of
+// the same swap did not play. The report's name adds `-swap-<cut id>-<add id>`, so it never replaces the matchup's own
+// run. Not with --ledger, a package flag or --adopt any-gain. Without --cut and --add every output is as before.
 import fs from 'node:fs';
 import path from 'node:path';
-import { exportOfficial, listFingerprint } from '../src/engine/deck';
+import { CARD_BY_ID, CARDS, cardLabel } from '../src/engine/cards';
+import { exportOfficial, listFingerprint, validateDeck } from '../src/engine/deck';
 import { cardValue } from '../src/ai/knowledge';
 import { bool, cli, int, loadLibrary, oneOf, resolveDeck, runJobs, runMain, SIM_BOTS, str, threadsOpt } from './lib-node';
+import { chooseFieldOrExit, fieldFlag, parseFieldSpec } from './field-flags';
 import { optimizeCandidates, packageCandidates, type Cand } from './builder-moves';
 import { exitOnPlanProblems, objectivePackages, packagesOn, partnerAwareOn, planFromFlags, tunerPackageFlags } from './package-flags';
 import { adoptionFlags, budgetFlags, checkBudget, depthFlags, depthFromFlags, exitOnRuleProblems, exitOnStrayReach, ledgerFlags, ledgerFromFlags, reachFlag, ruleFromFlags, settleFlags, settleFromFlags } from './evidence-flags';
@@ -64,10 +75,14 @@ const { values: V, positionals } = cli(
     candidates: int(40, { min: 1 }),
     bot: oneOf(SIM_BOTS, 'lookahead'),
     vs: str(''),
+    ...fieldFlag(),
     sideboard: bool(),
     threads: threadsOpt(),
     out: str(),
     cache: bool(),
+    cut: str(''),
+    add: str(''),
+    'confirm-seed': int(777777, { min: 1 }),
     ...tunerPackageFlags(),
     ...adoptionFlags(),
     ...depthFlags(NOMINEES),
@@ -88,7 +103,18 @@ const SIDEBOARD = V.sideboard;
 const THREADS = Math.min(V.threads, 16);
 /** --cache: games already played with the same code are read from .cache/games (scripts/game-cache.ts) */
 const cache = cliGameCache(V.cache);
-const field = VS ? [resolveDeck(VS)] : loadLibrary().filter((d) => d.kind === 'meta' && d.deck.name !== base.deck.name);
+/** --field: meta (default), regional or named lists (scripts/field-flags.ts); not with --vs, which names one opponent */
+const FIELD = parseFieldSpec(V.field);
+if (VS && FIELD.kind !== 'meta') {
+  console.error('error: --vs names the one opponent; it does not go with --field.\nRun with --help for usage.');
+  process.exit(2);
+}
+const CHOSEN = VS ? null : chooseFieldOrExit(FIELD, loadLibrary());
+/** the field without the deck itself (as with the meta decks: a meta deck never plays itself here) */
+const field = VS ? [resolveDeck(VS)] : CHOSEN ? CHOSEN.field.filter((d) => d.deck.name !== base.deck.name) : loadLibrary().filter((d) => d.kind === 'meta' && d.deck.name !== base.deck.name);
+/** the field in words, and in the report's name (a regional or named run never overwrites the meta field's report) */
+const FIELD_WORDS = CHOSEN ? CHOSEN.words : `${field.length} meta decks`;
+const FIELD_SLUG = CHOSEN ? `-field-${CHOSEN.mode}` : '';
 const OUT = V.out;
 const PACKAGES = packagesOn(V);
 const PARTNER = partnerAwareOn(V);
@@ -96,12 +122,46 @@ const PLAN = planFromFlags(V, objectivePackages(base.file, base.deck), base.deck
 exitOnPlanProblems(PLAN);
 const RULE = ruleFromFlags(V);
 exitOnRuleProblems(RULE);
-const DEPTH = depthFromFlags(V, NOMINEES);
 const LEGACY = RULE.kind === 'any-gain';
+
+/** usage error: one sentence and exit 2 */
+function usage(msg: string): never {
+  console.error(`error: ${msg}\nRun with --help for usage.`);
+  process.exit(2);
+}
+/** a card by id or exact name (Legends left out: a named swap is a main-deck card) */
+function cardArg(q: string, flag: string): string {
+  if (CARD_BY_ID[q] && CARD_BY_ID[q].type !== 'Legend') return q;
+  const ids = [...new Set(CARDS.filter((c) => c.type !== 'Legend' && (cardLabel(c) === q || c.name === q)).map((c) => c.id))];
+  if (ids.length === 1) return ids[0];
+  return usage(ids.length ? `--${flag} "${q}" names more than one card (${ids.join(', ')}): give the card id.` : `--${flag} "${q}" is no main-deck card: give a card id or a card's exact name.`);
+}
+/** --cut / --add: the one named swap, made as optimizeCandidates makes a swap (the add in the cut's place); null without them */
+function namedSwap(): (Cand & { cut: string; add: string }) | null {
+  if (!V.cut && !V.add) return null;
+  if (!V.cut || !V.add) usage('--cut and --add go together.');
+  if (LEGACY) usage('--cut / --add need the evidence rule, not --adopt any-gain.');
+  if (V.ledger || V['ledger-dir']) usage('--cut / --add do not keep a change ledger.');
+  if (PACKAGES) usage('--cut / --add take no package flag.');
+  const cut = cardArg(V.cut, 'cut');
+  const add = cardArg(V.add, 'add');
+  const main = [...base.deck.main];
+  const at = main.indexOf(cut);
+  if (at < 0) usage(`${base.deck.name} holds no ${cardLabel(CARD_BY_ID[cut])} to cut.`);
+  main.splice(at, 1, add);
+  const deck = { ...base.deck, main, name: base.deck.name };
+  const bad = validateDeck({ ...deck, sideboard: [] });
+  if (bad.length) usage(`the list with ${cardLabel(CARD_BY_ID[add])} in is not legal: ${bad[0]}`);
+  return { label: `-1 ${cardLabel(CARD_BY_ID[cut])} / +1 ${cardLabel(CARD_BY_ID[add])}`, deck, cut, add };
+}
+/** --cut / --add: the named swap, confirmed alone with no screening (null: the usual search) */
+const ONLY = namedSwap();
+const DEPTH = ONLY ? { ...depthFromFlags(V, NOMINEES), nominees: 1, cardsPerChange: 1, packagesPerChange: 1 } : depthFromFlags(V, NOMINEES);
 const SCREEN_SEED = 424242;
-const CONFIRM_SEED = 777777;
+/** stage 2's first seed (--confirm-seed; 777777 as before) */
+const CONFIRM_SEED = V['confirm-seed'];
 const STAGES = LEGACY ? 1 : RULE.capStages;
-if (SCREEN_SEED + SCREEN > CONFIRM_SEED) {
+if (!ONLY && SCREEN_SEED + SCREEN > CONFIRM_SEED) {
   console.error(`error: --screen ${SCREEN} would reach the confirmation seeds (${CONFIRM_SEED}).\nRun with --help for usage.`);
   process.exit(2);
 }
@@ -116,7 +176,7 @@ const LEDGER = LEDGER_AT
   : null;
 const PKG_N = PACKAGES && !SIDEBOARD ? (V['package-moves'] ? V['package-cands'] : 0) + (V['require-packages'] ? V['package-cands'] : 0) : 0;
 // the optimizer screens the unmodified deck among its candidates; legacy confirms the top 6 plus the baseline once
-const ESTIMATE = estimateGames({ gens: 1, screenGames: SCREEN, singles: NCAND + 1, packageMoves: PKG_N, depth: LEGACY ? { ...DEPTH, nominees: 6 } : DEPTH, firstStage: CONFIRM, rule: RULE, baselineScreen: false });
+const ESTIMATE = estimateGames({ gens: 1, screenGames: ONLY ? 0 : SCREEN, singles: ONLY ? 0 : NCAND + 1, packageMoves: PKG_N, depth: LEGACY ? { ...DEPTH, nominees: 6 } : DEPTH, firstStage: CONFIRM, rule: RULE, baselineScreen: false });
 /** --until-settled: its reach (null when off); --reach without it is refused */
 exitOnStrayReach(V);
 const SETTLE = settleFromFlags(V, { rule: RULE });
@@ -157,7 +217,9 @@ const pts = (x: number) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}`;
 
 async function main() {
   const startedAt = new Date().toISOString();
-  console.log(`Optimizing ${base.deck.name} vs ${field.length} meta decks (bot=${BOT})`);
+  console.log(`Optimizing ${base.deck.name} vs ${FIELD_WORDS} (bot=${BOT})`);
+  if (CHOSEN) for (const l of CHOSEN.lines) console.log(l);
+  if (CHOSEN && field.length < CHOSEN.field.length) console.log(`  (${base.deck.name} is in the field and does not play itself: ${field.length} opponents.)`);
   if (PACKAGES) console.log(`Packages: ${describePlan(PLAN)}${V['package-moves'] ? `; package moves on (${V['package-cands']})` : ''}`);
   if (PARTNER) console.log('Cut ranking: partner-aware (stranding cost and add credit; no telemetry, so no partner split)');
   const settled = SETTLE ? { untilSettled: SETTLE } : {};
@@ -166,9 +228,10 @@ async function main() {
   const detectLine = detectWords(detect({ rule: RULE, firstStage: CONFIRM, nominees: LEGACY ? 6 : DEPTH.nominees, sd: perGameSd(LEDGER ? heldoutSdSamples(LEDGER.entries(base.deck)) : undefined), ...(SETTLE_DETECT ? { untilSettled: SETTLE_DETECT } : {}) }));
   console.log(detectLine);
   checkBudget('optimizer', ESTIMATE, V.budget, V.force, SETTLE_EXTRA !== undefined ? { games: SETTLE_EXTRA, capped: FURTHER < SEED_FURTHER } : undefined);
-  const cands: Cand[] = [{ label: '(unchanged)', deck: base.deck }, ...candidates(base.deck)];
-  console.log(`Stage 1: ${cands.length} candidates × ${SCREEN} games`);
-  const s1 = await measure(cands, SCREEN, SCREEN_SEED);
+  const cands: Cand[] = [{ label: '(unchanged)', deck: base.deck }, ...(ONLY ? [ONLY] : candidates(base.deck))];
+  if (ONLY) console.log(`Named swap: ${ONLY.label}, no screening (--cut / --add)`);
+  else console.log(`Stage 1: ${cands.length} candidates × ${SCREEN} games`);
+  const s1 = ONLY ? cands.map((): number[] => []) : await measure(cands, SCREEN, SCREEN_SEED);
   const baseS1 = s1[0];
   const screenSlots = blockSlots(SCREEN_SEED, SCREEN, OPPONENTS);
   if (LEDGER) cands.forEach((c, i) => i > 0 && LEDGER.record('screen', base.deck, c.deck, c.label, scored(screenSlots, baseS1, s1[i])));
@@ -196,7 +259,8 @@ async function main() {
   const leaveOut = LEDGER ? gameIds([...Array.from({ length: STAGES + FURTHER }, (_, s) => blockSlots(CONFIRM_SEED + s * CONFIRM, CONFIRM, OPPONENTS)).flat(), ...screenSlots]) : new Set<string>();
   const priorFor = (c: Cand): PairedScores | undefined => (LEDGER && !LEGACY ? LEDGER.prior(base.deck, c.deck, leaveOut) : undefined);
   const eligible = ranked.filter((r) => r.c !== cands[0] && (LEGACY || r.wr > baseWr1));
-  let nominees = eligible.slice(0, LEGACY ? 6 : DEPTH.nominees);
+  // --cut / --add: the named swap is the one nominee, whatever it would have screened
+  let nominees = ONLY ? ranked.filter((r) => r.c === ONLY) : eligible.slice(0, LEGACY ? 6 : DEPTH.nominees);
   /** lines for the report: candidates not nominated because their earlier held-out games already reject them */
   const notNominated: string[] = [];
   if (LEDGER && !LEGACY) {
@@ -268,7 +332,7 @@ async function main() {
   const md = [
     `# Optimizer — ${base.deck.name}`,
     '',
-    `Field: ${field.map((f) => f.deck.name).join(', ')}. Bot: ${BOT}. Stage 1 ${SCREEN} games/candidate (shared seeds; it only nominates), stage 2 from ${CONFIRM} fresh games per stage (the same seeds for the unmodified deck and every nominee).`,
+    `Field: ${field.map((f) => f.deck.name).join(', ')}. Bot: ${BOT}. ${ONLY ? `No stage 1: one named swap (--cut / --add), confirmed alone` : `Stage 1 ${SCREEN} games/candidate (shared seeds; it only nominates)`}, stage 2 from ${CONFIRM} fresh games per stage${CONFIRM_SEED !== 777777 ? ` (seeds from ${CONFIRM_SEED})` : ''} (the same seeds for the unmodified deck and every nominee).`,
     '',
     `Adoption rule: ${rule}.`,
     detectLine,
@@ -293,13 +357,14 @@ async function main() {
     '|---|---|---|---|---|---|',
     ...nominees.map((n, i) => {
       const c = confirmations[i];
-      return `| ${n.c.label} | ${(n.wr * 100).toFixed(1)}% | ${pts(n.iv.mean)} | ${c ? `${(c.candWr * 100).toFixed(1)}%` : '—'} | ${c ? gainOf(c) : '—'} | ${c ? (LEGACY ? (i === best ? 'best' : '—') : confirmationWord(c, RULE.futilityMaxGainPp)) : '—'} |`;
+      return `| ${n.c.label} | ${ONLY ? '—' : `${(n.wr * 100).toFixed(1)}%`} | ${ONLY ? '—' : pts(n.iv.mean)} | ${c ? `${(c.candWr * 100).toFixed(1)}%` : '—'} | ${c ? gainOf(c) : '—'} | ${c ? (LEGACY ? (i === best ? 'best' : '—') : confirmationWord(c, RULE.futilityMaxGainPp)) : '—'} |`;
     }),
     ...(depends.length ? ['', ...depends] : []),
     '',
     '## Stage 1 (all candidates)',
     '',
-    ...ranked.map((r) => `- ${(r.wr * 100).toFixed(1)}% (${r.c === cands[0] ? 'baseline' : `${pts(r.iv.mean)} paired, 95% [${pts(r.iv.lower)}, ${pts(r.iv.upper)}]`}) — ${r.c.label}`),
+    ...(ONLY ? ['None: the swap was named (--cut / --add).'] : []),
+    ...(ONLY ? [] : ranked).map((r) => `- ${(r.wr * 100).toFixed(1)}% (${r.c === cands[0] ? 'baseline' : `${pts(r.iv.mean)} paired, 95% [${pts(r.iv.lower)}, ${pts(r.iv.upper)}]`}) — ${r.c.label}`),
     '',
     LEGACY ? 'Standard error at 280 games ≈ ±3%; treat gains under ~4 points as noise unless they repeat.' : 'Screening numbers are on shared seeds and only nominate; the held-out paired gain is the figure to trust.',
     '',
@@ -311,24 +376,26 @@ async function main() {
   ].join('\n');
   const dir = OUT || 'reports';
   fs.mkdirSync(dir, { recursive: true });
-  const slug = base.file.replace(/\.txt$/, '') + (VS ? `-vs-${field[0].file.replace(/\.txt$/, '')}` : '');
+  const slug = base.file.replace(/\.txt$/, '') + (VS ? `-vs-${field[0].file.replace(/\.txt$/, '')}` : FIELD_SLUG) + (ONLY ? `-swap-${ONLY.cut}-${ONLY.add}` : '');
   fs.writeFileSync(OUT ? path.join(dir, `optimize-${slug}-latest.md`) : `reports/optimize-${slug}-latest.md`, md);
   // machine-readable twin of the stage-2 table (percent / points, 1 decimal, as printed)
   const p1 = (x: number) => +(x * 100).toFixed(1);
   const json = {
     deck: base.deck.name,
     file: base.file,
-    vs: VS ? field[0].deck.name : 'meta field',
+    vs: VS ? field[0].deck.name : CHOSEN ? CHOSEN.words : 'meta field',
     vsFile: VS ? field[0].file : undefined,
     date: new Date().toISOString().slice(0, 10),
     bot: BOT,
-    screen: SCREEN,
+    screen: ONLY ? 0 : SCREEN,
+    ...(ONLY ? { named: ONLY.label } : {}),
+    ...(CONFIRM_SEED !== 777777 ? { confirmSeed: CONFIRM_SEED } : {}),
     confirm: CONFIRM,
     baseline: p1(baseWr),
     rows: nominees.map((n, i) => {
       const c = confirmations[i];
       const kind = n.c.combo ? `combo-${n.c.combo.packages ? 'packages' : 'cards'}` : n.c.pkg?.kind;
-      return { change: n.c.label, s1: p1(n.wr), s2: c ? p1(c.candWr) : null, delta: c ? p1(c.heldOut.mean) : p1(n.iv.mean), ...(c && !LEGACY ? { outcome: c.outcome } : {}), ...(c?.stopped ? { stopped: c.stopped, heldOutGames: c.heldOut.games } : {}), ...(c?.settle ? { settle: c.settle } : {}), ...(kind ? { package: kind } : {}) };
+      return { change: n.c.label, s1: ONLY ? null : p1(n.wr), s2: c ? p1(c.candWr) : null, delta: c ? p1(c.heldOut.mean) : ONLY ? 0 : p1(n.iv.mean), ...(c && !LEGACY ? { outcome: c.outcome } : {}), ...(c?.stopped ? { stopped: c.stopped, heldOutGames: c.heldOut.games } : {}), ...(c?.settle ? { settle: c.settle } : {}), ...(kind ? { package: kind } : {}) };
     }),
     nominees: records,
     best: best >= 0 ? { change: nominees[best].c.label, heldOut: confirmations[best].heldOut, ...(confirmations[best].priorGames ? { priorGames: confirmations[best].priorGames } : {}), ...(confirmations[best].settle ? { settle: confirmations[best].settle } : {}) } : null,
@@ -336,14 +403,15 @@ async function main() {
     ...(SETTLE ? { untilSettled: { reach: SETTLE.reach, maxStages: FURTHER, maxExtraGames: SETTLE_EXTRA ?? 0 } } : {}),
     ...(PACKAGES ? { packages: { plan: PLAN, moves: V['package-moves'], best: packageChanges(base.deck, bestDeck) } } : {}),
     ...(LEDGER && LEDGER_AT ? { ledger: { dir: LEDGER_AT.dir, bot: LEDGER_AT.bot, field: LEDGER.field, screen: { ...LEDGER.totals.screen }, heldout: { ...LEDGER.totals.heldout }, notNominated } } : {}),
-    // stage 1 plays seeds from 424242, stage 2 from 777777 (the same seeds for every candidate), further stages after it
+    // stage 1 plays seeds from 424242, stage 2 from 777777 (--confirm-seed; the same seeds for every candidate), further
+    // stages after it; a named swap (--cut / --add) plays no stage 1, so its seeds start at stage 2's
     manifest: gameRunManifest({
       purpose: 'optimize',
       decks: [base, ...field],
-      fieldMode: VS ? `vs:${field[0].file}${SIDEBOARD ? ':sideboard' : ''}` : 'meta',
+      fieldMode: VS ? `vs:${field[0].file}${SIDEBOARD ? ':sideboard' : ''}` : CHOSEN ? CHOSEN.mode : 'meta',
       fieldDeckIds: field.map((f) => manifestDeck(f).id),
       bot: BOT,
-      seedBase: SCREEN_SEED,
+      seedBase: ONLY ? CONFIRM_SEED : SCREEN_SEED,
       seatPolicy: 'alternate',
       plannedGames: ESTIMATE.max,
       gamesPerPair: null,

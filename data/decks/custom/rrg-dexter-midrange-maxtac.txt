@@ -1,0 +1,32 @@
+// RRG Dexter Midrange (MaxTac AV)
+// Origin: Night City Trainer optimizer variant (one measured change to a library list)
+// Author: Night City Trainer
+// Parents: RRG Dexter Midrange (its list with one card changed; the list's credit is on that deck, which stays unchanged in the library)
+// Added: 2026-12-07
+// Idea: RRG Dexter Midrange with -1 Meredith Stout: Stone Cold Corpo, +1 MaxTac AV: a 5-cost, 8-power Unit that may swap a friendly Gig with a rival Gig, in the only top-six list that had none (held-out +2.0 points [+1.01, +2.96] at 95%, 4,480 fresh paired Hard games on SIM_VERSION 13, 2026-12-07: 2,240 against the 7 meta decks, a recorded re-measurement, and 2,240 against a field of the common trios, not recorded). Recommended for the backup by a rule written before the games (held-out games pooled: the 95% lower bound above +1 point, which it is). The forge's own staged rule had called the same change could not tell (held-out +2.0 points [-0.8, +4.8], 1,400 Hard games, out of reach: about 11,700 games needed); the difference is the rule, not the games. Kept as a copy so the meta list, one of the tuning tools' field, does not move. See docs/REVIEW_2026-12-07-decks.md, sections 3.4 and 5.
+// Adoption: not adopted by the forge (strict staged rule: could not tell, out of reach); added on the owner's word of 2026-12-07 after a separate pre-set rule on fresh Hard games (95% lower bound above +1 point) passed
+// Parent list: d615ca2a4ad09bf8
+// Format: Constructed
+
+// Legends
+1 Dexter DeShawn: Off the Grid
+1 Saburo Arasaka: Stubborn Patriarch
+1 Adam Smasher: Ender of Legends
+
+// Main Deck
+1 Field Operator
+3 6th Street Recruits
+1 MaxTac AV
+2 Meredith Stout: Stone Cold Corpo
+3 Pepe Najarro: Working Doubles
+3 Animals Wrecker
+3 Yorinobu Arasaka: Steel Dragon
+3 Mantis Blades
+3 Satori: Sword of Saburo
+3 Detonate
+1 Industrial Assembly
+3 Peace Offering
+3 Synapse Burnout
+3 Bonnie and Clyde
+2 Gunpoint Diplomacy
+3 Carnage at the Colosseum

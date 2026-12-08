@@ -68,6 +68,9 @@ import { DeckPicker, findDeck } from '../components/DeckPicker';
 import { DeckTile } from '../components/DeckIdentity';
 import { Signed, Wr } from '../components/Num';
 import { RATINGS } from '../../data/index';
+import { useFeature } from '../useSiteConfig';
+import { outsideSources, regionalField, showdownSource } from '../../lib/tuningField';
+import type { OutsideMetaFile } from '../../lib/outsideMeta';
 import { Markdown } from '../components/Markdown';
 import { PageHead } from '../components/PageHead';
 import { CardNameButton, CardThumb, DeckListCompact, useCardDialog } from '../components/DeckCards';
@@ -76,11 +79,12 @@ import { deckDiff, parseSwap } from '../../lib/deckCards';
 import { describeChanges, describePlan, packageChanges, packageName, packageProvenance, type PackagePlan } from '../../lib/deckPackages';
 import { labDefaultKeep, LabSynergies, PackageChips, PackagePicker } from '../components/LabPackages';
 
-type FieldKey = 'meta' | 'meta+ladder' | 'top8';
+type FieldKey = 'meta' | 'meta+ladder' | 'top8' | 'regional';
 const FIELDS: { key: FieldKey; label: string; hint: string }[] = [
   { key: 'meta', label: 'choom.gg meta', hint: 'The tiered community archetypes' },
   { key: 'meta+ladder', label: 'Meta + sim ladder', hint: 'Adds the Master-ladder Legend trios' },
   { key: 'top8', label: 'Top 8 rated', hint: 'The 8 strongest decks by tournament power rating' },
+  { key: 'regional', label: 'Regional field', hint: 'One list per Legend trio players bring most: the best-rated library list of each' },
 ];
 const NOT_SAVED = 'Not saved: this browser’s storage is full or blocked.';
 /** package moves tried per generation when they are on */
@@ -94,8 +98,13 @@ const EFFORT = {
   thorough: { label: 'Thorough (3 generations)', games: 168, gens: 3, cands: 6 },
 };
 
-function fieldDecks(key: FieldKey, lib: readonly LibraryDeck[], exclude: string): DeckList[] {
+/** The regional field (src/lib/tuningField.ts): the Showdown winners and, with the outside figures on, the other sites' reports say which trios. */
+const regionalOf = (lib: readonly LibraryDeck[], outside: OutsideMetaFile | null) => regionalField(lib, RATINGS.decks, [...(showdownSource(lib) ? [showdownSource(lib)!] : []), ...outsideSources(outside)]);
+
+function fieldDecks(key: FieldKey, lib: readonly LibraryDeck[], exclude: string, outside: OutsideMetaFile | null = null): DeckList[] {
   const not = (d: LibraryDeck) => d.deck.name !== exclude && !/-eor\.txt$/.test(d.file);
+  // the deck under test does not play itself, as in the other fields
+  if (key === 'regional') return regionalOf(lib, outside).field.filter(not).map((d) => d.deck);
   if (key === 'meta') return lib.filter((d) => d.kind === 'meta' && not(d)).map((d) => d.deck);
   if (key === 'meta+ladder') return lib.filter((d) => (d.kind === 'meta' || d.kind === 'ladder') && not(d)).map((d) => d.deck);
   return RATINGS.decks
@@ -151,6 +160,18 @@ function TunePanel({ initialFile, handoff, onBusy }: { initialFile?: string; han
   const [file, setFile] = useState(findDeck(initialFile)?.file ?? lib.find((d) => d.kind === 'meta')?.file ?? lib[0].file);
   const [text, setText] = useState(handoff ? exportOfficial(handoff) : '');
   const [field, setField] = useState<FieldKey>('meta');
+  // the other sites' reports, loaded only for the regional field and only while the owner's switch shows their figures
+  const outsideOn = useFeature('outsideMeta');
+  const [outside, setOutside] = useState<OutsideMetaFile | null>(null);
+  useEffect(() => {
+    if (field !== 'regional' || !outsideOn || outside) return;
+    let live = true;
+    void import('../../data/outsideMetaData').then((m) => live && setOutside(m.OUTSIDE_META));
+    return () => {
+      live = false;
+    };
+  }, [field, outsideOn, outside]);
+  const outsideNow = outsideOn ? outside : null;
   const [effort, setEffort] = useState<keyof typeof EFFORT>('standard');
   const [bot, setBot] = useState<'medium' | 'hard'>('medium');
   const [prog, setProg] = useState<TuneProgress | null>(null);
@@ -215,7 +236,8 @@ function TunePanel({ initialFile, handoff, onBusy }: { initialFile?: string; han
   const heldOut = useHeldOutStore();
   const [useEarlier, setUseEarlier] = useState(true);
   const ledgerOn = useEarlier && !!heldOut.store;
-  const fieldFp = useMemo(() => (parsed.deck ? fieldFingerprint(fieldDecks(field, lib, parsed.deck.name).map((d) => listFingerprint(d))) : ''), [parsed.deck, field, lib]);
+  const fieldFp = useMemo(() => (parsed.deck ? fieldFingerprint(fieldDecks(field, lib, parsed.deck.name, outsideNow).map((d) => listFingerprint(d))) : ''), [parsed.deck, field, lib, outsideNow]);
+  const regionalNames = useMemo(() => (field === 'regional' ? regionalOf(lib, outsideNow).field.map((d) => d.deck.name) : []), [field, lib, outsideNow]);
   // the held-out games this browser keeps are the confirming bot's
   const heldBot = confirmBot ?? bot;
   const holding = useListHolding(heldOut.store, listId, ledgerBot(heldBot).bot ?? null, fieldFp, heldOut.version);
@@ -254,7 +276,7 @@ function TunePanel({ initialFile, handoff, onBusy }: { initialFile?: string; han
     // the budget question counts the usual range; what "until settled" may add is in the range shown and said here too
     const extra = planned.settle?.extra ? ` Keeping confirmations going until settled may add up to ${planned.settle.extra.toLocaleString('en-US')} more.` : '';
     if (planned.estimate.max > LAB_GAME_BUDGET && !window.confirm(`This run may play up to ${planned.estimate.max.toLocaleString('en-US')} games, over the lab's budget of ${LAB_GAME_BUDGET.toLocaleString('en-US')}.${extra} Run it anyway?`)) return;
-    const fieldList = fieldDecks(field, lib, deck.name);
+    const fieldList = fieldDecks(field, lib, deck.name, outsideNow);
     const e = EFFORT[effort];
     const packagePlan: PackagePlan = keep.length ? { keep: [...keep] } : {};
     const pool = poolRun.open();
@@ -521,6 +543,11 @@ function TunePanel({ initialFile, handoff, onBusy }: { initialFile?: string; han
             </select>
           </label>
         </div>
+        {field === 'regional' && (
+          <p className="small muted">
+            Regional field: the best-rated library list of each of the {regionalNames.length} Legend trios players bring most ({outsideNow ? 'by the Showdown winners and the other sites’ reports' : 'by the Showdown winners'}): {regionalNames.join(', ')}. Each plays the same number of games; the deck you tune does not play itself.
+          </p>
+        )}
         <HeldOutCheckbox checked={useEarlier} onChange={setUseEarlier} disabled={running} state={heldOut.state} holding={holding} noList={!parsed.deck || parsed.errors.length > 0} {...(confirmBot ? { confirmBot } : {})} />
         <SettleCheckbox checked={settleOn} onChange={setSettleOn} disabled={running} reach={DEFAULT_REACH} />
         <div className="row">

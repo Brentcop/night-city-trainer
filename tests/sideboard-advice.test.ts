@@ -9,6 +9,7 @@ import {
   adviceVs,
   associationWords,
   borrowedWords,
+  callWhy,
   cardAssociations,
   cardCall,
   measureCommand,
@@ -17,6 +18,7 @@ import {
   opponentPool,
   opponentsFor,
   runKindOf,
+  setAsideWords,
   swapClass,
   swapsOf,
   trioGroups,
@@ -91,14 +93,12 @@ describe('one card against a measured deck', () => {
     expect(c.best?.swap.cut).toBe('cutA');
     expect(c.best?.run.bot).toBe('hard');
   });
-  it('where both bots measured one swap the Hard bot decides; a swap only Medium measured still counts', () => {
+  it('where both bots measured one swap the Hard bot decides', () => {
     const c = cardCall(ME, runs, 's1');
     const med = c.all.find((m) => m.run.bot === 'medium' && m.swap.cut === 'cutB')!;
     expect(med.decides).toBe(false);
-    const s2 = cardCall(ME, runs, 's2');
-    // Hard: cutA → s2 no gain; Medium alone: cutC → s2 +3.0 could not tell, which decides for its own swap
-    expect(s2.verdict).toBe('consider');
-    expect(s2.best?.run.bot).toBe('medium');
+    expect(setAsideWords(med, c)).toBe('The Hard bot measured the same swap, and its figure decides.');
+    expect(c.overruled).toBeUndefined();
   });
   it('rejected everywhere is worse; in the pool but never nominated is not nominated; nothing tried is unmeasured', () => {
     expect(cardCall(ME, runs, 's3').verdict).toBe('worse');
@@ -115,12 +115,68 @@ describe('one card against a measured deck', () => {
   });
 });
 
+describe('the Hard bot overrules a Medium-only gain or lean (another card out)', () => {
+  const M = { ...ME, main: ['cutA', 'cutB', 'cutC', 'cutD'], sideboard: ['x', 'y'] };
+  const hard = (swaps: SbSwap[]) => run('between', 'hard', swaps);
+  const med = (swaps: SbSwap[]) => run('main', 'medium', swaps);
+  it('a Medium-only Maybe against Hard runs of other swaps with the card showing none: Out, kept as overruled, an estimate', () => {
+    const c = cardCall(M, [med([sw('cutA', 'x', 0.0232, 'inconclusive')]), hard([sw('cutB', 'x', -0.012, 'inconclusive', { stopped: 'futility' }), sw('cutC', 'x', -0.002, 'inconclusive')])], 'x');
+    expect(c.verdict).toBe('no-gain');
+    expect(c.best?.run.bot).toBe('hard');
+    expect(c.best?.swap.cut).toBe('cutC');
+    expect(c.overruled?.run.bot).toBe('medium');
+    expect(c.overruled?.swap.cut).toBe('cutA');
+    expect(c.overruled?.decides).toBe(false);
+    expect(c.all.filter((m) => m.decides).map((m) => m.run.bot)).toEqual(['hard', 'hard']);
+    const w = callWhy(c);
+    expect(w.startsWith('Estimate: the Medium bot saw a lean to a gain (could not tell) on one swap (−1 cutA / +1 x), which the Hard bot has not played')).toBe(true);
+    expect(w).toContain('(out: cutC, cutB) show none, and they decide');
+    expect(w).toContain('A different card goes out in them');
+    expect(w).not.toMatch(/show(s)? a gain/);
+    expect(setAsideWords(c.overruled!, c)).toMatch(/^Set aside: the Hard bot measured other swaps/);
+  });
+  it('a Medium-only gain against a Hard lean: Maybe, never In; against Hard rejections: Out, in the overrule’s words', () => {
+    const lean = cardCall(M, [med([sw('cutA', 'x', 0.03, 'adopt')]), hard([sw('cutB', 'x', 0.025, 'inconclusive')])], 'x');
+    expect(lean.verdict).toBe('consider');
+    expect(callWhy(lean)).toContain('show only a lean to a gain, could not tell');
+    const worse = cardCall(M, [med([sw('cutA', 'x', 0.03, 'adopt')]), hard([sw('cutB', 'x', -0.02, 'reject')])], 'x');
+    expect(worse.verdict).toBe('worse');
+    expect(callWhy(worse)).toContain('show none: they were rejected');
+    expect(callWhy(worse)).not.toBe(VERDICT_WHY.worse);
+  });
+  it('Hard has a gain too: In on the Hard bot’s figure, nothing overruled', () => {
+    const c = cardCall(M, [med([sw('cutA', 'x', 0.05, 'adopt')]), hard([sw('cutB', 'x', 0.03, 'adopt')])], 'x');
+    expect(c.verdict).toBe('in');
+    expect(c.best?.run.bot).toBe('hard');
+    expect(c.overruled).toBeUndefined();
+    expect(callWhy(c)).toBe(VERDICT_WHY.in);
+  });
+  it('no Hard swap with this card: the Medium Maybe stands; a Medium-only Out is left as it is', () => {
+    const alone = cardCall(M, [med([sw('cutA', 'x', 0.0232, 'inconclusive')]), hard([sw('cutB', 'y', -0.02, 'reject')])], 'x');
+    expect(alone.verdict).toBe('consider');
+    expect(alone.best?.run.bot).toBe('medium');
+    expect(alone.overruled).toBeUndefined();
+    const out = cardCall(M, [med([sw('cutA', 'x', 0.005, 'inconclusive')]), hard([sw('cutB', 'x', -0.02, 'reject')])], 'x');
+    expect(out.verdict).toBe('no-gain');
+    expect(out.best?.run.bot).toBe('medium');
+    expect(out.overruled).toBeUndefined();
+  });
+  it('Hard played the swap itself: its figure decides by the first rule, nothing borrowed', () => {
+    const c = cardCall(M, [med([sw('cutA', 'x', 0.0232, 'inconclusive')]), hard([sw('cutA', 'x', -0.004, 'inconclusive'), sw('cutB', 'x', 0.021, 'inconclusive')])], 'x');
+    expect(c.verdict).toBe('consider');
+    expect(c.best?.swap.cut).toBe('cutB');
+    expect(c.overruled).toBeUndefined();
+    expect(setAsideWords(c.all.find((m) => m.run.bot === 'medium')!, c)).toBe('The Hard bot measured the same swap, and its figure decides.');
+  });
+});
+
 describe('opponents and estimates', () => {
   it('a measured deck is measured', () => {
     const a = adviceVs(ME, OPP, DATA, POOL);
     expect(a.basis).toBe('measured');
     expect(a.borrowed).toBeNull();
-    expect(a.cards.map((c) => c.verdict)).toEqual(['in', 'consider', 'worse', 'not-nominated']);
+    // s2: Medium's lean on cutC is overruled by Hard's cutA swap (no gain)
+    expect(a.cards.map((c) => c.verdict)).toEqual(['in', 'no-gain', 'worse', 'not-nominated']);
   });
   it('an unmeasured deck borrows from the nearest measured one (Legends first) and says it is an estimate', () => {
     const a = adviceVs(ME, SIB, DATA, POOL);
