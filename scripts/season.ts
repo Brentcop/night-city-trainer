@@ -99,6 +99,10 @@
 //                              default rounds halve with 14 decks, so a stage stays near 280 games. The forge's games per
 //                              test and its --forge-budget check do not depend on the field (its games spread over more
 //                              opponents), and neither do until settled's cap nor the screen's games per candidate.
+//   --field regional|<a.txt,...>  (since 2026-12-07) the screen, the gate and the forge step play this field in place of
+//                              the meta decks and the top lists: regional is one library list per common Legend trio
+//                              (src/lib/tuningField.ts regionalField, printed with why each), or the lists named by file.
+//                              The forge step gets the same lists by name. Not with --field-top. Default meta: as above.
 //
 // The round robin as a rating run (since 2026-11-24; scripts/season-run.ts, docs/SERIES.md):
 //   --rating-run on|off        default on: after the round robin, its games are written as data/series/run-N.json (the
@@ -166,7 +170,8 @@ import { impactTablesWords, seasonCountWords } from '../src/lib/breederImpact';
 import { COUNTER_NOTE } from '../src/lib/bredDecks';
 import { rankParents } from '../src/lib/parentStrength';
 import { confirmBotOf, enteredWords, gateDetectWords, gateGuaranteeWords, gatePlanCostWords, gateRuleWords, gateSeeds, gateSlots, gateStageGames, gateWords, keepReferences, planGate, refillCounts, refillRoundWords, runGate, spreadSeen, spreadSeenWords, stepWords, type GateOptions, type SlotTest } from '../src/lib/breedGate';
-import { SEASON_FIELD_TOP, tuningField, tuningFieldWords } from '../src/lib/tuningField';
+import { presetField, REGIONAL_FIELD_SIZE, SEASON_FIELD_TOP, tuningField, tuningFieldWords } from '../src/lib/tuningField';
+import { chooseFieldOrExit, fieldFlag, parseFieldSpec } from './field-flags';
 import { ratingRunSkipWords, recordsRatingRun, SEASON_RUN_NEXT, seasonRatingRun, seasonRunFile, seasonRunNumber, writeSeasonRun } from './season-run';
 import { RETIRE_NEXT, retireEarlier, retirementWords, retireDecks, retireOwn, type Retired } from './season-retire';
 import { asWritten, gateDeckRecord, gateFooterLines, gateHeaderLines, gatePlayOver, gateSettings, seasonGateFlags, seasonGateRounds, seedProblem } from './gate-run';
@@ -213,6 +218,7 @@ const { values: V } = cli(import.meta.url, {
   'breed-count': int(0, { min: 0 }),
   'screen-games': int(70, { min: 1 }),
   'field-top': int(SEASON_FIELD_TOP, { min: 0, max: 64 }),
+  ...fieldFlag(),
   'rating-run': oneOf(['on', 'off'] as const, 'on'),
   retire: oneOf(['on', 'off'] as const, 'on'),
   'retire-earlier': bool(),
@@ -262,13 +268,21 @@ const SEASON = V.season ?? Math.max(0, ...recordedSeasons()) + 1;
 // ---- the gate's settings, refused (exit 2) before anything is read or played
 const GATE_ON = V.gate === 'on';
 const GATE_ONLY = V['gate-only'];
-/** --field-top N: the screen, the gate and the forge step play the meta decks and the library's top N lists (0: the meta decks; 7 by default since 2026-11-24) */
-const FIELD_TOP = V['field-top'];
+/** --field regional or named lists: a field that replaces the meta decks and the top lists (scripts/field-flags.ts) */
+const SEASON_FIELD = parseFieldSpec(V.field);
+if (SEASON_FIELD.kind !== 'meta' && process.argv.slice(2).some((a) => a === '--field-top' || a.startsWith('--field-top='))) {
+  console.error(`error: --field-top adds the library's top lists to the meta field; it does not go with --field ${SEASON_FIELD.kind === 'named' ? 'naming lists' : SEASON_FIELD.kind}.${String.fromCharCode(10)}Run with --help for usage.`);
+  process.exit(2);
+}
+/** --field-top N: the screen, the gate and the forge step play the meta decks and the library's top N lists (0: the meta decks; 7 by default since 2026-11-24; 0 with --field regional or named lists) */
+const FIELD_TOP = SEASON_FIELD.kind === 'meta' ? V['field-top'] : 0;
+/** the most decks the tuning field holds: the meta decks and the top N, the regional field's size, or the named lists */
+const FIELD_SIZE = SEASON_FIELD.kind === 'named' ? SEASON_FIELD.files.length : SEASON_FIELD.kind === 'regional' ? REGIONAL_FIELD_SIZE : 7 + FIELD_TOP;
 const GATE: GateOptions = {
   bot: V['gate-bot'],
   confirmBot: V['gate-confirm-bot'] === 'none' ? null : V['gate-confirm-bot'],
   // by default the rounds that keep a stage near 280 games on this field (10 on the meta decks and the top 7)
-  rounds: V['gate-rounds'] ?? seasonGateRounds(7 + FIELD_TOP),
+  rounds: V['gate-rounds'] ?? seasonGateRounds(FIELD_SIZE),
   stages: V['gate-stages'],
   confirmStages: V['gate-confirm-stages'],
   reference: V['gate-reference'],
@@ -283,7 +297,7 @@ if (V.out !== undefined && !GATE_ONLY) flagError('--out writes the --gate-only f
 if (V.out !== undefined && fs.existsSync(V.out) && !fs.statSync(V.out).isDirectory()) flagError(`--out ${V.out} is a file, not a folder`);
 if (GATE_ON) {
   // the largest field a deck can face: the meta decks and the top lists (7 + N; a deck's own field leaves out its reference)
-  const most = gateStageGames(GATE.rounds, 7 + FIELD_TOP);
+  const most = gateStageGames(GATE.rounds, FIELD_SIZE);
   const sp = seedProblem({ first: GATE.seeds.first, confirm: GATE.seeds.confirm, firstGames: most * GATE.stages, confirmGames: confirmBotOf(GATE.bot, GATE.confirmBot) ? most * GATE.confirmStages : 0, limit: (SEASON + 1) * 1_000_000 });
   if (sp) flagError(sp);
 }
@@ -454,12 +468,17 @@ async function main() {
   const h2hAll = loadH2H();
   const hasH2H = ranked.slice(0, 4).some((x) => ranked.some((y) => h2hAll(y.deck.name, x.deck.name).g > 0));
   // the screen's, the gate's and the forge's field: the meta decks, and with --field-top N the library's top N lists
-  const tField = tuningField(active, ranked, FIELD_TOP);
+  // (--field regional or named lists: that field in place of the meta decks and the top lists)
+  const chosen = chooseFieldOrExit(SEASON_FIELD, active);
+  if (chosen) for (const l of chosen.lines) console.log(l);
+  const tField = chosen ? presetField(chosen.field, chosen.preset) : tuningField(active, ranked, FIELD_TOP);
   const tFieldDecks = tField.field.map((d) => d.deck);
+  /** the field is more than the meta decks: recorded with the gate and the season, and named in the gate's words */
+  const wideField = tField.added.length > 0 || !!tField.preset;
   console.log(`Tuning field: ${tuningFieldWords(tField)}${tField.added.length ? ` (${tField.added.map((d) => d.deck.name).join(', ')})` : ''}.`);
   if (tField.left.length) console.log(`  passed over (their list is in the field already): ${tField.left.map((s) => `${s.deck.deck.name} (same list as ${s.sameAs.deck.name})`).join(', ')}`);
   /** the gate's options with the field named in its words */
-  const gateOpts: GateOptions = { ...GATE, fieldWords: FIELD_TOP ? `the other decks of the field (${tuningFieldWords(tField)})` : 'the other meta decks' };
+  const gateOpts: GateOptions = { ...GATE, fieldWords: FIELD_TOP || tField.preset ? `the other decks of the field (${tuningFieldWords(tField)})` : 'the other meta decks' };
   // 1. breed
   // (on a re-run, this season's own earlier decks don't count as seen, so the breeder makes the same choices; the Legend
   // trios that earlier seasons of this simulator version kept out at the gate or retired count as seen, so the same trio
@@ -560,8 +579,8 @@ async function main() {
         bred: bred.length,
         entered: entered.length,
         simVersion: SIM_VERSION,
-        settings: gateSettings(GATE, { fieldTop: tField.added.length }),
-        ...(tField.added.length ? { field: tField.field.map((d) => d.deck.name) } : {}),
+        settings: gateSettings(GATE, { fieldTop: tField.added.length, ...(tField.preset ? { field: tField.preset } : {}) }),
+        ...(wideField ? { field: tField.field.map((d) => d.deck.name) } : {}),
         words: { rule: gateRuleWords({ ...gateOpts, opponents: outcomes.map((r) => r.field.length) }), guarantee: gateGuaranteeWords(gateOpts), detect: gateDetectWords({ ...gateOpts, opponents: outcomes.map((r) => r.field.length) }), spread: spreadSeenWords(outcomes) },
         spreadSeen: spreadSeen(outcomes),
         // every deck tested for a slot: the bred decks, then the runners-up of the screen gated for the slots of decks kept out
@@ -626,7 +645,7 @@ async function main() {
     // settled's further stages within it)
     const settleV = { ...V, 'until-settled': SEASON_SETTLE_ON };
     // (--field-top N: the forge's field is the season's tuning field too; the ledger keys its entries on the field)
-    const ruleArgs = [...adoptionArgs(V), '--budget', String(V['forge-budget']), ...ledgerArgs(V).map((a) => (a.startsWith('--') ? a : JSON.stringify(a))), ...shortlistArgs(V), ...settleArgs(settleV), ...(FORGE_CONFIRM ? confirmBotArgs(V) : []), ...halvingArgs(V), ...(FIELD_TOP ? ['--field-top', String(FIELD_TOP)] : [])].join(' ');
+    const ruleArgs = [...adoptionArgs(V), '--budget', String(V['forge-budget']), ...ledgerArgs(V).map((a) => (a.startsWith('--') ? a : JSON.stringify(a))), ...shortlistArgs(V), ...settleArgs(settleV), ...(FORGE_CONFIRM ? confirmBotArgs(V) : []), ...halvingArgs(V), ...(tField.preset ? ['--field', tField.field.map((d) => d.file).join(',')] : FIELD_TOP ? ['--field-top', String(FIELD_TOP)] : [])].join(' ');
     execSync(`npx tsx scripts/forge.ts ${newFiles.map((f) => f.replace(/\.txt$/, '')).join(' ')} --gens ${FORGE_GENS} --games ${FORGE_GAMES} --cands 5 --bot lookahead --threads ${THREADS}${forgeArgs} ${ruleArgs}`, { stdio: 'inherit' });
   } else console.log('No bred deck entered: nothing to forge.');
 
@@ -760,7 +779,7 @@ async function main() {
     // at its end, and with --retire-earlier earlier seasons' before it bred
     ...(ratingRun ? { ratingRun: ratingRun.id } : {}),
     ...(allRetired.length ? { retired: allRetired } : {}),
-    ...(tField.added.length ? { tuningField: tField.field.map((d) => d.deck.name) } : {}),
+    ...(wideField ? { tuningField: tField.field.map((d) => d.deck.name) } : {}),
     manifest,
   };
   fs.writeFileSync(`data/seasons/season-${SEASON}.json`, JSON.stringify(data, null, 1));
@@ -773,7 +792,7 @@ async function main() {
     ...(ratingRun ? [`The round robin is recorded as rating run ${ratingRun.id} (${ratingRun.file}): its games count for the power ratings, head-to-heads and evidence once those are rebuilt.`, ''] : []),
     ...(retirement && retired.length ? [...retirementWords(retirement, 'retired', "earlier season's bred deck"), ''] : []),
     ...(ownRetirement ? [...retirementWords(ownRetirement, 'retired', 'new deck'), ''] : []),
-    ...(tField.added.length ? [`Tuning field (screen, gate and forge): ${tuningFieldWords(tField)}: ${tField.field.map((d) => d.deck.name).join(', ')}.`, ''] : []),
+    ...(wideField ? [`Tuning field (screen, gate and forge): ${tuningFieldWords(tField)}: ${tField.field.map((d) => d.deck.name).join(', ')}.`, ''] : []),
     ...(entered.length ? [`Forge adoption rule: ${describeRule(RULE, { firstStage: FORGE_GAMES * 2, nominees: DEPTH.nominees, ledger: V.ledger, ...(SETTLE ? { untilSettled: SETTLE } : {}), ...(FORGE_CONFIRM ? { confirmedWith: FORGE_CONFIRM } : {}) })}. Each change it adopted, with its held-out paired gain, is in reports/forge/ and on the deck file's "// Forged" line; "could not tell" changes were not adopted.`, ''] : []),
     ...(screenRecord ? [`## Screening: ${screenRecord.breedCount} candidates, ${screenRecord.screenGames} Medium games each`, '', ...screenRecord.screened.map((s) => `- ${s.name} (${s.method}): ${(s.wr * 100).toFixed(1)}%`), ''] : []),
     ...(outcomes ? [`## Gate: ${seasonWords}`, '', ...gateLines, ''] : []),
