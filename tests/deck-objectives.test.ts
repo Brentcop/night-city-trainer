@@ -37,6 +37,18 @@ describe('deck objectives', () => {
     expect(BUILTIN.map((d) => d.file).sort()).toEqual(active.sort());
   });
 
+  it('keeps the card readings the 2026-12-07 verify review corrected (docs/REVIEW_2026-12-07-verify.md 1.5)', () => {
+    for (const [f, n] of entries)
+      for (const t of texts(n)) {
+        // Safety Override: "the next time a friendly Unit loses a fight this turn": nothing is chosen
+        if (/Safety Override|safety_override/.test(t) || n.keyCards.some((k) => k.id === 'safety_override' && k.role === t)) expect(t, f).not.toMatch(/chosen Unit/);
+        // Gorilla Arms steals a Gig whose value no friendly Gig shares: even and odd Gigs play no part in it
+        expect(t, f).not.toMatch(/even and an odd Gig[^.;]*Gorilla Arms/);
+        // Padre's Spend copies another player's Gig: it makes a value-pair of your own only with a rival's help
+        expect(t, f).not.toMatch(/Padre’s Spend makes a value-pair/);
+      }
+  });
+
   it('ties each note to the current list (listFingerprint)', () => {
     const stale = entries.filter(([f, n]) => n.listId !== listFingerprint(byFile.get(f)!.deck)).map(([f]) => f);
     expect(stale).toEqual([]);
