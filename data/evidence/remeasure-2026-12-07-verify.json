@@ -1,0 +1,105 @@
+{
+ "kind": "nct-remeasure",
+ "schema": 1,
+ "note": "Independent verification of the 2026-12-07 work: fresh Hard games on the regional field, seeds 9,200,000 and up. The rule was written before the games.",
+ "measurements": [
+  {
+   "id": "meta-rrg-dexter-midrange-82bc4560-hard-regional",
+   "deck": "meta-rrg-dexter-midrange.txt",
+   "label": "-1 Meredith Stout: Stone Cold Corpo → +1 MaxTac AV",
+   "baseListId": "d615ca2a4ad09bf8",
+   "candListId": "dd5d8f2d6ae28de9",
+   "cuts": [
+    "meredith_stout_stone_cold_corpo"
+   ],
+   "adds": [
+    "maxtac_av"
+   ],
+   "bot": "hard",
+   "simVersion": 13,
+   "games": 4480,
+   "mean": 0.016741,
+   "se": 0.004797,
+   "sd": 0.321078,
+   "byOpp": [
+    {
+     "opp": "Ladder: Jackie / Alt / Hanako (BBG)",
+     "oppListId": "e7b0b38e8ab5b225",
+     "games": 640,
+     "mean": 0,
+     "se": 0.011276
+    },
+    {
+     "opp": "Discord 5k #7: Smasher / River / Viktor (RYY)",
+     "oppListId": "95e79a39a67668bb",
+     "games": 640,
+     "mean": 0.007813,
+     "se": 0.013173
+    },
+    {
+     "opp": "Collectors Campus Friendly #2: Smasher / V / Saburo (RRG)",
+     "oppListId": "c3305790a4c49adf",
+     "games": 640,
+     "mean": 0.034375,
+     "se": 0.012631
+    },
+    {
+     "opp": "Showdown week Dec 3 #29: V / Jackie / Padre (RGG)",
+     "oppListId": "6b61876bfbb38f7c",
+     "games": 640,
+     "mean": 0.035938,
+     "se": 0.013099
+    },
+    {
+     "opp": "Ladder: V / Smasher / Padre (RRG)",
+     "oppListId": "f375b2d8199f4566",
+     "games": 640,
+     "mean": 0.025,
+     "se": 0.013415
+    },
+    {
+     "opp": "Showdown week Dec 3 #32: Smasher / Reyes / River (RYY)",
+     "oppListId": "2f8784d9f81f2481",
+     "games": 640,
+     "mean": 0.015625,
+     "se": 0.012689
+    },
+    {
+     "opp": "Ladder S1 #9: River / Reyes / Rogue (YYY)",
+     "oppListId": "d4c58ffe5fbbc984",
+     "games": 640,
+     "mean": -0.001562,
+     "se": 0.012412
+    }
+   ],
+   "bySeat": [
+    {
+     "first": 0,
+     "games": 2240,
+     "mean": 0.016964,
+     "se": 0.006399
+    },
+    {
+     "first": 1,
+     "games": 2240,
+     "mean": 0.016518,
+     "se": 0.00715
+    }
+   ],
+   "opponents": [
+    "e7b0b38e8ab5b225",
+    "95e79a39a67668bb",
+    "c3305790a4c49adf",
+    "6b61876bfbb38f7c",
+    "f375b2d8199f4566",
+    "2f8784d9f81f2481",
+    "d4c58ffe5fbbc984"
+   ],
+   "field": "regional",
+   "seed": 9200000,
+   "date": "2026-12-08",
+   "script": "scripts/remeasure.ts",
+   "record": "the deck review's backup change (docs/REVIEW_2026-12-07-decks.md 3.4)"
+  }
+ ]
+}
