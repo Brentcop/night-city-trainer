@@ -18,6 +18,7 @@ import {
   associationWords,
   basisWords,
   borrowedWords,
+  callWhy,
   cardName,
   coverageWords,
   deckInfo,
@@ -28,11 +29,11 @@ import {
   measurementWords,
   opponentPool,
   opponentsFor,
+  setAsideWords,
   share,
   trioGroups,
   trioWords,
   VERDICT_SHORT,
-  VERDICT_WHY,
   type DeckAdvice,
   type DeckInfo,
   type FieldAdvice,
@@ -240,7 +241,9 @@ export function SideboardTool({ data, h2h, initial }: { data: SideboardData; h2h
           </li>
           <li>
             Two kinds of run measure the same swaps: per-matchup optimizer runs (any card, usually the Medium bot) and sideboard runs (only the deck’s sideboard, the
-            Hard bot). Where both bots measured one swap the Hard bot’s figure decides; the Hard bot has shown about three quarters of a Medium gain.
+            Hard bot). Where both bots measured one swap the Hard bot’s figure decides; the Hard bot has shown about three quarters of a Medium gain. Where only the
+            Medium bot saw a gain or a lean with one swap, and the Hard bot measured other swaps bringing the same card in against the same deck, the Hard
+            bot’s figures decide: an estimate, since a different card goes out in them, and the answer says so.
           </li>
           <li>
             In: a run adopted a swap bringing the card in. Maybe: could not tell, with a held-out gain of 2 points or more (the bar the tournament build used for its
@@ -316,7 +319,7 @@ function DeckView({ my, a, data, h2h, lib }: { my: DeckInfo; a: DeckAdvice; data
                   <Verdict v={c.verdict} />
                 </td>
                 <td>
-                  {VERDICT_WHY[c.verdict]}
+                  {callWhy(c)}
                   {c.best && <div>{measurementWords(c.best)}</div>}
                   {c.all.filter((m) => m !== c.best).length > 0 && (
                     <details>
@@ -327,7 +330,7 @@ function DeckView({ my, a, data, h2h, lib }: { my: DeckInfo; a: DeckAdvice; data
                           .map((m) => (
                             <li key={`${m.run.file}:${m.swap.cut}`} className="muted">
                               {measurementWords(m)}
-                              {!m.decides && ' The Hard bot measured the same swap, and its figure decides.'}
+                              {setAsideWords(m, c) && ` ${setAsideWords(m, c)}`}
                             </li>
                           ))}
                       </ul>
