@@ -50,6 +50,11 @@ export interface Remeasurement {
    */
   opponents?: string[];
   /**
+   * the field when it is not the 7 meta decks (since 2026-12-07): "regional" (src/lib/tuningField.ts regionalField) or
+   * "named" (lists named by file); absent in every row against the meta decks. The opponents say which lists either way.
+   */
+  field?: string;
+  /**
    * the first seed of the paired games (game k used seed + k), so the same measurement made again can be recognised
    * (npm run remeasure refuses one without --force); optional, absent in rows made before it existed
    */
@@ -110,6 +115,7 @@ export function remeasureProblems(x: unknown, where: string): string[] {
   if (!(str(x.script, 300) && !x.script.includes('..'))) out.push(`${where}.script must name the script that produced it`);
   if (x.record !== undefined && !str(x.record)) out.push(`${where}.record must be text`);
   if (x.seed !== undefined && !(Number.isSafeInteger(x.seed) && (x.seed as number) >= 0)) out.push(`${where}.seed must be a whole number of 0 or more`);
+  if (x.field !== undefined && x.field !== 'regional' && x.field !== 'named') out.push(`${where}.field must be "regional" or "named" when present`);
   if (x.opponents !== undefined && !(Array.isArray(x.opponents) && x.opponents.length > 0 && x.opponents.length <= 1000 && x.opponents.every((o) => typeof o === 'string' && FP.test(o)))) out.push(`${where}.opponents must be a non-empty list of list fingerprints`);
   for (const [k, seat] of [['byOpp', false], ['bySeat', true]] as const) {
     const v = x[k];

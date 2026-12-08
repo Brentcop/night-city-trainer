@@ -1,6 +1,10 @@
 // Deck optimizer: hill-climb single-card swaps (and legend swaps) against the meta field.
 //   npx tsx scripts/optimize.ts <deck> [--screen 70] [--confirm 280] [--candidates 40] [--bot lookahead] [--threads N]
 //   npx tsx scripts/optimize.ts <deck> --vs <opponent> --sideboard     (Bo3 plan: only swaps using the deck's 7-card sideboard)
+//   --field F   meta (default): the meta decks but the deck itself; regional: one library list per common Legend trio
+//               (src/lib/tuningField.ts, printed with why), or a comma list of library deck files; the deck itself is
+//               left out of either. Not with --vs. The report is then optimize-<deck>-field-regional|named-latest
+//               (not bundled to the deck page), and the ledger keys new entries on the field
 //   --out DIR   write the reports to DIR instead of reports/
 //   --cache     read games already played with the same code, decks, seeds and bot from .cache/games and store new
 //               ones (scripts/game-cache.ts); prints how many games were hits
@@ -47,6 +51,7 @@ import { CARD_BY_ID, CARDS, cardLabel } from '../src/engine/cards';
 import { exportOfficial, listFingerprint, validateDeck } from '../src/engine/deck';
 import { cardValue } from '../src/ai/knowledge';
 import { bool, cli, int, loadLibrary, oneOf, resolveDeck, runJobs, runMain, SIM_BOTS, str, threadsOpt } from './lib-node';
+import { chooseFieldOrExit, fieldFlag, parseFieldSpec } from './field-flags';
 import { optimizeCandidates, packageCandidates, type Cand } from './builder-moves';
 import { exitOnPlanProblems, objectivePackages, packagesOn, partnerAwareOn, planFromFlags, tunerPackageFlags } from './package-flags';
 import { adoptionFlags, budgetFlags, checkBudget, depthFlags, depthFromFlags, exitOnRuleProblems, exitOnStrayReach, ledgerFlags, ledgerFromFlags, reachFlag, ruleFromFlags, settleFlags, settleFromFlags } from './evidence-flags';
@@ -70,6 +75,7 @@ const { values: V, positionals } = cli(
     candidates: int(40, { min: 1 }),
     bot: oneOf(SIM_BOTS, 'lookahead'),
     vs: str(''),
+    ...fieldFlag(),
     sideboard: bool(),
     threads: threadsOpt(),
     out: str(),
@@ -97,7 +103,18 @@ const SIDEBOARD = V.sideboard;
 const THREADS = Math.min(V.threads, 16);
 /** --cache: games already played with the same code are read from .cache/games (scripts/game-cache.ts) */
 const cache = cliGameCache(V.cache);
-const field = VS ? [resolveDeck(VS)] : loadLibrary().filter((d) => d.kind === 'meta' && d.deck.name !== base.deck.name);
+/** --field: meta (default), regional or named lists (scripts/field-flags.ts); not with --vs, which names one opponent */
+const FIELD = parseFieldSpec(V.field);
+if (VS && FIELD.kind !== 'meta') {
+  console.error('error: --vs names the one opponent; it does not go with --field.\nRun with --help for usage.');
+  process.exit(2);
+}
+const CHOSEN = VS ? null : chooseFieldOrExit(FIELD, loadLibrary());
+/** the field without the deck itself (as with the meta decks: a meta deck never plays itself here) */
+const field = VS ? [resolveDeck(VS)] : CHOSEN ? CHOSEN.field.filter((d) => d.deck.name !== base.deck.name) : loadLibrary().filter((d) => d.kind === 'meta' && d.deck.name !== base.deck.name);
+/** the field in words, and in the report's name (a regional or named run never overwrites the meta field's report) */
+const FIELD_WORDS = CHOSEN ? CHOSEN.words : `${field.length} meta decks`;
+const FIELD_SLUG = CHOSEN ? `-field-${CHOSEN.mode}` : '';
 const OUT = V.out;
 const PACKAGES = packagesOn(V);
 const PARTNER = partnerAwareOn(V);
@@ -200,7 +217,9 @@ const pts = (x: number) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}`;
 
 async function main() {
   const startedAt = new Date().toISOString();
-  console.log(`Optimizing ${base.deck.name} vs ${field.length} meta decks (bot=${BOT})`);
+  console.log(`Optimizing ${base.deck.name} vs ${FIELD_WORDS} (bot=${BOT})`);
+  if (CHOSEN) for (const l of CHOSEN.lines) console.log(l);
+  if (CHOSEN && field.length < CHOSEN.field.length) console.log(`  (${base.deck.name} is in the field and does not play itself: ${field.length} opponents.)`);
   if (PACKAGES) console.log(`Packages: ${describePlan(PLAN)}${V['package-moves'] ? `; package moves on (${V['package-cands']})` : ''}`);
   if (PARTNER) console.log('Cut ranking: partner-aware (stranding cost and add credit; no telemetry, so no partner split)');
   const settled = SETTLE ? { untilSettled: SETTLE } : {};
@@ -357,14 +376,14 @@ async function main() {
   ].join('\n');
   const dir = OUT || 'reports';
   fs.mkdirSync(dir, { recursive: true });
-  const slug = base.file.replace(/\.txt$/, '') + (VS ? `-vs-${field[0].file.replace(/\.txt$/, '')}` : '') + (ONLY ? `-swap-${ONLY.cut}-${ONLY.add}` : '');
+  const slug = base.file.replace(/\.txt$/, '') + (VS ? `-vs-${field[0].file.replace(/\.txt$/, '')}` : FIELD_SLUG) + (ONLY ? `-swap-${ONLY.cut}-${ONLY.add}` : '');
   fs.writeFileSync(OUT ? path.join(dir, `optimize-${slug}-latest.md`) : `reports/optimize-${slug}-latest.md`, md);
   // machine-readable twin of the stage-2 table (percent / points, 1 decimal, as printed)
   const p1 = (x: number) => +(x * 100).toFixed(1);
   const json = {
     deck: base.deck.name,
     file: base.file,
-    vs: VS ? field[0].deck.name : 'meta field',
+    vs: VS ? field[0].deck.name : CHOSEN ? CHOSEN.words : 'meta field',
     vsFile: VS ? field[0].file : undefined,
     date: new Date().toISOString().slice(0, 10),
     bot: BOT,
@@ -389,7 +408,7 @@ async function main() {
     manifest: gameRunManifest({
       purpose: 'optimize',
       decks: [base, ...field],
-      fieldMode: VS ? `vs:${field[0].file}${SIDEBOARD ? ':sideboard' : ''}` : 'meta',
+      fieldMode: VS ? `vs:${field[0].file}${SIDEBOARD ? ':sideboard' : ''}` : CHOSEN ? CHOSEN.mode : 'meta',
       fieldDeckIds: field.map((f) => manifestDeck(f).id),
       bot: BOT,
       seedBase: ONLY ? CONFIRM_SEED : SCREEN_SEED,

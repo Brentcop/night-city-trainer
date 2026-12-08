@@ -21,10 +21,14 @@
 // The games (the forge's layout, so games already played this way are found in the game cache with --cache):
 //   --bot NAME      default hard (easy, medium, hard, … as the change ledger names them; hard-v1 is refused: it reads
 //                   card impact)
-//   --games N       default 1120; a multiple of 14, so each of the 7 meta decks gets the same games on each seat
-//   --seed N        default 5000000: game k plays meta deck k mod 7 with seed N + k, the list going first when
-//                   floor(k / 7) is even; the list before and after the change play the same k
-//   --field meta    the 7 meta decks (the only field for now)
+//   --games N       default 1120; a multiple of 2 × the field's lists (14 for the 7 meta decks), so each opponent gets
+//                   the same games on each seat
+//   --seed N        default 5000000: game k plays field deck k mod n with seed N + k, the list going first when
+//                   floor(k / n) is even; the list before and after the change play the same k
+//   --field F       meta (default): the 7 meta decks; regional: one library list per common Legend trio, chosen by the
+//                   rule in src/lib/tuningField.ts and printed with why (the row says field "regional"); or a comma
+//                   list of library deck files (field "named"; an unknown file or two with the same list is refused).
+//                   The row keeps the opponents' fingerprints, so the evidence builder keys the finding on the field.
 //   --threads N     worker threads (default: all cores but one)
 //   --cache         read games already played from .cache/games and keep the new ones (scripts/game-cache.ts)
 //
@@ -39,7 +43,7 @@
 //   --id ID         the row's id (default: from the deck, the change and the bot)
 //   --record TEXT   what earlier record it re-measures, in words
 //   --force         add the row although its id is taken or the same measurement (same lists, bot, simulator version,
-//                   games and seed) is already recorded in FILE's directory: it is added under a new id, nothing is
+//                   games, seed and field) is already recorded in FILE's directory: it is added under a new id, nothing is
 //                   replaced
 //   --dry-run       play and print, write nothing
 // Then run npm run evidence to turn the row into a finding. Exits 2 on an unknown flag or a bad value.
