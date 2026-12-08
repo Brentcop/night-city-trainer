@@ -4,7 +4,9 @@
 //   npm run gate -- <deck> --ref <deck> [options]
 //
 // <deck>, --ref <deck>   library decks, by file or name as the other scripts take them (data/decks, data/decks/custom).
-//                        The field is the meta decks other than these two.
+//                        The field is the meta decks other than these two, or with --field regional (one library
+//                        list per common Legend trio, src/lib/tuningField.ts) or --field a.txt,b.txt (lists named by
+//                        file) that field other than these two; the record's settings then say field regional|named.
 //
 // The rule: in stages of --rounds double rounds (each field deck, each seat, that many times: 280 games with 7 opponents,
 // 240 with 6), the deck and the reference play the same games; after each stage the paired difference (deck minus

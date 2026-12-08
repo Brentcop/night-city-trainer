@@ -17,6 +17,7 @@ import type { GameCache } from './game-cache';
 import { LedgerStore } from './ledger-store';
 import { ArgError, bool, int, loadLibrary, many, oneOf, parseArgs, resolveDeck, SIM_BOTS, str, threadsOpt, usageOf } from './lib-node';
 import type { MatchJob, MatchResult } from './worker';
+import { chooseField, fieldFlag, parseFieldSpec } from './field-flags';
 
 export const REMEASURE_SCRIPT = 'scripts/remeasure.ts';
 export const DEFAULT_GAMES = 1120;
@@ -35,7 +36,7 @@ export const FLAGS = {
   bot: oneOf(SIM_BOTS, 'hard'),
   games: int(DEFAULT_GAMES, { min: 1 }),
   seed: int(DEFAULT_SEED, { min: 0 }),
-  field: oneOf(['meta'] as const, 'meta'),
+  ...fieldFlag(),
   threads: threadsOpt(),
   cache: bool(),
   out: str(),
@@ -276,9 +277,13 @@ async function run(argv: string[], io: RemeasureIO): Promise<number> {
   const cardFlags = V.cut.length + V.add.length + V['cut-legend'].length + V['add-legend'].length > 0;
   const ways = [cardFlags, V.change !== undefined, V.before !== undefined].filter(Boolean).length;
   if (ways !== 1) refuse(ways ? 'name the change one way only: --cut/--add, --change or --before.' : 'name the change: --cut and --add (cards by id or name), --change "<label or change key>" or --before <deck file>.');
-  const field = lib.filter((d) => d.kind === 'meta');
+  // the field: the 7 meta decks (the default), the regional field or named lists (scripts/field-flags.ts)
+  const chosen = chooseField(parseFieldSpec(V.field), lib);
+  if (chosen && 'problems' in chosen) return refuse(`--field: ${chosen.problems.join('; ')}.`);
+  const field = chosen ? chosen.field : lib.filter((d) => d.kind === 'meta');
+  const fieldWords = chosen ? chosen.words : `the ${field.length} meta decks`;
   const per = 2 * field.length;
-  if (V.games % per !== 0) refuse(`--games must be a multiple of ${per} (${field.length} meta decks × 2 seats), so every opponent gets the same games on each seat; got ${k(V.games)}.`);
+  if (V.games % per !== 0) refuse(`--games must be a multiple of ${per} (${field.length} ${chosen ? 'field lists' : 'meta decks'} × 2 seats), so every opponent gets the same games on each seat; got ${k(V.games)}.`);
   const bot = ledgerBot(V.bot);
   if (!bot.bot) return refuse(`${(bot.problem ?? '').replace(/^the change ledger/, 'a re-measurement')}.`);
   if (V.id !== undefined && !ID_RE.test(V.id)) refuse(`--id must be lower-case letters, digits, dots, dashes or underscores, at most 64 (got "${V.id}").`);
@@ -341,11 +346,13 @@ async function run(argv: string[], io: RemeasureIO): Promise<number> {
     .replace(/^-+|-+$/g, '')
     .slice(0, 40)
     .replace(/-+$/, '');
-  let id = V.id ?? `${deckSlug || 'deck'}-${fingerprintText(key).slice(0, 8)}-${bot.bot}`;
+  // (another field than the meta decks: its name at the end, so the default ids of one change on two fields differ)
+  let id = V.id ?? `${deckSlug || 'deck'}-${fingerprintText(key).slice(0, 8)}-${bot.bot}${chosen ? `-${chosen.mode}` : ''}`.slice(0, 64);
   const taken = new Set(all.map((m) => m.id));
-  const same = all.find((m) => m.baseListId === baseListId && m.candListId === candListId && (m.bot === bot.bot || ledgerBot(m.bot).bot === bot.bot) && m.simVersion === SIM_VERSION && m.games === V.games && m.seed === V.seed);
+  const sameField = (m: Remeasurement) => !m.opponents || (m.opponents.length === fieldIds.length && m.opponents.every((o, i) => o === fieldIds[i]));
+  const same = all.find((m) => m.baseListId === baseListId && m.candListId === candListId && (m.bot === bot.bot || ledgerBot(m.bot).bot === bot.bot) && m.simVersion === SIM_VERSION && m.games === V.games && m.seed === V.seed && sameField(m));
   if (!V['dry-run']) {
-    if (same && !V.force) refuse(`the same measurement is already recorded as ${same.id} (the same lists, bot, simulator version, games and seed): pass --force to add it again under a new id.`);
+    if (same && !V.force) refuse(`the same measurement is already recorded as ${same.id} (the same lists, bot, simulator version, games and seed${same.field ? `, ${same.field} field` : ''}): pass --force to add it again under a new id.`);
     if (taken.has(id) && !V.force) refuse(`the id ${id} is already in use${V.id ? '' : ' (the default for this deck, change and bot)'}: give another with --id, or pass --force to add the row under a new id.`);
     if (taken.has(id)) {
       const stem = id.slice(0, 60);
@@ -376,7 +383,8 @@ async function run(argv: string[], io: RemeasureIO): Promise<number> {
   // what it prints
   const botWord = bot.bot.charAt(0).toUpperCase() + bot.bot.slice(1);
   io.out(`${target.deck.name}: ${label}`);
-  io.out(`${botWord} bot, simulator version ${SIM_VERSION}: ${k(V.games)} paired games against the ${field.length} meta decks (seeds ${k(V.seed)} to ${k(V.seed + V.games - 1)}; each list goes first in half of them).`);
+  if (chosen) for (const l of chosen.lines) io.out(l);
+  io.out(`${botWord} bot, simulator version ${SIM_VERSION}: ${k(V.games)} paired games against ${fieldWords} (seeds ${k(V.seed)} to ${k(V.seed + V.games - 1)}; each list goes first in half of them).`);
   io.out('');
   io.out(`Paired difference (after minus before): ${pts(iv.mean)} pts, ${range(iv.lower, iv.upper)} (plain), per-game spread (SD) ${g.sd.toFixed(3)}.`);
   io.out(`Games that came out the same for both lists: ${pct(d.filter((x) => x === 0).length / Math.max(1, d.length))}.`);
@@ -415,6 +423,7 @@ async function run(argv: string[], io: RemeasureIO): Promise<number> {
     byOpp: byOpp.map((o) => ({ opp: nameOfOpp.get(o.opp) ?? o.opp, oppListId: o.opp, games: o.games, mean: r6(o.mean), se: r6(o.se) })),
     bySeat: split.bySeat.map((s) => ({ first: s.first, games: s.games, mean: r6(s.mean), se: r6(s.se) })),
     opponents: fieldIds,
+    ...(chosen ? { field: chosen.mode } : {}),
     seed: V.seed,
     date: today,
     script: REMEASURE_SCRIPT,
