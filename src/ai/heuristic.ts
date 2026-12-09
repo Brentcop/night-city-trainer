@@ -25,6 +25,9 @@ import { MAX_SCORED_OPTIONS, type ScoreRecord } from '../engine/telemetry';
  */
 export const FAST_WEIGHTS: EvalWeights = HAND_2026_10;
 
+/** Gear whose spend trigger Calls a Legend for free (Arasaka Emergency Radioport): worth keeping only with a face-down Legend left. */
+const FREE_CALL_GEAR: ReadonlySet<string> = new Set(CARDS.filter((c) => c.type === 'Gear' && /Call it for free/i.test(c.text)).map((c) => c.id));
+
 /**
  * How the bot treats each `chooseCard` tag used by the engine and the card scripts (read from the scripts, not from
  * prompt text):
@@ -92,6 +95,20 @@ export interface HeuristicOptions {
    * own packages; the play-out bots get nothing. 0 (default) = off, exactly as before.
    */
   sellHoldCut?: number;
+  /**
+   * REVIEW_2026-12-09 (sells of cards worth more kept). Keep credit, in the sell ranking's own units (the static keep score:
+   * `cardValue` ± castability), for a trick the seat can still use on the rival's coming turn: a Quick Program whose own
+   * play condition holds, whose cost the seat can pay after this sell, while the rival has a Unit (an attack, so a
+   * reaction window, is likely). The rollouts that compare the most sellable cards stop after the rival's turn and count a
+   * card in hand by number only, so they break most sells by this order. 0 (default) = off, exactly as before.
+   */
+  holdTrick?: number;
+  /**
+   * The same for a Gear that pays off each time its host is spent (`isSpendTriggerGear`: draw, Gig adjust, a free Call)
+   * while the seat has a host for it and can pay for it by next turn; a Gear whose payoff is a free Call counts only while
+   * the seat has a face-down Legend. 0 (default) = off, exactly as before.
+   */
+  holdEngine?: number;
   /**
    * BOT-1. Deep rollouts and deep reactions score the start-of-turn win the play-out stops just before (the seat about
    * to begin its turn holding 7+ Gigs, `nextStartResult` in playOut.ts) as a won or lost game, and main-phase rollouts
@@ -345,6 +362,8 @@ export class HeuristicAgent implements Agent {
       deepReactions: opts.deepReactions ?? 0,
       sellKeepScarce: opts.sellKeepScarce ?? 0,
       sellHoldCut: opts.sellHoldCut ?? 0,
+      holdTrick: opts.holdTrick ?? 0,
+      holdEngine: opts.holdEngine ?? 0,
       rolloutWins: opts.rolloutWins ?? false,
       deepWorlds: opts.deepWorlds ?? 0,
       sellSearch: opts.sellSearch ?? false,
@@ -408,6 +427,8 @@ export class HeuristicAgent implements Agent {
     if (o.deepReactions) parts.push(`rx${o.deepReactions}`);
     if (o.sellLookahead > 1) parts.push(`sell${o.sellLookahead}`);
     if (o.sellHoldCut) parts.push(`hold${o.sellHoldCut}`);
+    if (o.holdTrick) parts.push(`htrick${o.holdTrick}`);
+    if (o.holdEngine) parts.push(`hengine${o.holdEngine}`);
     if (o.impact) parts.push(`imp${o.impact}`);
     if (o.profiles) parts.push('prof');
     if (o.noise) parts.push(`noise${o.noise}`);
@@ -557,6 +578,12 @@ export class HeuristicAgent implements Agent {
       if (d.type === 'Gear' && g.gearHosts(p).length === 0) keep -= 2;
       // a package piece whose partner can still be had is worth keeping (pkgHold)
       if (facts) keep += this.opts.weights.pkgHold * holdCredit(facts, c.defId);
+      // REVIEW_2026-12-09: what the card would still do if kept, past the rollouts' horizon (holdTrick, holdEngine)
+      if (this.opts.holdTrick && d.type === 'Program' && d.keywords.includes('quick') && cost <= eddies + 1 && g.units(other(p)).length > 0) {
+        const sc = g.script(c);
+        if (!sc.canPlay || sc.canPlay(g, c, p)) keep += this.opts.holdTrick;
+      }
+      if (this.opts.holdEngine && d.type === 'Gear' && isSpendTriggerGear(c.defId) && cost <= avail + 1 && g.gearHosts(p).length > 0 && (!FREE_CALL_GEAR.has(c.defId) || g.faceDownLegends(p).length > 0)) keep += this.opts.holdEngine;
       scored.push({ uid: s.uid, keep, def: c.defId });
     }
     scored.sort((a, b) => a.keep - b.keep);
