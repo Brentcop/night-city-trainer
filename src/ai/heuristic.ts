@@ -5,7 +5,7 @@
 import { GameOverSignal, other, type Game } from '../engine/engine';
 import type { Action, Agent, CardInst, Decision, Gig, Opt, PlayerId, Reaction } from '../engine/types';
 import { DEFAULT_WEIGHTS, evaluate, planFor, seatArchetype, planScore, unitValue, usesPackages, withoutPackages, type EvalWeights } from './eval';
-import { makeWorlds, playOut, playOutValue, type World } from './playOut';
+import { makeWorlds, playOut, playOutValue, playTurns, type World } from './playOut';
 import { cardValue, isSpendTriggerGear } from './knowledge';
 import { CARDS } from '../engine/cards';
 import { activeSteer, handHoldCredit, holdCredit, packageFacts, seatPackages, steerCredit, type SteerKind } from './packages';
@@ -109,6 +109,34 @@ export interface HeuristicOptions {
    * the seat has a face-down Legend. 0 (default) = off, exactly as before.
    */
   holdEngine?: number;
+  /**
+   * REVIEW_2026-12-09 round 2 (the sell comparison ties). Sell lookahead by rollout only (sellLookahead > 1, deep > 0, one
+   * world): each compared sell's play-out runs this many more turns of the seller's own (its next turn, 1-ply, as the
+   * rival's) before it is scored, so a kept card has the chance to be played. 0 (default) = off, exactly as before.
+   */
+  sellHorizon?: number;
+  /**
+   * REVIEW_2026-12-09 round 2. Sell lookahead by rollout only: each compared sell's value gets this weight × the seller's
+   * hand at the cut, each card valued by what it could still do (`handUseValue`: castable soon, a usable trick, a
+   * spend-trigger Gear with a host), so a comparison the play-out ties is broken by the kept cards' use, not by the
+   * static order. 0 (default) = off, exactly as before.
+   */
+  sellLeaf?: number;
+  /**
+   * REVIEW_2026-12-09 round 2. Sell lookahead by rollout only: each compared sell's value gets this weight × what the
+   * seller's kept Programs and Gear would do on its coming turn where the play-out stops (`handPlayValue`: in a copy
+   * started into that turn, each card's best one-step gain from playing it, at least 0, added up). 0 (default) = off.
+   */
+  sellLeafSim?: number;
+  /**
+   * REVIEW_2026-12-09 round 2 (whether to sell). When set, the bot does not sell while the Eddie it would gain has no use
+   * this turn or next: it holds at least `sellIdleMin` Eddies and its ready Eddies already pay for every other card in
+   * hand (costs added up) plus a Call while a face-down Legend is left, with this many to spare (for next turn's draw).
+   * 0 (default) = off: the rule sells below 9 Eddies, as before.
+   */
+  sellIdle?: number;
+  /** sellIdle only: the fewest Eddies at which a sell may be skipped. */
+  sellIdleMin?: number;
   /**
    * BOT-1. Deep rollouts and deep reactions score the start-of-turn win the play-out stops just before (the seat about
    * to begin its turn holding 7+ Gigs, `nextStartResult` in playOut.ts) as a won or lost game, and main-phase rollouts
@@ -364,6 +392,11 @@ export class HeuristicAgent implements Agent {
       sellHoldCut: opts.sellHoldCut ?? 0,
       holdTrick: opts.holdTrick ?? 0,
       holdEngine: opts.holdEngine ?? 0,
+      sellHorizon: opts.sellHorizon ?? 0,
+      sellLeaf: opts.sellLeaf ?? 0,
+      sellLeafSim: opts.sellLeafSim ?? 0,
+      sellIdle: opts.sellIdle ?? 0,
+      sellIdleMin: opts.sellIdleMin ?? 5,
       rolloutWins: opts.rolloutWins ?? false,
       deepWorlds: opts.deepWorlds ?? 0,
       sellSearch: opts.sellSearch ?? false,
@@ -587,6 +620,14 @@ export class HeuristicAgent implements Agent {
       scored.push({ uid: s.uid, keep, def: c.defId });
     }
     scored.sort((a, b) => a.keep - b.keep);
+    // round 2 (sellIdle): keep the card when the Eddie would have no use: everything else in hand (and a Call) can be paid
+    // for now, with sellIdle Eddies to spare for next turn's draw
+    if (this.opts.sellIdle > 0 && eddies >= this.opts.sellIdleMin) {
+      let need = g.faceDownLegends(p).length > 0 ? 1 : 0;
+      for (const u of P.hand) need += g.playCost(u, p);
+      need -= g.playCost(scored[0].uid, p);
+      if (need + this.opts.sellIdle <= avail) return [];
+    }
     const seen = new Set<string>();
     return scored.filter((x) => !seen.has(x.def) && seen.add(x.def)).map((x) => x.uid);
   }
@@ -635,6 +676,15 @@ export class HeuristicAgent implements Agent {
             // C.4: the seller's hand at the cut, valued by what it holds for the seller's own packages
             const leaf = (cg: Game) => (cg.s.winner === null ? this.opts.sellHoldCut * handHoldCredit(cg, p) : 0);
             v = this.opts.deep > 0 ? await this.rolloutMove(g, p, a, own, leaf) : await this.simulate(g, p, a, leaf);
+            scoredSells.push({ i, v });
+          } else if (this.opts.sellHorizon > 0 || this.opts.sellLeaf > 0 || this.opts.sellLeafSim > 0) {
+            // round 2: the play-out through the seller's next turn, and the kept cards valued by their use at the cut
+            const { sellLeaf, sellLeafSim } = this.opts;
+            const leaf =
+              sellLeaf > 0 || sellLeafSim > 0
+                ? async (cg: Game) => (cg.s.winner !== null ? 0 : (sellLeaf > 0 ? sellLeaf * handUseValue(cg, p) : 0) + (sellLeafSim > 0 ? sellLeafSim * (await this.handPlayValue(cg, p)) : 0))
+                : undefined;
+            v = this.opts.deep > 0 ? await this.rolloutMove(g, p, a, own, leaf, this.opts.sellHorizon) : await this.simulate(g, p, a, leaf);
             scoredSells.push({ i, v });
           } else {
             v = this.opts.deep > 0 ? await this.rollout(g, p, a, own) : await this.simulate(g, p, a);
@@ -986,7 +1036,7 @@ export class HeuristicAgent implements Agent {
   }
 
   /** Clone, perform an action with fast policies, return evaluation (+ `leaf` of the clone, when given). */
-  async simulate(g: Game, p: PlayerId, a: Action, leaf?: (cg: Game) => number): Promise<number> {
+  async simulate(g: Game, p: PlayerId, a: Action, leaf?: (cg: Game) => number | Promise<number>): Promise<number> {
     const cg = g.clone(this.fastAgents(p));
     hideInfo(cg, p);
     try {
@@ -997,7 +1047,39 @@ export class HeuristicAgent implements Agent {
       if (!(e instanceof GameOverSignal)) throw e;
     }
     const v = evaluate(cg, p, this.w(g, p));
-    return leaf ? v + leaf(cg) : v;
+    return leaf ? v + (await leaf(cg)) : v;
+  }
+
+  /**
+   * REVIEW_2026-12-09 round 2 (sellLeafSim): what p's Programs and Gear in hand would do on p's coming turn, read at the cut
+   * of a sell comparison's play-out (p about to start). A copy of `cg` is started into p's turn (ready, draw, Gig roll)
+   * with fast agents; each such card's best one-step gain from playing it there (simulate, at least 0) is added up.
+   * 0 when the game is over or it is not p's turn next.
+   */
+  private async handPlayValue(cg: Game, p: PlayerId): Promise<number> {
+    if (cg.s.winner !== null || cg.s.active !== p) return 0;
+    const base = cg.clone(this.fastAgents(p));
+    try {
+      await base.startPhase();
+    } catch (e) {
+      if (!(e instanceof GameOverSignal)) throw e;
+    }
+    if (base.s.winner !== null) return 0;
+    base.s.phase = 'main';
+    base.update();
+    const w = this.w(base, p);
+    const v0 = evaluate(base, p, w);
+    const best = new Map<number, number>();
+    for (const a of base.legalActions(p)) {
+      if (a.type !== 'play') continue;
+      const t = base.def(base.c(a.uid)).type;
+      if (t !== 'Program' && t !== 'Gear') continue;
+      const gain = (await this.simulate(base, p, a)) - v0;
+      if (gain > (best.get(a.uid) ?? 0)) best.set(a.uid, gain);
+    }
+    let sum = 0;
+    for (const x of best.values()) sum += x;
+    return sum;
   }
 
   /** turnPlan: the last plan's best line (descriptions, first action first) and its search size; null when not planned. */
@@ -1103,8 +1185,9 @@ export class HeuristicAgent implements Agent {
    * rollout(), or with `a` null (sellSearch's "don't sell"): p's clone bot plays the rest of the turn without selling.
    * `leaf` (the sell comparison's hold credit, sellHoldCut) adds a value read off the clone where the play-out stops.
    */
-  private async rolloutMove(g: Game, p: PlayerId, a: Action | null, world?: World, leaf?: (cg: Game) => number): Promise<number> {
-    const noSell = a === null ? g.s.turn : undefined;
+  private async rolloutMove(g: Game, p: PlayerId, a: Action | null, world?: World, leaf?: (cg: Game) => number | Promise<number>, extraTurns = 0): Promise<number> {
+    // sellHorizon: the seller's clone doesn't sell on its extra turn (it would sell the other compared card, and the hands meet)
+    const noSell = a === null ? g.s.turn : extraTurns > 0 ? g.s.turn + 2 : undefined;
     const cg = g.clone(
       this.cloneAgents(p, (weights, seat) => {
         const noSellTurn = seat === p ? noSell : undefined;
@@ -1116,10 +1199,11 @@ export class HeuristicAgent implements Agent {
     if (world) cg.s.rng = world.rng;
     hideInfo(cg, p);
     await playOut(cg, p, a === null ? { rest: true } : { action: a });
+    if (extraTurns > 0) await playTurns(cg, extraTurns);
     const wins = this.opts.rolloutWins;
     if (this.opts.gradeWeights) this.graded = playOutValue(cg, p, this.opts.gradeWeights, { wins, clamp: true });
     const v = playOutValue(cg, p, this.w(g, p), { wins, clamp: wins || this.opts.clampDeep });
-    return leaf ? v + leaf(cg) : v;
+    return leaf ? v + (await leaf(cg)) : v;
   }
 
   /**
@@ -2042,4 +2126,35 @@ export function hideInfo(g: Game, viewer: PlayerId) {
   };
   permute(g.P(viewer).legends.filter((u) => !g.c(u).faceUp && !g.c(u).known));
   permute(R.legends.filter((u) => !g.c(u).faceUp));
+}
+
+/**
+ * REVIEW_2026-12-09 round 2 (HeuristicOptions.sellLeaf): p's hand at the cut of a sell comparison's play-out, each
+ * Program and Gear valued by what it could still do, in tenths of `cardValue`: castable on p's coming turn (cost within
+ * p's Eddies + 1) at full value, else 0.4 of it; a Quick Program whose own play condition holds while the rival has a
+ * Unit (a trick for the rival's attacks), or a spend-trigger Gear while p has a host (a free-Call Gear only with a
+ * face-down Legend left), at 1.5 times. Units count 0 (never sold). Plain reads of the state; no log, no cache.
+ */
+function handUseValue(g: Game, p: PlayerId): number {
+  const P = g.P(p);
+  const eddies = P.eddies.length;
+  const rivalUnits = g.units(other(p)).length > 0;
+  let hosts = -1;
+  let v = 0;
+  for (const u of P.hand) {
+    const c = g.c(u);
+    const d = g.def(c);
+    if (d.type !== 'Program' && d.type !== 'Gear') continue;
+    const cost = g.playCost(u, p);
+    let x = cardValue(c.defId) * (cost <= eddies + 1 ? 1 : 0.4);
+    if (d.type === 'Program' && rivalUnits && d.keywords.includes('quick') && cost <= eddies + 1) {
+      const sc = g.script(c);
+      if (!sc.canPlay || sc.canPlay(g, c, p)) x *= 1.5;
+    } else if (d.type === 'Gear' && isSpendTriggerGear(c.defId)) {
+      if (hosts < 0) hosts = g.gearHosts(p).length;
+      if (hosts > 0 && (!FREE_CALL_GEAR.has(c.defId) || g.faceDownLegends(p).length > 0)) x *= 1.5;
+    }
+    v += x / 10;
+  }
+  return v;
 }

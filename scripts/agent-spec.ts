@@ -26,6 +26,12 @@ export interface AgentSpec {
   /** REVIEW_2026-12-09 (HeuristicOptions.holdTrick / holdEngine): sell-ranking keep credit for a usable trick / a spend-trigger Gear with a host; 0 = off */
   holdTrick?: number;
   holdEngine?: number;
+  /** REVIEW_2026-12-09 round 2 (HeuristicOptions.sellHorizon / sellLeaf / sellIdle / sellIdleMin): the sell comparison's longer play-out, its hand value at the cut, and skipping a sell whose Eddie has no use; 0 = off */
+  sellHorizon?: number;
+  sellLeaf?: number;
+  sellLeafSim?: number;
+  sellIdle?: number;
+  sellIdleMin?: number;
   deepReactions?: number;
   /** BOT-1 (HeuristicOptions.rolloutWins): play-outs score the next start-of-turn win; main-phase rollouts clamped */
   rolloutWins?: boolean;
@@ -79,6 +85,6 @@ export function specWeights(spec: AgentSpec): EvalWeights | undefined {
 }
 
 export function fromSpec(spec: AgentSpec, seed: number): HeuristicAgent {
-  return new HeuristicAgent({ lookahead: spec.lookahead ?? true, weights: specWeights(spec), noise: spec.noise ?? 0.15, seed, deep: spec.deep ?? 0, impact: spec.impact ?? 0, impactSell: spec.impactSell, impactCards: spec.impactCards, deepAttacks: spec.deepAttacks ?? 0, sellLookahead: spec.sellLookahead ?? 0, sellHoldCut: spec.sellHoldCut ?? 0, holdTrick: spec.holdTrick ?? 0, holdEngine: spec.holdEngine ?? 0, deepReactions: spec.deepReactions ?? 0, rolloutWins: spec.rolloutWins ?? false, deepWorlds: spec.deepWorlds ?? 0, sellSearch: spec.sellSearch ?? false, sellEddieByStage: spec.sellEddieByStage ?? null, turnPlan: spec.turnPlan ?? 0, turnPlanNodes: spec.turnPlanNodes, turnPlanBeam: spec.turnPlanBeam, mulligan: spec.mulligan, easyGuard: spec.easyGuard, readyTricks: spec.readyTricks, fastTricks: spec.fastTricks, equipSolo: spec.equipSolo, clampDeep: spec.clampDeep, adaptWorlds: spec.adaptWorlds, adaptMargin: spec.adaptMargin, adaptEqual: spec.adaptEqual, ownWorld: spec.ownWorld, profiles: spec.profiles === 'default' ? DEFAULT_PROFILES : spec.profiles === 'best' ? BEST_PROFILES : (spec.profiles as any) ?? null });
+  return new HeuristicAgent({ lookahead: spec.lookahead ?? true, weights: specWeights(spec), noise: spec.noise ?? 0.15, seed, deep: spec.deep ?? 0, impact: spec.impact ?? 0, impactSell: spec.impactSell, impactCards: spec.impactCards, deepAttacks: spec.deepAttacks ?? 0, sellLookahead: spec.sellLookahead ?? 0, sellHoldCut: spec.sellHoldCut ?? 0, holdTrick: spec.holdTrick ?? 0, holdEngine: spec.holdEngine ?? 0, sellHorizon: spec.sellHorizon ?? 0, sellLeaf: spec.sellLeaf ?? 0, sellLeafSim: spec.sellLeafSim ?? 0, sellIdle: spec.sellIdle ?? 0, sellIdleMin: spec.sellIdleMin, deepReactions: spec.deepReactions ?? 0, rolloutWins: spec.rolloutWins ?? false, deepWorlds: spec.deepWorlds ?? 0, sellSearch: spec.sellSearch ?? false, sellEddieByStage: spec.sellEddieByStage ?? null, turnPlan: spec.turnPlan ?? 0, turnPlanNodes: spec.turnPlanNodes, turnPlanBeam: spec.turnPlanBeam, mulligan: spec.mulligan, easyGuard: spec.easyGuard, readyTricks: spec.readyTricks, fastTricks: spec.fastTricks, equipSolo: spec.equipSolo, clampDeep: spec.clampDeep, adaptWorlds: spec.adaptWorlds, adaptMargin: spec.adaptMargin, adaptEqual: spec.adaptEqual, ownWorld: spec.ownWorld, profiles: spec.profiles === 'default' ? DEFAULT_PROFILES : spec.profiles === 'best' ? BEST_PROFILES : (spec.profiles as any) ?? null });
 }
 
