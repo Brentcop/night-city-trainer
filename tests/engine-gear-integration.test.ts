@@ -25,9 +25,9 @@ async function play(extra: Record<string, number | boolean>, seed: number) {
 
 describe('the round-2 integration options', () => {
   it('are off in every tier, in Hard’s spec and in the default weights', () => {
-    for (const t of Object.values(TIER_SETTINGS)) for (const k of ['engineFade', 'engineLive', 'sellLeafEngine'] as const) expect((t as Record<string, unknown>)[k] ?? 0).toBeFalsy();
+    for (const t of Object.values(TIER_SETTINGS)) for (const k of ['engineFade', 'engineLive', 'sellLeafEngine', 'sellHorizonGate'] as const) expect((t as Record<string, unknown>)[k] ?? 0).toBeFalsy();
     const o = fromSpec(HARD_SPEC, 1).opts;
-    expect([o.engineFade, o.engineLive, o.sellLeafEngine]).toEqual([false, false, 0]);
+    expect([o.engineFade, o.engineLive, o.sellLeafEngine, o.sellHorizonGate]).toEqual([false, false, 0, false]);
     expect([DEFAULT_WEIGHTS.engineGearFade, DEFAULT_WEIGHTS.engineGearLive]).toEqual([0, 0]);
     const on = fromSpec({ ...HARD_SPEC, engineGear: 25, engineFade: true, engineLive: true, sellLeafEngine: 5 }, 1).opts;
     expect(on).toMatchObject({ engineFade: true, engineLive: true, sellLeafEngine: 5 });
@@ -35,7 +35,7 @@ describe('the round-2 integration options', () => {
   });
 
   it('replay a game identically from its seed when on', async () => {
-    const arm = { sellHorizon: 1, holdTrick: 4, holdEngine: 4, engineGear: 25, payEngine: true, freeCallFirst: true, engineFade: true, engineLive: true, sellLeafEngine: 5 };
+    const arm = { sellHorizon: 1, holdTrick: 4, holdEngine: 4, engineGear: 25, payEngine: true, freeCallFirst: true, engineFade: true, engineLive: true, sellLeafEngine: 5, sellHorizonGate: true };
     expect(await play(arm, 4243)).toBe(await play(arm, 4243));
   }, 90_000);
 });

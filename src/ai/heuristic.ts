@@ -180,6 +180,12 @@ export interface HeuristicOptions {
    */
   sellLeafEngine?: number;
   /**
+   * Round 2 integration (with sellHorizon): the longer play-out only in a sell comparison where one of the compared cards
+   * is a Quick Program or a spend-trigger Gear (the cards the horizon is for); every other comparison as before. false
+   * (default) = sellHorizon in every comparison.
+   */
+  sellHorizonGate?: boolean;
+  /**
    * BOT-1. Deep rollouts and deep reactions score the start-of-turn win the play-out stops just before (the seat about
    * to begin its turn holding 7+ Gigs, `nextStartResult` in playOut.ts) as a won or lost game, and main-phase rollouts
    * are clamped to ±playOutClamp like reactions. false (default) = the play-out scoring before BOT-1, exactly.
@@ -446,6 +452,7 @@ export class HeuristicAgent implements Agent {
       engineFade: opts.engineFade ?? false,
       engineLive: opts.engineLive ?? false,
       sellLeafEngine: opts.sellLeafEngine ?? 0,
+      sellHorizonGate: opts.sellHorizonGate ?? false,
       rolloutWins: opts.rolloutWins ?? false,
       deepWorlds: opts.deepWorlds ?? 0,
       sellSearch: opts.sellSearch ?? false,
@@ -523,6 +530,7 @@ export class HeuristicAgent implements Agent {
     if (o.engineFade) parts.push('efade');
     if (o.engineLive) parts.push('elive');
     if (o.sellLeafEngine) parts.push(`sleng${o.sellLeafEngine}`);
+    if (o.sellHorizonGate) parts.push('shgate');
     if (o.impact) parts.push(`imp${o.impact}`);
     if (o.profiles) parts.push('prof');
     if (o.noise) parts.push(`noise${o.noise}`);
@@ -831,6 +839,8 @@ export class HeuristicAgent implements Agent {
         const own = !worlds && this.opts.ownWorld && this.opts.deep > 0 ? makeWorlds(1, () => this.rand())[0] : undefined;
         // adaptWorlds: the sells raced in the shared worlds, on the same scale as valueMain
         const raced = worlds && this.opts.adaptWorlds && !this.opts.rolloutPool ? await this.raceSells(g, p, actions, options, worlds) : null;
+        // sellHorizonGate: the longer play-out only when a compared card is a trick or an engine
+        const horizon = this.opts.sellHorizon > 0 && this.opts.sellHorizonGate && !options.some((u) => horizonCard(g, u)) ? 0 : this.opts.sellHorizon;
         for (const uid of options) {
           const a: Action = { type: 'sell', uid };
           let v: number;
@@ -849,7 +859,7 @@ export class HeuristicAgent implements Agent {
             const leaf = (cg: Game) => (cg.s.winner === null ? this.opts.sellHoldCut * handHoldCredit(cg, p) : 0);
             v = this.opts.deep > 0 ? await this.rolloutMove(g, p, a, own, leaf) : await this.simulate(g, p, a, leaf);
             scoredSells.push({ i, v });
-          } else if (this.opts.sellHorizon > 0 || this.opts.sellLeaf > 0 || this.opts.sellLeafSim > 0 || this.opts.sellLeafEngine > 0) {
+          } else if (horizon > 0 || this.opts.sellLeaf > 0 || this.opts.sellLeafSim > 0 || this.opts.sellLeafEngine > 0) {
             // round 2: the play-out through the seller's next turn, and the kept cards valued by their use at the cut
             const { sellLeaf, sellLeafSim, sellLeafEngine } = this.opts;
             const leaf =
@@ -859,7 +869,7 @@ export class HeuristicAgent implements Agent {
                       ? 0
                       : (sellLeaf > 0 ? sellLeaf * handUseValue(cg, p) : 0) + (sellLeafSim > 0 ? sellLeafSim * (await this.handPlayValue(cg, p)) : 0) + (sellLeafEngine > 0 ? sellLeafEngine * engineInHand(cg, p) : 0)
                 : undefined;
-            v = this.opts.deep > 0 ? await this.rolloutMove(g, p, a, own, leaf, this.opts.sellHorizon) : await this.simulate(g, p, a, leaf);
+            v = this.opts.deep > 0 ? await this.rolloutMove(g, p, a, own, leaf, horizon) : await this.simulate(g, p, a, leaf);
             scoredSells.push({ i, v });
           } else {
             v = this.opts.deep > 0 ? await this.rollout(g, p, a, own) : await this.simulate(g, p, a);
@@ -2363,4 +2373,11 @@ function engineInHand(g: Game, p: PlayerId): number {
     n++;
   }
   return n;
+}
+
+/** sellHorizonGate: is card `uid` one the longer sell play-out is for (a Quick Program, or a spend-trigger Gear)? */
+function horizonCard(g: Game, uid: number): boolean {
+  const c = g.c(uid);
+  const d = g.def(c);
+  return (d.type === 'Program' && d.keywords.includes('quick')) || (d.type === 'Gear' && isSpendTriggerGear(c.defId));
 }
