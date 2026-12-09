@@ -2,7 +2,7 @@
 // the three lists apart (measured effects, results that stand out, patterns worth testing), the tuning tools' record,
 // every deck with its counts by strength and its Sim tier, what is not measured yet, and how to read it all.
 import { useId, useState } from 'react';
-import { shortIdDeck, type EvidenceIndex, type FindingRef, type TopList } from '../../../lib/findings';
+import { resolveShort, type EvidenceIndex, type FindingRef, type TopList } from '../../../lib/findings';
 import {
   countsWords,
   EVIDENCE_PROBLEMS,
@@ -37,8 +37,9 @@ export async function resolveCite(text: string): Promise<{ listId: string; short
   const ids = await loadEvidenceIds();
   if (ids.state === 'newer') return { problem: EVIDENCE_PROBLEMS.newer };
   if (ids.state !== 'ready') return { problem: EVIDENCE_PROBLEMS.missingIds };
-  const listId = shortIdDeck(ids.data, short);
-  return listId ? { listId, short } : { problem: EVIDENCE_PROBLEMS.unknownCite(short) };
+  const r = resolveShort(ids.data, short);
+  if (!r) return { problem: EVIDENCE_PROBLEMS.unknownCite(short) };
+  return 'shared' in r ? { problem: EVIDENCE_PROBLEMS.sharedCite(short, r.shared) } : r;
 }
 
 /** Go to a page of the site (a hash route); `replace` keeps the history entry. */

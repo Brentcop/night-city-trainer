@@ -6,7 +6,7 @@ import type { DeckList } from '../../src/engine/types';
 import { fitRatings, type RatingFit } from '../../src/lib/ratingModel';
 import { mergeBatches, type LedgerBatch } from '../../src/lib/changeLedger';
 import { aggregateManifest, type RecordedEventInput, type RunManifest } from '../../src/lib/runManifest';
-import { bhPass, EVIDENCE_INDEX_KIND, EVIDENCE_KIND, EVIDENCE_IDS_KIND, EVIDENCE_RUNS_KIND, idProblems, FLAG_CODES, GAME_THRESHOLDS, BH_Q, MIN_EFFECT, NO_DIFFERENCE_HALF_WIDTH, plain95, pValueOf, isStale, STRENGTHS, Z95, type DeckEvidence, type DeckRuns, type EvidenceIds, type EvidenceIndex, type Finding, type FindingRef, type FlagCode, type GapNote, type Method, type MethodClass, type OpenQuestion, type RunRecord, type Strength, type ToolHealth, type TopList } from '../../src/lib/findings';
+import { bhPass, EVIDENCE_INDEX_KIND, EVIDENCE_KIND, evidenceIdsOf, EVIDENCE_RUNS_KIND, idProblems, shortIdsOf, FLAG_CODES, GAME_THRESHOLDS, BH_Q, MIN_EFFECT, NO_DIFFERENCE_HALF_WIDTH, plain95, pValueOf, isStale, STRENGTHS, Z95, type DeckEvidence, type DeckRuns, type EvidenceIds, type EvidenceIndex, type Finding, type FindingRef, type FlagCode, type GapNote, type Method, type MethodClass, type OpenQuestion, type RunRecord, type Strength, type ToolHealth, type TopList } from '../../src/lib/findings';
 import { currentListGate } from '../event-pool';
 import { cards, packages } from './cards';
 import { type ReportJoin, changeKeyOf, joinReports, parseChangeLabel } from './changeKeys';
@@ -345,7 +345,10 @@ export function buildEvidence(inputs: EvidenceInputs): BuiltEvidence {
   };
   for (const f of all) if (f.kind === 'change' && f.bot === 'medium') f.flags = [...f.flags, hardFlag(f)].sort((a, b) => FLAG_CODES.indexOf(a) - FLAG_CODES.indexOf(b));
 
-  // a repeated id or two ids with one short id stop the build (the cite line and the links need both unique)
+  // each short id is the id's first 8 hex digits, longer where two findings share those 8 (shortIdsOf); a repeated id
+  // or two ids with one short id stop the build (the cite line and the links need both unique)
+  const shorts = shortIdsOf(all.map((f) => f.id));
+  for (const f of all) f.short = shorts.get(f.id) ?? f.short;
   const problems = idProblems(all);
 
   const kindOrder = (f: Finding) => ['deck-strength', 'matchup', 'seat', 'length', 'ending', 'card-assoc', 'package-assoc', 'change'].indexOf(f.kind);
@@ -365,7 +368,7 @@ export function buildEvidence(inputs: EvidenceInputs): BuiltEvidence {
     return r.length ? [roundDeep<DeckRuns>({ kind: EVIDENCE_RUNS_KIND, schema: 1, simVersion: current, listId: d.listId, deck: d.deck, file: d.file, runs: r })] : [];
   });
   const runCount = new Map(runs.map((r) => [r.listId, r.runs.length]));
-  const ids: EvidenceIds = { kind: EVIDENCE_IDS_KIND, schema: 1, decks: Object.fromEntries(decks.map((d) => [d.listId, d.findings.map((f) => f.short).join('')])) };
+  const ids: EvidenceIds = evidenceIdsOf(decks);
 
   const tagged = decks.flatMap((d) => d.findings.map((f) => ({ f, listId: d.listId, deck: d.deck })));
   const fresh = tagged.filter((x) => !x.f.flags.includes('stale'));

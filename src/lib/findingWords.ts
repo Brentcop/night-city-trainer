@@ -886,6 +886,7 @@ export const EVIDENCE_PROBLEMS = {
   unknownRun: 'This run is not among the list’s recorded runs: the link may be old.',
   badCite: 'That is not a finding id: one looks like F:9f3a2c1d.',
   unknownCite: (short: string) => `No finding has the id F:${short}.`,
+  sharedCite: (short: string, shared: readonly string[]) => `More than one finding’s id now starts F:${short}: use the longer one, ${shared.map((s) => `F:${s}`).join(' or ')}.`,
   unknownFinding: (short: string) => `This deck has no finding F:${short}.`,
   missingIds: 'The list of finding ids could not be loaded.',
 } as const;

@@ -41,6 +41,7 @@ import {
   clearestPairings,
   decksById,
   endingPair,
+  findByShort,
   findingHref,
   focusPlanOf,
   glanceOf,
@@ -543,10 +544,10 @@ export function DeckEvidenceView({ deck, index, target, onReveal }: { deck: Deck
                     {o.finding && (
                       <a
                         className="ev-link"
-                        href={findingHref(deck.listId, o.finding.slice(0, 8))}
+                        href={findingHref(deck.listId, findByShort(deck, o.finding)?.short ?? o.finding)}
                         onClick={(e) => {
                           e.preventDefault();
-                          onReveal(o.finding!.slice(0, 8));
+                          onReveal(findByShort(deck, o.finding!)?.short ?? o.finding!);
                         }}
                       >
                         {DECK_PAGE_WORDS.heldOutFinding}

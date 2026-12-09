@@ -19,7 +19,7 @@ import { h2hFileLookup, h2hModelFields, MAX_PRIOR_GAMES, pairSpreadSd, pairSprea
 import { ratingsTable } from '../src/lib/eventFacts';
 import { cardAnalysis, packageFact } from '../src/lib/cardFacts';
 import { CATALOGUE_VERSION } from '../src/content/synergies';
-import { shortIdDeck, strengthOf, type DeckEvidence, type Finding } from '../src/lib/findings';
+import { resolveShort, strengthOf, type DeckEvidence, type Finding } from '../src/lib/findings';
 import type { RemeasureFile } from '../src/lib/remeasure';
 
 // ---------------------------------------------------------------- fixtures
@@ -800,10 +800,11 @@ describe('on the real data, each finding is the number its defining function giv
 
   it('the short-id lookup finds every finding', () => {
     for (const d of built.decks) {
-      expect(built.ids.decks[d.listId]).toBe(d.findings.map((f) => f.short).join(''));
-      for (const f of d.findings.slice(0, 5)) expect(shortIdDeck(built.ids, `F:${f.short}`)).toBe(d.listId);
+      expect(built.ids.decks[d.listId]).toBe(d.findings.map((f) => f.id.slice(0, 8)).join(''));
+      for (const f of d.findings.slice(0, 5)) expect(resolveShort(built.ids, `F:${f.short}`)).toEqual({ listId: d.listId, short: f.short });
     }
-    expect(shortIdDeck(built.ids, 'F:zzzzzzzz')).toBeNull();
+    for (const d of built.decks) for (const f of d.findings) if (f.short.length > 8) expect(built.ids.longer?.[f.short]).toBe(d.listId);
+    expect(resolveShort(built.ids, 'F:zzzzzzzz')).toBeNull();
   });
 
   it('the re-measurements are effects on the change another tool measured: older versions stale, current ones not', () => {

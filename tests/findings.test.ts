@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { bhPass, citeLine, findingIds, GAME_THRESHOLDS, idProblems, isOtherBot, pValueOf, strengthOf, strengthStep, type AdjustedEstimate, type Finding, type MeasurementKey, type StrengthInput } from '../src/lib/findings';
+import { bhPass, citeLine, evidenceIdsOf, findingIds, GAME_THRESHOLDS, idProblems, resolveShort, shortIdsOf, isOtherBot, pValueOf, strengthOf, strengthStep, type AdjustedEstimate, type Finding, type MeasurementKey, type StrengthInput } from '../src/lib/findings';
 import { botsWords, CAUSAL_WORDS, citeOf, claimOf, driftWords, GAP_WORDS, MISLEAD, sentenceOf as sentenceOfFinding } from '../src/lib/findingWords';
 import { FLAGS as REMEASURE_FLAGS } from '../scripts/remeasure-run';
 
@@ -162,11 +162,59 @@ describe('ids', () => {
     expect(findingIds({ ...key, repeat: undefined })).toEqual(a);
   });
 
-  it('a short id shared by two ids, or a repeated id, is refused', () => {
+  it('a short id shared by two ids, one that is not the shortest unique start, or a repeated id, is refused', () => {
     expect(idProblems([{ id: '0123456789abcdef', short: '01234567' }, { id: 'fedcba9876543210', short: 'fedcba98' }])).toEqual([]);
-    expect(idProblems([{ id: '0123456789abcdef', short: '01234567' }, { id: '01234567ffffffff', short: '01234567' }])).toEqual(['short id 01234567 is shared by 0123456789abcdef and 01234567ffffffff']);
+    expect(idProblems([{ id: '0123456789abcdef', short: '01234567' }, { id: '01234567ffffffff', short: '01234567' }])).toEqual([
+      'short id 01234567 of 0123456789abcdef is not its shortest unique start (012345678)',
+      'short id 01234567 is shared by 0123456789abcdef and 01234567ffffffff',
+      'short id 01234567 of 01234567ffffffff is not its shortest unique start (01234567f)',
+    ]);
+    expect(idProblems([{ id: '0123456789abcdef', short: '012345678' }, { id: '01234567ffffffff', short: '01234567f' }])).toEqual([]);
+    // longer than it needs to be is refused too: the short id is a function of the set of ids
+    expect(idProblems([{ id: '0123456789abcdef', short: '0123456789' }])).toEqual(['short id 0123456789 of 0123456789abcdef is not its shortest unique start (01234567)']);
     expect(idProblems([{ id: '0123456789abcdef', short: '01234567' }, { id: '0123456789abcdef', short: '01234567' }])).toEqual(['id 0123456789abcdef is used 2 times']);
     expect(idProblems([{ id: '0123456789abcdef', short: '0123' }])).toEqual(['short id 0123 is not the start of 0123456789abcdef']);
+  });
+
+  it('two findings whose first 8 hex digits collide get the shortest prefixes that tell them apart; the rest keep 8', () => {
+    // the two collisions of rating runs 17 and 18 (2026-12-09), and a third id that shares nothing
+    const ids = ['bd8b3d75b6cd780b', 'bd8b3d75be4fe055', '2c9410af281aff06', '2c9410af33298f00', '9f3a2c1d00000000'];
+    const s = shortIdsOf(ids);
+    expect([...s.values()]).toEqual(['bd8b3d75b6', 'bd8b3d75be', '2c9410af2', '2c9410af3', '9f3a2c1d']);
+    // a function of the set: order and repeats change nothing
+    for (const id of ids) expect(shortIdsOf([...ids].reverse().concat(ids)).get(id)).toBe(s.get(id));
+    expect(idProblems(ids.map((id) => ({ id, short: s.get(id)! })))).toEqual([]);
+    // a group of three that needs one length for all: none is the start of another
+    const three = shortIdsOf(['aaaaaaaa11111111', 'aaaaaaaa12222222', 'aaaaaaaa23333333']);
+    expect([...three.values()]).toEqual(['aaaaaaaa11', 'aaaaaaaa12', 'aaaaaaaa23']);
+    // when the other finding is gone, the 8 digits come back
+    expect(shortIdsOf(['bd8b3d75b6cd780b']).get('bd8b3d75b6cd780b')).toBe('bd8b3d75');
+  });
+
+  it('the short-id lookup keeps 8 digits a finding, lists only the longer ones, and an old 8-digit cite of a collision names both', () => {
+    const shortsOf = shortIdsOf(['bd8b3d75b6cd780b', 'bd8b3d75be4fe055', '9f3a2c1d00000000']);
+    const f = (id: string) => ({ id, short: shortsOf.get(id)! });
+    const ids = evidenceIdsOf([
+      { listId: 'aaaaaaaaaaaaaaaa', findings: [f('9f3a2c1d00000000'), f('bd8b3d75b6cd780b')] },
+      { listId: 'bbbbbbbbbbbbbbbb', findings: [f('bd8b3d75be4fe055')] },
+    ]);
+    expect(ids).toEqual({
+      kind: 'nct-evidence-ids',
+      schema: 1,
+      decks: { aaaaaaaaaaaaaaaa: '9f3a2c1dbd8b3d75', bbbbbbbbbbbbbbbb: 'bd8b3d75' },
+      longer: { bd8b3d75b6: 'aaaaaaaaaaaaaaaa', bd8b3d75be: 'bbbbbbbbbbbbbbbb' },
+    });
+    // no collision, no `longer`: the file is exactly what it was
+    expect(evidenceIdsOf([{ listId: 'aaaaaaaaaaaaaaaa', findings: [f('9f3a2c1d00000000')] }])).toEqual({ kind: 'nct-evidence-ids', schema: 1, decks: { aaaaaaaaaaaaaaaa: '9f3a2c1d' } });
+    expect(resolveShort(ids, 'F:9f3a2c1d')).toEqual({ listId: 'aaaaaaaaaaaaaaaa', short: '9f3a2c1d' });
+    expect(resolveShort(ids, '[F:bd8b3d75be]')).toEqual({ listId: 'bbbbbbbbbbbbbbbb', short: 'bd8b3d75be' });
+    expect(resolveShort(ids, 'bd8b3d75b6cd780b')).toEqual({ listId: 'aaaaaaaaaaaaaaaa', short: 'bd8b3d75b6cd780b' });
+    expect(resolveShort(ids, 'bd8b3d75b')).toEqual({ shared: ['bd8b3d75b6', 'bd8b3d75be'] });
+    expect(resolveShort(ids, 'F:bd8b3d75')).toEqual({ shared: ['bd8b3d75b6', 'bd8b3d75be'] });
+    expect(resolveShort(ids, 'bd8b3d75ff')).toBeNull();
+    expect(resolveShort(ids, 'F:12345678')).toBeNull();
+    expect(resolveShort(ids, 'F:zzzzzzzz')).toBeNull();
+    expect(resolveShort(ids, 'F:9f3a')).toBeNull();
   });
 });
 

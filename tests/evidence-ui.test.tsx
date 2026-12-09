@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   NATURE_OF,
-  shortIdDeck,
+  resolveShort,
   type DeckEvidence,
   type DeckRuns,
   type EvidenceIds,
@@ -58,6 +58,7 @@ import {
   cardNamesIn,
   clearestPairings,
   endingPair,
+  findByShort,
   focusPlanOf,
   pairingsOf,
   parseChangeKey,
@@ -649,8 +650,11 @@ describe('a link to a finding', () => {
     expect(parseEvidenceRoute('nope', new URLSearchParams())).toEqual({ view: 'unknown', listId: 'nope' });
     expect(runHref(LIST, RUN.id)).toBe(`#/evidence/${LIST}/run/${runToken(RUN.id)}`);
     expect(runToken(RUN.id)).toMatch(/^[0-9a-f]{8}$/);
-    for (const t of ['F:9f3a2c1d', '[F:9f3a2c1d]', ' f:9F3A2C1D ', '9f3a2c1d', '9f3a2c1d00000000', '[F:9f3a2c1d] claim (+1.2 pts [−0.1, +2.5], 6,112 games, Medium v8)']) expect(parseCite(t), t).toBe('9f3a2c1d');
-    for (const t of ['', 'F:9f3a', 'hello', '9f3a2c1d0']) expect(parseCite(t), t).toBeNull();
+    for (const t of ['F:9f3a2c1d', '[F:9f3a2c1d]', ' f:9F3A2C1D ', '9f3a2c1d', '[F:9f3a2c1d] claim (+1.2 pts [−0.1, +2.5], 6,112 games, Medium v8)']) expect(parseCite(t), t).toBe('9f3a2c1d');
+    // a longer short id (two findings shared the first 8 digits), and the whole id
+    for (const t of ['F:9f3a2c1d0', '[F:9f3a2c1d0] claim (+1.2 pts [−0.1, +2.5], 6,112 games, Medium v8)', '9f3a2c1d0']) expect(parseCite(t), t).toBe('9f3a2c1d0');
+    expect(parseCite('9f3a2c1d00000000')).toBe('9f3a2c1d00000000');
+    for (const t of ['', 'F:9f3a', 'hello', '9f3a2c1d000000000', 'F:9f3a2c1d000000000']) expect(parseCite(t), t).toBeNull();
   });
 });
 
@@ -661,7 +665,25 @@ describe('a pasted cite id', () => {
     expect(await resolveCite('F:deadbeef')).toEqual({ listId: OTHER, short: 'deadbeef' });
     expect(calls).toHaveLength(1);
     expect(calls[0]).toMatch(/data\/evidence\/ids\.json$/);
-    expect(shortIdDeck(IDS, pkg.short)).toBe(LIST);
+    expect(resolveShort(IDS, pkg.short)).toEqual({ listId: LIST, short: pkg.short });
+  });
+
+  it('an 8-digit cite of a finding whose short id has grown: one match opens it, two say which longer ids to use', async () => {
+    const [a, b] = DECK.findings;
+    const twin = { ...a!, id: `${a!.id.slice(0, 8)}ffffffff`, short: `${a!.id.slice(0, 8)}f` };
+    const grown = { ...a!, short: a!.id.slice(0, 9) };
+    // one deck file: the old 8-digit cite opens the finding while it alone starts that way, and not once two do
+    expect(findByShort({ findings: [grown, b!] }, a!.id.slice(0, 8))).toBe(grown);
+    expect(findByShort({ findings: [grown, b!] }, a!.id)).toBe(grown);
+    expect(findByShort({ findings: [grown, twin, b!] }, a!.id.slice(0, 8))).toBeNull();
+    expect(findByShort({ findings: [grown, twin, b!] }, twin.short)).toBe(twin);
+    // through ids.json
+    const ids: EvidenceIds = { ...IDS, longer: { [grown.short]: LIST, [twin.short]: OTHER } };
+    fetchStub({ 'data/evidence/ids.json': ids });
+    const head = a!.id.slice(0, 8);
+    expect(await resolveCite(`F:${head}`)).toEqual({ problem: EVIDENCE_PROBLEMS.sharedCite(head, [grown.short, twin.short].sort()) });
+    expect(await resolveCite(`[F:${twin.short}]`)).toEqual({ listId: OTHER, short: twin.short });
+    expect(await resolveCite(a!.id)).toEqual({ listId: LIST, short: a!.id });
   });
 
   it('an unknown or malformed id says so in one sentence', async () => {
@@ -883,7 +905,7 @@ describe('the real evidence files', () => {
   });
 
   it('every overview row resolves through ids.json, and run tokens are unique within a deck', () => {
-    for (const t of index.top) for (const f of t.items) expect(shortIdDeck(ids, f.short)).toBe(f.listId);
+    for (const t of index.top) for (const f of t.items) expect(resolveShort(ids, f.short)).toEqual({ listId: f.listId, short: f.short });
     for (const d of index.decks.filter((x) => x.runsPath)) {
       const runs = read<DeckRuns>(path.basename(d.runsPath!));
       const tokens = runs.runs.map((r) => runToken(r.id));

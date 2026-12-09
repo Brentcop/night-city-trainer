@@ -8,12 +8,15 @@ import { hash64 } from './stateHash';
 
 export const isListId = (s: string): boolean => /^[0-9a-f]{16}$/.test(s);
 
-/** The 8-hex short id in a pasted text ("F:9f3a2c1d", "[F:9f3a2c1d]", a whole cite line, or the bare 8 or 16 hex digits), or null. */
+/**
+ * The short id in a pasted text ("F:9f3a2c1d", "[F:9f3a2c1d]", a whole cite line, or the bare 8 to 16 hex digits), or
+ * null. Most short ids are 8 hex digits; one whose first 8 another finding shares is longer (`shortIdsOf`).
+ */
 export function parseCite(text: string): string | null {
   const t = text.trim().toLowerCase();
-  const tagged = /\[?f:([0-9a-f]{8})(?![0-9a-f])/.exec(t);
+  const tagged = /\[?f:([0-9a-f]{8,16})(?![0-9a-f])/.exec(t);
   if (tagged) return tagged[1] ?? null;
-  const plain = /^([0-9a-f]{8})(?:[0-9a-f]{8})?$/.exec(t);
+  const plain = /^([0-9a-f]{8,16})$/.exec(t);
   return plain ? (plain[1] ?? null) : null;
 }
 
@@ -57,11 +60,18 @@ export function familyNoun(key: string): string {
   return nouns[tail] ?? 'findings';
 }
 
-/** A finding of a deck file by its short id (or whole id). */
+/**
+ * A finding of a deck file by its short id or whole id, or by any start of its id of 8 or more hex digits that no other
+ * finding of the file shares (an older 8-digit cite of a finding whose short id has since grown, or a longer one).
+ */
 export function findByShort(deck: Pick<DeckEvidence, 'findings'>, short: string | null): Finding | null {
   if (!short) return null;
   const s = short.toLowerCase();
-  return deck.findings.find((f) => f.short === s || f.id === s) ?? null;
+  const exact = deck.findings.find((f) => f.short === s || f.id === s);
+  if (exact) return exact;
+  if (!/^[0-9a-f]{8,16}$/.test(s)) return null;
+  const hits = deck.findings.filter((f) => f.id.startsWith(s));
+  return hits.length === 1 ? (hits[0] ?? null) : null;
 }
 
 // ---------------------------------------------------------------- range bars

@@ -173,7 +173,7 @@ export function CiteButton({ text }: { text: string }) {
       <button
         type="button"
         className="ghost small ev-cite"
-        aria-label={`Cite ${/^\[(F:[0-9a-f]{8})\]/.exec(text)?.[1] ?? 'this finding'}: copy its cite line`}
+        aria-label={`Cite ${/^\[(F:[0-9a-f]{8,16})\]/.exec(text)?.[1] ?? 'this finding'}: copy its cite line`}
         data-cite={text}
         onClick={async (e) => {
           const line = e.currentTarget.dataset.cite ?? text;

@@ -413,24 +413,59 @@ export function subjectKey(s: MeasurementKey['subject']): string {
   return [s.listId, s.card?.id ?? '', s.package?.id ?? '', s.opponent?.listId ?? '', s.change?.key ?? '', s.ending ?? ''].join('\u0001');
 }
 
-/** The id (16 hex digits), its short form (8) and the question key (the id without bot, simulator version and method). */
+/**
+ * The id (16 hex digits), its short form (its first 8 hex digits) and the question key (the id without bot, simulator
+ * version and method). The short form here is the default: the builder lengthens it where two findings share their first
+ * 8 digits (`shortIdsOf`).
+ */
 export function findingIds(k: MeasurementKey): { id: string; short: string; question: string } {
   const id = hash64(JSON.stringify(['finding', 1, k.kind, subjectKey(k.subject), k.method, k.bot, k.simVersion, k.field, ...(k.repeat === undefined ? [] : [k.repeat])]));
   const question = hash64(JSON.stringify(['question', 1, k.kind, subjectKey(k.subject), k.field]));
-  return { id, short: id.slice(0, 8), question };
+  return { id, short: id.slice(0, SHORT_ID_LENGTH), question };
 }
 
-/** Problems with a set of findings' ids: a repeated id, or two ids with the same short id. */
+/** A short id's usual length in hex digits; a finding whose first 8 digits another finding shares gets a longer one. */
+export const SHORT_ID_LENGTH = 8;
+
+/**
+ * Each id's short id: its first 8 hex digits, or, where two or more ids share those 8, the shortest prefix that tells
+ * that group's ids apart (the same length for the whole group, so none is the start of another's). It depends only on
+ * the set of ids, never on their order: a finding keeps its 8 digits until another finding with the same 8 appears, and
+ * gets them back when that one is gone. An 8-digit cite of a lengthened finding then names the group (`resolveShort`).
+ */
+export function shortIdsOf(ids: Iterable<string>): Map<string, string> {
+  const groups = new Map<string, Set<string>>();
+  for (const id of ids) {
+    const p = id.slice(0, SHORT_ID_LENGTH);
+    const g = groups.get(p);
+    if (g) g.add(id);
+    else groups.set(p, new Set([id]));
+  }
+  const out = new Map<string, string>();
+  for (const g of groups.values()) {
+    let len = SHORT_ID_LENGTH;
+    if (g.size > 1) {
+      const max = Math.max(...[...g].map((id) => id.length));
+      while (len < max && new Set([...g].map((id) => id.slice(0, len))).size < g.size) len++;
+    }
+    for (const id of g) out.set(id, id.slice(0, len));
+  }
+  return out;
+}
+
+/** Problems with a set of findings' ids: a repeated id, two ids with the same short id, or a short id that is not the one `shortIdsOf` gives. */
 export function idProblems(fs: readonly Pick<Finding, 'id' | 'short'>[]): string[] {
   const out: string[] = [];
   const ids = new Map<string, number>();
   const shorts = new Map<string, string>();
+  const want = shortIdsOf(fs.map((f) => f.id));
   for (const f of fs) {
     ids.set(f.id, (ids.get(f.id) ?? 0) + 1);
     const other = shorts.get(f.short);
     if (other !== undefined && other !== f.id) out.push(`short id ${f.short} is shared by ${other} and ${f.id}`);
     else shorts.set(f.short, f.id);
-    if (f.short !== f.id.slice(0, 8)) out.push(`short id ${f.short} is not the start of ${f.id}`);
+    if (!f.id.startsWith(f.short) || f.short.length < SHORT_ID_LENGTH) out.push(`short id ${f.short} is not the start of ${f.id}`);
+    else if (f.short !== want.get(f.id)) out.push(`short id ${f.short} of ${f.id} is not its shortest unique start (${want.get(f.id)})`);
   }
   for (const [id, n] of ids) if (n > 1) out.push(`id ${id} is used ${n} times`);
   return out;
@@ -565,20 +600,48 @@ export interface DeckRuns {
 }
 
 /**
- * public/data/evidence/ids.json: each deck's short ids, concatenated (8 hex digits each, in the deck file's order), so a
- * page can open a finding from its cite id alone (`shortIdDeck`).
+ * public/data/evidence/ids.json: each deck's findings' first 8 hex digits, concatenated (in the deck file's order), and,
+ * only when some findings share their first 8 digits, those findings' longer short ids with their decks (`longer`, absent
+ * when there are none), so a page can open a finding from its cite id alone (`resolveShort`).
  */
 export interface EvidenceIds {
   kind: typeof EVIDENCE_IDS_KIND;
   schema: 1;
   decks: Record<string, string>;
+  /** short id longer than 8 hex digits → its deck's list id */
+  longer?: Record<string, string>;
 }
 
-/** The deck (list id) whose file holds the finding with this short id ("9f3a2c1d" or "F:9f3a2c1d"), or null. */
-export function shortIdDeck(ids: Pick<EvidenceIds, 'decks'>, short: string): string | null {
+/** The lookup for a set of decks' findings (each in its deck file's order). */
+export function evidenceIdsOf(decks: readonly { listId: string; findings: readonly Pick<Finding, 'id' | 'short'>[] }[]): EvidenceIds {
+  const longer: Record<string, string> = {};
+  for (const d of decks) for (const f of d.findings) if (f.short.length > SHORT_ID_LENGTH) longer[f.short] = d.listId;
+  const sorted = Object.fromEntries(Object.entries(longer).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  return {
+    kind: EVIDENCE_IDS_KIND,
+    schema: 1,
+    decks: Object.fromEntries(decks.map((d) => [d.listId, d.findings.map((f) => f.id.slice(0, SHORT_ID_LENGTH)).join('')])),
+    ...(Object.keys(sorted).length ? { longer: sorted } : {}),
+  };
+}
+
+/**
+ * A cite id ("9f3a2c1d", "F:9f3a2c1d", 8 to 16 hex digits) → the deck whose file holds its finding and the id to look it
+ * up by there (`findByShort`); `{ shared }` when it is the start of more than one finding's short id (an 8-digit cite of
+ * a finding whose first 8 digits another finding now shares), naming them; null when no finding has it.
+ */
+export function resolveShort(ids: Pick<EvidenceIds, 'decks' | 'longer'>, short: string): { listId: string; short: string } | { shared: string[] } | null {
   const s = short.replace(/^\[?F:/i, '').replace(/\]$/, '').toLowerCase();
-  if (!/^[0-9a-f]{8}$/.test(s)) return null;
-  for (const [listId, all] of Object.entries(ids.decks)) for (let i = 0; i + 8 <= all.length; i += 8) if (all.slice(i, i + 8) === s) return listId;
+  if (!/^[0-9a-f]{8,16}$/.test(s)) return null;
+  const head = s.slice(0, SHORT_ID_LENGTH);
+  const group = Object.entries(ids.longer ?? {}).filter(([k]) => k.startsWith(head));
+  if (group.length) {
+    const hits = group.filter(([k]) => k.startsWith(s) || s.startsWith(k));
+    if (hits.length > 1) return { shared: hits.map(([k]) => k) };
+    const [hit] = hits;
+    return hit ? { listId: hit[1], short: hit[0].length > s.length ? hit[0] : s } : null;
+  }
+  for (const [listId, all] of Object.entries(ids.decks)) for (let i = 0; i + SHORT_ID_LENGTH <= all.length; i += SHORT_ID_LENGTH) if (all.slice(i, i + SHORT_ID_LENGTH) === head) return { listId, short: s };
   return null;
 }
 

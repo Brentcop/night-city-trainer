@@ -242,11 +242,12 @@ An association clears the bar for strong only with `--adjusted`: its adjusted es
 
 - `id` = a hash (`hash64`, `src/lib/stateHash.ts`) of kind, subject (list, card, package, opponent list, change key, ending), method, bot, simulator version and field. Never of the result: the same measurement with more games keeps its id. A re-measurement row that repeats an earlier finding's measurement on other games (same subject, method, bot, simulator version and field; the files are read in name order) adds its row id to the hash (`MeasurementKey.repeat`), so it gets an id of its own and the earlier one keeps its id; no other id moves (since 2026-11-24, when B.1's Hard row for −T-Bug +Rockn' Rockerboy repeated P6's).
 - `question` = the same hash without bot, simulator version and method, so a page can link "same question, older measurement". A change measured by the forge (v5), a re-measurement (v8) and the ledger is one question.
-- `short` = the id's first 8 hex digits. The builder stops on two ids with one short id; `check:data` checks both are unique.
+- `short` = the id's first 8 hex digits, or, where two or more findings share those 8, the shortest start that tells that group apart (one length for the whole group, so none is the start of another; `shortIdsOf`, since 2026-12-09). Two 8-digit starts collide more often as the findings grow (the chance goes with the square of their number: 18,487 findings in 152 decks before rating runs 17 and 18 (2026-12-09), 64,863 in 246 after, which brought the first two pairs, `bd8b3d75…` and `2c9410af…`), and the builder used to stop there. The short id depends only on the set of current findings, never on their order: a finding keeps its 8 digits until another finding with the same 8 appears, and gets them back when that one is gone. The builder stops on a repeated id; `check:data` checks every short id is the one `shortIdsOf` gives.
+  - An older 8-digit cite of a finding whose short id has since grown still works while that finding is the only one starting that way in its deck file (`findByShort` matches any start of an id of 8 or more digits that one finding alone has). Pasted on the overview, it names the longer ids to use (`EVIDENCE_PROBLEMS.sharedCite`), because ids.json cannot tell which one was meant. A cite never opens a different finding than the one it was made for.
 - Cite line (`citeLine`, `citeOf`): `[F:<short id>] <claim> (<estimate> [<lo>, <hi>], <games> games, <bot> v<sim>)`. A ratings-based matchup rests on the ratings, so its line says "from the ratings, 2 direct games" in place of the games.
-- The short-id lookup `ids.json` (`kind: 'nct-evidence-ids'`, schema 1) maps each deck's list id to the short ids of its findings, concatenated, 8 hex digits each, in the deck file's order (about 23 kB).
-  - A page fetches it only when someone pastes a cite id such as `F:9f3a2c1d`. `shortIdDeck` finds the deck, and the deck file then has the finding.
-  - `--check` and `check:data` cover it: every short id in a deck file is in the lookup, in order, and the lookup names no other deck.
+- The short-id lookup `ids.json` (`kind: 'nct-evidence-ids'`, schema 1; `evidenceIdsOf`) maps each deck's list id to its findings' first 8 hex digits, concatenated, in the deck file's order (about 23 kB), and, only when some short ids are longer than 8, lists them with their decks in `longer` (absent otherwise, so a library with no collision gets the same file as before).
+  - A page fetches it only when someone pastes a cite id such as `F:9f3a2c1d` (8 to 16 hex digits). `resolveShort` finds the deck, and the deck file then has the finding.
+  - `--check` and `check:data` cover it: every finding of a deck file is in the lookup, in order, `longer` holds exactly the longer short ids, and the lookup names no other deck.
 
 ## Stale and other flags
 
@@ -305,7 +306,7 @@ Decks → Evidence (`#/evidence`, page `evidence` in the site config, on by defa
 | Route | What it shows |
 |---|---|
 | `#/evidence` | The overview. |
-| `#/evidence?f=<id>` | A cite id (`F:9f3a2c1d`, `[F:9f3a2c1d]`, the 8 or 16 hex digits, or a whole cite line) resolved through `ids.json`, then the finding on its deck's page. |
+| `#/evidence?f=<id>` | A cite id (`F:9f3a2c1d`, `[F:9f3a2c1d]`, 8 to 16 hex digits, or a whole cite line) resolved through `ids.json`, then the finding on its deck's page. |
 | `#/evidence?d=<deck file>` | That deck's page, found through the index, so a page that knows only the file can link here. |
 | `#/evidence/<listId>` | One deck. `?f=<short id>` opens whatever hides the finding (the pairings past the clearest 6, the cards or packages past the first ones, the Details of the ending that holds the other), highlights the row, scrolls to it and moves focus to it. |
 | `#/evidence/<listId>/run/<token>` | One recorded run. The token is `runToken(run.id)`: the first 8 hex digits of a hash of the run's id, so it does not move when runs are added. |

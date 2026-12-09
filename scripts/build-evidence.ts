@@ -29,7 +29,7 @@ import { currentListGate, selectEvents } from './event-pool';
 import { parseDeck } from '../src/engine/deck';
 import { CATALOGUE_VERSION } from '../src/content/synergies';
 import { CURRENT_SIM_VERSION } from '../src/lib/playedRecord';
-import { idProblems, strengthOf, type DeckEvidence, type EvidenceIds, type EvidenceIndex, type Finding } from '../src/lib/findings';
+import { evidenceIdsOf, idProblems, strengthOf, type DeckEvidence, type EvidenceIds, type EvidenceIndex, type Finding } from '../src/lib/findings';
 import { parseRemeasureFile } from '../src/lib/remeasure';
 import { distinctLists } from '../src/lib/distinctLists';
 
@@ -224,12 +224,15 @@ export function storedProblems(root: string, decks: readonly DeckEvidence[], led
   const out: string[] = [];
   const all: Finding[] = decks.flatMap((d) => d.findings);
   out.push(...idProblems(all));
-  // the short-id lookup holds every deck file's short ids, in its order, and nothing else
+  // the short-id lookup holds every deck file's ids' first 8 hex digits, in its order, the longer short ids with their
+  // decks, and nothing else
   if (ids !== undefined) {
     if (!ids || ids.kind !== 'nct-evidence-ids' || !ids.decks) out.push('ids.json is missing or not a short-id lookup');
     else {
-      for (const d of decks) if (ids.decks[d.listId] !== d.findings.map((f) => f.short).join('')) out.push(`ids.json: the short ids of ${d.listId} are not those of its deck file`);
+      const want = evidenceIdsOf(decks);
+      for (const d of decks) if (ids.decks[d.listId] !== want.decks[d.listId]) out.push(`ids.json: the short ids of ${d.listId} are not those of its deck file`);
       for (const listId of Object.keys(ids.decks)) if (!decks.some((d) => d.listId === listId)) out.push(`ids.json: ${listId} has no deck file`);
+      if (JSON.stringify(ids.longer ?? {}) !== JSON.stringify(want.longer ?? {})) out.push('ids.json: the longer short ids are not those of the deck files');
     }
   }
   const cache = new Map<string, unknown>();
