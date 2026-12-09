@@ -27,6 +27,12 @@ export const IMPORT_LIMITS = { chars: 2_000_000, decks: 200, links: 200, refs: 6
 
 export const SITES = { 'choom.gg': 'choom.gg', 'www.choom.gg': 'choom.gg', 'cyberpunk-tcg-sim.online': 'cyberpunk-tcg-sim.online', 'www.cyberpunk-tcg-sim.online': 'cyberpunk-tcg-sim.online' } as const;
 export type Site = (typeof SITES)[keyof typeof SITES];
+/**
+ * The game's own site, whose community decks the owner exports as text lists (Export → Text List) and hands to
+ * scripts/import-text-lists.ts (src/lib/textExport.ts). Nothing here ever reads it: it is not one of SITES, so no link to it
+ * passes safeLink and the script and the admin page never fetch it.
+ */
+export const EXPORT_SITE = 'cyberpunktcg.com';
 
 /** How a site wrote a card: a card id ("cb-…"), a compact code ("w2s", "w5-a") or a name ("Name — Subname"). */
 export type RefBy = 'id' | 'code' | 'name';
@@ -39,7 +45,7 @@ export interface CardRef {
 }
 
 export interface DeckSourceInfo {
-  site: Site | '';
+  site: Site | typeof EXPORT_SITE | '';
   /** the deck's own link (a choom.gg deck page, one player's list on a choom.gg tournament, or a deck-builder link) */
   link: string;
   /** the title of the page the deck was found on, and its address */

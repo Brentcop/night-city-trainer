@@ -172,6 +172,36 @@ the trainer's own sources (meta, guides, sim ladder, Trainer originals) and does
 which go down to 10 Units in real tournament top cuts. The floor was kept at 13 on 2026-11-16; lowering it changes what
 the breeder makes, so it is the owner's call.
 
+## Community decks from cyberpunktcg.com
+
+The game's own site lists players' decks under Community Decks (`https://cyberpunktcg.com/decks?tab=community`; 2,290
+on 2026-12-08, with RAM colour and Legend filters and "Most liked" / "Most viewed" sorts). Its pages are built in the
+browser from a separate service (`api.netdeck.gg`), and the owner's decision of 2026-12-08 is that **nothing of ours
+calls that service or walks the site**: the owner opens the decks they want, and on each presses Export → Text List →
+Download (or Copy into a text file). The text names the deck, then `// Legends (3)`, `// Units (17)`, `// Gears (6)`,
+`// Programs (17)`, `// Sideboard (7)` with one `<count> <name>: <subname>` line a card; "Include NetDeck metadata"
+adds nothing to that format.
+
+```
+npx tsx scripts/import-text-lists.ts <folder or files>           # prints each deck, its colours and its checks
+npx tsx scripts/import-text-lists.ts <folder or files> --write   # writes them
+```
+
+A folder is read for every `.txt` file directly inside it, and one file may hold several decks, each starting with its
+`# Name` line. The reader is `src/lib/textExport.ts` (pure, `readTextExport`): every card line becomes a name reference
+matched by `resolveRef`, and a line that is neither a card, a section heading nor one of the owner's own lines refuses
+the deck with that line, so a list is never read short. The site's text has no author or link; to credit a deck, add
+`// Author: <name>` and `// Source: <the deck's page>` (or the page's address on a line of its own) inside it; only a
+deck page, `https://cyberpunktcg.com/decks/<id>`, is kept as the link. A `// Format:` other than constructed is refused.
+Each deck is named "Community: <its name>" and written as `data/decks/import-community-<name>.txt` with Origin
+"Imported from cyberpunktcg.com" (kind `shared`, credit "cyberpunktcg.com · author"), Via the Community Decks page, and
+Added the day of the run on the owner's clock (`--date`). From there it is the step above, `writeImport` in
+`scripts/import-links-run.ts`: the same checks, placeholder notes and refusals, and the same list of what is left to do.
+Before that it prints the colour pill of each deck it read beside how many library decks have it, to steer which
+colours to export next (on 2026-12-08 the library had no GGG list and one each of BBB, GYY, RBY and BGY, against 26
+RRG). Each rated deck adds about 0.66 kB to every game worker (`tools/size-budget.ts`). Tests:
+`tests/import-text-lists.test.ts` (made-up exports written from the library's own lists).
+
 ## In the library
 
 A file at the top of `data/decks/` whose Origin starts "Imported from" is a library deck of its own kind, `shared`

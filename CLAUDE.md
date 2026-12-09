@@ -29,7 +29,7 @@ One line each: what it is, where it starts, where the detail is.
 - **Bundled data in the UI:** typed views of `src/data/*.json` (`src/data/index.ts`, `analysisData.ts`, `deckReportsData.ts`, `tournamentIndex.ts`), the Home timeline, the plan's pick. `docs/systems/bundled-data.md`.
 - **Card mentions:** `src/lib/cardMentions.ts`, `src/ui/components/CardMention.tsx`. `docs/systems/card-mentions.md`.
 - **Decks:** `data/decks/`, `src/lib/library.ts`, deck kinds, tournament builds (`-eor`), notes `src/content/deckObjectives/`, gallery `components/DeckGallery.tsx`, card search `src/lib/cardFilter.ts`, hide and delete `components/DeckActions.tsx`. `docs/systems/decks.md`.
-- **Deck import and the outside meta:** `tools/import_decks.py`, `src/lib/deckImport.ts`, `scripts/import-links.ts`, the weekly "Find new decks" job, `tools/import_outside_meta.py`, `src/lib/outsideMeta.ts`. `docs/systems/deck-import.md`, `docs/DECK_IMPORT.md`.
+- **Deck import and the outside meta:** `tools/import_decks.py`, `src/lib/deckImport.ts`, `scripts/import-links.ts`, `scripts/import-text-lists.ts` (cyberpunktcg.com exports the owner saves; nothing of ours calls that site), the weekly "Find new decks" job, `tools/import_outside_meta.py`, `src/lib/outsideMeta.ts`. `docs/systems/deck-import.md`, `docs/DECK_IMPORT.md`.
 - **Meta overlay:** `components/MetaOverlay.tsx`, `src/lib/metaOverlay.ts`. `docs/systems/meta-overlay.md`, `docs/META_OVERLAY.md`.
 - **Page clips:** `tools/clipper/`, `npm run clips`, `src/lib/clips/`. `docs/systems/page-clips.md`, `docs/CLIPS.md`.
 - **Bots:** `src/ai/heuristic.ts`, `src/ai/eval.ts`, `src/ai/tiers.ts`, `src/ai/packages.ts`, the position benchmark and the game corpus. `docs/systems/bots.md`, `docs/BOT_TOOLKIT.md`.

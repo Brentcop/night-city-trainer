@@ -20,6 +20,7 @@ import {
   placementWords,
   readImport,
   sameListHolders,
+  type ImportDoc,
   type ImportedDeck,
 } from '../src/lib/deckImport';
 import { ArgError, bool, parseArgs, str, usageOf } from './lib-node';
@@ -41,7 +42,8 @@ const FLAGS = {
   force: bool(),
 };
 
-class Refusal extends Error {}
+/** A refusal of the input or a flag: exit 2. */
+export class Refusal extends Error {}
 
 export function importLinksCommand(argv: string[], io: ImportLinksIO): number {
   if (argv.includes('--help') || argv.includes('-h')) {
@@ -78,6 +80,26 @@ function run(argv: string[], io: ImportLinksIO): number {
   }
   const read = readImport(raw);
   if (!read.ok) throw new Refusal(read.why);
+  return writeImport(input, read.doc, read.warnings, V, io);
+}
+
+/** Where and how a checked import is written: the flags both import steps share (this one and scripts/import-text-lists.ts). */
+export interface WriteOptions {
+  dir: string;
+  prefix: string;
+  notes: string;
+  date?: string;
+  write: boolean;
+  force: boolean;
+}
+
+/**
+ * Check every deck of an import document and, with `write`, write the ones that pass as library deck files with their
+ * placeholder notes, printing each deck and what is left to do. `label` names the input in the first line. Throws a
+ * Refusal (exit 2 in the commands) when the folder does not exist. Exit 0, or 1 when no deck could be written.
+ */
+export function writeImport(label: string, doc: ImportDoc, warnings: readonly string[], V: WriteOptions, io: ImportLinksIO): number {
+  const read = { doc, warnings };
   if (!fs.existsSync(V.dir) || !fs.statSync(V.dir).isDirectory()) throw new Refusal(`--dir ${V.dir} is not a folder`);
   const collected = collectedDay(read.doc.ran, io.now?.() ?? new Date());
   const date = V.date ?? collected.day;
@@ -105,7 +127,7 @@ function run(argv: string[], io: ImportLinksIO): number {
     return { d, file, skip };
   });
 
-  io.out(`${input}: ${decks.length} deck${decks.length === 1 ? '' : 's'}${read.doc.ran ? `, collected ${read.doc.ran}` : ''}.`);
+  io.out(`${label}: ${decks.length} deck${decks.length === 1 ? '' : 's'}${read.doc.ran ? `, collected ${read.doc.ran}` : ''}.`);
   io.out(`Dated ${date} (${dateWhy}).`);
   for (const w of read.warnings) io.out(`  ${w}`);
   plan.forEach(({ d, file, skip }, i) => {
