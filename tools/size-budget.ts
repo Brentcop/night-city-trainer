@@ -42,7 +42,11 @@
 // (data/decks/import-showdown-week-dec-3-*.txt): with the five already waiting, 37 decks wait for their ratings, about
 // 24 kB a worker once rated, and the review worker had 15.6 kB left (352.4). 22 kB fits them and keeps room for most
 // of a weekly run.
-export const WORKER_BUDGET_KB: Readonly<Record<string, number>> = { game: 370, coach: 385, review: 390, watch: 375, bot: 370, playout: 370, recordReview: 429 };
+// All raised by 20 kB on 2026-12-08 for the 28 community decks the owner exported from cyberpunktcg.com that evening
+// (data/decks/import-community-*.txt, scripts/import-text-lists.ts): 30 decks then waited for their ratings (152 in
+// the library, 122 rated), about 20 kB a worker once rated, and the review worker had 16.7 kB left (373.3; game 344.5,
+// coach 361.3, watch 350.2, bot 342.1, playout 341.8, recordReview 406.1 kB).
+export const WORKER_BUDGET_KB: Readonly<Record<string, number>> = { game: 390, coach: 405, review: 410, watch: 395, bot: 390, playout: 390, recordReview: 449 };
 
 /** "game.worker-CqcC5VWM.js" → "game"; null for a file that is not a worker bundle. */
 export function workerName(file: string): string | null {

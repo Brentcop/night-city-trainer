@@ -1,0 +1,33 @@
+// Community: Royce get big
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-08)
+// Added: 2026-12-08
+// Format: Constructed
+
+// Legends
+1 Muamar Reyes: El Capitán
+1 River Ward: Detective on the Hunt
+1 Royce: Psycho on the Edge
+
+// Main Deck
+3 Secondhand Bombus
+2 Augmented Negotiators
+3 Meredith Stout: Stone Cold Corpo
+3 Rockn' Rockerboy
+2 Royce: Don't Call Me Simon
+3 Mantis Blades
+3 Adrenaline Converter
+3 Satori: Sword of Saburo
+3 Zetatech Faceplate
+3 Gorilla Arms
+2 Afterparty at Lizzie's
+2 Industrial Assembly
+3 Safety Override
+3 Live with the Aftermath
+2 Bootleg Black Sapphire Show
+
+// Sideboard
+2 Offduty Malfini
+2 MaxTac Suppression Team
+3 Detonate

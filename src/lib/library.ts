@@ -2,9 +2,9 @@
 import { deckFingerprint, parseDeck } from '../engine/deck';
 import type { DeckList } from '../engine/types';
 import type { RunManifest } from './runManifest';
-import { IMPORT_NO_AUTHOR, importedSite, isImportedOrigin } from './importedOrigin';
+import { importedSite, isImportedOrigin, isNoAuthor } from './importedOrigin';
 
-export { IMPORT_NO_AUTHOR, IMPORT_ORIGIN, importedSite, isImportedOrigin } from './importedOrigin';
+export { EXPORT_NO_AUTHOR, IMPORT_NO_AUTHOR, IMPORT_ORIGIN, importedSite, isImportedOrigin, isNoAuthor } from './importedOrigin';
 
 /** Where a list came from and who made it (see scripts/tag-provenance.ts). */
 export interface Provenance {
@@ -109,7 +109,7 @@ export function shortCredit(d: Pick<LibraryDeck, 'prov' | 'kind'>): string {
   const author = (p.author ?? '').replace(/ \(.*\)$/, '').replace(/ — "The Cyberpunk Primer".*$/, ' (Cyberpunk Primer)');
   const o = p.origin ?? '';
   // a list a player shared: the site it came from and its author (the site alone when it names none)
-  if (isImportedOrigin(o)) return [importedSite(o), p.author === IMPORT_NO_AUTHOR ? '' : author].filter(Boolean).join(' · ') || 'Player list';
+  if (isImportedOrigin(o)) return [importedSite(o), isNoAuthor(p.author) ? '' : author].filter(Boolean).join(' · ') || 'Player list';
   if (o.startsWith('choom.gg meta')) return `choom.gg meta · ${author}`;
   if (o.startsWith('choom.gg community')) return `choom.gg guide · ${author}`;
   if (o.startsWith('Night City Trainer bred')) return `NC bred ${o.match(/season (\d+), (\w+)/)?.slice(1).join(' ') ?? ''}`.replace(/^NC bred (\d+)/, 'NC bred S$1');

@@ -1,0 +1,34 @@
+// Community: 2 3 5 6
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-08)
+// Added: 2026-12-08
+// Format: Constructed
+
+// Legends
+1 Panam Palmer: Nomad Cavalry
+1 River Ward: Detective on the Hunt
+1 Rogue Amendiares: Preem Solo
+
+// Main Deck
+2 Secondhand Bombus
+3 Dexter DeShawn: One Last Chance
+3 Hanako Arasaka: In a Gilded Cage
+2 MaxTac AV
+1 Viktor Vektor: Drop Your Illusions
+2 Jackie Welles: Ride or Die Choom
+3 Trauma Team Operatives
+3 Adrenaline Converter
+3 Riot Shield
+3 Zetatech Faceplate
+2 The Relic: Experimental Biochip
+3 Zetatech Berserk
+3 Safety Override
+2 The Heist
+3 Live with the Aftermath
+2 Bootleg Black Sapphire Show
+
+// Sideboard
+2 Caliber: Totentanz's Top Dog
+3 MaxTac Suppression Team
+2 Heywood Ripperdoc

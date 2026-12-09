@@ -1,0 +1,33 @@
+// Community: RYG Trauma team
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-08)
+// Added: 2026-12-08
+// Format: Constructed
+
+// Legends
+1 Goro Takemura: Vengeful Bodyguard
+1 River Ward: Detective on the Hunt
+1 V: Streetkid
+
+// Main Deck
+3 Augmented Negotiators
+2 Dexter DeShawn: One Last Chance
+3 Field Operator
+3 Valentino Street Racer
+2 MaxTac AV
+3 Trauma Team Operatives
+3 Mantis Blades
+3 Arasaka Emergency Radioport
+1 Riot Shield
+3 Zetatech Faceplate
+3 Industrial Assembly
+3 Synapse Burnout
+2 Over the Edge
+3 Memory Relapse
+3 We Gotta Live Together
+
+// Sideboard
+2 MaxTac Suppression Team
+2 Riot Shield
+3 Shattered Memories

@@ -1,0 +1,34 @@
+// Community: BBY - Netrunner
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-08)
+// Added: 2026-12-08
+// Format: Constructed
+
+// Legends
+1 Alt Cunningham: Soulkiller Architect
+1 Jackie Welles: Pour One Out For Me
+1 Viktor Vektor: Sit Down and Relax
+
+// Main Deck
+3 Jacked-In Voodoo Boy
+2 Delamain: Rideshare AI
+2 Westbrook Netrunner
+3 Lizzy Wizzy: Delicate Weapon
+3 MaxTac Suppression Team
+1 Placide: Voodoo Sentinel
+3 Dying Night: V's Pistol
+3 Zetatech Faceplate
+2 Trust No One
+3 The Heist
+3 Three Mouths, One Desire
+2 Chrome Reverie
+3 Nocturne OP55 N1
+3 Pyramid Song
+2 Les Élémens
+2 Towerfall
+
+// Sideboard
+2 Caliber: Totentanz's Top Dog
+2 Placide: Voodoo Sentinel
+3 Cyberpsychosis

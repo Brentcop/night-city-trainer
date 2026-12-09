@@ -10,8 +10,9 @@ import { importTextListsCommand } from '../scripts/import-text-lists-run';
 import { CARD_BY_ID } from '../src/engine/cards';
 import { listFingerprint } from '../src/engine/deck';
 import type { DeckList } from '../src/engine/types';
-import { buildDeck, NOTE_MARKER } from '../src/lib/deckImport';
-import { libraryDeck } from '../src/lib/library';
+import { buildDeck, deckFileName, NOTE_MARKER } from '../src/lib/deckImport';
+import { isTournamentBuild } from '../src/lib/listTwin';
+import { EXPORT_NO_AUTHOR, libraryDeck, shortCredit } from '../src/lib/library';
 import { communityLink, COMMUNITY_PAGE, readTextExport } from '../src/lib/textExport';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nct-text-lists-'));
@@ -100,6 +101,15 @@ describe('readTextExport', () => {
   });
 });
 
+describe('deckFileName', () => {
+  it('never names an imported deck like a tournament build (<deck>-eor.txt)', () => {
+    expect(deckFileName('Community: YYR - EOR', 'import-')).toBe('import-community-yyr-eor-list.txt');
+    expect(deckFileName('EOR', 'import-')).toBe('import-eor-list.txt');
+    expect(isTournamentBuild(deckFileName('Community: YYR - EOR', 'import-'))).toBe(false);
+    expect(deckFileName('Community: EOR Johnny', 'import-')).toBe('import-community-eor-johnny.txt');
+  });
+});
+
 describe('scripts/import-text-lists.ts', () => {
   function setup(name: string, files: Record<string, string>) {
     const dir = path.join(tmp, name);
@@ -161,6 +171,12 @@ describe('scripts/import-text-lists.ts', () => {
     const notes = fs.readFileSync(s.notes, 'utf8');
     expect(notes).toContain(`'import-community-new-one.txt': importedPlaceholder('${listFingerprint(back.deck)}'`);
     expect(notes.indexOf('import-community-new-one.txt')).toBeLessThan(notes.indexOf(NOTE_MARKER));
+    // a deck with no Author line says the export named none, and the gallery's credit is the site alone
+    const plain = setup('plain', { 'p.txt': siteText(edited(A.deck), 'Plain') });
+    expect(cmd([plain.input, '--dir', plain.decks, '--notes', plain.notes, '--write']).code).toBe(0);
+    const p = libraryDeck('import-community-plain.txt', fs.readFileSync(path.join(plain.decks, 'import-community-plain.txt'), 'utf8'))!;
+    expect(p.prov.author).toBe(EXPORT_NO_AUTHOR);
+    expect(shortCredit(p)).toBe('cyberpunktcg.com');
     // never over the file without --force
     const again = cmd([s.input, '--dir', s.decks, '--notes', s.notes, '--write']);
     expect(again.code).toBe(1);

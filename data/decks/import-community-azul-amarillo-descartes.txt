@@ -1,0 +1,36 @@
+// Community: Azul Amarillo descartes
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-08)
+// Added: 2026-12-08
+// Format: Constructed
+
+// Legends
+1 Muamar Reyes: El Capitán
+1 V: Corporate Exile
+1 Rogue Amendiares: Preem Solo
+
+// Main Deck
+3 Augmented Negotiators
+2 Dexter DeShawn: One Last Chance
+3 Psycho Squad
+2 Lizzy Wizzy: Delicate Weapon
+1 MaxTac Suppression Team
+2 Placide: Voodoo Sentinel
+3 Adrenaline Converter
+1 Dying Night: V's Pistol
+3 Zetatech Faceplate
+1 Gorilla Arms
+2 Afterparty at Lizzie's
+2 Floor It
+3 Safety Override
+3 Chrome Reverie
+3 Live with the Aftermath
+3 Nocturne OP55 N1
+3 Bootleg Black Sapphire Show
+
+// Sideboard
+3 Caliber: Totentanz's Top Dog
+1 MaxTac Suppression Team
+1 Heywood Ripperdoc
+2 Modded Kusanagi

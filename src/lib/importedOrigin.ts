@@ -10,6 +10,12 @@ export const IMPORT_ORIGIN = 'Imported from ';
 /** The Author line of an imported deck whose page named no author. */
 export const IMPORT_NO_AUTHOR = 'unknown (the page names no author)';
 
+/** The Author line of a deck the owner exported from cyberpunktcg.com as a text list (src/lib/textExport.ts): the page names its author, the exported text does not. */
+export const EXPORT_NO_AUTHOR = 'unknown (the exported list names no author)';
+
+/** Whether an imported deck's Author line says no author was given (either wording). */
+export const isNoAuthor = (author: string | undefined): boolean => author === IMPORT_NO_AUTHOR || author === EXPORT_NO_AUTHOR;
+
 /** Whether a provenance Origin is that of a deck imported from a shared link: the one test of it. */
 export const isImportedOrigin = (origin: string | undefined): boolean => (origin ?? '').startsWith(IMPORT_ORIGIN);
 

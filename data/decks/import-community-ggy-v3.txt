@@ -1,0 +1,28 @@
+// Community: GGY v3
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-08)
+// Added: 2026-12-08
+// Format: Constructed
+
+// Legends
+1 Hanako Arasaka: Daughter of the Emperor
+1 Muamar Reyes: El Capitán
+1 Padre: Man of the Cross
+
+// Main Deck
+2 Secondhand Bombus
+2 Augmented Negotiators
+3 MaxTac AV
+3 MaxTac Suppression Team
+2 Panam Palmer: Strength Through Family
+2 Sandayu Oda: Hanako's Guardian
+3 Riot Shield
+3 Zetatech Faceplate
+3 Sandevistan
+2 Overwatch: Panam's Gift
+3 Peace Offering
+3 Synapse Burnout
+3 Memory Relapse
+3 Wild in the Streets
+3 (Don't Fear) The Reaper

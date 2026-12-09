@@ -11,7 +11,7 @@ import { CARDS, CARD_BY_ID, cardLabel } from '../engine/cards';
 import { exportChoom, listFingerprint, validateDeck } from '../engine/deck';
 import type { CardDef, DeckList } from '../engine/types';
 import { distinctLists, type Listed } from './distinctLists';
-import { IMPORT_NO_AUTHOR, IMPORT_ORIGIN, libraryDeck } from './library';
+import { EXPORT_NO_AUTHOR, IMPORT_NO_AUTHOR, IMPORT_ORIGIN, libraryDeck } from './library';
 import { cleanText } from './cleanText';
 import { nameKey } from './cardNameKey';
 import { isObj } from './guards';
@@ -599,7 +599,11 @@ export function creditLine(raw: RawDeck): string {
 
 // ---------------------------------------------------------------- library deck files
 
-/** A file name for a deck: the prefix and the deck's name in lower case, letters and digits only. */
+/**
+ * A file name for a deck: the prefix and the deck's name in lower case, letters and digits only. A name ending in "-eor"
+ * gets "-list" after it, because a library file ending in "-eor.txt" is a tournament build (isTournamentBuild in
+ * src/lib/listTwin.ts): a player's deck named "YYR - EOR" would otherwise leave the gallery and every field.
+ */
 export function deckFileName(name: string, prefix = 'import-'): string {
   const slug = name
     .normalize('NFKD')
@@ -609,7 +613,7 @@ export function deckFileName(name: string, prefix = 'import-'): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 60)
     .replace(/-+$/, '');
-  return `${prefix}${slug || 'deck'}.txt`;
+  return `${prefix}${slug || 'deck'}${/(^|-)eor$/.test(slug) ? '-list' : ''}.txt`;
 }
 
 /**
@@ -630,7 +634,7 @@ export function deckFileText(d: Pick<ImportedDeck, 'raw' | 'deck'>, date: string
   const published = s.date && !Number.isNaN(Date.parse(s.date)) ? s.date.slice(0, 10) : '';
   const p: [string, string][] = [
     ['Origin', importOrigin(d.raw)],
-    ['Author', d.raw.author || IMPORT_NO_AUTHOR],
+    ['Author', d.raw.author || (s.site === EXPORT_SITE ? EXPORT_NO_AUTHOR : IMPORT_NO_AUTHOR)],
     ['Source', s.link],
     ['Via', `${via} (${published ? `published ${published}, ` : ''}collected ${date})`],
     ['Added', date],
