@@ -3,6 +3,7 @@ import { other, type Game } from '../engine/engine';
 import { attackBanned } from '../engine/game/combat';
 import type { CardInst, Gig, Mod, PlayerId } from '../engine/types';
 import { gigPlanOf, type GigPlan } from './knowledge';
+import { CARDS } from '../engine/cards';
 import { classify, type Archetype } from './archetype';
 import { activeSteer, assemblyCredit, packageFacts, protectCredit, seatPackages, steerCredit } from './packages';
 
@@ -50,6 +51,13 @@ export interface EvalWeights {
   spentRiskMainOnly: number;
   /** 1: Unit sub-choices (targets to harm, a Unit to give up) ranked by unitValue with these weights, not the hand weights */
   subChoiceEval: number;
+  /**
+   * REVIEW_2026-12-09 round 2 (HeuristicOptions.engineGear): per Gear equipped on the field or a face-up Legend that pays
+   * off each time its host is spent (`isSpendTriggerGear`: draw, Gig adjust, a free Call; engineGearTerm below), for both
+   * seats; a free-Call Gear counts only while its seat has a face-down Legend it could Call. The evaluation counts a Gear
+   * only by `unitGear` / `legendGear`, so the bots almost never equip one. 0 (every built-in set) = the term is skipped.
+   */
+  engineGear: number;
 }
 
 // Since SIM_VERSION 6 (2026-11-12): the fitted set `calibrated-2026-11` (src/ai/weightSets.ts, INFO-4: a logistic fit of
@@ -95,6 +103,7 @@ export const DEFAULT_WEIGHTS: EvalWeights = {
   readyCall: 0,
   spentRiskMainOnly: 0,
   subChoiceEval: 0,
+  engineGear: 0,
 };
 
 /** The next-turn weights of BOT-3 (not in TUNED_WEIGHTS: measured by paired botcheck, docs/BOT_TOOLKIT.md §3). */
@@ -432,6 +441,51 @@ function evalCore(g: Game, p: PlayerId, w: EvalWeights, acc: TermAcc | null): nu
     const t = readyTrickTerm(g, p, w);
     v += t;
     if (acc) acc.tricks = t;
+  }
+  if (w.engineGear !== 0) {
+    const t = engineGearTerm(g, p, w);
+    v += t;
+    if (acc) acc.tricks += t;
+  }
+  return v;
+}
+
+/** Spend-trigger Gear (knowledge.ts isSpendTriggerGear, read here from the card text to keep eval.ts free of knowledge's tables). */
+const SPEND_TRIGGER_GEAR: ReadonlySet<string> = new Set(CARDS.filter((c) => c.type === 'Gear' && /When this Unit or Legend is spent/i.test(c.text)).map((c) => c.id));
+/** Of those, the ones whose payoff is a free Call (Arasaka Emergency Radioport). */
+const FREE_CALL_ENGINE: ReadonlySet<string> = new Set(CARDS.filter((c) => SPEND_TRIGGER_GEAR.has(c.id) && /Call it for free/i.test(c.text)).map((c) => c.id));
+/** Of those, the ones with a small payoff (look at the top card): half credit. */
+const SMALL_ENGINE: ReadonlySet<string> = new Set(CARDS.filter((c) => SPEND_TRIGGER_GEAR.has(c.id) && !/draw|Call|adjust/i.test(c.text)).map((c) => c.id));
+
+/**
+ * engineGear (REVIEW_2026-12-09 round 2): w.engineGear per spend-trigger Gear equipped on a Unit on the field or a
+ * face-up Legend, for each seat (p's own counted +, the rival's −). A free-Call Gear counts only while its seat has a
+ * face-down Legend it could Call: for p, one that is Arasaka or has Go Solo (p knows its own three Legends, not which slot
+ * is which); for the rival, any face-down Legend (p doesn't read the rival's identities). Gear with a small payoff counts half.
+ */
+function engineGearTerm(g: Game, p: PlayerId, w: EvalWeights): number {
+  let v = 0;
+  for (const pl of [p, other(p)] as PlayerId[]) {
+    const P = g.P(pl);
+    let n = 0;
+    let freeCallLive: boolean | null = null;
+    for (const u of [...P.field, ...P.legends]) {
+      const c = g.c(u);
+      if (c.zone === 'legends' && !c.faceUp) continue;
+      for (const x of c.gear) {
+        const id = g.c(x).defId;
+        if (!SPEND_TRIGGER_GEAR.has(id)) continue;
+        if (FREE_CALL_ENGINE.has(id)) {
+          if (freeCallLive === null) {
+            const fd = g.faceDownLegends(pl);
+            freeCallLive = pl === p ? fd.some((l) => g.isTag(l, 'Arasaka') || g.def(l).keywords.includes('goSolo')) : fd.length > 0;
+          }
+          if (!freeCallLive) continue;
+        }
+        n += SMALL_ENGINE.has(id) ? 0.5 : 1;
+      }
+    }
+    v += (pl === p ? 1 : -1) * n * w.engineGear;
   }
   return v;
 }

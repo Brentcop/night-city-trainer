@@ -110,6 +110,34 @@ export interface HeuristicOptions {
    */
   holdEngine?: number;
   /**
+   * REVIEW_2026-12-09 round 2 (playing spend-trigger Gear): the evaluation's `engineGear` weight (eval.ts engineGearTerm:
+   * this many points per spend-trigger Gear equipped on a Unit or a face-up Legend, a free-Call Gear only while a Legend it
+   * could Call is face-down), so the 1-ply screen, the rollouts' leaves and the play-out bots see an equipped engine. 0
+   * (default) = the weights as given, exactly as before.
+   */
+  engineGear?: number;
+  /**
+   * REVIEW_2026-12-09 round 2: this bot chooses its payment sources (`choosesPayment`) and spends first a ready face-up
+   * Legend carrying a spend-trigger Gear whose payoff is live (a free-Call Gear only while a Call is still possible this
+   * turn, and never to pay for a Call), so the Gear triggers on every payment instead of only once the Eddies run out;
+   * otherwise the automatic order. Passed to its play-out bots. false (default) = automatic payment, exactly as before.
+   */
+  payEngine?: boolean;
+  /**
+   * REVIEW_2026-12-09 round 2: main phase, no paid Call is a candidate while a free Call is coming this turn: a free-Call
+   * Gear (Arasaka Emergency Radioport) on a Unit that can attack now, or (with payEngine) on a ready face-up Legend while
+   * something can be paid for, with a face-down Legend it could Call. Passed to its play-out bots. false (default) = off.
+   */
+  freeCallFirst?: boolean;
+  /**
+   * REVIEW_2026-12-09 round 2 (tricks played before an attack: Synapse Burnout, Appetite for Destruction, ...): in the
+   * 1-ply screen a Program played from hand while p has an attack also gets the gain it adds to p's best attack: the
+   * best attack's one-step value after the Program, less the Program's own value, less the best attack's gain now (never
+   * below 0). The screen otherwise sees a pump that counts only while fighting as a card spent for nothing, so it is never
+   * rolled out. The deep rollouts still decide among the top candidates. false (default) = off.
+   */
+  comboTricks?: boolean;
+  /**
    * BOT-1. Deep rollouts and deep reactions score the start-of-turn win the play-out stops just before (the seat about
    * to begin its turn holding 7+ Gigs, `nextStartResult` in playOut.ts) as a won or lost game, and main-phase rollouts
    * are clamped to ±playOutClamp like reactions. false (default) = the play-out scoring before BOT-1, exactly.
@@ -349,7 +377,7 @@ export class HeuristicAgent implements Agent {
       name: opts.name ?? (opts.lookahead === false ? 'Fast bot' : opts.deep ? 'Deep bot' : 'Lookahead bot'),
       lookahead: opts.lookahead ?? true,
       // the fast policy (lookahead off: Easy, clone agents) keeps the hand weights; see FAST_WEIGHTS
-      weights: withReadyTricks(opts.weights ?? (opts.lookahead === false ? FAST_WEIGHTS : DEFAULT_WEIGHTS), opts.readyTricks ?? 0),
+      weights: withEngineGear(withReadyTricks(opts.weights ?? (opts.lookahead === false ? FAST_WEIGHTS : DEFAULT_WEIGHTS), opts.readyTricks ?? 0), opts.engineGear ?? 0),
       noise: opts.noise ?? 0,
       maxCandidates: opts.maxCandidates ?? 40,
       deep: opts.deep ?? 0,
@@ -364,6 +392,10 @@ export class HeuristicAgent implements Agent {
       sellHoldCut: opts.sellHoldCut ?? 0,
       holdTrick: opts.holdTrick ?? 0,
       holdEngine: opts.holdEngine ?? 0,
+      engineGear: opts.engineGear ?? 0,
+      payEngine: opts.payEngine ?? false,
+      freeCallFirst: opts.freeCallFirst ?? false,
+      comboTricks: opts.comboTricks ?? false,
       rolloutWins: opts.rolloutWins ?? false,
       deepWorlds: opts.deepWorlds ?? 0,
       sellSearch: opts.sellSearch ?? false,
@@ -390,7 +422,11 @@ export class HeuristicAgent implements Agent {
     };
     this.name = this.opts.name;
     this.rng = this.opts.seed;
+    if (this.opts.payEngine) this.choosesPayment = true;
   }
+
+  /** payEngine: this agent answers 'pay' decisions (Agent.choosesPayment); unset otherwise. */
+  choosesPayment?: boolean;
 
   /**
    * Read of the matchup: both archetypes from the whole lists (seatArchetype). The rival's is "scouted" from their whole
@@ -429,6 +465,10 @@ export class HeuristicAgent implements Agent {
     if (o.sellHoldCut) parts.push(`hold${o.sellHoldCut}`);
     if (o.holdTrick) parts.push(`htrick${o.holdTrick}`);
     if (o.holdEngine) parts.push(`hengine${o.holdEngine}`);
+    if (o.engineGear) parts.push(`egear${o.engineGear}`);
+    if (o.payEngine) parts.push('payeng');
+    if (o.freeCallFirst) parts.push('freecall');
+    if (o.comboTricks) parts.push('combo');
     if (o.impact) parts.push(`imp${o.impact}`);
     if (o.profiles) parts.push('prof');
     if (o.noise) parts.push(`noise${o.noise}`);
@@ -483,6 +523,12 @@ export class HeuristicAgent implements Agent {
     return [new HeuristicAgent({ lookahead: false, weights: p === 0 ? own : rival }), new HeuristicAgent({ lookahead: false, weights: p === 1 ? own : rival })];
   }
 
+  /** The round-2 play options a play-out bot inherits (payEngine, freeCallFirst), only for the deciding seat's own bot; none when off. */
+  private playExtras(own: boolean): Pick<HeuristicOptions, 'payEngine' | 'freeCallFirst'> {
+    if (!own || (!this.opts.payEngine && !this.opts.freeCallFirst)) return {};
+    return { payEngine: this.opts.payEngine, freeCallFirst: this.opts.freeCallFirst };
+  }
+
   /** Package facts for seat p, or null when no package weight counts for this agent or p's list is built around none. */
   private pkgFacts(g: Game, p: PlayerId) {
     if (!usesPackages(this.opts.weights)) return null;
@@ -527,6 +573,8 @@ export class HeuristicAgent implements Agent {
         return [this.chooseGigValue(g, d)];
       case 'mode':
         return [this.chooseModeOpt(g, d)];
+      case 'pay':
+        return [this.opts.payEngine ? this.choosePay(g, d) : 0];
       default:
         if (d.max > 1) return d.options.map((_, i) => i).slice(0, d.max);
         return [0];
@@ -589,6 +637,82 @@ export class HeuristicAgent implements Agent {
     scored.sort((a, b) => a.keep - b.keep);
     const seen = new Set<string>();
     return scored.filter((x) => !seen.has(x.def) && seen.add(x.def)).map((x) => x.uid);
+  }
+
+  /** comboTricks: the best one-step gain over `base` of an attack offered now; null when none is offered. */
+  private async bestAttackGain(g: Game, p: PlayerId, actions: readonly Action[], base: number): Promise<number | null> {
+    let best: number | null = null;
+    for (const a of actions) {
+      if (a.type !== 'attack') continue;
+      const v = (await this.simulate(g, p, a)) - base;
+      if (best === null || v > best) best = v;
+    }
+    return best;
+  }
+
+  /**
+   * comboTricks: what Program play `a` (one-step value `v`) adds to p's best attack: in one copy, play it, then the best
+   * attack offered after it, valued one step ahead; that value less `v`, less the best attack's gain now; never below 0.
+   */
+  private async comboGain(g: Game, p: PlayerId, a: Action, v: number, gainNow: number): Promise<number> {
+    const w = this.w(g, p);
+    const cg = g.clone(this.fastAgents(p));
+    hideInfo(cg, p);
+    try {
+      await cg.doAction(p, a);
+      await cg.resolvePending();
+      cg.checkState();
+    } catch (e) {
+      if (!(e instanceof GameOverSignal)) throw e;
+      return 0;
+    }
+    if (cg.s.winner !== null) return 0;
+    let best = -Infinity;
+    for (const at of cg.legalActions(p)) {
+      if (at.type !== 'attack') continue;
+      const c2 = cg.clone(this.fastAgents(p));
+      try {
+        await c2.doAction(p, at);
+        await c2.resolvePending();
+        c2.checkState();
+      } catch (e) {
+        if (!(e instanceof GameOverSignal)) throw e;
+      }
+      best = Math.max(best, evaluate(c2, p, w));
+    }
+    return best === -Infinity ? 0 : Math.max(0, best - v - gainNow);
+  }
+
+  /** Is spend-trigger Gear `id` worth triggering for p now? A free-Call Gear only while p can still Call a Legend it could (and not when paying for a Call). */
+  private liveEngine(g: Game, p: PlayerId, id: string, forCall: boolean): boolean {
+    if (!isSpendTriggerGear(id)) return false;
+    if (!FREE_CALL_GEAR.has(id)) return true;
+    return !forCall && g.canCall(p) && g.faceDownLegends(p).some((l) => g.isTag(l, 'Arasaka') || g.def(l).keywords.includes('goSolo'));
+  }
+
+  /** payEngine: the first ready face-up Legend carrying a live spend-trigger Gear, else the automatic order's first source. */
+  private choosePay(g: Game, d: Decision): number {
+    const forCall = d.prompt.startsWith('Call ');
+    for (let i = 0; i < d.options.length; i++) {
+      const o = d.options[i];
+      if (o.key !== 'legend' || o.uid === undefined) continue;
+      const c = g.c(o.uid);
+      if (c.faceUp && c.gear.some((x) => this.liveEngine(g, d.player, g.c(x).defId, forCall))) return i;
+    }
+    return 0;
+  }
+
+  /** freeCallFirst: will a free-Call Gear's host be spent this turn by an action now offered (see HeuristicOptions.freeCallFirst)? */
+  private freeCallComing(g: Game, p: PlayerId, actions: readonly Action[]): boolean {
+    const P = g.P(p);
+    const paysSomething = actions.some((a) => (a.type === 'play' || a.type === 'goSolo' || a.type === 'playLegend') && g.playCost(a.uid, p, a.type === 'goSolo' ? 'goSolo' : undefined) > 0);
+    for (const u of [...P.field, ...P.legends]) {
+      const h = g.c(u);
+      if (!h.gear.some((x) => FREE_CALL_GEAR.has(g.c(x).defId) && this.liveEngine(g, p, g.c(x).defId, false))) continue;
+      if (h.zone === 'field' && actions.some((a) => a.type === 'attack' && a.uid === h.uid)) return true;
+      if (h.zone === 'legends' && h.faceUp && !h.spent && this.opts.payEngine && paysSomething) return true;
+    }
+    return false;
   }
 
   private async chooseMain(g: Game, d: Decision): Promise<number> {
@@ -661,7 +785,9 @@ export class HeuristicAgent implements Agent {
     const base = evaluate(g, p, this.w(g, p));
     let bestI = passIdx;
     let bestV = passIdx >= 0 ? base : -Infinity;
-    const all = actions.map((a, i) => ({ a, i })).filter(({ a }) => a.type !== 'pass' && a.type !== 'sell' && !dominatedLegendPlay(g, p, a, actions));
+    let all = actions.map((a, i) => ({ a, i })).filter(({ a }) => a.type !== 'pass' && a.type !== 'sell' && !dominatedLegendPlay(g, p, a, actions));
+    // freeCallFirst: no paid Call while a free one is coming this turn
+    if (this.opts.freeCallFirst && all.some(({ a }) => a.type === 'call') && this.freeCallComing(g, p, actions)) all = all.filter(({ a }) => a.type !== 'call');
     // Face-down Legends are unknown to their owner: all unknown Calls are one candidate, valued as their average.
     const unknownCalls = all.filter(({ a }) => isUnknownCall(g, a));
     const cands = this.capCandidates(g, unknownCalls.length ? [...all.filter((x) => !isUnknownCall(g, x.a)), unknownCalls[0]] : all);
@@ -675,8 +801,11 @@ export class HeuristicAgent implements Agent {
     const planned = this.opts.turnPlan > 1 ? await this.planValues(g, p, cands.filter((x) => !isUnknownCall(g, x.a))) : null;
     const scored: { i: number; v: number }[] = [];
     if (passIdx >= 0) scored.push({ i: passIdx, v: base });
+    // comboTricks: the best attack's one-step gain now, once per decision (null: no attack, or off)
+    const attackGainNow = this.opts.comboTricks ? await this.bestAttackGain(g, p, actions, base) : null;
     for (const { a, i } of cands) {
       let v = isUnknownCall(g, a) ? unknownCallV! : (planned?.get(i) ?? (await this.simulate(g, p, a)));
+      if (attackGainNow !== null && a.type === 'play' && g.def(g.c(a.uid)).type === 'Program') v += await this.comboGain(g, p, a, v, attackGainNow);
       // calling with spare mana at end of turn is fine, but prefer doing it on rival's turn as a reaction
       if (a.type === 'call') v -= 1.5;
       if (this.opts.noise) v += (this.rand() - 0.5) * this.opts.noise * 10;
@@ -977,7 +1106,7 @@ export class HeuristicAgent implements Agent {
   /** One deep-reaction play-out: resume the attack with reaction r in world w, play p's turn, score it. */
   private async reactionWorld(g: Game, p: PlayerId, r: Reaction, w: World): Promise<number> {
     const attacker = g.s.attack!.attacker;
-    const cg = g.clone(this.cloneAgents(p, (weights, seat) => new HeuristicAgent({ lookahead: true, deep: 0, maxCandidates: 14, quiet: true, weights, profiles: this.opts.profiles, seed: seat === 0 ? w.a : w.b, fastTricks: this.opts.fastTricks })));
+    const cg = g.clone(this.cloneAgents(p, (weights, seat) => new HeuristicAgent({ lookahead: true, deep: 0, maxCandidates: 14, quiet: true, weights, profiles: this.opts.profiles, seed: seat === 0 ? w.a : w.b, fastTricks: this.opts.fastTricks, ...this.playExtras(seat === p) })));
     cg.s.rng = w.rng;
     hideInfo(cg, p);
     await playOut(cg, p, { reaction: r, attacker });
@@ -1109,8 +1238,8 @@ export class HeuristicAgent implements Agent {
       this.cloneAgents(p, (weights, seat) => {
         const noSellTurn = seat === p ? noSell : undefined;
         return world
-          ? new HeuristicAgent({ lookahead: true, deep: 0, maxCandidates: 14, quiet: true, weights, profiles: this.opts.profiles, seed: seat === 0 ? world.a : world.b, noSellTurn, fastTricks: this.opts.fastTricks })
-          : new HeuristicAgent({ lookahead: true, deep: 0, maxCandidates: 14, quiet: true, weights, profiles: this.opts.profiles, noSellTurn, fastTricks: this.opts.fastTricks });
+          ? new HeuristicAgent({ lookahead: true, deep: 0, maxCandidates: 14, quiet: true, weights, profiles: this.opts.profiles, seed: seat === 0 ? world.a : world.b, noSellTurn, fastTricks: this.opts.fastTricks, ...this.playExtras(seat === p) })
+          : new HeuristicAgent({ lookahead: true, deep: 0, maxCandidates: 14, quiet: true, weights, profiles: this.opts.profiles, noSellTurn, fastTricks: this.opts.fastTricks, ...this.playExtras(seat === p) });
       }),
     );
     if (world) cg.s.rng = world.rng;
@@ -1812,6 +1941,11 @@ export class HeuristicAgent implements Agent {
 }
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
+
+/** HeuristicOptions.engineGear: the weights with engineGear set to `n`; the same object when n is 0. */
+function withEngineGear(w: EvalWeights, n: number): EvalWeights {
+  return n ? { ...w, engineGear: n } : w;
+}
 
 /** HeuristicOptions.readyTricks: the weights with readyTrick and readyCall set to `n`; the same object when n is 0. */
 function withReadyTricks(w: EvalWeights, n: number): EvalWeights {
