@@ -6,7 +6,7 @@ import { GameOverSignal, other, type Game } from '../engine/engine';
 import type { Action, Agent, CardInst, Decision, Gig, Opt, PlayerId, Reaction } from '../engine/types';
 import { DEFAULT_WEIGHTS, evaluate, planFor, seatArchetype, planScore, unitValue, usesPackages, withoutPackages, type EvalWeights } from './eval';
 import { makeWorlds, playOut, playOutValue, playTurns, type World } from './playOut';
-import { cardValue, isSpendTriggerGear } from './knowledge';
+import { cardValue, fixedCardValue, isFreeCallGear, isSpendTriggerGear } from './knowledge';
 import { CARDS } from '../engine/cards';
 import { activeSteer, handHoldCredit, holdCredit, packageFacts, seatPackages, steerCredit, type SteerKind } from './packages';
 import { shuffleInPlace } from '../engine/rng';
@@ -25,8 +25,6 @@ import { MAX_SCORED_OPTIONS, type ScoreRecord } from '../engine/telemetry';
  */
 export const FAST_WEIGHTS: EvalWeights = HAND_2026_10;
 
-/** Gear whose spend trigger Calls a Legend for free (Arasaka Emergency Radioport): worth keeping only with a face-down Legend left. */
-const FREE_CALL_GEAR: ReadonlySet<string> = new Set(CARDS.filter((c) => c.type === 'Gear' && /Call it for free/i.test(c.text)).map((c) => c.id));
 
 /**
  * How the bot treats each `chooseCard` tag used by the engine and the card scripts (read from the scripts, not from
@@ -658,6 +656,32 @@ export class HeuristicAgent implements Agent {
     return alt.uid;
   }
 
+  /** The static card value this bot's sells and card choices read: cardValue, or with valueFix Hard's corrected values (fixedCardValue). */
+  private cv(id: string): number {
+    return this.opts.weights.valueFix ? fixedCardValue(id) : cardValue(id);
+  }
+
+  /**
+   * sellState (REVIEW_2026-12-09 attempt C): what a card in hand is worth now, in the keep order's units: a Quick Program
+   * the seat could cast on the rival's coming attacks (its play condition holds, its cost payable from Eddies and Legends,
+   * the rival has a Unit) +1, a spend-trigger Gear with a host +1, a free-Call Gear with no face-down ARASAKA or {Go Solo}
+   * Legend left to Call -1. Times the weight.
+   */
+  private stateKeep(g: Game, p: PlayerId, c: CardInst): number {
+    const d = g.def(c);
+    const P = g.P(p);
+    if (d.type === 'Program' && d.keywords.includes('quick')) {
+      if (!g.units(other(p)).length || g.playCost(c.uid, p) > P.eddies.length + P.legends.length) return 0;
+      const sc = g.script(c);
+      return !sc.canPlay || sc.canPlay(g, c, p) ? 1 : 0;
+    }
+    if (d.type === 'Gear' && isSpendTriggerGear(c.defId)) {
+      if (isFreeCallGear(c.defId) && !g.faceDownLegends(p).some((x) => g.isTag(x, 'Arasaka') || g.def(x).keywords.includes('goSolo'))) return -1;
+      return g.gearHosts(p).length > 0 ? 1 : 0;
+    }
+    return 0;
+  }
+
   /** Sellable cards, least valuable to keep first (one per distinct card). Empty when the bot shouldn't sell now. */
   private sellRanking(g: Game, p: PlayerId, actions: Action[]): number[] {
     const sells = actions.filter((a) => a.type === 'sell') as { type: 'sell'; uid: number }[];
@@ -674,7 +698,7 @@ export class HeuristicAgent implements Agent {
     for (const s of sells) {
       const c = g.c(s.uid);
       const d = g.def(c);
-      let keep = cardValue(c.defId) + this.opts.impactSell * cardImpact(P, c.defId);
+      let keep = this.cv(c.defId) + this.opts.impactSell * cardImpact(P, c.defId);
       const cost = g.playCost(c.uid, p);
       if (cost <= avail + 1) keep += 3; // castable now / next turn
       if (cost > avail + 3) keep -= 3; // far off
@@ -687,7 +711,8 @@ export class HeuristicAgent implements Agent {
         const sc = g.script(c);
         if (!sc.canPlay || sc.canPlay(g, c, p)) keep += this.opts.holdTrick;
       }
-      if (this.opts.holdEngine && d.type === 'Gear' && isSpendTriggerGear(c.defId) && cost <= avail + 1 && g.gearHosts(p).length > 0 && (!FREE_CALL_GEAR.has(c.defId) || g.faceDownLegends(p).length > 0)) keep += this.opts.holdEngine;
+      if (this.opts.holdEngine && d.type === 'Gear' && isSpendTriggerGear(c.defId) && cost <= avail + 1 && g.gearHosts(p).length > 0 && (!isFreeCallGear(c.defId) || g.faceDownLegends(p).length > 0)) keep += this.opts.holdEngine;
+      if (this.opts.weights.sellState) keep += this.opts.weights.sellState * this.stateKeep(g, p, c);
       scored.push({ uid: s.uid, keep, def: c.defId });
     }
     scored.sort((a, b) => a.keep - b.keep);
@@ -750,7 +775,7 @@ export class HeuristicAgent implements Agent {
   /** Is spend-trigger Gear `id` worth triggering for p now? A free-Call Gear only while p can still Call a Legend it could (and not when paying for a Call). */
   private liveEngine(g: Game, p: PlayerId, id: string, forCall: boolean): boolean {
     if (!isSpendTriggerGear(id)) return false;
-    if (!FREE_CALL_GEAR.has(id)) return true;
+    if (!isFreeCallGear(id)) return true;
     return !forCall && g.canCall(p) && g.faceDownLegends(p).some((l) => g.isTag(l, 'Arasaka') || g.def(l).keywords.includes('goSolo'));
   }
 
@@ -772,7 +797,7 @@ export class HeuristicAgent implements Agent {
     const paysSomething = actions.some((a) => (a.type === 'play' || a.type === 'goSolo' || a.type === 'playLegend') && g.playCost(a.uid, p, a.type === 'goSolo' ? 'goSolo' : undefined) > 0);
     for (const u of [...P.field, ...P.legends]) {
       const h = g.c(u);
-      if (!h.gear.some((x) => FREE_CALL_GEAR.has(g.c(x).defId) && this.liveEngine(g, p, g.c(x).defId, false))) continue;
+      if (!h.gear.some((x) => isFreeCallGear(g.c(x).defId) && this.liveEngine(g, p, g.c(x).defId, false))) continue;
       if (h.zone === 'field' && actions.some((a) => a.type === 'attack' && a.uid === h.uid)) return true;
       if (h.zone === 'legends' && h.faceUp && !h.spent && this.opts.payEngine && paysSomething) return true;
     }
@@ -1656,8 +1681,8 @@ export class HeuristicAgent implements Agent {
         // trash the revealed top card when it is worse than an average card left in the deck (and the deck isn't short)
         const deck = g.P(p).deck;
         if (deck.length <= 8) return false;
-        const avg = deck.slice(1).reduce((a, u) => a + cardValue(g.c(u).defId), 0) / (deck.length - 1);
-        return cardValue(g.c(deck[0]).defId) < avg - 0.5;
+        const avg = deck.slice(1).reduce((a, u) => a + this.cv(g.c(u).defId), 0) / (deck.length - 1);
+        return this.cv(g.c(deck[0]).defId) < avg - 0.5;
       }
       case 'draw': {
         // Shattered Memories: drawing 5 from a deck of fewer than 5 loses the game; keep a few cards in reserve too
@@ -1688,7 +1713,7 @@ export class HeuristicAgent implements Agent {
     if (!facts) return 0;
     const cards = g.P(p).hand.filter(which).map((u) => {
       const h = wt * holdCredit(facts, g.c(u).defId);
-      return { v: cardValue(g.c(u).defId) + h, h };
+      return { v: this.cv(g.c(u).defId) + h, h };
     });
     cards.sort((a, b) => a.v - b.v);
     return cards.slice(0, n).reduce((a, x) => a + x.h, 0);
@@ -1696,7 +1721,7 @@ export class HeuristicAgent implements Agent {
 
   /** Kerry Eurodyne: reroll a Fixer-rolled Gig when the expected roll (plan fit + min/max draws) beats the current one. */
   private wantsReroll(g: Game, p: PlayerId, d: Decision, w: EvalWeights): boolean {
-    const plan = planFor(g, p, p);
+    const plan = planFor(g, p, p, this.opts.weights.planFix);
     const gigs = g.gigsOf(p);
     // the Gig just rolled in from the Fixer is the newest friendly Gig (the engine appends it before the trigger)
     const gig = gigs[gigs.length - 1];
@@ -1866,7 +1891,7 @@ export class HeuristicAgent implements Agent {
       const c = g.c(o.uid!);
       const mine = c.controller === p;
       // impact telemetry is per deck: a rival card is valued for the rival's deck
-      let v = cardValue(c.defId) + this.opts.impactCards * cardImpact(g.P(c.controller), c.defId);
+      let v = this.cv(c.defId) + this.opts.impactCards * cardImpact(g.P(c.controller), c.defId);
       // prefer keeping / getting cards we can cast soon
       const cost = g.def(c).cost ?? 0;
       if (mine && cost <= g.P(p).eddies.length + 3) v += 1.5;
@@ -1891,7 +1916,7 @@ export class HeuristicAgent implements Agent {
     const none = d.options.findIndex((o) => o.key === 'none');
     if (!real.length) return Math.max(0, none);
     const gigs = real.map(({ o, i }) => ({ x: g.gig(o.gig!), i }));
-    const myPlan = planFor(g, p, p);
+    const myPlan = planFor(g, p, p, this.opts.weights.planFix);
     // the package steering kinds that count now (pkgSteer set and a payoff to use them), in the plan's units
     const steer = this.steerKinds(g, p);
     const k = steer ? this.steerInPlanUnits() : 0;
@@ -1919,7 +1944,7 @@ export class HeuristicAgent implements Agent {
       }
       return gigs[0].i;
     }
-    const rPlan = planFor(g, other(p), p);
+    const rPlan = planFor(g, other(p), p, this.opts.weights.planFix);
     /** our plan score minus the rival's, with `give` moved to the rival and `take` moved to us (plus package steering) */
     const swing = (give: Gig | null, take: Gig | null) => {
       const mineAfter = g.gigsOf(p).filter((y) => y.id !== give?.id);
@@ -1982,8 +2007,8 @@ export class HeuristicAgent implements Agent {
   /** Pick (gig, newValue) maximizing our plan score minus rival's. */
   private chooseGigValue(g: Game, d: Decision): number {
     const p = d.player;
-    const myPlan = planFor(g, p, p);
-    const rPlan = planFor(g, other(p), p);
+    const myPlan = planFor(g, p, p, this.opts.weights.planFix);
+    const rPlan = planFor(g, other(p), p, this.opts.weights.planFix);
     const steer = this.steerKinds(g, p);
     const k = steer ? this.steerInPlanUnits() : 0;
     const score = (override?: { gig: number; n: number }) => {
@@ -2312,7 +2337,7 @@ function handUseValue(g: Game, p: PlayerId): number {
       if (!sc.canPlay || sc.canPlay(g, c, p)) x *= 1.5;
     } else if (d.type === 'Gear' && isSpendTriggerGear(c.defId)) {
       if (hosts < 0) hosts = g.gearHosts(p).length;
-      if (hosts > 0 && (!FREE_CALL_GEAR.has(c.defId) || g.faceDownLegends(p).length > 0)) x *= 1.5;
+      if (hosts > 0 && (!isFreeCallGear(c.defId) || g.faceDownLegends(p).length > 0)) x *= 1.5;
     }
     v += x / 10;
   }
@@ -2334,7 +2359,7 @@ function engineInHand(g: Game, p: PlayerId): number {
     if (g.playCost(u, p) > P.eddies.length + 1) continue;
     if (hosts < 0) hosts = g.gearHosts(p).length;
     if (hosts === 0) return 0;
-    if (FREE_CALL_GEAR.has(c.defId) && g.faceDownLegends(p).length === 0) continue;
+    if (isFreeCallGear(c.defId) && g.faceDownLegends(p).length === 0) continue;
     n++;
   }
   return n;
