@@ -39,6 +39,13 @@ export const HAND_2026_10: EvalWeights = {
   readyCall: 0,
   spentRiskMainOnly: 0,
   subChoiceEval: 0,
+  heldTrick: 0,
+  heldTrickCap: 0,
+  engineGear: 0,
+  engineCall: 0,
+  valueFix: 0,
+  sellState: 0,
+  planFix: 0,
 };
 
 /** BOT-3: the next-turn terms at the setting measured +1.5 points for Hard (docs/IMPROVEMENT_BACKLOG.md WP-D1). */
