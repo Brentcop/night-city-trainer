@@ -58,6 +58,17 @@ export interface EvalWeights {
    * only by `unitGear` / `legendGear`, so the bots almost never equip one. 0 (every built-in set) = the term is skipped.
    */
   engineGear: number;
+  /**
+   * Round 2 integration (HeuristicOptions.engineFade): 1 = engineGear scaled by the turns left, read off the leading
+   * seat's Gigs (full credit through 3 Gigs, a quarter less for each Gig after: 0 at 7). 0 (every built-in set) = flat.
+   */
+  engineGearFade: number;
+  /**
+   * Round 2 integration (HeuristicOptions.engineLive): 1 = engineGear counts a Gear on a Unit only while that Unit could
+   * attack next turn (power above 0, no attack ban), the host spent every turn; a face-up Legend (spent to pay) always
+   * counts. 0 (every built-in set) = every host counts.
+   */
+  engineGearLive: number;
 }
 
 // Since SIM_VERSION 6 (2026-11-12): the fitted set `calibrated-2026-11` (src/ai/weightSets.ts, INFO-4: a logistic fit of
@@ -104,6 +115,8 @@ export const DEFAULT_WEIGHTS: EvalWeights = {
   spentRiskMainOnly: 0,
   subChoiceEval: 0,
   engineGear: 0,
+  engineGearFade: 0,
+  engineGearLive: 0,
 };
 
 /** The next-turn weights of BOT-3 (not in TUNED_WEIGHTS: measured by paired botcheck, docs/BOT_TOOLKIT.md §3). */
@@ -472,6 +485,8 @@ function engineGearTerm(g: Game, p: PlayerId, w: EvalWeights): number {
     for (const u of [...P.field, ...P.legends]) {
       const c = g.c(u);
       if (c.zone === 'legends' && !c.faceUp) continue;
+      // engineGearLive: a Unit host that could not attack next turn is not spent each turn
+      if (w.engineGearLive && c.zone === 'field' && c.gear.length && (nextTurnPower(g, c, pl) <= 0 || attackBanned(g, c, null))) continue;
       for (const x of c.gear) {
         const id = g.c(x).defId;
         if (!SPEND_TRIGGER_GEAR.has(id)) continue;
@@ -487,6 +502,8 @@ function engineGearTerm(g: Game, p: PlayerId, w: EvalWeights): number {
     }
     v += (pl === p ? 1 : -1) * n * w.engineGear;
   }
+  // engineGearFade: the payoffs still to come, by the leading seat's Gigs (1 through 3 Gigs, 0 at 7)
+  if (w.engineGearFade) v *= Math.min(1, Math.max(0, (7 - Math.max(g.P(p).gigs.length, g.P(other(p)).gigs.length)) / 4));
   return v;
 }
 

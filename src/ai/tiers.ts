@@ -24,7 +24,7 @@ import { BEST_PROFILES } from './archetype';
 export type Tier = 'easy' | 'medium' | 'hard';
 
 /** A tier's settings as plain data (the HeuristicOptions a tier sets; `profiles: 'best'` = BEST_PROFILES). */
-export type TierSettings = Pick<HeuristicOptions, 'lookahead' | 'noise' | 'deep' | 'deepAttacks' | 'deepReactions' | 'sellLookahead' | 'holdTrick' | 'holdEngine' | 'engineGear' | 'payEngine' | 'freeCallFirst' | 'comboTricks' | 'sellHorizon' | 'sellLeaf' | 'sellLeafSim' | 'sellIdle' | 'sellIdleMin' | 'mulligan' | 'easyGuard'> & { profiles?: 'best' };
+export type TierSettings = Pick<HeuristicOptions, 'lookahead' | 'noise' | 'deep' | 'deepAttacks' | 'deepReactions' | 'sellLookahead' | 'holdTrick' | 'holdEngine' | 'engineGear' | 'payEngine' | 'freeCallFirst' | 'comboTricks' | 'sellHorizon' | 'sellLeaf' | 'sellLeafSim' | 'sellIdle' | 'sellIdleMin' | 'engineFade' | 'engineLive' | 'sellLeafEngine' | 'mulligan' | 'easyGuard'> & { profiles?: 'best' };
 
 /**
  * Each tier's settings: the one source for makeTierBot and for the scripts' worker specs (TIER_SPECS and HARD_SPEC in

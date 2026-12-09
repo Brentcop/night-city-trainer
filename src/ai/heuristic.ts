@@ -166,6 +166,22 @@ export interface HeuristicOptions {
   /** sellIdle only: the fewest Eddies at which a sell may be skipped. */
   sellIdleMin?: number;
   /**
+   * Round 2 integration (with engineGear): the engine credit scaled by the turns left (EvalWeights.engineGearFade: full
+   * through 3 Gigs of the leading seat, 0 at 7). false (default) = flat, as engineGear alone.
+   */
+  engineFade?: boolean;
+  /**
+   * Round 2 integration (with engineGear): the engine credit counts a Gear on a Unit only while that Unit could attack
+   * next turn, a host spent every turn (EvalWeights.engineGearLive). false (default) = every host counts.
+   */
+  engineLive?: boolean;
+  /**
+   * Round 2 integration. Sell lookahead by rollout only: each compared sell's value gets this weight per spend-trigger Gear
+   * still in the seller's hand at the cut that it could equip on its coming turn (cost within its Eddies + 1, a host on
+   * the field or a face-up Legend; a free-Call Gear only with a face-down Legend left; `engineInHand`). 0 (default) = off.
+   */
+  sellLeafEngine?: number;
+  /**
    * BOT-1. Deep rollouts and deep reactions score the start-of-turn win the play-out stops just before (the seat about
    * to begin its turn holding 7+ Gigs, `nextStartResult` in playOut.ts) as a won or lost game, and main-phase rollouts
    * are clamped to ±playOutClamp like reactions. false (default) = the play-out scoring before BOT-1, exactly.
@@ -405,7 +421,7 @@ export class HeuristicAgent implements Agent {
       name: opts.name ?? (opts.lookahead === false ? 'Fast bot' : opts.deep ? 'Deep bot' : 'Lookahead bot'),
       lookahead: opts.lookahead ?? true,
       // the fast policy (lookahead off: Easy, clone agents) keeps the hand weights; see FAST_WEIGHTS
-      weights: withEngineGear(withReadyTricks(opts.weights ?? (opts.lookahead === false ? FAST_WEIGHTS : DEFAULT_WEIGHTS), opts.readyTricks ?? 0), opts.engineGear ?? 0),
+      weights: withEngineGear(withReadyTricks(opts.weights ?? (opts.lookahead === false ? FAST_WEIGHTS : DEFAULT_WEIGHTS), opts.readyTricks ?? 0), opts.engineGear ?? 0, opts.engineFade ?? false, opts.engineLive ?? false),
       noise: opts.noise ?? 0,
       maxCandidates: opts.maxCandidates ?? 40,
       deep: opts.deep ?? 0,
@@ -429,6 +445,9 @@ export class HeuristicAgent implements Agent {
       sellLeafSim: opts.sellLeafSim ?? 0,
       sellIdle: opts.sellIdle ?? 0,
       sellIdleMin: opts.sellIdleMin ?? 5,
+      engineFade: opts.engineFade ?? false,
+      engineLive: opts.engineLive ?? false,
+      sellLeafEngine: opts.sellLeafEngine ?? 0,
       rolloutWins: opts.rolloutWins ?? false,
       deepWorlds: opts.deepWorlds ?? 0,
       sellSearch: opts.sellSearch ?? false,
@@ -502,6 +521,10 @@ export class HeuristicAgent implements Agent {
     if (o.payEngine) parts.push('payeng');
     if (o.freeCallFirst) parts.push('freecall');
     if (o.comboTricks) parts.push('combo');
+    if (o.sellHorizon) parts.push(`shor${o.sellHorizon}`);
+    if (o.engineFade) parts.push('efade');
+    if (o.engineLive) parts.push('elive');
+    if (o.sellLeafEngine) parts.push(`sleng${o.sellLeafEngine}`);
     if (o.impact) parts.push(`imp${o.impact}`);
     if (o.profiles) parts.push('prof');
     if (o.noise) parts.push(`noise${o.noise}`);
@@ -801,12 +824,15 @@ export class HeuristicAgent implements Agent {
             const leaf = (cg: Game) => (cg.s.winner === null ? this.opts.sellHoldCut * handHoldCredit(cg, p) : 0);
             v = this.opts.deep > 0 ? await this.rolloutMove(g, p, a, own, leaf) : await this.simulate(g, p, a, leaf);
             scoredSells.push({ i, v });
-          } else if (this.opts.sellHorizon > 0 || this.opts.sellLeaf > 0 || this.opts.sellLeafSim > 0) {
+          } else if (this.opts.sellHorizon > 0 || this.opts.sellLeaf > 0 || this.opts.sellLeafSim > 0 || this.opts.sellLeafEngine > 0) {
             // round 2: the play-out through the seller's next turn, and the kept cards valued by their use at the cut
-            const { sellLeaf, sellLeafSim } = this.opts;
+            const { sellLeaf, sellLeafSim, sellLeafEngine } = this.opts;
             const leaf =
-              sellLeaf > 0 || sellLeafSim > 0
-                ? async (cg: Game) => (cg.s.winner !== null ? 0 : (sellLeaf > 0 ? sellLeaf * handUseValue(cg, p) : 0) + (sellLeafSim > 0 ? sellLeafSim * (await this.handPlayValue(cg, p)) : 0))
+              sellLeaf > 0 || sellLeafSim > 0 || sellLeafEngine > 0
+                ? async (cg: Game) =>
+                    cg.s.winner !== null
+                      ? 0
+                      : (sellLeaf > 0 ? sellLeaf * handUseValue(cg, p) : 0) + (sellLeafSim > 0 ? sellLeafSim * (await this.handPlayValue(cg, p)) : 0) + (sellLeafEngine > 0 ? sellLeafEngine * engineInHand(cg, p) : 0)
                 : undefined;
             v = this.opts.deep > 0 ? await this.rolloutMove(g, p, a, own, leaf, this.opts.sellHorizon) : await this.simulate(g, p, a, leaf);
             scoredSells.push({ i, v });
@@ -2026,9 +2052,9 @@ export class HeuristicAgent implements Agent {
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
 
-/** HeuristicOptions.engineGear: the weights with engineGear set to `n`; the same object when n is 0. */
-function withEngineGear(w: EvalWeights, n: number): EvalWeights {
-  return n ? { ...w, engineGear: n } : w;
+/** HeuristicOptions.engineGear (and engineFade, engineLive): the weights with engineGear set to `n`; the same object when n is 0. */
+function withEngineGear(w: EvalWeights, n: number, fade: boolean, live: boolean): EvalWeights {
+  return n ? { ...w, engineGear: n, ...(fade ? { engineGearFade: 1 } : {}), ...(live ? { engineGearLive: 1 } : {}) } : w;
 }
 
 /** HeuristicOptions.readyTricks: the weights with readyTrick and readyCall set to `n`; the same object when n is 0. */
@@ -2291,4 +2317,25 @@ function handUseValue(g: Game, p: PlayerId): number {
     v += x / 10;
   }
   return v;
+}
+
+/**
+ * Round 2 integration (HeuristicOptions.sellLeafEngine): the spend-trigger Gear in p's hand that p could equip on its
+ * coming turn: cost within p's Eddies + 1 and a host (a Unit or a face-up Legend); a free-Call Gear only while p has a
+ * face-down Legend left. A count; plain reads of the state.
+ */
+function engineInHand(g: Game, p: PlayerId): number {
+  const P = g.P(p);
+  let hosts = -1;
+  let n = 0;
+  for (const u of P.hand) {
+    const c = g.c(u);
+    if (!isSpendTriggerGear(c.defId) || g.def(c).type !== 'Gear') continue;
+    if (g.playCost(u, p) > P.eddies.length + 1) continue;
+    if (hosts < 0) hosts = g.gearHosts(p).length;
+    if (hosts === 0) return 0;
+    if (FREE_CALL_GEAR.has(c.defId) && g.faceDownLegends(p).length === 0) continue;
+    n++;
+  }
+  return n;
 }
