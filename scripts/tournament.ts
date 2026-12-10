@@ -109,7 +109,7 @@
 // Outputs: public/tournaments/event-<n>.json (the one copy: the site fetches it and the scripts read it) and the index src/data/tournaments.json.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ARCHIVED_EVENTS_DIR, ArgError, bool, cli, EVENTS_DIR, existing, int, loadLibrary, many, maxEventId, num, oneOf, readEvents, resolveDeck, str, threadsOpt, TIER_BOTS, workerPool, workerSource, writeJsonStamped } from './lib-node';
+import { ARCHIVED_EVENTS_DIR, ArgError, bool, cli, EVENTS_DIR, privateDeckDir, existing, int, loadLibrary, many, maxEventId, num, oneOf, readEvents, resolveDeck, str, threadsOpt, TIER_BOTS, workerPool, workerSource, writeJsonStamped } from './lib-node';
 import { cutSize, formatLabel, runTournament, type BestOf, type BotLevel, type EventFormat, type Game1Rule, type NextRule, type PlayGame, type TourneyEvent } from '../src/lib/tournament';
 import type { MatchJob, MatchResult } from './worker';
 import { buildH2H } from './build-h2h';
@@ -167,6 +167,10 @@ const { values: V } = cli(import.meta.url, {
   'show-field': bool(),
 });
 const OUT = V.out;
+if (privateDeckDir() && !OUT) {
+  console.error('error: private decks are loaded (NCT_PRIVATE_DECKS): pass --out to a private folder; nothing is written to the site.');
+  process.exit(2);
+}
 const EV_DIR = OUT ?? EVENTS_DIR;
 const SEALED = V.sealed as SealedSetup['format'] | undefined;
 const CHOOMS = V.chooms as 'constructed' | 'sealed' | undefined;

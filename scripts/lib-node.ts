@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs as nodeParseArgs } from 'node:util';
 import { Worker } from 'node:worker_threads';
-import { LIBRARY_DIRS, libraryDeck, type LibraryDeck } from '../src/lib/library';
+import { deckFromText, LIBRARY_DIRS, libraryDeck, type LibraryDeck } from '../src/lib/library';
 import { parseDeck } from '../src/engine/deck';
 import type { MatchJob, MatchResult } from './worker';
 import { WorkPool, type PooledWorker, type WorkerLink } from '../src/lib/workPool';
@@ -20,8 +20,30 @@ export { workerSource } from './worker-bundle';
 // ================================================================ deck library
 
 /** The deck library (LIBRARY_DIRS, src/lib/library.ts): data/decks/*.txt, then data/decks/custom/*.txt, each by file name. */
+/**
+ * The owner's private decks (never committed, never on the site): with the environment variable NCT_PRIVATE_DECKS set to
+ * a folder (e.g. reports/private/chicago/decks, gitignored), the default library also holds every .txt there, as custom
+ * decks whose file is `private-<name>.txt`. Off unless set; the run must name a folder under reports/private/ among its
+ * arguments (its --out), or loading throws. Prints once per process which folder it read, so a run says it.
+ */
+export function privateDeckDir(): string | null {
+  const d = process.env.NCT_PRIVATE_DECKS?.trim();
+  return d ? d : null;
+}
+let privateNoted = false;
+
 export function loadLibrary(dir = 'data/decks'): LibraryDeck[] {
   const out: LibraryDeck[] = [];
+  const priv = dir === 'data/decks' ? privateDeckDir() : null;
+  if (priv) {
+    // fail closed: a run that loads them must name a private folder among its arguments (its --out), so nothing it writes reaches the site
+    if (!process.argv.some((a) => a.replaceAll('\\', '/').includes('reports/private/'))) throw new Error('NCT_PRIVATE_DECKS is set but no argument names a folder under reports/private/ (pass --out there); refusing to load private decks');
+    if (!fs.existsSync(priv) || !fs.statSync(priv).isDirectory()) throw new Error(`NCT_PRIVATE_DECKS: ${priv} is not a folder`);
+    const files = fs.readdirSync(priv).filter((x) => x.endsWith('.txt')).sort();
+    for (const f of files) out.push(deckFromText(`private-${f}`, fs.readFileSync(path.join(priv, f), 'utf8'), 'custom'));
+    if (!privateNoted) console.error(`(private decks: ${files.length} from ${priv}; keep every output of this run private)`);
+    privateNoted = true;
+  }
   for (const sub of LIBRARY_DIRS) {
     const d = path.join(dir, sub);
     if (!fs.existsSync(d)) continue;
