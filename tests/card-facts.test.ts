@@ -23,6 +23,7 @@ import {
   type AnalysisInput,
 } from '../src/lib/cardFacts';
 import { CURRENT_SIM_VERSION } from '../src/lib/playedRecord';
+import { analysisKey, type AnalysisLike } from '../src/lib/breederImpact';
 import { buildStats, cardStatText, packageStatText } from '../src/lib/kb/build/stats';
 import { DECISION_REPORT_FILE, readDecisionReport } from '../scripts/decision-report';
 
@@ -113,12 +114,16 @@ describe('on the real reports', () => {
     // the rating runs' card impact) plus the analysis' own, means to 4 decimals (impactDataOf in src/lib/breederImpact.ts)
     const pair = IMP as unknown as { simVersion: number; bot: string };
     const season = DECK_IMP!.entries.find((e) => e.simVersion === pair.simVersion && e.bot === pair.bot)!.lists;
+    // the analysis adds in only when its manifest names that pair: after a bump (version 14 on 2026-12-10, with the
+    // analysis still version 13) the table is the season tables alone until a whole-library run measures the new version
+    const ak = analysisKey(ANA as unknown as AnalysisLike);
+    const analysisAdded = !!ak && ak.simVersion === pair.simVersion && ak.bot === pair.bot;
     // a list the analysis does not hold (one edited after it was measured, or one only the season tables and the rating
     // series have played since) stands on the season's sums alone; every list holds at least one of the two
     let both = 0;
     let fromAnalysis = 0;
     for (const d of IMP!.decks) {
-      const a = ANA!.decks.find((x) => x.id === d.id);
+      const a = analysisAdded ? ANA!.decks.find((x) => x.id === d.id) : undefined;
       const s = season[d.id!]?.cards ?? {};
       if (season[d.id!]) both++;
       if (a) fromAnalysis++;
@@ -133,7 +138,8 @@ describe('on the real reports', () => {
       }
     }
     expect(both).toBe(Object.keys(season).length);
-    expect(fromAnalysis).toBeGreaterThan(0);
+    if (analysisAdded) expect(fromAnalysis).toBeGreaterThan(0);
+    else expect(both).toBe(IMP!.decks.length);
     const id = IMP!.decks[0]!.cards[0]![0];
     const rows = IMP!.decks.flatMap((d) => d.cards.filter((c) => c[0] === id));
     const n = rows.reduce((s, r) => s + r[2], 0);

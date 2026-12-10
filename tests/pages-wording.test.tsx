@@ -196,8 +196,10 @@ describe('APP-14: worker size budget', () => {
     expect(workerName('index-C87C-GsY.js')).toBeNull();
     const ok = Object.entries(WORKER_BUDGET_KB).map(([w, kb]) => ({ name: `${w}.worker-abc.js`, bytes: kb * 1000 - 1 }));
     expect(budgetProblems(ok)).toEqual([]);
-    const over = budgetProblems([...ok.slice(1), { name: 'game.worker-x.js', bytes: 400_000 }, { name: 'new.worker-y.js', bytes: 10 }]);
-    expect(over.some((p) => p.startsWith('game.worker-x.js: 400.0 kB is over its budget'))).toBe(true);
+    // 10 kB over the game worker's budget, whatever it is
+    const big = WORKER_BUDGET_KB.game! * 1000 + 10_000;
+    const over = budgetProblems([...ok.slice(1), { name: 'game.worker-x.js', bytes: big }, { name: 'new.worker-y.js', bytes: 10 }]);
+    expect(over.some((p) => p.startsWith(`game.worker-x.js: ${(big / 1000).toFixed(1)} kB is over its budget of ${WORKER_BUDGET_KB.game} kB`))).toBe(true);
     expect(over.some((p) => p.startsWith('new.worker-y.js: a worker with no size budget'))).toBe(true);
     expect(budgetProblems(ok.slice(1))).toEqual(['the game worker was not built; update WORKER_BUDGET_KB in tools/size-budget.ts']);
   });

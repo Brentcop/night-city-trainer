@@ -1,128 +1,252 @@
-# Power ratings (25 events and 11 rating runs, 88954 games)
+# Power ratings (0 events and 5 rating runs, 57140 games)
 
-Bradley–Terry fit over every pooled tournament game (sim v13, hard bot; 90% ranges from the full covariance). Between two even decks the one going first wins 58.5% of games (17.0 points between the seats). The ratings' prior sd, fitted to the same games (empirical Bayes): 0.474.
+Bradley–Terry fit over every pooled tournament game (sim v14, hard bot; 90% ranges from the full covariance). Between two even decks the one going first wins 59.7% of games (19.5 points between the seats). The ratings' prior sd, fitted to the same games (empirical Bayes): 0.711.
 
 | # | 90% rank range | Deck | Exp. win % vs field (90% CI) | vs meta | Titles | Top 8 | Avg finish | Matches | Games |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 1–2 | Collectors Campus Friendly #2: Smasher / V / Saburo (RRG) | 67.3% (65.8%–68.8%) | 68.9% | 3 | 11/20 | 86th pct | 152-64 | 2328 |
-| 2 | 1–4 | RRG Dexter Midrange | 66.1% (65.0%–67.2%) | 70.7% | 3 | 12/25 | 79th pct | 169-81 | 4526 |
-| 3 | 2–7 | Showdown Nov 29: Dexter / Jackie / Padre (RGG) | 65.0% (63.8%–66.3%) | 66.7% | 0 | 5/20 | 72nd pct | 122-75 | 3595 |
-| 4 | 2–10 | Showdown week Dec 3 #4: Smasher / V / Saburo (RRG) | 64.7% (63.1%–66.3%) | 66.4% | 1 | 3/20 | 67th pct | 103-70 | 2236 |
-| 5 | 2–10 | Showdown week Dec 3 #29: V / Jackie / Padre (RGG) | 64.6% (63.1%–66.2%) | 66.3% | 1 | 9/20 | 74th pct | 125-71 | 2317 |
-| 6 | 3–11 | Showdown week Dec 3 #25: V / Jackie / Padre (RGG) | 64.2% (62.6%–65.7%) | 65.9% | 0 | 3/20 | 74th pct | 120-84 | 2249 |
-| 7 | 3–12 | Showdown week Dec 3 #28: V / Jackie / Padre (RGG) | 63.9% (62.3%–65.5%) | 65.6% | 1 | 6/20 | 72nd pct | 121-75 | 2226 |
-| 8 | 4–12 | Showdown week Dec 3 #21: V / Jackie / Padre (RGG) | 63.6% (62.1%–65.2%) | 65.4% | 1 | 5/20 | 74th pct | 116-66 | 2253 |
-| 9 | 5–12 | Ladder S1 #5: V / Smasher / Dum Dum (RRY) | 63.4% (62.3%–64.6%) | 65.2% | 2 | 8/25 | 73rd pct | 142-93 | 4442 |
-| 10 | 5–13 | S4-07 Cross (RRG) | 63.3% (61.9%–64.7%) | 65.0% | 1 | 8/20 | 70th pct | 122-69 | 2902 |
-| 11 | 7–14 | Ladder S1 #3: Smasher / Dexter / Saburo (RRG) | 62.9% (61.7%–64.0%) | 64.6% | 1 | 5/25 | 72nd pct | 143-88 | 4509 |
-| 12 | 8–16 | S4-02 Mutant (RGG) | 62.3% (60.9%–63.7%) | 64.1% | 1 | 5/20 | 67th pct | 115-84 | 2949 |
-| 13 | 9–19 | Showdown week Dec 3 #13: V / Jackie / Padre (RGG) | 61.9% (60.3%–63.5%) | 63.7% | 0 | 4/20 | 71st pct | 107-81 | 2258 |
-| 14 | 10–17 | Smash the Curve | 61.8% (60.6%–63.0%) | 63.6% | 0 | 5/20 | 72nd pct | 119-66 | 4397 |
-| 15 | 12–20 | Showdown Dec 1: Smasher / Saburo / V (RRG) | 61.2% (59.9%–62.5%) | 63.0% | 1 | 5/20 | 68th pct | 115-78 | 3658 |
-| 16 | 14–23 | Showdown Dec 1: Jackie / Padre / V (RGG) | 60.6% (59.3%–61.8%) | 62.4% | 0 | 7/20 | 70th pct | 137-82 | 3654 |
-| 17 | 14–22 | Ladder S1 #4: V / Padre / Jackie (RGG) | 60.6% (59.4%–61.7%) | 62.4% | 1 | 4/21 | 65th pct | 116-88 | 4451 |
-| 18 | 14–23 | Ladder: V / Smasher / Saburo (RRG) | 60.3% (59.1%–61.6%) | 62.2% | 2 | 7/20 | 71st pct | 131-89 | 3971 |
-| 19 | 15–25 | Ladder S1 #2: V / Smasher / Saburo (RRG) | 60.2% (58.8%–61.5%) | 62.0% | 1 | 4/20 | 67th pct | 105-68 | 3404 |
-| 20 | 15–25 | Ladder: V / Smasher / Padre (RRG) | 60.0% (58.7%–61.4%) | 61.9% | 1 | 6/20 | 71st pct | 117-70 | 3401 |
-| 21 | 13–30 | Collectors Campus Friendly #6: V / Jackie / Padre (RGG) | 59.6% (57.1%–62.1%) | 61.5% | 0 | 2/20 | 71st pct | 119-83 | 919 |
-| 22 | 16–28 | S4-05 Mutant (RGG) | 59.4% (57.7%–61.0%) | 61.2% | 0 | 3/16 | 62nd pct | 94-71 | 2188 |
-| 23 | 14–32 | Showdown week Dec 3 #1: Smasher / V / Padre (RRG) | 59.1% (56.4%–61.7%) | 61.0% | 0 | 0/20 | 57th pct | 97-85 | 817 |
-| 24 | 19–28 | Ladder: Jackie / Alt / Hanako (BBG) | 58.9% (57.6%–60.2%) | 60.8% | 3 | 5/20 | 60th pct | 110-91 | 3504 |
-| 25 | 20–29 | Discord 5k #8: V / Smasher / Saburo (RRG) | 58.7% (57.3%–60.1%) | 60.6% | 0 | 4/21 | 69th pct | 115-81 | 3213 |
-| 26 | 20–31 | Showdown Nov 29: Smasher / Saburo / V (RRG) | 58.5% (56.9%–60.1%) | 60.3% | 0 | 3/20 | 61st pct | 105-83 | 2350 |
-| 27 | 22–31 | Discord 5k #7: Smasher / River / Viktor (RYY) | 58.2% (56.8%–59.6%) | 60.1% | 1 | 3/21 | 55th pct | 103-89 | 3145 |
-| 28 | 20–40 | Showdown week Dec 3 #10: Smasher / V / Padre (RRG) | 57.4% (54.8%–59.9%) | 59.2% | 0 | 2/20 | 66th pct | 110-81 | 883 |
-| 29 | 26–37 | Ladder S1 #8: Smasher / River / Viktor (RYY) | 56.8% (55.4%–58.3%) | 58.7% | 0 | 4/21 | 60th pct | 108-88 | 3048 |
-| 30 | 23–44 | Showdown week Dec 3 #16: Smasher / River / Viktor (RYY) | 56.8% (54.2%–59.4%) | 58.7% | 0 | 0/20 | 51st pct | 97-92 | 886 |
-| 31 | 23–47 | S4-19 Explorer (RRY) | 56.3% (53.5%–59.0%) | 58.2% | 0 | 2/15 | 57th pct | 75-67 | 771 |
-| 32 | 28–41 | Ladder S1 #6: Dexter / V / Reyes (RRY) | 56.1% (54.6%–57.5%) | 58.0% | 0 | 2/20 | 63rd pct | 100-73 | 2801 |
-| 33 | 26–49 | Showdown week Dec 3 #22: Smasher / River / Viktor (RYY) | 55.8% (53.2%–58.4%) | 57.8% | 0 | 1/20 | 47th pct | 92-105 | 891 |
-| 34 | 29–43 | Discord 5k #5: V / Smasher / Padre (RRG) | 55.8% (54.3%–57.3%) | 57.7% | 0 | 1/21 | 52nd pct | 99-105 | 2690 |
-| 35 | 27–50 | Ladder S1 #1: V / Smasher / Padre (RRG) | 55.6% (53.1%–58.1%) | 57.5% | 0 | 3/20 | 61st pct | 95-78 | 965 |
-| 36 | 27–50 | Showdown week Dec 3 #20: Smasher / V / Padre (RRG) | 55.6% (52.9%–58.1%) | 57.5% | 0 | 1/20 | 48th pct | 98-96 | 891 |
-| 37 | 27–49 | Showdown week Dec 3 #27: Alt / Jackie / Hanako (BBG) | 55.5% (53.1%–57.9%) | 57.4% | 0 | 2/20 | 60th pct | 131-125 | 1049 |
-| 38 | 31–45 | BBG Cunningham Econ | 55.4% (54.0%–56.7%) | 58.5% | 0 | 1/21 | 51st pct | 103-108 | 3249 |
-| 39 | 33–49 | S2-05 Counter (RRG) | 54.8% (53.3%–56.3%) | 56.7% | 0 | 0/20 | 50th pct | 88-90 | 2738 |
-| 40 | 34–52 | NC-07 Braindance Burn (RRB) | 54.3% (52.6%–56.0%) | 56.2% | 0 | 2/15 | 67th pct | 75-53 | 2231 |
-| 41 | 31–57 | S2-06 Counter (RGG) | 54.3% (51.7%–56.9%) | 56.2% | 0 | 1/15 | 56th pct | 79-79 | 926 |
-| 42 | 31–58 | Showdown week Dec 3 #11: Smasher / River / Viktor (RYY) | 54.2% (51.6%–56.8%) | 56.1% | 0 | 4/20 | 53rd pct | 100-92 | 911 |
-| 43 | 34–53 | Ladder S1 #7: Dexter / V / Padre (RRG) | 54.2% (52.5%–55.9%) | 56.1% | 0 | 3/15 | 59th pct | 74-54 | 2102 |
-| 44 | 32–58 | Showdown week Dec 3 #24: Smasher / River / Viktor (RYY) | 54.1% (51.6%–56.7%) | 56.1% | 0 | 1/20 | 52nd pct | 98-110 | 938 |
-| 45 | 35–53 | S1-01 Mutant (RRY) | 54.1% (52.5%–55.7%) | 56.1% | 0 | 1/15 | 52nd pct | 69-67 | 2490 |
-| 46 | 33–61 | Showdown week Dec 3 #31: Smasher / River / Viktor (RYY) | 53.7% (51.0%–56.4%) | 55.7% | 0 | 0/20 | 58th pct | 91-82 | 821 |
-| 47 | 34–61 | Showdown Dec 1: Alt / Hanako / Jackie (BBG) | 53.5% (51.0%–56.0%) | 55.4% | 0 | 1/20 | 53rd pct | 103-109 | 981 |
-| 48 | 34–63 | Showdown week Dec 3 #7: Alt / Judy / Hanako (BBG) | 53.4% (50.7%–56.1%) | 55.3% | 0 | 1/20 | 47th pct | 81-92 | 837 |
-| 49 | 34–64 | Showdown week Dec 3 #12: Smasher / V / Saburo (RRG) | 53.2% (50.5%–55.8%) | 55.1% | 0 | 2/20 | 57th pct | 98-91 | 866 |
-| 50 | 36–65 | Showdown week Dec 3 #26: Smasher / River / Viktor (RYY) | 53.0% (50.4%–55.6%) | 54.9% | 0 | 1/20 | 54th pct | 95-97 | 886 |
-| 51 | 39–66 | Showdown week Dec 3 #18: Smasher / River / Viktor (RYY) | 52.7% (50.1%–55.2%) | 54.6% | 0 | 2/20 | 46th pct | 101-114 | 953 |
-| 52 | 38–67 | Discord 5k #3: Smasher / River / Viktor (RYY) | 52.7% (50.2%–55.1%) | 54.6% | 0 | 2/17 | 56th pct | 83-87 | 1008 |
-| 53 | 41–71 | Showdown week Dec 3 #5: Smasher / River / Viktor (RYY) | 52.1% (49.6%–54.7%) | 54.1% | 0 | 1/20 | 48th pct | 95-111 | 927 |
-| 54 | 42–72 | NC-02 Stormrider Stampede (GGR) | 51.9% (49.4%–54.4%) | 53.9% | 0 | 1/17 | 55th pct | 83-79 | 970 |
-| 55 | 42–72 | Showdown week Dec 3 #9: Alt / Jackie / Hanako (BBG) | 51.9% (49.3%–54.5%) | 53.8% | 0 | 0/20 | 46th pct | 88-107 | 892 |
-| 56 | 44–75 | Showdown week Dec 3 #6: V / Alt / Jackie (RBB) | 51.5% (48.8%–54.1%) | 53.4% | 0 | 0/20 | 45th pct | 86-100 | 852 |
-| 57 | 44–75 | Showdown week Dec 3 #2: V / Alt / Wakako (RBB) | 51.4% (48.7%–54.0%) | 53.3% | 0 | 0/20 | 46th pct | 88-101 | 880 |
-| 58 | 46–75 | BBG Draw and Wipe | 51.3% (48.8%–53.8%) | 53.3% | 0 | 1/16 | 51st pct | 78-83 | 987 |
-| 59 | 46–78 | NC-01 Rockerboy Express (RRY) | 51.1% (48.5%–53.8%) | 53.1% | 0 | 1/15 | 48th pct | 64-64 | 883 |
-| 60 | 47–79 | S3-03 Cross (RRR) | 50.9% (48.2%–53.5%) | 52.8% | 0 | 1/15 | 42nd pct | 57-68 | 870 |
-| 61 | 48–79 | NC-08 Merc Contract (RRG) | 50.8% (48.2%–53.3%) | 52.7% | 0 | 0/16 | 42nd pct | 68-88 | 911 |
-| 62 | 48–79 | S2-02 Mutant (RGG) | 50.7% (48.1%–53.4%) | 52.7% | 0 | 2/15 | 47th pct | 66-70 | 897 |
-| 63 | 48–79 | Showdown week Dec 3 #19: Alt / Jackie / Hanako (BBG) | 50.7% (48.1%–53.3%) | 52.7% | 0 | 3/20 | 46th pct | 95-105 | 901 |
-| 64 | 49–80 | Collectors Campus Friendly #3: Smasher / River / Viktor (RYY) | 50.6% (48.0%–53.1%) | 52.5% | 0 | 0/20 | 37th pct | 89-119 | 932 |
-| 65 | 49–81 | Ladder S1 #10: Jackie / Judy / Hanako (BBG) | 50.5% (47.8%–53.2%) | 52.4% | 0 | 0/15 | 48th pct | 64-69 | 840 |
-| 66 | 50–81 | Showdown week Dec 3 #17: Alt / Jackie / Hanako (BBG) | 50.4% (47.9%–53.0%) | 52.4% | 0 | 1/20 | 48th pct | 98-112 | 936 |
-| 67 | 54–76 | RRY Smasher Aggro | 50.4% (48.8%–52.1%) | 52.8% | 0 | 1/15 | 57th pct | 68-63 | 2362 |
-| 68 | 52–85 | Collectors Campus Friendly #1: V / Wakako / Rogue (BBY) | 49.9% (47.2%–52.6%) | 51.8% | 0 | 0/20 | 35th pct | 74-99 | 840 |
-| 69 | 53–84 | Showdown week Dec 3 #32: Smasher / Reyes / River (RYY) | 49.8% (47.2%–52.4%) | 51.8% | 0 | 0/20 | 36th pct | 84-119 | 909 |
-| 70 | 54–85 | Showdown week Dec 3 #3: Alt / Jackie / Hanako (BBG) | 49.7% (47.1%–52.2%) | 51.6% | 0 | 0/20 | 36th pct | 85-129 | 931 |
-| 71 | 52–87 | S4-24 Explorer (RRB) | 49.6% (46.6%–52.6%) | 51.6% | 0 | 0/10 | 40th pct | 35-45 | 695 |
-| 72 | 55–85 | Showdown Nov 30: River / Rogue / V (BYY) | 49.6% (47.1%–52.0%) | 51.5% | 0 | 0/20 | 50th pct | 107-122 | 1034 |
-| 73 | 57–88 | Showdown week Dec 3 #8: Alt / Jackie / Hanako (BBG) | 49.1% (46.5%–51.8%) | 51.1% | 0 | 0/20 | 35th pct | 78-109 | 873 |
-| 74 | 57–88 | S2-03 Cross (RGY) | 49.0% (46.4%–51.7%) | 51.0% | 0 | 0/15 | 50th pct | 63-65 | 867 |
-| 75 | 60–90 | Showdown week Dec 3 #15: Alt / Jackie / Hanako (BBG) | 48.6% (45.9%–51.2%) | 50.5% | 0 | 0/20 | 42nd pct | 87-103 | 881 |
-| 76 | 62–92 | Discord 5k #4: Jackie / Alt / Hanako (BBG) | 48.2% (45.5%–50.9%) | 50.1% | 0 | 3/13 | 61st pct | 65-53 | 836 |
-| 77 | 61–92 | S4-18 Explorer (RRG) | 48.1% (45.4%–50.9%) | 50.1% | 0 | 0/10 | 38th pct | 42-57 | 812 |
-| 78 | 62–92 | S2-04 Cross (RRG) | 48.1% (45.5%–50.8%) | 50.1% | 0 | 0/16 | 46th pct | 67-75 | 876 |
-| 79 | 63–92 | Ladder: Dexter / V / Wakako (RRB) | 48.1% (45.4%–50.7%) | 50.0% | 0 | 0/15 | 48th pct | 59-66 | 858 |
-| 80 | 63–93 | S4-14 Explorer (BGG) | 48.0% (45.2%–50.8%) | 50.0% | 0 | 0/10 | 38th pct | 36-52 | 767 |
-| 81 | 64–93 | Collectors Campus Friendly #4: V / Jackie / River (BBY) | 47.9% (45.2%–50.6%) | 49.9% | 0 | 0/20 | 32nd pct | 66-104 | 816 |
-| 82 | 63–94 | S4-20 Explorer (RRB) | 47.8% (44.8%–50.8%) | 49.8% | 0 | 0/10 | 36th pct | 33-47 | 698 |
-| 83 | 63–94 | S3-08 Explorer (RRB) | 47.7% (44.8%–50.7%) | 49.7% | 0 | 0/10 | 54th pct | 44-41 | 713 |
-| 84 | 67–94 | S3-07 Explorer (RRG) | 47.5% (44.9%–50.1%) | 49.4% | 0 | 0/13 | 43rd pct | 56-71 | 903 |
-| 85 | 67–94 | Discord 5k #6: Jackie / Alt / Hanako (BBG) | 47.4% (44.8%–50.1%) | 49.4% | 0 | 1/12 | 47th pct | 52-56 | 876 |
-| 86 | 67–95 | Showdown week Dec 3 #23: V / River / Viktor (RYY) | 47.3% (44.7%–50.0%) | 49.3% | 0 | 0/20 | 39th pct | 79-116 | 873 |
-| 87 | 67–96 | S3-05 Counter (RRG) | 47.1% (44.2%–50.0%) | 49.0% | 0 | 0/10 | 52nd pct | 44-41 | 730 |
-| 88 | 70–95 | Showdown week Dec 3 #14: Sasha / Jackie / Padre (BGG) | 47.0% (44.3%–49.8%) | 49.0% | 0 | 0/20 | 36th pct | 76-105 | 822 |
-| 89 | 70–97 | Discord 5k #2: Jackie / Alt / Hanako (BBG) | 46.8% (44.1%–49.6%) | 48.8% | 0 | 0/12 | 35th pct | 43-58 | 806 |
-| 90 | 74–99 | S2-08 Explorer (GGY) | 46.2% (43.4%–49.1%) | 48.2% | 0 | 0/10 | 38th pct | 38-47 | 740 |
-| 91 | 74–99 | YYY Adam v1 - Ready for Brawl | 46.1% (43.3%–48.9%) | 48.0% | 0 | 0/10 | 39th pct | 37-48 | 766 |
-| 92 | 79–100 | Discord 5k #1: Smasher / River / Reyes (RYY) | 45.5% (42.8%–48.2%) | 47.4% | 0 | 1/13 | 46th pct | 55-58 | 852 |
-| 93 | 81–99 | YYB Rogue Gear | 45.4% (43.2%–47.6%) | 46.9% | 0 | 0/14 | 32nd pct | 58-89 | 1237 |
-| 94 | 81–102 | NC-05 Emperor's Guard (GGB) | 44.9% (42.2%–47.7%) | 46.9% | 0 | 0/11 | 39th pct | 42-52 | 786 |
-| 95 | 83–102 | Ladder S1 #9: River / Reyes / Rogue (YYY) | 44.7% (41.8%–47.5%) | 46.6% | 0 | 0/10 | 37th pct | 36-49 | 737 |
-| 96 | 83–103 | S2-07 Explorer (RRB) | 44.4% (41.6%–47.3%) | 46.4% | 0 | 0/10 | 41st pct | 43-45 | 741 |
-| 97 | 84–103 | Fills up Discard super quickly then heavily discounted Trauma Team Operatives and high power Rockerboys fill the board. | 44.2% (41.4%–47.0%) | 46.2% | 0 | 0/10 | 31st pct | 33-52 | 766 |
-| 98 | 87–103 | S1-05 Cross (RBB) | 43.9% (41.2%–46.6%) | 45.8% | 0 | 0/12 | 34th pct | 43-59 | 810 |
-| 99 | 90–105 | Showdown week Dec 3 #30: Royce / V / River (RRY) | 43.2% (40.5%–46.0%) | 45.2% | 0 | 0/20 | 23rd pct | 62-108 | 804 |
-| 100 | 91–106 | S3-06 Counter (RBG) | 42.7% (39.8%–45.6%) | 44.6% | 0 | 0/10 | 38th pct | 37-48 | 712 |
-| 101 | 93–106 | S3-02 Mutant (RGY) | 42.4% (39.6%–45.3%) | 44.3% | 0 | 0/10 | 27th pct | 30-55 | 738 |
-| 102 | 94–107 | NC-04 Chrome Rockers (YYR) | 42.1% (39.3%–44.9%) | 44.0% | 0 | 0/12 | 29th pct | 38-63 | 753 |
-| 103 | 95–107 | S1-08 Explorer (BGG) | 41.9% (39.2%–44.7%) | 43.8% | 0 | 0/13 | 40th pct | 48-63 | 761 |
-| 104 | 97–107 | Rainbow Fixer Stuff | 41.7% (39.4%–44.0%) | 42.5% | 0 | 0/10 | 45th pct | 41-44 | 1129 |
-| 105 | 96–108 | S1-03 Mutant (RBG) | 41.3% (38.5%–44.1%) | 43.2% | 0 | 0/10 | 38th pct | 38-50 | 754 |
-| 106 | 103–111 | GRY Trauma Team | 39.1% (36.8%–41.4%) | 39.4% | 0 | 0/10 | 38th pct | 35-50 | 1105 |
-| 107 | 103–111 | RRB Wakako Midrange | 38.9% (36.6%–41.2%) | 39.2% | 0 | 0/10 | 20th pct | 29-56 | 1095 |
-| 108 | 104–112 | S2-01 Mutant (RYY) | 38.4% (36.0%–40.9%) | 40.3% | 0 | 0/15 | 23rd pct | 51-95 | 940 |
-| 109 | 104–112 | Ladder: Smasher / River / Viktor (RYY) | 38.2% (35.6%–41.0%) | 40.1% | 0 | 0/10 | 28th pct | 32-53 | 772 |
-| 110 | 104–113 | The Red Chrome - Aggro | 38.0% (35.2%–40.8%) | 39.8% | 0 | 0/10 | 29th pct | 33-52 | 717 |
-| 111 | 106–114 | Alt + V + Del | 36.8% (34.0%–39.7%) | 38.6% | 0 | 0/10 | 15th pct | 26-59 | 691 |
-| 112 | 108–114 | S1-04 Cross (RBG) | 36.2% (33.9%–38.5%) | 38.0% | 0 | 0/10 | 26th pct | 33-52 | 1062 |
-| 113 | 108–115 | Samurai | 35.7% (32.9%–38.7%) | 37.5% | 0 | 0/5 | 24th pct | 17-28 | 651 |
-| 114 | 112–117 | NC-03 Static Shock (BBR) | 33.1% (30.4%–35.9%) | 34.8% | 0 | 0/6 | 28th pct | 21-40 | 674 |
-| 115 | 112–117 | NC-06 Metal Over Meat (YYY) | 33.1% (30.3%–36.0%) | 34.8% | 0 | 0/5 | 35th pct | 20-25 | 642 |
-| 116 | 113–117 | S1-07 Explorer (RYY) | 32.9% (30.5%–35.3%) | 34.6% | 0 | 0/7 | 15th pct | 17-44 | 935 |
-| 117 | 113–117 | Gear'n'Go | 32.6% (29.7%–35.6%) | 34.3% | 0 | 0/5 | 19th pct | 15-30 | 591 |
-| 118 | 118–118 | S1-02 Mutant (RYY) | 26.7% (24.1%–29.4%) | 28.2% | 0 | 0/9 | 6th pct | 19-69 | 655 |
-| 119 | 119–120 | S1-06 Cross (BGY) | 22.2% (19.6%–25.0%) | 23.5% | 0 | 0/5 | 7th pct | 13-32 | 529 |
-| 120 | 119–121 | Keep 'Em Guessing | 19.4% (17.1%–22.0%) | 20.6% | 0 | 0/5 | 3rd pct | 9-36 | 579 |
-| 121 | 120–121 | Addin' Trash | 17.4% (15.1%–20.1%) | 18.5% | 0 | 0/5 | 5th pct | 11-34 | 518 |
-| 122 | 122–122 | Running and Dancing | 13.0% (11.0%–15.3%) | 13.8% | 0 | 0/5 | 2nd pct | 7-38 | 536 |
+| 1 | 1–1 | Collectors Campus Friendly #2: Smasher / V / Saburo (RRG) | 76.2% (74.7%–77.6%) | 73.7% | 0 | 0/0 | — |  | 1900 |
+| 2 | 2–6 | Showdown week Dec 3 #4: Smasher / V / Saburo (RRG) | 73.5% (71.9%–75.1%) | 70.8% | 0 | 0/0 | — |  | 1900 |
+| 3 | 2–6 | RRG Dexter Midrange (MaxTac AV) | 73.4% (71.8%–75.0%) | 70.7% | 0 | 0/0 | — |  | 1900 |
+| 4 | 2–9 | Showdown week Dec 3 #29: V / Jackie / Padre (RGG) | 72.6% (71.0%–74.2%) | 69.8% | 0 | 0/0 | — |  | 1890 |
+| 5 | 3–11 | Showdown week Dec 3 #21: V / Jackie / Padre (RGG) | 72.1% (70.4%–73.7%) | 69.3% | 0 | 0/0 | — |  | 1850 |
+| 6 | 3–12 | Showdown week Dec 3 #13: V / Jackie / Padre (RGG) | 71.8% (70.1%–73.4%) | 68.9% | 0 | 0/0 | — |  | 1880 |
+| 7 | 5–14 | Ladder S1 #3: Smasher / Dexter / Saburo (RRG) | 71.2% (69.6%–72.8%) | 68.3% | 0 | 0/0 | — |  | 1930 |
+| 8 | 5–15 | S4-02 Mutant (RGG) | 71.1% (69.4%–72.7%) | 68.2% | 0 | 0/0 | — |  | 1900 |
+| 9 | 5–15 | Showdown Nov 29: Dexter / Jackie / Padre (RGG) | 71.0% (69.3%–72.7%) | 68.1% | 0 | 0/0 | — |  | 1780 |
+| 10 | 6–18 | Showdown week Dec 3 #28: V / Jackie / Padre (RGG) | 70.5% (68.8%–72.2%) | 67.5% | 0 | 0/0 | — |  | 1810 |
+| 11 | 8–21 | Ladder S1 #5: V / Smasher / Dum Dum (RRY) | 69.8% (68.1%–71.4%) | 66.8% | 0 | 0/0 | — |  | 1910 |
+| 12 | 8–21 | Showdown week Dec 3 #1: Smasher / V / Padre (RRG) | 69.7% (68.0%–71.4%) | 66.7% | 0 | 0/0 | — |  | 1900 |
+| 13 | 9–21 | Ladder S1 #1: V / Smasher / Padre (RRG) | 69.7% (68.0%–71.3%) | 66.6% | 0 | 0/0 | — |  | 1880 |
+| 14 | 11–25 | S4-05 Mutant (RGG) | 68.9% (67.2%–70.6%) | 65.8% | 0 | 0/0 | — |  | 1950 |
+| 15 | 12–26 | Collectors Campus Friendly #6: V / Jackie / Padre (RGG) | 68.8% (67.0%–70.4%) | 65.6% | 0 | 0/0 | — |  | 1910 |
+| 16 | 6–36 | Community: GGY Goro | 68.3% (64.3%–72.1%) | 65.1% | 0 | 0/0 | — |  | 330 |
+| 17 | 6–35 | RRG Dexter Midrange | 68.3% (64.3%–72.0%) | 67.6% | 0 | 0/0 | — |  | 340 |
+| 18 | 13–32 | Community: YYR - EOR | 67.9% (65.5%–70.2%) | 64.7% | 0 | 0/0 | — |  | 910 |
+| 19 | 7–38 | Smash the Curve | 67.7% (63.6%–71.5%) | 64.4% | 0 | 0/0 | — |  | 320 |
+| 20 | 8–39 | Ladder: V / Smasher / Padre (RRG) | 67.6% (63.6%–71.4%) | 64.4% | 0 | 0/0 | — |  | 340 |
+| 21 | 8–38 | Showdown Dec 1: Smasher / Saburo / V (RRG) | 67.6% (63.5%–71.4%) | 64.4% | 0 | 0/0 | — |  | 330 |
+| 22 | 8–38 | Ladder S1 #2: V / Smasher / Saburo (RRG) | 67.6% (63.7%–71.3%) | 64.3% | 0 | 0/0 | — |  | 330 |
+| 23 | 8–39 | S4-07 Cross (RRG) | 67.6% (63.6%–71.3%) | 64.3% | 0 | 0/0 | — |  | 330 |
+| 24 | 17–31 | Discord 5k #5: V / Smasher / Padre (RRG) | 67.5% (65.7%–69.2%) | 64.2% | 0 | 0/0 | — |  | 1910 |
+| 25 | 8–39 | Showdown week Dec 3 #20: Smasher / V / Padre (RRG) | 67.5% (63.5%–71.2%) | 64.2% | 0 | 0/0 | — |  | 340 |
+| 26 | 16–35 | Showdown Dec 1: Jackie / Padre / V (RGG) | 67.0% (64.5%–69.4%) | 63.7% | 0 | 0/0 | — |  | 860 |
+| 27 | 10–41 | Ladder: Jackie / Alt / Hanako (BBG) | 66.9% (62.8%–70.7%) | 63.6% | 0 | 0/0 | — |  | 350 |
+| 28 | 11–42 | Showdown week Dec 3 #10: Smasher / V / Padre (RRG) | 66.7% (62.7%–70.6%) | 63.4% | 0 | 0/0 | — |  | 340 |
+| 29 | 13–44 | Ladder S1 #4: V / Padre / Jackie (RGG) | 66.4% (62.3%–70.3%) | 63.0% | 0 | 0/0 | — |  | 330 |
+| 30 | 12–44 | Showdown week Dec 3 #25: V / Jackie / Padre (RGG) | 66.2% (62.2%–70.0%) | 62.9% | 0 | 0/0 | — |  | 340 |
+| 31 | 14–46 | Community: GGB Sniper | 66.0% (61.9%–69.8%) | 62.6% | 0 | 0/0 | — |  | 360 |
+| 32 | 16–46 | Community: GGB by Peli 0.2 | 65.7% (61.7%–69.5%) | 62.3% | 0 | 0/0 | — |  | 350 |
+| 33 | 22–41 | Ladder: V / Smasher / Saburo (RRG) | 65.5% (63.0%–68.0%) | 62.1% | 0 | 0/0 | — |  | 840 |
+| 34 | 19–52 | Discord 5k #8: V / Smasher / Saburo (RRG) | 64.7% (60.7%–68.6%) | 61.2% | 0 | 0/0 | — |  | 350 |
+| 35 | 20–51 | Showdown week Dec 3 #31: Smasher / River / Viktor (RYY) | 64.6% (60.7%–68.3%) | 61.1% | 0 | 0/0 | — |  | 390 |
+| 36 | 20–53 | Community: The Heist: Doubled (Go Solo) | 64.5% (60.6%–68.3%) | 61.0% | 0 | 0/0 | — |  | 350 |
+| 37 | 24–58 | Community: GGY Panam | 63.6% (59.6%–67.5%) | 60.1% | 0 | 0/0 | — |  | 340 |
+| 38 | 24–58 | Showdown week Dec 3 #24: Smasher / River / Viktor (RYY) | 63.6% (59.7%–67.3%) | 60.0% | 0 | 0/0 | — |  | 390 |
+| 39 | 24–59 | Showdown week Dec 3 #18: Smasher / River / Viktor (RYY) | 63.6% (59.6%–67.5%) | 60.0% | 0 | 0/0 | — |  | 350 |
+| 40 | 26–65 | Ladder S1 #6: Dexter / V / Reyes (RRY) | 62.9% (58.8%–66.8%) | 59.2% | 0 | 0/0 | — |  | 350 |
+| 41 | 29–66 | Showdown week Dec 3 #12: Smasher / V / Saburo (RRG) | 62.5% (58.7%–66.2%) | 58.8% | 0 | 0/0 | — |  | 400 |
+| 42 | 29–69 | S4-19 Explorer (RRY) | 62.3% (58.2%–66.2%) | 58.6% | 0 | 0/0 | — |  | 350 |
+| 43 | 30–71 | Showdown Nov 29: Smasher / Saburo / V (RRG) | 62.1% (58.1%–66.0%) | 58.4% | 0 | 0/0 | — |  | 380 |
+| 44 | 30–68 | Community: GRY Panam - Klumsy | 62.1% (58.2%–65.9%) | 58.4% | 0 | 0/0 | — |  | 350 |
+| 45 | 32–73 | NC-08 Merc Contract (RRG) | 61.6% (57.7%–65.4%) | 57.9% | 0 | 0/0 | — |  | 390 |
+| 46 | 33–74 | Community: Jackie V Hanako | 61.5% (57.6%–65.2%) | 57.7% | 0 | 0/0 | — |  | 370 |
+| 47 | 32–75 | Showdown week Dec 3 #11: Smasher / River / Viktor (RYY) | 61.5% (57.5%–65.3%) | 57.7% | 0 | 0/0 | — |  | 370 |
+| 48 | 34–79 | Showdown week Dec 3 #22: Smasher / River / Viktor (RYY) | 61.0% (57.1%–64.8%) | 57.2% | 0 | 0/0 | — |  | 360 |
+| 49 | 36–83 | Ladder S1 #7: Dexter / V / Padre (RRG) | 60.6% (56.7%–64.4%) | 56.8% | 0 | 0/0 | — |  | 370 |
+| 50 | 36–84 | Showdown week Dec 3 #17: Alt / Jackie / Hanako (BBG) | 60.4% (56.5%–64.3%) | 56.6% | 0 | 0/0 | — |  | 380 |
+| 51 | 37–87 | Community: YYR Johnny | 60.2% (56.3%–64.0%) | 56.3% | 0 | 0/0 | — |  | 390 |
+| 52 | 38–88 | Community: Fool On The Hill | 59.9% (56.0%–63.8%) | 56.1% | 0 | 0/0 | — |  | 390 |
+| 53 | 39–90 | Community: Bin-dance | 59.9% (56.0%–63.6%) | 56.0% | 0 | 0/0 | — |  | 370 |
+| 54 | 39–91 | Community: GGB | 59.7% (55.7%–63.6%) | 55.8% | 0 | 0/0 | — |  | 360 |
+| 55 | 40–93 | Discord 5k #2: Jackie / Alt / Hanako (BBG) | 59.6% (55.7%–63.4%) | 55.7% | 0 | 0/0 | — |  | 370 |
+| 56 | 40–97 | S1-01 Mutant (RRY) | 59.3% (55.3%–63.2%) | 55.4% | 0 | 0/0 | — |  | 360 |
+| 57 | 40–95 | Community: RareTotem's EOR YYR Deck | 59.2% (55.3%–63.1%) | 55.3% | 0 | 0/0 | — |  | 380 |
+| 58 | 42–99 | RRY Smasher Aggro | 59.0% (55.0%–62.8%) | 55.8% | 0 | 0/0 | — |  | 350 |
+| 59 | 42–100 | Community: RRY V+Johnny | 58.9% (54.9%–62.8%) | 54.9% | 0 | 0/0 | — |  | 380 |
+| 60 | 41–99 | Showdown week Dec 3 #16: Smasher / River / Viktor (RYY) | 58.9% (54.9%–62.8%) | 54.9% | 0 | 0/0 | — |  | 370 |
+| 61 | 43–100 | Community: Green V | 58.8% (54.9%–62.5%) | 54.8% | 0 | 0/0 | — |  | 420 |
+| 62 | 44–105 | Showdown week Dec 3 #32: Smasher / Reyes / River (RYY) | 58.5% (54.5%–62.4%) | 54.5% | 0 | 0/0 | — |  | 360 |
+| 63 | 44–106 | Discord 5k #7: Smasher / River / Viktor (RYY) | 58.4% (54.4%–62.3%) | 54.4% | 0 | 0/0 | — |  | 350 |
+| 64 | 44–104 | Showdown week Dec 3 #23: V / River / Viktor (RYY) | 58.4% (54.4%–62.3%) | 54.4% | 0 | 0/0 | — |  | 380 |
+| 65 | 45–107 | Community: BBY Go Solo | 58.2% (54.3%–62.1%) | 54.2% | 0 | 0/0 | — |  | 380 |
+| 66 | 45–107 | Showdown week Dec 3 #2: V / Alt / Wakako (RBB) | 58.2% (54.2%–62.1%) | 54.2% | 0 | 0/0 | — |  | 380 |
+| 67 | 45–107 | Showdown week Dec 3 #9: Alt / Jackie / Hanako (BBG) | 58.1% (54.2%–62.0%) | 54.1% | 0 | 0/0 | — |  | 370 |
+| 68 | 46–107 | Showdown week Dec 3 #6: V / Alt / Jackie (RBB) | 58.1% (54.2%–61.9%) | 54.1% | 0 | 0/0 | — |  | 370 |
+| 69 | 46–109 | Ladder S1 #10: Jackie / Judy / Hanako (BBG) | 58.0% (54.0%–62.0%) | 54.0% | 0 | 0/0 | — |  | 370 |
+| 70 | 46–109 | S2-04 Cross (RRG) | 58.0% (54.0%–61.9%) | 54.0% | 0 | 0/0 | — |  | 360 |
+| 71 | 49–116 | Community: Corpo V Fixers - RGB | 57.4% (53.4%–61.3%) | 53.3% | 0 | 0/0 | — |  | 370 |
+| 72 | 49–116 | Community: blue/red cantrips: V / Alt / Judy (RBB) | 57.3% (53.3%–61.2%) | 53.3% | 0 | 0/0 | — |  | 380 |
+| 73 | 49–115 | Showdown week Dec 3 #15: Alt / Jackie / Hanako (BBG) | 57.3% (53.3%–61.2%) | 53.3% | 0 | 0/0 | — |  | 390 |
+| 74 | 50–116 | S3-05 Counter (RRG) | 57.2% (53.2%–61.1%) | 53.1% | 0 | 0/0 | — |  | 360 |
+| 75 | 50–117 | Showdown week Dec 3 #26: Smasher / River / Viktor (RYY) | 57.2% (53.3%–61.0%) | 53.1% | 0 | 0/0 | — |  | 390 |
+| 76 | 50–117 | BBG Cunningham Econ | 57.2% (53.3%–61.0%) | 53.6% | 0 | 0/0 | — |  | 380 |
+| 77 | 50–118 | Showdown Dec 1: Alt / Hanako / Jackie (BBG) | 57.1% (53.1%–61.1%) | 53.1% | 0 | 0/0 | — |  | 370 |
+| 78 | 51–119 | Community: RGB Evelyn: Smasher / Evelyn / Hanako (RBG) | 56.9% (52.9%–60.8%) | 52.8% | 0 | 0/0 | — |  | 370 |
+| 79 | 52–120 | Community: New Deck: V / Alt / Judy (RBB) #2 | 56.8% (53.0%–60.6%) | 52.7% | 0 | 0/0 | — |  | 390 |
+| 80 | 52–119 | Fills up Discard super quickly then heavily discounted Trauma Team Operatives and high power Rockerboys fill the board. | 56.7% (52.7%–60.5%) | 52.6% | 0 | 0/0 | — |  | 370 |
+| 81 | 54–124 | S4-24 Explorer (RRB) | 56.4% (52.5%–60.3%) | 52.3% | 0 | 0/0 | — |  | 380 |
+| 82 | 53–124 | S4-14 Explorer (BGG) | 56.4% (52.4%–60.3%) | 52.3% | 0 | 0/0 | — |  | 370 |
+| 83 | 54–124 | S2-05 Counter (RRG) | 56.4% (52.4%–60.3%) | 52.3% | 0 | 0/0 | — |  | 370 |
+| 84 | 55–125 | S2-02 Mutant (RGG) | 56.2% (52.3%–60.0%) | 52.0% | 0 | 0/0 | — |  | 380 |
+| 85 | 56–128 | S2-07 Explorer (RRB) | 56.0% (52.0%–59.9%) | 51.9% | 0 | 0/0 | — |  | 390 |
+| 86 | 59–129 | Showdown week Dec 3 #27: Alt / Jackie / Hanako (BBG) | 55.8% (51.8%–59.7%) | 51.6% | 0 | 0/0 | — |  | 370 |
+| 87 | 58–129 | BBG Draw and Wipe | 55.8% (51.8%–59.7%) | 51.6% | 0 | 0/0 | — |  | 370 |
+| 88 | 58–131 | Community: Royce get big | 55.7% (51.8%–59.6%) | 51.5% | 0 | 0/0 | — |  | 370 |
+| 89 | 58–129 | Ladder S1 #8: Smasher / River / Viktor (RYY) | 55.7% (51.7%–59.6%) | 51.5% | 0 | 0/0 | — |  | 360 |
+| 90 | 59–129 | Community: Force Playing Sasha: Sasha / Panam / Jackie (BGG) | 55.6% (51.7%–59.5%) | 51.5% | 0 | 0/0 | — |  | 380 |
+| 91 | 60–131 | Community: YYR Let's Gear Up | 55.6% (51.6%–59.4%) | 51.4% | 0 | 0/0 | — |  | 400 |
+| 92 | 59–132 | Showdown week Dec 3 #30: Royce / V / River (RRY) | 55.5% (51.5%–59.5%) | 51.3% | 0 | 0/0 | — |  | 370 |
+| 93 | 61–131 | Collectors Campus Friendly #4: V / Jackie / River (BBY) | 55.5% (51.6%–59.4%) | 51.3% | 0 | 0/0 | — |  | 370 |
+| 94 | 60–132 | Discord 5k #3: Smasher / River / Viktor (RYY) | 55.5% (51.5%–59.4%) | 51.3% | 0 | 0/0 | — |  | 370 |
+| 95 | 60–132 | NC-02 Stormrider Stampede (GGR) | 55.5% (51.5%–59.4%) | 51.3% | 0 | 0/0 | — |  | 380 |
+| 96 | 60–133 | Discord 5k #4: Jackie / Alt / Hanako (BBG) | 55.5% (51.5%–59.4%) | 51.3% | 0 | 0/0 | — |  | 360 |
+| 97 | 62–133 | S1-05 Cross (RBB) | 55.2% (51.3%–59.1%) | 51.0% | 0 | 0/0 | — |  | 380 |
+| 98 | 61–135 | Community: RGB Overdrive | 55.1% (51.1%–59.1%) | 50.9% | 0 | 0/0 | — |  | 380 |
+| 99 | 64–136 | Community: VRY | 55.0% (51.1%–58.9%) | 50.8% | 0 | 0/0 | — |  | 380 |
+| 100 | 63–136 | Showdown week Dec 3 #14: Sasha / Jackie / Padre (BGG) | 55.0% (51.0%–58.9%) | 50.7% | 0 | 0/0 | — |  | 380 |
+| 101 | 65–138 | S4-18 Explorer (RRG) | 54.8% (50.9%–58.7%) | 50.6% | 0 | 0/0 | — |  | 380 |
+| 102 | 67–136 | NC-01 Rockerboy Express (RRY) | 54.8% (51.0%–58.6%) | 50.6% | 0 | 0/0 | — |  | 390 |
+| 103 | 67–138 | Community: YYR -- 2X SHOWDOWN WINNER -- | 54.6% (50.8%–58.4%) | 50.4% | 0 | 0/0 | — |  | 400 |
+| 104 | 67–138 | Community: RYB Rocker | 54.6% (50.7%–58.5%) | 50.4% | 0 | 0/0 | — |  | 370 |
+| 105 | 66–139 | Showdown week Dec 3 #7: Alt / Judy / Hanako (BBG) | 54.6% (50.7%–58.5%) | 50.3% | 0 | 0/0 | — |  | 380 |
+| 106 | 67–139 | Showdown Nov 30: River / Rogue / V (BYY) | 54.5% (50.6%–58.5%) | 50.3% | 0 | 0/0 | — |  | 370 |
+| 107 | 70–140 | Discord 5k #1: Smasher / River / Reyes (RYY) | 54.3% (50.4%–58.2%) | 50.1% | 0 | 0/0 | — |  | 360 |
+| 108 | 69–142 | S4-20 Explorer (RRB) | 54.3% (50.3%–58.2%) | 50.0% | 0 | 0/0 | — |  | 370 |
+| 109 | 69–141 | S2-06 Counter (RGG) | 54.3% (50.3%–58.2%) | 50.0% | 0 | 0/0 | — |  | 370 |
+| 110 | 70–142 | Showdown week Dec 3 #3: Alt / Jackie / Hanako (BBG) | 54.3% (50.3%–58.2%) | 50.0% | 0 | 0/0 | — |  | 390 |
+| 111 | 68–141 | Discord 5k #6: Jackie / Alt / Hanako (BBG) | 54.2% (50.3%–58.1%) | 50.0% | 0 | 0/0 | — |  | 370 |
+| 112 | 71–144 | Showdown week Dec 3 #5: Smasher / River / Viktor (RYY) | 54.1% (50.1%–58.0%) | 49.8% | 0 | 0/0 | — |  | 380 |
+| 113 | 71–143 | Community: Nomad Sasha | 54.0% (50.1%–58.0%) | 49.8% | 0 | 0/0 | — |  | 380 |
+| 114 | 72–144 | Showdown week Dec 3 #19: Alt / Jackie / Hanako (BBG) | 53.9% (50.1%–57.8%) | 49.7% | 0 | 0/0 | — |  | 410 |
+| 115 | 75–145 | Collectors Campus Friendly #3: Smasher / River / Viktor (RYY) | 53.7% (49.8%–57.6%) | 49.4% | 0 | 0/0 | — |  | 390 |
+| 116 | 75–146 | Community: Azul Amarillo descartes | 53.6% (49.6%–57.5%) | 49.3% | 0 | 0/0 | — |  | 370 |
+| 117 | 75–146 | Community: YYR You're a RockStar Johnny | 53.5% (49.5%–57.4%) | 49.1% | 0 | 0/0 | — |  | 360 |
+| 118 | 76–147 | S2-03 Cross (RGY) | 53.4% (49.5%–57.3%) | 49.1% | 0 | 0/0 | — |  | 380 |
+| 119 | 75–148 | Community: BBY Meta | 53.4% (49.4%–57.3%) | 49.1% | 0 | 0/0 | — |  | 380 |
+| 120 | 78–148 | NC-07 Braindance Burn (RRB) | 53.4% (49.5%–57.2%) | 49.0% | 0 | 0/0 | — |  | 390 |
+| 121 | 76–149 | Community: The Heist: Doubled | 53.3% (49.3%–57.3%) | 49.0% | 0 | 0/0 | — |  | 370 |
+| 122 | 78–148 | Community: RGB Evelyn: V / Evelyn / Jackie (RBG) | 53.2% (49.3%–57.1%) | 48.9% | 0 | 0/0 | — |  | 380 |
+| 123 | 79–151 | Ladder: Dexter / V / Wakako (RRB) | 53.0% (49.1%–57.0%) | 48.7% | 0 | 0/0 | — |  | 380 |
+| 124 | 81–151 | Video deck tech Dec 6: Smasher / Reyes / River (RYY) | 52.9% (48.9%–56.9%) | 48.5% | 0 | 0/0 | — |  | 380 |
+| 125 | 86–148 | Community: Leading Ladies | 52.9% (49.4%–56.4%) | 48.5% | 0 | 0/0 | — |  | 480 |
+| 126 | 86–155 | NC-04 Chrome Rockers (YYR) | 52.4% (48.4%–56.3%) | 48.0% | 0 | 0/0 | — |  | 380 |
+| 127 | 87–154 | S3-07 Explorer (RRG) | 52.4% (48.4%–56.3%) | 48.0% | 0 | 0/0 | — |  | 380 |
+| 128 | 86–156 | Community: BBY: Wakako / V / Reyes (BBY) | 52.3% (48.4%–56.3%) | 47.9% | 0 | 0/0 | — |  | 390 |
+| 129 | 88–156 | Community: X0TCG - Fixer | 52.3% (48.3%–56.2%) | 47.9% | 0 | 0/0 | — |  | 380 |
+| 130 | 92–158 | Community: Geary Noble | 51.9% (47.9%–55.8%) | 47.4% | 0 | 0/0 | — |  | 370 |
+| 131 | 93–159 | Community: RYB Fixers | 51.8% (47.9%–55.7%) | 47.4% | 0 | 0/0 | — |  | 380 |
+| 132 | 92–159 | Community: Judy and V Braindance Seriousness | 51.7% (47.8%–55.6%) | 47.3% | 0 | 0/0 | — |  | 380 |
+| 133 | 92–159 | GRY Trauma Team | 51.7% (47.8%–55.6%) | 46.8% | 0 | 0/0 | — |  | 380 |
+| 134 | 93–158 | S2-08 Explorer (GGY) | 51.7% (47.9%–55.5%) | 47.3% | 0 | 0/0 | — |  | 390 |
+| 135 | 95–161 | S3-08 Explorer (RRB) | 51.4% (47.4%–55.3%) | 46.9% | 0 | 0/0 | — |  | 370 |
+| 136 | 99–162 | YYY Adam v1 - Ready for Brawl | 51.2% (47.3%–55.1%) | 46.7% | 0 | 0/0 | — |  | 380 |
+| 137 | 100–163 | Community: BBR Braindancing | 51.1% (47.2%–55.0%) | 46.6% | 0 | 0/0 | — |  | 390 |
+| 138 | 100–163 | Community: Showdown | 51.0% (47.1%–55.0%) | 46.6% | 0 | 0/0 | — |  | 370 |
+| 139 | 100–163 | Community: YYG jacksolo | 51.0% (47.1%–54.9%) | 46.5% | 0 | 0/0 | — |  | 400 |
+| 140 | 102–165 | Rainbow Fixer Stuff | 50.8% (46.9%–54.8%) | 45.7% | 0 | 0/0 | — |  | 370 |
+| 141 | 102–166 | Showdown week Dec 3 #8: Alt / Jackie / Hanako (BBG) | 50.7% (46.7%–54.7%) | 46.2% | 0 | 0/0 | — |  | 360 |
+| 142 | 104–165 | Community: Force Playing Sasha: Sasha / Padre / Panam (BGG) | 50.6% (46.6%–54.5%) | 46.1% | 0 | 0/0 | — |  | 380 |
+| 143 | 107–169 | S3-03 Cross (RRR) | 50.1% (46.2%–54.0%) | 45.6% | 0 | 0/0 | — |  | 380 |
+| 144 | 109–169 | Community: Streetkid Program 2.0 | 50.0% (46.0%–54.0%) | 45.5% | 0 | 0/0 | — |  | 370 |
+| 145 | 111–170 | Community: Forcing ‘port | 49.7% (45.8%–53.7%) | 45.2% | 0 | 0/0 | — |  | 380 |
+| 146 | 113–172 | Community: GGY v3 | 49.7% (45.7%–53.6%) | 45.1% | 0 | 0/0 | — |  | 360 |
+| 147 | 114–172 | Community: New Deck: Dexter / V / Hanako (RBG) | 49.6% (45.7%–53.5%) | 45.1% | 0 | 0/0 | — |  | 380 |
+| 148 | 118–174 | Community: Mill value | 49.1% (45.1%–53.0%) | 44.5% | 0 | 0/0 | — |  | 380 |
+| 149 | 119–174 | NC-05 Emperor's Guard (GGB) | 49.1% (45.1%–53.0%) | 44.5% | 0 | 0/0 | — |  | 370 |
+| 150 | 121–174 | Community: BBY weird | 48.9% (45.0%–52.8%) | 44.3% | 0 | 0/0 | — |  | 380 |
+| 151 | 121–175 | Community: More than Placide Ramp | 48.9% (45.0%–52.8%) | 44.3% | 0 | 0/0 | — |  | 380 |
+| 152 | 122–176 | Community: Corpo Gang | 48.7% (44.8%–52.6%) | 44.1% | 0 | 0/0 | — |  | 390 |
+| 153 | 123–176 | YYB Rogue Gear | 48.5% (44.6%–52.5%) | 42.9% | 0 | 0/0 | — |  | 370 |
+| 154 | 124–177 | Community: RRY | 48.4% (44.5%–52.4%) | 43.8% | 0 | 0/0 | — |  | 370 |
+| 155 | 123–177 | Community: (Legacy) BRAINDANCE BRUTALITY (RECONSTRUCTED) | 48.4% (44.5%–52.4%) | 43.8% | 0 | 0/0 | — |  | 370 |
+| 156 | 127–178 | Alt + V + Del | 48.2% (44.3%–52.1%) | 43.5% | 0 | 0/0 | — |  | 380 |
+| 157 | 128–179 | Ladder S1 #9: River / Reyes / Rogue (YYY) | 48.1% (44.2%–52.0%) | 43.5% | 0 | 0/0 | — |  | 380 |
+| 158 | 127–178 | Community: New Deck: Alt / Padre / Jackie (BGG) | 48.1% (44.2%–52.0%) | 43.4% | 0 | 0/0 | — |  | 380 |
+| 159 | 128–179 | Community: RGB V1 | 48.0% (44.1%–52.0%) | 43.4% | 0 | 0/0 | — |  | 370 |
+| 160 | 128–180 | S3-06 Counter (RBG) | 47.9% (44.0%–51.9%) | 43.3% | 0 | 0/0 | — |  | 380 |
+| 161 | 129–179 | Community: Queens of the Afterlife | 47.9% (44.0%–51.8%) | 43.2% | 0 | 0/0 | — |  | 380 |
+| 162 | 132–182 | Community: Rockers full | 47.4% (43.5%–51.3%) | 42.7% | 0 | 0/0 | — |  | 390 |
+| 163 | 132–182 | Collectors Campus Friendly #1: V / Wakako / Rogue (BBY) | 47.4% (43.4%–51.4%) | 42.7% | 0 | 0/0 | — |  | 360 |
+| 164 | 135–181 | Community: Lets drive | 47.4% (43.4%–51.3%) | 42.7% | 0 | 0/0 | — |  | 380 |
+| 165 | 134–182 | Community: Eve, Dex, Goro. Ganger corpo tempo | 47.3% (43.4%–51.2%) | 42.6% | 0 | 0/0 | — |  | 370 |
+| 166 | 135–182 | S1-08 Explorer (BGG) | 47.1% (43.2%–51.1%) | 42.5% | 0 | 0/0 | — |  | 380 |
+| 167 | 136–183 | Community: BBR Braindance | 47.0% (43.1%–50.9%) | 42.3% | 0 | 0/0 | — |  | 380 |
+| 168 | 137–183 | S1-03 Mutant (RBG) | 46.9% (43.0%–50.9%) | 42.3% | 0 | 0/0 | — |  | 350 |
+| 169 | 140–184 | Community: R/B Programs | 46.7% (42.8%–50.6%) | 42.0% | 0 | 0/0 | — |  | 390 |
+| 170 | 140–185 | Community: blue red program control | 46.5% (42.6%–50.5%) | 41.8% | 0 | 0/0 | — |  | 370 |
+| 171 | 142–186 | Community: BBR | 46.1% (42.2%–50.1%) | 41.4% | 0 | 0/0 | — |  | 370 |
+| 172 | 143–187 | Community: BRAINDANCE BRUTALITY - FORMA FINALIS. | 46.1% (42.2%–50.0%) | 41.4% | 0 | 0/0 | — |  | 370 |
+| 173 | 146–188 | Community: The Star | 45.7% (41.8%–49.7%) | 41.0% | 0 | 0/0 | — |  | 380 |
+| 174 | 147–188 | Community: GGB Sasha FTW | 45.7% (41.8%–49.6%) | 40.9% | 0 | 0/0 | — |  | 370 |
+| 175 | 150–187 | Community: MYAS 0.3 | 45.5% (42.0%–49.0%) | 40.8% | 0 | 0/0 | — |  | 480 |
+| 176 | 148–188 | Community: GGB Running It Back | 45.5% (41.6%–49.5%) | 40.7% | 0 | 0/0 | — |  | 370 |
+| 177 | 148–189 | S3-02 Mutant (RGY) | 45.5% (41.5%–49.5%) | 40.7% | 0 | 0/0 | — |  | 360 |
+| 178 | 155–193 | The Red Chrome - Aggro | 44.2% (40.3%–48.2%) | 39.4% | 0 | 0/0 | — |  | 370 |
+| 179 | 156–194 | Community: BBY: Evelyn / V / River (BBY) | 44.2% (40.2%–48.2%) | 39.4% | 0 | 0/0 | — |  | 380 |
+| 180 | 158–193 | RRB Wakako Midrange | 44.0% (40.1%–48.0%) | 37.5% | 0 | 0/0 | — |  | 380 |
+| 181 | 159–195 | Community: RYG Trauma team | 43.8% (39.9%–47.7%) | 39.0% | 0 | 0/0 | — |  | 370 |
+| 182 | 159–195 | Community: The Heist com Upgrade | 43.7% (39.8%–47.7%) | 38.9% | 0 | 0/0 | — |  | 360 |
+| 183 | 160–196 | S1-04 Cross (RBG) | 43.6% (39.7%–47.6%) | 38.8% | 0 | 0/0 | — |  | 370 |
+| 184 | 161–197 | Community: Afterlife | 43.4% (39.5%–47.4%) | 38.6% | 0 | 0/0 | — |  | 370 |
+| 185 | 167–200 | Ladder: Smasher / River / Viktor (RYY) | 42.3% (38.4%–46.4%) | 37.5% | 0 | 0/0 | — |  | 360 |
+| 186 | 168–201 | Community: New Deck: Johnny / Sasha / Kerry (RBY) | 42.2% (38.3%–46.2%) | 37.3% | 0 | 0/0 | — |  | 360 |
+| 187 | 170–202 | Community: New Deck: V / Panam / River (BGY) | 41.8% (37.9%–45.8%) | 36.9% | 0 | 0/0 | — |  | 350 |
+| 188 | 171–202 | Community: BBR Braindance V | 41.7% (37.8%–45.8%) | 36.9% | 0 | 0/0 | — |  | 360 |
+| 189 | 172–203 | Community: RGB Quicks | 41.5% (37.7%–45.5%) | 36.7% | 0 | 0/0 | — |  | 370 |
+| 190 | 176–205 | Community: The heist Improved | 40.8% (37.0%–44.8%) | 36.0% | 0 | 0/0 | — |  | 360 |
+| 191 | 176–205 | NC-06 Metal Over Meat (YYY) | 40.8% (37.0%–44.8%) | 35.9% | 0 | 0/0 | — |  | 380 |
+| 192 | 175–205 | Community: BBG Trash, Recycle, Repeat | 40.8% (36.9%–44.8%) | 35.9% | 0 | 0/0 | — |  | 360 |
+| 193 | 178–207 | Community: blue yellow sasha | 40.3% (36.5%–44.3%) | 35.5% | 0 | 0/0 | — |  | 370 |
+| 194 | 180–209 | Community: 2 3 5 6 | 39.6% (35.7%–43.6%) | 34.7% | 0 | 0/0 | — |  | 370 |
+| 195 | 182–209 | Community: YGB Value Shell | 39.6% (35.7%–43.5%) | 34.7% | 0 | 0/0 | — |  | 360 |
+| 196 | 183–209 | Community: 4æm | 39.2% (35.4%–43.0%) | 34.2% | 0 | 0/0 | — |  | 390 |
+| 197 | 184–210 | Community: Bald guys | 39.1% (35.4%–42.9%) | 34.2% | 0 | 0/0 | — |  | 390 |
+| 198 | 184–210 | Community: V's Last Score | 39.0% (35.2%–42.9%) | 34.1% | 0 | 0/0 | — |  | 380 |
+| 199 | 185–211 | S2-01 Mutant (RYY) | 38.7% (34.8%–42.7%) | 33.8% | 0 | 0/0 | — |  | 360 |
+| 200 | 185–211 | Samurai | 38.6% (34.9%–42.6%) | 33.7% | 0 | 0/0 | — |  | 370 |
+| 201 | 186–212 | Community: RGB LED RAM Deck | 38.4% (34.5%–42.4%) | 33.5% | 0 | 0/0 | — |  | 340 |
+| 202 | 186–212 | Community: .Hack//M.E.R.C. | 38.1% (34.4%–42.0%) | 33.2% | 0 | 0/0 | — |  | 390 |
+| 203 | 187–213 | Community: notorious rbg | 37.9% (34.0%–41.9%) | 33.0% | 0 | 0/0 | — |  | 340 |
+| 204 | 188–213 | Community: reverse engineering | 37.8% (34.0%–41.8%) | 32.9% | 0 | 0/0 | — |  | 370 |
+| 205 | 188–213 | NC-03 Static Shock (BBR) | 37.8% (34.0%–41.7%) | 32.9% | 0 | 0/0 | — |  | 370 |
+| 206 | 188–213 | Community: New Deck: Jackie / V / Viktor (BBY) | 37.8% (34.0%–41.8%) | 32.9% | 0 | 0/0 | — |  | 350 |
+| 207 | 188–213 | Community: v slay | 37.7% (33.8%–41.7%) | 32.7% | 0 | 0/0 | — |  | 340 |
+| 208 | 195–217 | Community: BBY - Netrunner | 36.0% (32.2%–39.9%) | 31.0% | 0 | 0/0 | — |  | 360 |
+| 209 | 197–218 | Community: Mixin' Paints | 35.4% (31.5%–39.4%) | 30.4% | 0 | 0/0 | — |  | 340 |
+| 210 | 198–218 | Community: Adrenaline Junkie | 35.2% (31.4%–39.1%) | 30.2% | 0 | 0/0 | — |  | 360 |
+| 211 | 199–220 | Gear'n'Go | 34.5% (30.6%–38.6%) | 29.6% | 0 | 0/0 | — |  | 340 |
+| 212 | 200–220 | Community: RGB Cash Back: V / Evelyn / Padre (RBG) | 34.5% (30.6%–38.5%) | 29.5% | 0 | 0/0 | — |  | 330 |
+| 213 | 204–222 | S1-02 Mutant (RYY) | 33.4% (29.6%–37.5%) | 28.5% | 0 | 0/0 | — |  | 330 |
+| 214 | 204–222 | Community: [RGB] Quick Hack Stack | 33.4% (29.6%–37.4%) | 28.5% | 0 | 0/0 | — |  | 340 |
+| 215 | 205–222 | Community: New Deck: V / Alt / Hanako (RBG) | 33.0% (29.2%–36.9%) | 28.1% | 0 | 0/0 | — |  | 360 |
+| 216 | 204–222 | S1-07 Explorer (RYY) | 32.9% (29.1%–37.0%) | 28.0% | 0 | 0/0 | — |  | 330 |
+| 217 | 208–223 | Community: GGB Programs | 32.0% (28.3%–36.0%) | 27.1% | 0 | 0/0 | — |  | 350 |
+| 218 | 209–224 | Community: Theme: The Heist | 31.5% (27.8%–35.5%) | 26.6% | 0 | 0/0 | — |  | 340 |
+| 219 | 209–224 | Community: Street Choom | 31.5% (27.8%–35.4%) | 26.6% | 0 | 0/0 | — |  | 350 |
+| 220 | 209–224 | Community: New Deck: Evelyn / V / Viktor (BBY) | 31.5% (27.7%–35.5%) | 26.6% | 0 | 0/0 | — |  | 320 |
+| 221 | 213–226 | Community: program bonanza | 30.0% (26.5%–33.9%) | 25.2% | 0 | 0/0 | — |  | 350 |
+| 222 | 213–227 | Community: YGB Control | 29.5% (25.6%–33.6%) | 24.6% | 0 | 0/0 | — |  | 310 |
+| 223 | 215–228 | Community: New Deck: Dexter / Sasha / Dum Dum (RBY) | 28.8% (25.0%–32.9%) | 24.0% | 0 | 0/0 | — |  | 300 |
+| 224 | 218–229 | Community: This Deck is Trash | 27.5% (23.8%–31.5%) | 22.8% | 0 | 0/0 | — |  | 310 |
+| 225 | 219–230 | Community: VROOM | 27.2% (23.4%–31.3%) | 22.4% | 0 | 0/0 | — |  | 290 |
+| 226 | 219–230 | Community: What If Royce Actually Did Something | 27.0% (23.4%–31.0%) | 22.3% | 0 | 0/0 | — |  | 320 |
+| 227 | 220–231 | S1-06 Cross (BGY) | 26.3% (22.5%–30.4%) | 21.6% | 0 | 0/0 | — |  | 300 |
+| 228 | 224–237 | Community: Fixer Control | 23.7% (20.1%–27.7%) | 19.1% | 0 | 0/0 | — |  | 270 |
+| 229 | 225–237 | Community: New Deck: V / Alt / Judy (RBB) | 23.5% (19.7%–27.7%) | 18.9% | 0 | 0/0 | — |  | 250 |
+| 230 | 226–238 | Community: Goro Mill | 22.8% (19.4%–26.6%) | 18.3% | 0 | 0/0 | — |  | 320 |
+| 231 | 227–240 | Keep 'Em Guessing | 21.7% (18.0%–25.8%) | 17.3% | 0 | 0/0 | — |  | 260 |
+| 232 | 228–241 | Addin' Trash | 21.0% (17.6%–24.8%) | 16.7% | 0 | 0/0 | — |  | 300 |
+| 233 | 228–241 | Community: RBG Rayzers Edge | 21.0% (17.3%–25.1%) | 16.6% | 0 | 0/0 | — |  | 230 |
+| 234 | 228–241 | Community: Mono Yellow | 20.7% (17.1%–24.8%) | 16.4% | 0 | 0/0 | — |  | 280 |
+| 235 | 228–241 | Community: Handy Stuff | 20.7% (17.0%–24.8%) | 16.4% | 0 | 0/0 | — |  | 270 |
+| 236 | 229–241 | Community: Cars | 20.3% (17.1%–24.0%) | 16.1% | 0 | 0/0 | — |  | 320 |
+| 237 | 229–242 | Community: Sasha Go Brrrr | 20.2% (16.7%–24.1%) | 15.9% | 0 | 0/0 | — |  | 280 |
+| 238 | 229–242 | Community: Ready Steady Eddie | 20.0% (16.3%–24.3%) | 15.8% | 0 | 0/0 | — |  | 220 |
+| 239 | 230–242 | Community: Ruin Your Credit Score | 19.1% (15.6%–23.2%) | 15.0% | 0 | 0/0 | — |  | 270 |
+| 240 | 230–243 | Community: New Deck: Judy / Hanako / Reyes (BGY) | 18.8% (15.3%–22.9%) | 14.7% | 0 | 0/0 | — |  | 250 |
+| 241 | 231–243 | Community: Draw-Wise | 18.4% (15.0%–22.3%) | 14.3% | 0 | 0/0 | — |  | 280 |
+| 242 | 232–243 | Community: Burger? | 18.0% (14.5%–22.0%) | 14.0% | 0 | 0/0 | — |  | 230 |
+| 243 | 239–244 | Running and Dancing | 14.7% (11.4%–18.8%) | 11.2% | 0 | 0/0 | — |  | 220 |
+| 244 | 241–245 | Community: It's gonna Hurt | 12.9% (9.5%–17.1%) | 9.6% | 0 | 0/0 | — |  | 200 |
+| 245 | 244–246 | Community: Zealots Defense | 8.7% (6.2%–11.9%) | 6.3% | 0 | 0/0 | — |  | 230 |
+| 246 | 245–246 | Community: New Deck: Evelyn / Judy / Viktor (BBY) | 7.2% (4.8%–10.7%) | 5.2% | 0 | 0/0 | — |  | 210 |

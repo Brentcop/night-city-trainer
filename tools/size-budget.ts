@@ -46,7 +46,14 @@
 // (data/decks/import-community-*.txt, scripts/import-text-lists.ts): 30 decks then waited for their ratings (152 in
 // the library, 122 rated), about 20 kB a worker once rated, and the review worker had 16.7 kB left (373.3; game 344.5,
 // coach 361.3, watch 350.2, bot 342.1, playout 341.8, recordReview 406.1 kB).
-export const WORKER_BUDGET_KB: Readonly<Record<string, number>> = { game: 390, coach: 405, review: 410, watch: 395, bot: 390, playout: 390, recordReview: 449 };
+// All raised by 77 kB on 2026-12-10 for the SIM_VERSION 14 re-rating: it rated all 246 library lists where version
+// 13's table held 122, so src/data/impact.json went from 82.5 to 165.5 kB and each worker by about 80 kB (measured:
+// with the old table the review worker is 395.3 kB, with the new 475.5). 94 of those 124 lists are the community decks
+// imported on 2026-12-09 (scripts/import-text-lists.ts), about 61 kB a worker; the other 30 waited since 2026-12-08,
+// and the code merged since 2026-12-08 (SIM_VERSION 14 among it) had already used 22 kB of the review
+// worker's room. 77 kB keeps the review worker 11.5 kB of room (game 446.0, coach 463.1, review 475.5, watch 451.9,
+// bot 443.6, playout 443.1, recordReview 509.0 kB).
+export const WORKER_BUDGET_KB: Readonly<Record<string, number>> = { game: 467, coach: 482, review: 487, watch: 472, bot: 467, playout: 467, recordReview: 526 };
 
 /** "game.worker-CqcC5VWM.js" → "game"; null for a file that is not a worker bundle. */
 export function workerName(file: string): string | null {
@@ -143,9 +150,13 @@ export const KB_FIRST_SEARCH_BUDGET_KB = 450;
  * it takes off the first search. Each part file adds about 40 bytes here (its manifest entry). Raised from 14 to 15 on
  * 2026-12-04 with the card statistics measured on all 122 lists: the late `cardstat`, `pkgstat` and `finding` groups grew
  * by about 14 parts, and the chunk went from 13,457 to 14,006 bytes, all of it manifest entries for parts that load only
- * when a question asks for them (the first search was 343.3 kB of its 450).
+ * when a question asks for them (the first search was 343.3 kB of its 450). Raised from 15 to 17 on 2026-12-10 with the
+ * SIM_VERSION 14 re-rating: it rated 246 lists where version 13's rated 122 (94 of them community decks imported on
+ * 2026-12-09), the evidence holds a matchup finding per pair of rated lists (14,762 to 60,270), and the late `finding`
+ * group went to 57 parts, 84 in all; the chunk is 15.3 kB gzip, all of the growth manifest entries for late parts (the
+ * first search was 413.8 kB of its 450). 17 leaves room for about 40 more parts.
  */
-export const SEARCH_CHUNK_BUDGET_KB = 15;
+export const SEARCH_CHUNK_BUDGET_KB = 17;
 
 /** "kb-events-2-0123abcd.json" → { group: 'events', part: 2 }; null for any other name (an older shard name too). */
 export function kbPartName(file: string): { group: string; part: number } | null {

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { BUILTIN } from '../src/lib/browserLibrary';
 import type { LibraryDeck } from '../src/lib/library';
-import type { H2HFile } from '../src/lib/deckRecord';
+import { h2hFor, type H2HFile } from '../src/lib/deckRecord';
 import { listFingerprint } from '../src/engine/deck';
 import { CURRENT_SIM_VERSION } from '../src/lib/playedRecord';
 import { mergeStamps, stamp, stampAttr, stampOf, stampOld, stampWords } from '../src/lib/dataStamp';
@@ -250,6 +250,8 @@ describe('the page under other versions', () => {
   it('after a simulator change with nothing measured again: no figure of ours is left in the open', { timeout: 30_000 }, async () => {
     mock(OLD);
     const { ProfileView } = await import('../src/ui/pages/DeckProfile');
+    const META = new Set(BUILTIN.filter((x) => x.kind === 'meta').map((x) => x.deck.name));
+    let withMeta = 0;
     for (const d of decks) {
       const [open, history] = halves(render(ProfileView, d, dataFor(d, OLD)));
       expect(stamps(open), d.file).toEqual([]);
@@ -257,9 +259,17 @@ describe('the page under other versions', () => {
       expect(open).not.toContain('tierb-sim');
       expect(text(open)).toMatch(/Power rating Not rated yet no rated game on the current simulator \(v\d+\); its older rating is under History/);
       const titles = blocks(history).map((b) => b.title);
-      for (const t of ['Power rating', 'Event finishes', 'Matchups against the meta decks', 'Telemetry insights', 'Evidence']) expect(titles, d.file).toContain(t);
+      for (const t of ['Power rating', 'Event finishes', 'Telemetry insights', 'Evidence']) expect(titles, d.file).toContain(t);
+      // the meta matchups block is there when the head-to-heads pair the deck with a meta deck: the rating runs pair by
+      // rating, so after the re-rating of a bump (version 14 on 2026-12-10, five runs and no event yet) some lists have
+      // met no meta deck; where it is shown it is under History, never in the open
+      const metaPairs = h2hFor(d.deck.name, H2H).some((m) => META.has(m.opp));
+      if (metaPairs) withMeta++;
+      expect(titles.includes('Matchups against the meta decks'), d.file).toBe(metaPairs);
+      expect(blocks(open).map((b) => b.title), d.file).not.toContain('Matchups against the meta decks');
       expect(text(history)).toMatch(/\d+\.\d% expected vs the library as it was \(90% range/);
     }
+    expect(withMeta).toBeGreaterThan(0);
   });
 
   it('with everything measured on the current simulator there is nothing under History but what names no version', { timeout: 30_000 }, async () => {

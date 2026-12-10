@@ -425,7 +425,9 @@ describe('check:data', () => {
     const r = checkData({ ...base, cardImpact, deckImpact, seasons, runs });
     expect(r.failures.filter((x) => x.includes('impact'))).toEqual([]);
     expect(r.passed.some((x) => x.startsWith('data/seasons/deck-impact.json is keyed by list fingerprint and kept by simulator version and bot'))).toBe(true);
-    expect(r.passed.some((x) => x.startsWith('data/seasons/impact.json is kept by simulator version and bot (3 entries'))).toBe(true);
+    // one entry per simulator version and bot the files hold (4 since the SIM_VERSION 14 re-rate of 2026-12-10)
+    expect(cardImpact.entries.length).toBeGreaterThanOrEqual(4);
+    expect(r.passed.some((x) => x.startsWith(`data/seasons/impact.json is kept by simulator version and bot (${cardImpact.entries.length} entries`))).toBe(true);
     // a season counted under another pair than its manifest names fails
     const wrong = checkData({ ...base, cardImpact, deckImpact, seasons: [{ season: 3, key: { simVersion: 9, bot: 'medium' } }] });
     expect(wrong.failures).toContain('data/seasons impact files: season 3 was played on simulator version 9, medium bot (its manifest) but is counted under simulator version 9, hard bot');

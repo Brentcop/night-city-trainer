@@ -210,8 +210,12 @@ describe('groups, parts and manifest', () => {
     // B.2), and those late groups went from 2 parts to 9; a part adds about 160 characters. 33 parts on 2026-12-04 (about
     // 5.3 kB): the late matchup group and the words part (REVIEW_2026-12-03 A1), and events 31 to 50; raised from 4,000 to
     // 8,000 characters then. What the manifest costs a visitor is held by the search chunk's gzip budget
-    // (SEARCH_CHUNK_BUDGET_KB, checked by the build: about 40 bytes of gzip a part).
-    expect(JSON.stringify(m).length).toBeLessThan(8000);
+    // (SEARCH_CHUNK_BUDGET_KB, checked by the build: about 40 bytes of gzip a part). 84 parts on 2026-12-10 (13.4 kB):
+    // the SIM_VERSION 14 re-rating rated 246 lists where version 13's rated 122 (the whole library, 94 community decks
+    // imported on 2026-12-09 among them), and the evidence holds one matchup finding per ordered pair of
+    // rated lists (prediction-only where the pair has no games): 14,762 to 60,270, and the late finding group is 57 of
+    // the 84 parts. Raised from 8,000 to 20,000 characters then; it grows with the square of the rated library.
+    expect(JSON.stringify(m).length).toBeLessThan(20_000);
     // an edit to one part changes its name and the pack hash, not the others'
     const edited: SiteShardFile[] = files.map((f) => (f.name === 'events-1' ? { ...f, hash: 'ffffffffffffffff' } : f));
     const m2 = siteManifest(edited, (f) => `assets/${shardFileName(f)}`);

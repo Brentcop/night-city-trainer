@@ -276,6 +276,9 @@ describe('the tracked evaluation reports (kb:eval --out)', () => {
     for (const sc of json.scopes) expect(sc.configs.map((c: { config: string }) => c.config)).toEqual([...LEXICAL_CONFIGS]);
   };
 
+  // each kb:eval run builds and searches the whole public pack: about 55 s alone on this machine since the SIM_VERSION 14
+  // re-rating of 2026-12-10 (61,266 finding records; the evidence held 18,487 findings before; one matchup finding per pair of 246 rated
+  // lists), so the timeouts below were raised then (120 to 240 s here, 180 to 480 s for the three runs of the next test)
   it('hold the four lexical configurations only, and --dense refuses when the tools are absent', async () => {
     const dir = emptyDir();
     try {
@@ -288,7 +291,7 @@ describe('the tracked evaluation reports (kb:eval --out)', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
-  }, 120_000);
+  }, 240_000);
 
   // the second half needs the real tools and model (skipped without them, as in CI)
   const realDir = process.env.KB_DENSE_DIR || DENSE_DIR;
@@ -316,7 +319,7 @@ describe('the tracked evaluation reports (kb:eval --out)', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
-  }, 180_000);
+  }, 480_000);
 });
 
 describe('the command line', () => {

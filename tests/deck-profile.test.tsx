@@ -16,6 +16,7 @@ import { CARD_BY_ID, CARDS } from '../src/engine/cards';
 import { refreshArt, setArtEnabled } from '../src/ui/art';
 import { DECK_OBJECTIVES } from '../src/content/deckObjectives';
 import { RATINGS, SEASONS } from '../src/data/index';
+import { ANALYSIS_SUMMARY } from '../src/data/analysisData';
 import { isHistorical } from '../src/lib/playedRecord';
 import { TOURNAMENT_INDEX } from '../src/data/tournamentIndex';
 import { eventFinishes } from '../src/lib/deckRecord';
@@ -68,8 +69,20 @@ describe('deck profile: recorded results first', () => {
     // the tile and the deck page then show none (no "Swiss win rate")
     const swiss = !!RATINGS.decks.find((r) => r.file === RECORDED)?.gamesRecord;
     // (after a simulator bump, until the series re-rates, only the power rating's "Not rated yet" tile: see below)
-    const tiles0 = isHistorical(RATINGS.manifest?.simVersion) ? ['Power rating'] : ['Games played', 'Going first / second', 'Power rank', 'Event finishes', ...(swiss ? ['Swiss win rate'] : [])];
+    // the seats tile reads the review telemetry while it is the current simulator's, and the finishes tile the rating's
+    // events of it: after the re-rating of a bump (SIM_VERSION 14 on 2026-12-10: rating runs only, the telemetry still
+    // version 13's) the open record has neither, and the older seats are with the older finals under History
+    const telemetryNow = !isHistorical(ANALYSIS_SUMMARY.manifest?.simVersion);
+    const eventsNow = (RATINGS.decks.find((r) => r.file === RECORDED)?.events ?? 0) > 0;
+    const tiles0 = isHistorical(RATINGS.manifest?.simVersion)
+      ? ['Power rating']
+      : ['Games played', ...(telemetryNow ? ['Going first / second'] : []), 'Power rank', ...(eventsNow ? ['Event finishes'] : []), ...(swiss ? ['Swiss win rate'] : [])];
     for (const label of tiles0) expect(html).toContain(label);
+    if (!isHistorical(RATINGS.manifest?.simVersion)) {
+      const tileLabels = [...html.slice(html.indexOf('class="rec-tiles"'), html.indexOf('</section>', html.indexOf('class="rec-tiles"'))).matchAll(/rec-tile-label">([^<]*)</g)].map((m) => m[1]);
+      expect(tileLabels.includes('Going first / second')).toBe(telemetryNow);
+      expect(tileLabels.includes('Event finishes')).toBe(eventsNow);
+    }
     // its finals and seasons are an older simulator's (STAT-4): under History, not among the tiles
     const [open, history] = html.split('<details class="panel dp-history">');
     expect(open).not.toMatch(/Finals vs the meta|Seasons vs the meta/);
@@ -96,7 +109,8 @@ describe('deck profile: recorded results first', () => {
     // the rank comes with its 90% range and what it means (STAT-2); titles and top 8s are marked as partly luck
     const ranked = RATINGS.decks.find((r) => r.file === RECORDED)!;
     expect(tiles.replace(/<!-- -->/g, '')).toContain(`90% range ${rankRangeText(ranked)}: which places the deck could really hold, given luck in the games so far`);
-    expect(tiles).toContain(`<span title="${TITLES_LUCK}">partly luck</span>`);
+    // (with the finishes tile: none while the rating holds no event of the current simulator)
+    if (eventsNow) expect(tiles).toContain(`<span title="${TITLES_LUCK}">partly luck</span>`);
     if (swiss) expect(tiles.indexOf('Swiss win rate')).toBeGreaterThan(tiles.indexOf('Sim tier'));
     // a wrong ordinal ("1th", "22th"); 11th, 12th and 13th are right (a deck finished 12th of 47 in event 8)
     expect(html).not.toMatch(/\d+th pct|(?<!1)[123]th\b/);
@@ -105,7 +119,8 @@ describe('deck profile: recorded results first', () => {
     // the seats of the older finals are with them; the open tile reads the current telemetry (the matchups load with the
     // head-to-heads: tests/deck-old-data.test.tsx)
     expect(history).toMatch(/on the play \d+% \([\d,]+ games\), on the draw \d+% \([\d,]+ games\)/);
-    expect(open).toMatch(/games of telemetry across both seats/);
+    if (telemetryNow) expect(open).toMatch(/games of telemetry across both seats/);
+    else expect(open).not.toMatch(/games of telemetry across both seats/);
     // the events, ratings and reports were re-recorded on SIM_VERSION 6; this deck's Season 1 finals vs the meta were not
     // re-run, and its leaderboard row holds Season 1 and 2 games (version 5), so both are under History while those are
     // older than the simulator (tests/deck-record.test.ts covers the rule)

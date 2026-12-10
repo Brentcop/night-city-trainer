@@ -17,7 +17,7 @@ import { Game } from '../src/engine/engine';
 import type { DeckList } from '../src/engine/types';
 import { loadLibrary, readRuns } from '../scripts/lib-node';
 import { buildImpactData, IMPACT_DATA_FILE } from '../scripts/breed-data';
-import { IMPACT_DATA_DECIMALS, impactDataOf, impactDataText, impactDataWords, pooledOutsideLists, readImpactTables, type ImpactDataFile } from '../src/lib/breederImpact';
+import { analysisKey, IMPACT_DATA_DECIMALS, impactDataOf, impactDataText, impactDataWords, pooledOutsideLists, readImpactTables, type ImpactDataFile } from '../src/lib/breederImpact';
 import { emptyCardImpact } from '../src/lib/seasonImpact';
 import { emptyDeckImpact } from '../src/lib/seasonDeckImpact';
 import { SIM_VERSION } from '../src/lib/tournament';
@@ -69,7 +69,13 @@ describe('impact.json', () => {
     expect([file.simVersion, file.bot, file.match]).toEqual([T.read!.simVersion, 'hard', T.match]);
     expect(T.match).toBe(T.read!.simVersion === SIM_VERSION ? 'exact' : 'other-version');
     expect(T.read!.simVersion).toBeLessThanOrEqual(SIM_VERSION);
-    expect(T.analysis.state).toBe('added');
+    // the review telemetry is added when its manifest names the pair read, and only then: after a bump it stays on the
+    // version it was measured on (src/data/analysis.json was version 13 when the version-14 re-rating of 2026-12-10 came
+    // in) and the table stands on the rating runs alone until a whole-library run measures the new version
+    const ak = analysisKey(analysis as unknown as Parameters<typeof analysisKey>[0]);
+    const analysisPair = !!ak && ak.simVersion === T.read!.simVersion && ak.bot === T.read!.bot;
+    expect(T.analysis).toEqual(analysisPair ? expect.objectContaining({ state: 'added' }) : { state: 'other', key: ak });
+    expect(file.sources.some((s) => s.startsWith('review telemetry'))).toBe(analysisPair);
     expect(pooledOutsideLists(T, file)).toBe(0);
   });
 

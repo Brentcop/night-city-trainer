@@ -62,7 +62,9 @@ describe('the yardstick takes the same games as the ratings', () => {
     expect(upsetYardstick(EVENTS, EVENTS[0]!)).toMatchObject({ events: [], runs: [], games: 0, fit: null });
   });
 
-  it('with the ratings\' pool, the yardstick adds the rating runs dated before the event and applies the list gate', () => {
+  // a yardstick fit per recorded event, each on every earlier game: about 9 s alone on 2026-12-10 (31 events, 23 rating
+  // runs), over the default 15 s under a full run's load
+  it('with the ratings\' pool, the yardstick adds the rating runs dated before the event and applies the list gate', { timeout: 60_000 }, () => {
     const pool = { runs: RUNS as unknown as UpsetRun[], gate };
     for (const ev of EVENTS) {
       const y = upsetYardstick(EVENTS, ev, pool);

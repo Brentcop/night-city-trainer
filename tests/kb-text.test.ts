@@ -175,8 +175,17 @@ describe('on the real public records', () => {
       return new Set([...by.values()].filter((s) => s.size > 1).flatMap((s) => [...s].sort().map((t, i, all) => (i ? `${all[0]} = ${t}` : '')).filter(Boolean)));
     };
     const before = meets('s');
+    // The one known exception (the owner's decision, 2026-12-10): three imported community decks named "BBR Braindance",
+    // "BBR Braindance V" and "BBR Braindancing" fold together in light and porter (and with them their notes, ratings and
+    // matchup titles). Renaming would break the names the recorded SIM_VERSION 14 rating runs carry, and the default
+    // mode s keeps them apart. Only pairs that differ in nothing but which of the three names they hold are excused.
+    const braindance = (t: string) => t.replace(/community: bbr braindanc(?:ing|e v|e)\b/g, 'community: bbr braindance*');
+    const excused = (p: string) => {
+      const [a, b] = p.split(' = ');
+      return a !== b && braindance(a!) === braindance(b!);
+    };
     for (const mode of FOLDING) {
-      const fresh = [...meets(mode)].filter((p) => !before.has(p));
+      const fresh = [...meets(mode)].filter((p) => !before.has(p) && !excused(p));
       expect(fresh, mode).toEqual([]);
     }
     const def = buildIndex(pub);

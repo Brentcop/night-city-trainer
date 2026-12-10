@@ -8,6 +8,7 @@ import { impactBasis, topImpactCards } from '../src/ai/impact';
 import { COACH_TABLES, matchupTips, sellPlayedOutWhy, sellWhy } from '../src/ai/coach';
 import type { Agent } from '../src/engine/types';
 import analysisJson from '../src/data/analysis.json';
+import impactJson from '../src/data/impact.json';
 
 // Since 2026-11-24 (REVIEW_2026-11-24 B.2) the coach's table measures every library list, so the list without an entry
 // of its own is a library list with one card changed (another list: no entry, whatever its name).
@@ -43,8 +44,12 @@ describe('coach wording about card impact', () => {
   });
 
   it("a sell's reason names the bot and simulator version its card values come from (2026-11-24)", () => {
+    // the coach's tables are src/data/impact.json's pair; the review telemetry is that pair only while it was measured on
+    // it (after the version-14 re-rating of 2026-12-10 the table is version 14's rating runs and the analysis version 13's)
+    const table = impactJson as unknown as { bot: string; simVersion: number };
+    expect(COACH_TABLES).toEqual({ bot: table.bot, simVersion: table.simVersion });
     const run = analysisJson as unknown as { bot: string; manifest: { simVersion: number } };
-    expect(COACH_TABLES).toEqual({ bot: run.bot, simVersion: run.manifest.simVersion });
+    if (run.manifest.simVersion === table.simVersion && run.bot === table.bot) expect(COACH_TABLES).toEqual({ bot: run.bot, simVersion: run.manifest.simVersion });
     expect(sellWhy('Sell X', 'own', { bot: 'deep', simVersion: 9 })).toBe(
       "Sell X: one sell a turn is your mana growth, and this is the least valuable card in hand for your deck (by bot-match telemetry on this list: the Deep bot's games, simulator version 9, not the Hard bot the site's ratings use).",
     );

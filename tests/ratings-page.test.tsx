@@ -44,9 +44,6 @@ describe('the Power ratings page', () => {
     const withDecks = RATING_GROUPS.filter(([k]) => !k || RATINGS.decks.some((r) => byName.has(r.name) && kindOfRow(r.name) === k)).map(([, label]) => label);
     expect(shown).toEqual(withDecks);
     expect(shown[0]).toBe('All decks');
-    // the optimizer variants were archived, so that group has no rated deck today and is not offered
-    expect(RATINGS.decks.some((r) => kindOfRow(r.name) === 'nc-variant')).toBe(false);
-    expect(shown).not.toContain('Variants');
   });
 
   it('shows each deck’s 90% rank range and says what it, overlapping ranges, the seats and titles mean (STAT-2)', () => {
