@@ -337,6 +337,12 @@ export interface HeuristicOptions {
   drawAhead?: number;
   /** drawAhead: the largest gap (evaluation points) between the two best rollouts that is re-scored; 0 = every decision. */
   drawAheadMargin?: number;
+  /**
+   * drawAhead: the whole turns each draw-odds world plays after the rollout (1, default: this seat's next turn; 2 adds
+   * the rival's turn after it; 0: no more turns, only the K worlds with the rival's draw set, to tell the longer
+   * horizon from the extra worlds).
+   */
+  drawAheadTurns?: number;
 }
 
 /** One entry of HeuristicAgent.lastAlternatives. */
@@ -509,6 +515,7 @@ export class HeuristicAgent implements Agent {
       handPrior: opts.handPrior ?? null,
       drawAhead: opts.drawAhead ?? 0,
       drawAheadMargin: opts.drawAheadMargin ?? 0,
+      drawAheadTurns: opts.drawAheadTurns ?? 1,
     };
     this.name = this.opts.name;
     this.rng = this.opts.seed;
@@ -582,7 +589,7 @@ export class HeuristicAgent implements Agent {
     if (o.memSeen) parts.push(`mseen${o.memSeen}`);
     if (o.memCounter) parts.push(`mctr${o.memCounter}`);
     if (o.memSold) parts.push(`msold${o.memSold}`);
-    if (o.drawAhead) parts.push(`dahead${o.drawAhead}${o.drawAheadMargin ? `m${o.drawAheadMargin}` : ''}`);
+    if (o.drawAhead) parts.push(`dahead${o.drawAhead}${o.drawAheadMargin ? `m${o.drawAheadMargin}` : ''}${o.drawAheadTurns !== 1 ? `t${o.drawAheadTurns}` : ''}`);
     return parts.join(' ');
   }
 
@@ -1456,9 +1463,9 @@ export class HeuristicAgent implements Agent {
     await playOut(cg, p, { action: a }, (step) => {
       if (step === 'nextStart') stackDraw(cg, r, ur);
     });
-    if (cg.s.winner === null) {
+    if (cg.s.winner === null && this.opts.drawAheadTurns > 0) {
       stackDraw(cg, p, um);
-      await playTurns(cg, 1);
+      await playTurns(cg, this.opts.drawAheadTurns);
     }
     const wins = this.opts.rolloutWins;
     return playOutValue(cg, p, this.w(g, p), { wins, clamp: wins || this.opts.clampDeep });

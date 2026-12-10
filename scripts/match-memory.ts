@@ -90,7 +90,17 @@ interface DealRec {
 }
 
 /** Candidate priors measured observe-only in every game 2-3: [memSeen, memCounter, memSold]. */
-const CALIB: Record<string, [number, number, number]> = { seen3: [3, 0, 0], 'seen-0.3': [-0.3, 0, 0], 'seen-0.6': [-0.6, 0, 0], 'seen-0.9': [-0.9, 0, 0], ctr6: [0, 6, 0], 'sold+1': [0, 0, 1], 'sold-0.5': [0, 0, -0.5], 'seen-0.6ctr2': [-0.6, 2, 0] };
+const CALIB: Record<string, [number, number, number]> = {
+  seen3: [3, 0, 0],
+  'seen-0.3': [-0.3, 0, 0],
+  'seen-0.6': [-0.6, 0, 0],
+  ctr6: [0, 6, 0],
+  'sold+1': [0, 0, 1],
+  'sold-0.3': [0, 0, -0.3],
+  'sold-0.5': [0, 0, -0.5],
+  'sold-0.8': [0, 0, -0.8],
+  'sold-0.5seen-0.3': [-0.3, 0, -0.5],
+};
 
 /** log(mean prior weight of the rival's true unknown hand / mean over its unseen pool) from `v`'s seat; null with no unknown card in hand. */
 function logLift(g: Game, v: PlayerId, prior: Record<string, number> | null): number | null {
