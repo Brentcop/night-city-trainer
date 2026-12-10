@@ -5,6 +5,7 @@ import { DEFAULT_WEIGHTS, type EvalWeights } from '../src/ai/eval';
 import { weightSet } from '../src/ai/weightSets';
 import { BEST_PROFILES, DEFAULT_PROFILES } from '../src/ai/archetype';
 import type { MulliganRule } from '../src/ai/mulligan';
+import type { MatchMemory } from '../src/ai/matchMemory';
 import { TIER_SETTINGS, VARIANT_SETTINGS, type Tier, type TierSettings, type Variant } from '../src/ai/tiers';
 
 export interface AgentSpec {
@@ -73,6 +74,14 @@ export interface AgentSpec {
   adaptEqual?: number;
   /** REVIEW_2026-12-03 B2 (HeuristicOptions.ownWorld): one rollout world from the bot's own random stream */
   ownWorld?: boolean;
+  /** research 2026-12-09 (HeuristicOptions.memSeen / memCounter / memSold): the rival's hand re-dealt by the match memory the runner passes (fromSpec's `memory`); 0 = off */
+  memSeen?: number;
+  memCounter?: number;
+  memSold?: number;
+  /** research 2026-12-09 (HeuristicOptions.drawAhead / drawAheadMargin): the two best rollouts played one turn further over stratified draws; 0 = off */
+  drawAhead?: number;
+  drawAheadMargin?: number;
+  drawAheadTurns?: number;
   /** 'default' = DEFAULT_PROFILES, 'best' = BEST_PROFILES (tuned), or an explicit profile table */
   profiles?: 'default' | 'best' | Record<string, Record<string, number>>;
 }
@@ -118,7 +127,7 @@ export function specWeights(spec: AgentSpec): EvalWeights | undefined {
   return { ...DEFAULT_WEIGHTS, ...(named ? weightSet(named) : {}), ...(over ?? {}) } as EvalWeights;
 }
 
-export function fromSpec(spec: AgentSpec, seed: number): HeuristicAgent {
-  return new HeuristicAgent({ lookahead: spec.lookahead ?? true, weights: specWeights(spec), noise: spec.noise ?? 0.15, seed, deep: spec.deep ?? 0, impact: spec.impact ?? 0, impactSell: spec.impactSell, impactCards: spec.impactCards, deepAttacks: spec.deepAttacks ?? 0, sellLookahead: spec.sellLookahead ?? 0, sellHoldCut: spec.sellHoldCut ?? 0, holdTrick: spec.holdTrick ?? 0, holdEngine: spec.holdEngine ?? 0, engineGear: spec.engineGear ?? 0, payEngine: spec.payEngine ?? false, freeCallFirst: spec.freeCallFirst ?? false, comboTricks: spec.comboTricks ?? false, sellHorizon: spec.sellHorizon ?? 0, sellLeaf: spec.sellLeaf ?? 0, sellLeafSim: spec.sellLeafSim ?? 0, sellIdle: spec.sellIdle ?? 0, sellIdleMin: spec.sellIdleMin, engineFade: spec.engineFade ?? false, engineLive: spec.engineLive ?? false, sellLeafEngine: spec.sellLeafEngine ?? 0, sellHorizonGate: spec.sellHorizonGate ?? false, deepReactions: spec.deepReactions ?? 0, rolloutWins: spec.rolloutWins ?? false, deepWorlds: spec.deepWorlds ?? 0, sellSearch: spec.sellSearch ?? false, sellEddieByStage: spec.sellEddieByStage ?? null, turnPlan: spec.turnPlan ?? 0, turnPlanNodes: spec.turnPlanNodes, turnPlanBeam: spec.turnPlanBeam, mulligan: spec.mulligan, easyGuard: spec.easyGuard, readyTricks: spec.readyTricks, fastTricks: spec.fastTricks, equipSolo: spec.equipSolo, clampDeep: spec.clampDeep, adaptWorlds: spec.adaptWorlds, adaptMargin: spec.adaptMargin, adaptEqual: spec.adaptEqual, ownWorld: spec.ownWorld, profiles: spec.profiles === 'default' ? DEFAULT_PROFILES : spec.profiles === 'best' ? BEST_PROFILES : (spec.profiles as any) ?? null });
+export function fromSpec(spec: AgentSpec, seed: number, memory?: MatchMemory | null): HeuristicAgent {
+  return new HeuristicAgent({ lookahead: spec.lookahead ?? true, weights: specWeights(spec), noise: spec.noise ?? 0.15, seed, deep: spec.deep ?? 0, impact: spec.impact ?? 0, impactSell: spec.impactSell, impactCards: spec.impactCards, deepAttacks: spec.deepAttacks ?? 0, sellLookahead: spec.sellLookahead ?? 0, sellHoldCut: spec.sellHoldCut ?? 0, holdTrick: spec.holdTrick ?? 0, holdEngine: spec.holdEngine ?? 0, engineGear: spec.engineGear ?? 0, payEngine: spec.payEngine ?? false, freeCallFirst: spec.freeCallFirst ?? false, comboTricks: spec.comboTricks ?? false, sellHorizon: spec.sellHorizon ?? 0, sellLeaf: spec.sellLeaf ?? 0, sellLeafSim: spec.sellLeafSim ?? 0, sellIdle: spec.sellIdle ?? 0, sellIdleMin: spec.sellIdleMin, engineFade: spec.engineFade ?? false, engineLive: spec.engineLive ?? false, sellLeafEngine: spec.sellLeafEngine ?? 0, sellHorizonGate: spec.sellHorizonGate ?? false, deepReactions: spec.deepReactions ?? 0, rolloutWins: spec.rolloutWins ?? false, deepWorlds: spec.deepWorlds ?? 0, sellSearch: spec.sellSearch ?? false, sellEddieByStage: spec.sellEddieByStage ?? null, turnPlan: spec.turnPlan ?? 0, turnPlanNodes: spec.turnPlanNodes, turnPlanBeam: spec.turnPlanBeam, mulligan: spec.mulligan, easyGuard: spec.easyGuard, readyTricks: spec.readyTricks, fastTricks: spec.fastTricks, equipSolo: spec.equipSolo, clampDeep: spec.clampDeep, adaptWorlds: spec.adaptWorlds, adaptMargin: spec.adaptMargin, adaptEqual: spec.adaptEqual, ownWorld: spec.ownWorld, memSeen: spec.memSeen, memCounter: spec.memCounter, memSold: spec.memSold, matchMemory: memory ?? null, drawAhead: spec.drawAhead, drawAheadMargin: spec.drawAheadMargin, drawAheadTurns: spec.drawAheadTurns, profiles: spec.profiles === 'default' ? DEFAULT_PROFILES : spec.profiles === 'best' ? BEST_PROFILES : (spec.profiles as any) ?? null });
 }
 

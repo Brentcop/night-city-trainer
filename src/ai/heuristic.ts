@@ -9,7 +9,8 @@ import { makeWorlds, playOut, playOutValue, playTurns, type World } from './play
 import { cardValue, fixedCardValue, isFreeCallGear, isSpendTriggerGear } from './knowledge';
 import { CARDS } from '../engine/cards';
 import { activeSteer, handHoldCredit, holdCredit, packageFacts, seatPackages, steerCredit, type SteerKind } from './packages';
-import { shuffleInPlace } from '../engine/rng';
+import { nextRandom, shuffleInPlace } from '../engine/rng';
+import { memoryPrior, type MatchMemory } from './matchMemory';
 import { applyProfile, type Archetype, type Profiles } from './archetype';
 import { cardImpact } from './impact';
 import { planTurn } from './turnPlan';
@@ -311,6 +312,37 @@ export interface HeuristicOptions {
    * decisions of a turn do not all imagine the same rival hand. false (default) = the live random state, exactly as before.
    */
   ownWorld?: boolean;
+  /**
+   * Research (2026-12-09, match memory; off in every tier): what this seat has seen of its rival's cards in the earlier
+   * games of this match (src/ai/matchMemory.ts), handed over by the match runner as plain data; the bot never reads a log
+   * or a trace. Only read through memSeen / memCounter / memSold. null (default) = none, as in game 1 or a single game.
+   */
+  matchMemory?: MatchMemory | null;
+  /** With matchMemory: the rival's hand is re-dealt with weight 1 + this × the share of earlier games a card was seen in (hideInfo's `prior`; src/ai/matchMemory.ts memoryPrior). 0 (default) = off. */
+  memSeen?: number;
+  /** With matchMemory: weight + this × the card's counter plays (from hand on this seat's turn) per earlier game. 0 (default) = off. */
+  memCounter?: number;
+  /** With matchMemory: weight + this × the card's sells per earlier game (memoryPrior; any weight may be negative). 0 (default) = off. */
+  memSold?: number;
+  /** Internal: the hand prior a play-out bot of the deciding seat inherits (set from the parent's memory). */
+  handPrior?: Readonly<Record<string, number>> | null;
+  /**
+   * Research (2026-12-09, one turn ahead with draw odds; off in every tier). Deep main phase with one world (Hard): after
+   * the rollouts, when the two best candidates are within drawAheadMargin, each of the two is played out in this many
+   * more worlds that run on through this seat's own next turn (its draw, main phase and end phase), the draws set by
+   * stratified sampling: in world k this seat's next draw and the rival's are the cards at the quantiles (k + U) / K of
+   * each deck's card distribution (cards in proportion to their copies; U one number from the bot's stream, shared by
+   * both candidates). The two are then ranked by that mean (+ 5% of the 1-ply value). 0 (default) = off.
+   */
+  drawAhead?: number;
+  /** drawAhead: the largest gap (evaluation points) between the two best rollouts that is re-scored; 0 = every decision. */
+  drawAheadMargin?: number;
+  /**
+   * drawAhead: the whole turns each draw-odds world plays after the rollout (1, default: this seat's next turn; 2 adds
+   * the rival's turn after it; 0: no more turns, only the K worlds with the rival's draw set, to tell the longer
+   * horizon from the extra worlds).
+   */
+  drawAheadTurns?: number;
 }
 
 /** One entry of HeuristicAgent.lastAlternatives. */
@@ -476,14 +508,31 @@ export class HeuristicAgent implements Agent {
       adaptMargin: opts.adaptMargin ?? 80,
       adaptEqual: opts.adaptEqual ?? 0,
       ownWorld: opts.ownWorld ?? false,
+      matchMemory: opts.matchMemory ?? null,
+      memSeen: opts.memSeen ?? 0,
+      memCounter: opts.memCounter ?? 0,
+      memSold: opts.memSold ?? 0,
+      handPrior: opts.handPrior ?? null,
+      drawAhead: opts.drawAhead ?? 0,
+      drawAheadMargin: opts.drawAheadMargin ?? 0,
+      drawAheadTurns: opts.drawAheadTurns ?? 1,
     };
     this.name = this.opts.name;
     this.rng = this.opts.seed;
+    this.prior = memoryPrior(this.opts.matchMemory, this.opts.memSeen, this.opts.memCounter, this.opts.memSold) ?? this.opts.handPrior;
     if (this.opts.payEngine) this.choosesPayment = true;
   }
 
   /** payEngine: this agent answers 'pay' decisions (Agent.choosesPayment); unset otherwise. */
   choosesPayment?: boolean;
+
+  /** The rival-hand prior of this bot's re-deals (matchMemory with memSeen / memCounter, or a parent's handPrior); null = uniform. */
+  private readonly prior: Readonly<Record<string, number>> | null;
+
+  /** hideInfo from p's view, with this bot's hand prior (none by default: exactly hideInfo). */
+  private hide(cg: Game, p: PlayerId) {
+    hideInfo(cg, p, this.prior);
+  }
 
   /**
    * Read of the matchup: both archetypes from the whole lists (seatArchetype). The rival's is "scouted" from their whole
@@ -537,6 +586,10 @@ export class HeuristicAgent implements Agent {
     if (o.readyTricks) parts.push(`ready${o.readyTricks}`);
     if (o.fastTricks) parts.push('ftricks');
     if (o.equipSolo) parts.push('esolo');
+    if (o.memSeen) parts.push(`mseen${o.memSeen}`);
+    if (o.memCounter) parts.push(`mctr${o.memCounter}`);
+    if (o.memSold) parts.push(`msold${o.memSold}`);
+    if (o.drawAhead) parts.push(`dahead${o.drawAhead}${o.drawAheadMargin ? `m${o.drawAheadMargin}` : ''}${o.drawAheadTurns !== 1 ? `t${o.drawAheadTurns}` : ''}`);
     return parts.join(' ');
   }
 
@@ -585,10 +638,19 @@ export class HeuristicAgent implements Agent {
     return [new HeuristicAgent({ lookahead: false, weights: p === 0 ? own : rival }), new HeuristicAgent({ lookahead: false, weights: p === 1 ? own : rival })];
   }
 
-  /** The round-2 play options a play-out bot inherits (payEngine, freeCallFirst), only for the deciding seat's own bot; none when off. */
-  private playExtras(own: boolean): Pick<HeuristicOptions, 'payEngine' | 'freeCallFirst'> {
-    if (!own || (!this.opts.payEngine && !this.opts.freeCallFirst)) return {};
-    return { payEngine: this.opts.payEngine, freeCallFirst: this.opts.freeCallFirst };
+  /**
+   * The round-2 play options a play-out bot inherits (payEngine, freeCallFirst), and the hand prior (match memory), only
+   * for the deciding seat's own bot; none when off.
+   */
+  private playExtras(own: boolean): Pick<HeuristicOptions, 'payEngine' | 'freeCallFirst' | 'handPrior'> {
+    if (!own) return {};
+    const out: Pick<HeuristicOptions, 'payEngine' | 'freeCallFirst' | 'handPrior'> = {};
+    if (this.opts.payEngine || this.opts.freeCallFirst) {
+      out.payEngine = this.opts.payEngine;
+      out.freeCallFirst = this.opts.freeCallFirst;
+    }
+    if (this.prior) out.handPrior = this.prior;
+    return out;
   }
 
   /** Package facts for seat p, or null when no package weight counts for this agent or p's list is built around none. */
@@ -754,7 +816,7 @@ export class HeuristicAgent implements Agent {
   private async comboGain(g: Game, p: PlayerId, a: Action, v: number, gainNow: number): Promise<number> {
     const w = this.w(g, p);
     const cg = g.clone(this.fastAgents(p));
-    hideInfo(cg, p);
+    this.hide(cg, p);
     try {
       await cg.doAction(p, a);
       await cg.resolvePending();
@@ -1033,6 +1095,31 @@ export class HeuristicAgent implements Agent {
         plyOf.set(c.i, c.ply);
         if (dv > bestDeep) { bestDeep = dv; bestI = c.i; bestV = dv; }
       }
+      // drawAhead (research, off by default): the two best played one turn further, over stratified draws of both seats
+      if (this.opts.drawAhead > 0 && !worlds && deepScored.length >= 2) {
+        const two = [...deepScored].sort((x, y) => y.v - x.v).slice(0, 2);
+        if (this.opts.drawAheadMargin <= 0 || two[0].v - two[1].v <= this.opts.drawAheadMargin) {
+          const K = this.opts.drawAhead;
+          const ws = makeWorlds(K, () => this.rand());
+          const U = this.rand();
+          let best2 = -Infinity;
+          for (const t of two) {
+            const c = groups.find((x) => x.i === t.i)!;
+            let sum = 0;
+            for (let k = 0; k < K; k++) {
+              let s = 0;
+              for (const a of c.group) s += await this.drawAheadRollout(g, p, a, ws[k], (k + U) / K, (((k + 1) % K) + U) / K);
+              sum += s / c.group.length;
+            }
+            const v = sum / K + c.ply * 0.05;
+            if (v > best2) {
+              best2 = v;
+              bestI = t.i;
+              bestV = v;
+            }
+          }
+        }
+      }
     }
     if (bestI < 0) bestI = 0;
     if (this.opts.quiet) return bestI;
@@ -1219,7 +1306,7 @@ export class HeuristicAgent implements Agent {
     const attacker = g.s.attack!.attacker;
     const cg = g.clone(this.cloneAgents(p, (weights, seat) => new HeuristicAgent({ lookahead: true, deep: 0, maxCandidates: 14, quiet: true, weights, profiles: this.opts.profiles, seed: seat === 0 ? w.a : w.b, fastTricks: this.opts.fastTricks, ...this.playExtras(seat === p) })));
     cg.s.rng = w.rng;
-    hideInfo(cg, p);
+    this.hide(cg, p);
     await playOut(cg, p, { reaction: r, attacker });
     if (this.opts.gradeWeights) this.graded = playOutValue(cg, p, this.opts.gradeWeights, { wins: this.opts.rolloutWins, clamp: true });
     return playOutValue(cg, p, this.w(g, p), { wins: this.opts.rolloutWins, clamp: true });
@@ -1228,7 +1315,7 @@ export class HeuristicAgent implements Agent {
   /** Clone, perform an action with fast policies, return evaluation (+ `leaf` of the clone, when given). */
   async simulate(g: Game, p: PlayerId, a: Action, leaf?: (cg: Game) => number | Promise<number>): Promise<number> {
     const cg = g.clone(this.fastAgents(p));
-    hideInfo(cg, p);
+    this.hide(cg, p);
     try {
       await cg.doAction(p, a);
       await cg.resolvePending();
@@ -1287,7 +1374,7 @@ export class HeuristicAgent implements Agent {
       {
         root: () => {
           const cg = g.clone(this.fastAgents(p));
-          hideInfo(cg, p);
+          this.hide(cg, p);
           return cg;
         },
         child: (cg) => cg.clone(this.fastAgents(p)),
@@ -1364,6 +1451,27 @@ export class HeuristicAgent implements Agent {
   }
 
   /**
+   * drawAhead: rolloutMove's play-out of `a` in world `w`, the rival's next draw set to the card at quantile `ur` of its
+   * deck, then this seat's whole next turn with its draw at quantile `um` of its own deck (`stackDraw`); evaluated where
+   * it stops.
+   */
+  private async drawAheadRollout(g: Game, p: PlayerId, a: Action, w: World, um: number, ur: number): Promise<number> {
+    const cg = g.clone(this.cloneAgents(p, (weights, seat) => new HeuristicAgent({ lookahead: true, deep: 0, maxCandidates: 14, quiet: true, weights, profiles: this.opts.profiles, seed: seat === 0 ? w.a : w.b, fastTricks: this.opts.fastTricks, ...this.playExtras(seat === p) })));
+    cg.s.rng = w.rng;
+    this.hide(cg, p);
+    const r = other(p);
+    await playOut(cg, p, { action: a }, (step) => {
+      if (step === 'nextStart') stackDraw(cg, r, ur);
+    });
+    if (cg.s.winner === null && this.opts.drawAheadTurns > 0) {
+      stackDraw(cg, p, um);
+      await playTurns(cg, this.opts.drawAheadTurns);
+    }
+    const wins = this.opts.rolloutWins;
+    return playOutValue(cg, p, this.w(g, p), { wins, clamp: wins || this.opts.clampDeep });
+  }
+
+  /**
    * Play the action, finish our turn with a 1-ply bot, then let a 1-ply rival take its full turn; evaluate. Without a
    * world the clone keeps the game's random state and the play-out bots their default seed (as before deepWorlds).
    */
@@ -1387,7 +1495,7 @@ export class HeuristicAgent implements Agent {
       }),
     );
     if (world) cg.s.rng = world.rng;
-    hideInfo(cg, p);
+    this.hide(cg, p);
     await playOut(cg, p, a === null ? { rest: true } : { action: a });
     if (extraTurns > 0) await playTurns(cg, extraTurns);
     const wins = this.opts.rolloutWins;
@@ -1495,7 +1603,7 @@ export class HeuristicAgent implements Agent {
     const base = evaluate(g, p, w) - (P.hand.length <= w.handCap ? w.hand : 0);
     const modIds = new Set(g.s.mods.map((m) => m.id));
     const cg = g.clone(this.fastAgents(p));
-    hideInfo(cg, p);
+    this.hide(cg, p);
     try {
       await cg.doAction(p, a);
       await cg.resolvePending();
@@ -1528,7 +1636,7 @@ export class HeuristicAgent implements Agent {
     };
     const resolve1 = async (r: Reaction | null) => {
       const cg = g.clone(this.fastAgents(p));
-      hideInfo(cg, p);
+      this.hide(cg, p);
       try {
         if (r) {
           await cg.doReaction(p, r);
@@ -1622,7 +1730,7 @@ export class HeuristicAgent implements Agent {
     const w = this.opts.trickWeights ?? this.opts.weights;
     const resolve = async (r: Reaction) => {
       const cg = g.clone(this.fastAgents(p));
-      hideInfo(cg, p);
+      this.hide(cg, p);
       try {
         if (r.type !== 'endReact') {
           await cg.doReaction(p, r);
@@ -2277,8 +2385,13 @@ async function pickReaction(g: Game, rx: Reaction[], endIdx: number, baseV: numb
  *
  * Blank Eddies (sealed play with fewer than 3 Legends, game/zones.ts addBlankEddies) are re-dealt with their owner's unseen
  * cards: by identity, so the Eddies keep their uids. Only a game with blank Eddies draws random numbers for it.
+ *
+ * `prior` (research, 2026-12-09; HeuristicOptions.memSeen / memCounter, from a match memory, src/ai/matchMemory.ts): a
+ * weight per rival card id (absent = 1). The re-dealt part of the rival's hand is then drawn without replacement with
+ * chance proportional to the weight (one key per unseen card, Efraimidis–Spirakis), the rest of the rival's deck keeping
+ * its shuffled order. null or absent (every bot by default) = the uniform deal, every random number drawn as before.
  */
-export function hideInfo(g: Game, viewer: PlayerId) {
+export function hideInfo(g: Game, viewer: PlayerId, prior?: Readonly<Record<string, number>> | null) {
   // deck order is unknown to everyone
   for (const pl of [0, 1] as PlayerId[]) shuffleInPlace(g.s, g.P(pl).deck);
   // the rival's hand is unknown, but for the cards both know: re-deal the rest from the rival's unseen cards (hand + deck)
@@ -2293,6 +2406,13 @@ export function hideInfo(g: Game, viewer: PlayerId) {
   R.deck.push(...unseen);
   R.hand = [];
   shuffleInPlace(g.s, R.deck);
+  if (prior && n > 0) {
+    // the largest keys ln(u) / w are a weighted draw without replacement; they go to the top of the deck, in deck order
+    const key = new Map<number, number>();
+    for (const u of R.deck) key.set(u, Math.log(nextRandom(g.s) || Number.MIN_VALUE) / (prior[g.c(u).defId] ?? 1));
+    const pick = new Set([...R.deck].sort((x, y) => key.get(y)! - key.get(x)! || x - y).slice(0, n));
+    R.deck = [...R.deck.filter((u) => pick.has(u)), ...R.deck.filter((u) => !pick.has(u))];
+  }
   for (let i = 0; i < n; i++) g.drawRaw(r);
   if (kept.length) {
     // the known cards keep their places; the re-dealt ones fill the others in the order they were drawn
@@ -2321,6 +2441,24 @@ export function hideInfo(g: Game, viewer: PlayerId) {
   };
   permute(g.P(viewer).legends.filter((u) => !g.c(u).faceUp && !g.c(u).known));
   permute(R.legends.filter((u) => !g.c(u).faceUp));
+}
+
+/**
+ * drawAhead: put on top of `pl`'s deck the card at quantile `u` (0 ≤ u < 1) of the deck's card distribution (the deck
+ * sorted by card id, then uid; each card id in proportion to its copies), so `pl`'s next draw is that card. Stratified
+ * quantiles (k + U) / K give each of K worlds an exact 1/K of the draw's probability. An empty deck is left alone.
+ */
+function stackDraw(g: Game, pl: PlayerId, u: number) {
+  const deck = g.P(pl).deck;
+  if (!deck.length) return;
+  const sorted = [...deck].sort((x, y) => {
+    const a = g.c(x).defId;
+    const b = g.c(y).defId;
+    return a < b ? -1 : a > b ? 1 : x - y;
+  });
+  const pick = sorted[Math.min(sorted.length - 1, Math.floor(u * sorted.length))];
+  deck.splice(deck.indexOf(pick), 1);
+  deck.unshift(pick);
 }
 
 /**
