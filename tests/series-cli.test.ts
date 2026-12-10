@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EXIT, runsWithImpact, seriesCommand, type SeriesIO, type SeriesStatus } from '../scripts/series-run';
 import { loadLibrary, readEvents, readRuns, type RecordedEvent } from '../scripts/lib-node';
 import { currentListGate, selectEvents } from '../scripts/event-pool';
@@ -20,6 +20,11 @@ import { RUN_SEED_SPAN, seriesSeed } from '../src/lib/seriesPlan';
 import { seriesImpactProblems } from '../src/lib/seriesImpact';
 import { parseCardImpact } from '../src/lib/seasonImpact';
 import { parseDeckImpact } from '../src/lib/seasonDeckImpact';
+
+// Each test reads every recorded event and rating run and fits the ratings on them, some twice (status, then run): 2 to
+// 16 s alone on 2026-12-10 (23 runs, 57,140 games of version 14), above the default 15 s under a full run's load. The
+// status' expected-games estimate, 90 s of each until then, is fast since (tests/series-plan.test.ts).
+vi.setConfig({ testTimeout: 90_000 });
 
 const CONFIG = 'virtual/site-config.json';
 const configWith = (automation: Partial<ReturnType<typeof defaultSiteConfig>['automation']>) => {

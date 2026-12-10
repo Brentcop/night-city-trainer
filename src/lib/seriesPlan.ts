@@ -236,7 +236,8 @@ class Planner {
   key(i: number, j: number) {
     return i < j ? `${i}|${j}` : `${j}|${i}`;
   }
-  sd(k: number): number {
+  /** gᵀ·cov·g of deck k's field gradient: its expected win rate's variance */
+  quad(k: number): number {
     const g = this.grads[k]!;
     let s = 0;
     for (let i = 0; i <= this.n; i++) {
@@ -245,22 +246,23 @@ class Planner {
       const row = this.cov[i]!;
       for (let j = 0; j <= this.n; j++) if (g[j]) s += gi * row[j]! * g[j]!;
     }
-    return Math.sqrt(Math.max(0, s));
+    return s;
   }
-  /** the expected half-width (points) of every fitted deck under the current covariance */
-  widths(): number[] {
-    return halfWidths({ ...this.fit, cov: this.cov });
+  sd(k: number): number {
+    return Math.sqrt(Math.max(0, this.quad(k)));
   }
-  add(i: number, j: number, games: number) {
+  /** Adds the expected information of `games` games between i and j; returns the rank-one update (cov −= c·sx·sxᵀ). */
+  add(i: number, j: number, games: number): { sx: number[]; c: number } {
     const p = σ(this.fit.r[i]! - this.fit.r[j]!);
-    addInfo(this.cov, i, j, games * p * (1 - p));
+    const u = addInfo(this.cov, i, j, games * p * (1 - p));
     this.met.set(this.key(i, j), (this.met.get(this.key(i, j)) ?? 0) + games);
+    return u;
   }
 }
 
 
 /** Sherman–Morrison for adding `amount` of information along e_i − e_j. */
-function addInfo(cov: number[][], i: number, j: number, amount: number) {
+function addInfo(cov: number[][], i: number, j: number, amount: number): { sx: number[]; c: number } {
   const n = cov.length;
   const sx = new Array<number>(n);
   for (let r = 0; r < n; r++) sx[r] = cov[r]![i]! - cov[r]![j]!;
@@ -271,6 +273,7 @@ function addInfo(cov: number[][], i: number, j: number, amount: number) {
     const a = c * sx[r]!;
     if (a) for (let q = 0; q < n; q++) row[q]! -= a * sx[q]!;
   }
+  return { sx, c };
 }
 
 /** Games already played between two decks (both seats), from the pooled games. */
@@ -392,18 +395,27 @@ export function expectedGames(o: { fit: RatingFit; decision: SeriesDecision; fie
     return (o.met.get(a < b ? `${a}\u0000${b}` : `${b}\u0000${a}`) ?? 0) + (P.met.get(P.key(i, j)) ?? 0);
   };
   const cap = o.cap ?? EXPECT_CAP;
+  // each target's gᵀ·cov·g, kept up to date through every pick's rank-one update (cov −= c·sx·sxᵀ takes c·(g·sx)² off
+  // it): O(decks²) a pick where computing it afresh was O(decks³), about 60 s of a 246-deck status at width 3 (2026-12-10)
+  const all = fit.names.map((_, k) => k);
+  const q = new Map<number, number>(targets.map(({ k }) => [k, P.quad(k)]));
+  const sdOf = (k: number) => Math.sqrt(Math.max(0, q.get(k)!));
+  const width = (k: number) => {
+    const iv = fieldInterval({ ...fit, cov: P.cov }, k, all, { z: SERIES_Z, quad: q.get(k)! });
+    return 50 * (iv.hi - iv.lo);
+  };
   let games = 0;
-  let open = targets.filter(({ k, t }) => P.widths()[k]! > t + 1e-9);
+  let open = targets.filter(({ k, t }) => width(k) > t + 1e-9);
   while (open.length && games < cap) {
     // a chunk's worth of picks between checks, as the run does, but the check reads the expected widths
     for (let c = 0; c < SERIES_CHUNK / SERIES_BATCH && games < cap; c++) {
       let k = open[0]!.k;
       let best = -1;
-      for (const { k: q } of open) {
-        const s = P.sd(q);
+      for (const { k: d } of open) {
+        const s = sdOf(d);
         if (s > best + 1e-15) {
           best = s;
-          k = q;
+          k = d;
         }
       }
       let opp = -1;
@@ -416,11 +428,16 @@ export function expectedGames(o: { fit: RatingFit; decision: SeriesDecision; fie
           opp = j;
         }
       }
-      P.add(k, opp, SERIES_BATCH);
+      const { sx, c: u } = P.add(k, opp, SERIES_BATCH);
+      for (const [d, v] of q) {
+        const g = P.grads[d]!;
+        let dot = 0;
+        for (let i = 0; i < g.length; i++) if (g[i]) dot += g[i]! * sx[i]!;
+        q.set(d, v - u * dot * dot);
+      }
       games += SERIES_BATCH;
     }
-    const w = P.widths();
-    open = targets.filter(({ k, t }) => w[k]! > t + 1e-9);
+    open = targets.filter(({ k, t }) => width(k) > t + 1e-9);
   }
   return Math.min(games, cap);
 }

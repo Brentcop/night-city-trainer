@@ -303,7 +303,7 @@ export interface FieldInterval {
  * - 'full': the effective rating spread is sd(wr) / (∂wr/∂r_k), with sd(wr)² = gᵀΣg over every rating and h;
  * - 'diagonal': the deck's own diagonal standard error, every other rating and h fixed (the rule before 2026-11-12).
  */
-export function fieldInterval(fit: RatingFit, k: number, pool: readonly number[], o: { z?: number; mode?: 'full' | 'diagonal' } = {}): FieldInterval {
+export function fieldInterval(fit: RatingFit, k: number, pool: readonly number[], o: { z?: number; mode?: 'full' | 'diagonal'; quad?: number } = {}): FieldInterval {
   const z = o.z ?? 1.645;
   const g = fieldGradient(fit, k, pool);
   const dk = g[k]!;
@@ -315,7 +315,8 @@ export function fieldInterval(fit: RatingFit, k: number, pool: readonly number[]
     sdRating = fit.diagSe[k]!;
     sdWr = dk * sdRating;
   } else {
-    sdWr = Math.sqrt(Math.max(0, quad(fit.cov, g)));
+    // `o.quad`: gᵀ·cov·g already known to the caller (the series' planner keeps it up to date as it adds games)
+    sdWr = Math.sqrt(Math.max(0, o.quad ?? quad(fit.cov, g)));
     sdRating = dk > 0 ? sdWr / dk : Math.sqrt(fit.cov[k]![k]!);
   }
   return { wr, lo: at(fit.r[k]! - z * sdRating), hi: at(fit.r[k]! + z * sdRating), sdWr, sdRating };
