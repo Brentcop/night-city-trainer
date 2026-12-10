@@ -1,0 +1,30 @@
+// Community: Cars
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Judy Álvarez: Braindance Maestro
+1 Muamar Reyes: El Capitán
+1 Wakako Okada: Peace and Harmony
+
+// Main Deck
+2 Secondhand Bombus
+2 Augmented Negotiators
+3 Delamain: Rideshare AI
+2 Dexter DeShawn: One Last Chance
+3 Delamain Cab
+3 Modded Muramasa
+2 MT0D12 Flathead
+3 Modded Kusanagi
+2 Trauma Team Operatives
+3 Mandibular Upgrade
+3 Tetratronic Rippler
+3 NetWatch Netdriver
+3 Floor It
+3 Trust No One
+3 Three Mouths, One Desire
+2 Cyberpsychosis
+1 Towerfall

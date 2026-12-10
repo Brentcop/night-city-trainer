@@ -1,0 +1,29 @@
+// Community: The Heist: Doubled (Go Solo)
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Jackie Welles: Pour One Out For Me
+1 V: Corporate Exile
+1 Rogue Amendiares: Preem Solo
+
+// Main Deck
+3 Secondhand Bombus
+3 Augmented Negotiators
+2 Dexter DeShawn: One Last Chance
+2 Psycho Squad
+2 MT0D12 Flathead
+2 Rockn' Rockerboy
+2 Heywood Ripperdoc
+3 Kiroshi Optics
+2 Mandibular Upgrade
+3 Dying Night: V's Pistol
+3 Zetatech Faceplate
+3 NetWatch Netdriver
+3 Floor It
+2 Reboot Optics
+2 Chrome Reverie
+3 Les Élémens

@@ -1,0 +1,37 @@
+// Community: GGB Running It Back
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Goro Takemura: Vengeful Bodyguard
+1 Panam Palmer: Nomad Cavalry
+1 V: Corporate Exile
+
+// Main Deck
+3 MaxTac Squadron
+2 Mox Inciters
+2 Goro Takemura: Losing His Way
+3 Pepe Najarro: Working Doubles
+3 MaxTac AV
+2 Sandayu Oda: Hanako's Guardian
+2 Dying Night: V's Pistol
+3 Riot Shield
+3 NetWatch Netdriver
+3 Sandevistan
+3 Overwatch: Panam's Gift
+3 Peace Offering
+2 Trust No One
+2 Corporate Surveillance
+2 Memory Relapse
+2 (Don't Fear) The Reaper
+
+// Sideboard
+1 Mox Inciters
+1 Panam Palmer: Strength Through Family
+2 Synapse Burnout
+1 Reboot Optics
+1 Memory Relapse
+1 (Don't Fear) The Reaper

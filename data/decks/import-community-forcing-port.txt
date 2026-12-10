@@ -1,0 +1,36 @@
+// Community: Forcing ‘port
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 V: Corporate Exile
+1 Rogue Amendiares: Preem Solo
+1 Adam Smasher: Ender of Legends
+
+// Main Deck
+2 La Llorona: Ghost of the Past
+2 Swordwise Huscle
+2 6th Street Recruits
+2 Rita Wheeler: No Stupid Questions
+2 Rockn' Rockerboy
+2 V: Roamer of the Badlands
+2 Jackie Welles: Ride or Die Choom
+2 Johnny Silverhand: Never Stop Fighting
+3 Arasaka Emergency Radioport
+3 Satori: Sword of Saburo
+3 Zetatech Faceplate
+3 NetWatch Netdriver
+2 Afterparty at Lizzie's
+3 Detonate
+2 Floor It
+2 Industrial Assembly
+3 Nocturne OP55 N1
+
+// Sideboard
+2 Meredith Stout: Stone Cold Corpo
+2 Heywood Ripperdoc
+2 Modded Kusanagi
+1 Shattered Memories

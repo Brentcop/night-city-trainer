@@ -1,0 +1,30 @@
+// Community: RGB Evelyn: V / Evelyn / Jackie (RBG)
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Evelyn Parker: Beautiful Enigma
+1 V: Streetkid
+1 Jackie Welles: Mama's Favorite
+
+// Main Deck
+2 Field Operator
+3 6th Street Recruits
+3 Meredith Stout: Stone Cold Corpo
+3 Pepe Najarro: Working Doubles
+2 Lizzy Wizzy: Delicate Weapon
+2 Wraith Marauders
+2 Johnny Silverhand: Never Stop Fighting
+1 Saul Bright: Stormrider
+3 Mantis Blades
+2 Riot Shield
+3 Satori: Sword of Saburo
+3 Peace Offering
+3 Synapse Burnout
+2 Take Control
+3 Chrome Reverie
+2 Nocturne OP55 N1
+1 Memory Relapse

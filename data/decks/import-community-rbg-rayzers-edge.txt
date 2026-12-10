@@ -1,0 +1,28 @@
+// Community: RBG Rayzers Edge
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Dexter DeShawn: Off the Grid
+1 Evelyn Parker: Beautiful Enigma
+1 Panam Palmer: Nomad Cavalry
+
+// Main Deck
+2 Emergency Atlus
+3 Valentino Street Racer
+3 Delamain Cab
+3 MaxTac AV
+2 Modded Muramasa
+2 Wraith Marauders
+3 Modded Kusanagi
+3 Mantis Blades
+2 Riot Shield
+3 Satori: Sword of Saburo
+2 Detonate
+3 Floor It
+3 Peace Offering
+3 Chrome Reverie
+3 Memory Relapse

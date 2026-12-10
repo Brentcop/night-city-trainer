@@ -1,0 +1,27 @@
+// Community: Zealots Defense
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Evelyn Parker: Beautiful Enigma
+1 Goro Takemura: Vengeful Bodyguard
+1 River Ward: Detective on the Hunt
+
+// Main Deck
+3 Augmented Negotiators
+2 Mox Inciters
+3 Maelstrom Zealots
+2 Offduty Malfini
+3 Lizzy Wizzy: Delicate Weapon
+3 Placide: Voodoo Sentinel
+3 Mandibular Upgrade
+3 Riot Shield
+3 Afterparty at Lizzie's
+3 Peace Offering
+3 Trust No One
+3 Corporate Surveillance
+3 Reboot Optics
+3 Memory Relapse

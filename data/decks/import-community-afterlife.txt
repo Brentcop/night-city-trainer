@@ -1,0 +1,32 @@
+// Community: Afterlife
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Goro Takemura: Vengeful Bodyguard
+1 Panam Palmer: Nomad Cavalry
+1 V: Corporate Exile
+
+// Main Deck
+2 Corpo Security
+3 MaxTac Squadron
+2 Maelstrom Zealots
+3 Pepe Najarro: Working Doubles
+3 Rogue Amendiares: Queen of the Afterlife
+3 Panam Palmer: Strength Through Family
+3 Dying Night: V's Pistol
+3 NetWatch Netdriver
+3 Sandevistan
+3 Overwatch: Panam's Gift
+3 Synapse Burnout
+3 Nocturne OP55 N1
+3 Memory Relapse
+3 (Don't Fear) The Reaper
+
+// Sideboard
+2 Nadia: Fighting Through Grief
+2 Sandayu Oda: Hanako's Guardian
+3 Riot Shield

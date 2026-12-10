@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { importTextListsCommand } from '../scripts/import-text-lists-run';
+import { importTextListsCommand, uniqueNames } from '../scripts/import-text-lists-run';
 import { CARD_BY_ID } from '../src/engine/cards';
 import { listFingerprint } from '../src/engine/deck';
 import type { DeckList } from '../src/engine/types';
@@ -107,6 +107,23 @@ describe('deckFileName', () => {
     expect(deckFileName('EOR', 'import-')).toBe('import-eor-list.txt');
     expect(isTournamentBuild(deckFileName('Community: YYR - EOR', 'import-'))).toBe(false);
     expect(deckFileName('Community: EOR Johnny', 'import-')).toBe('import-community-eor-johnny.txt');
+  });
+});
+
+describe('uniqueNames', () => {
+  it('gives a repeated name its Legends and colours, then a number, and leaves a unique name alone', () => {
+    const raw = (text: string) => {
+      const [d] = readTextExport(text, 'x.txt');
+      if (!d!.ok) throw new Error(d!.why);
+      return d!.deck;
+    };
+    const decks = [raw(siteText(A.deck, 'New Deck')), raw(siteText(edited(A.deck), 'New Deck')), raw(siteText(B.deck, 'Only One')), raw(siteText(B.deck, 'Taken'))];
+    expect(uniqueNames(decks, [{ deck: { name: 'community: taken' } }])).toBe(3);
+    const names = decks.map((d) => d.name);
+    expect(names[0]).toMatch(/^Community: New Deck: .+ \/ .+ \/ .+ \([RBGY]{3}\)$/);
+    expect(names[1]).toBe(`${names[0]} #2`);
+    expect(names[2]).toBe('Community: Only One');
+    expect(names[3]).toMatch(/^Community: Taken: .+\)$/);
   });
 });
 

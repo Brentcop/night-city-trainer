@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { deckColors } from '../src/engine/deck';
 import { buildDeck, importDocument, type RawDeck } from '../src/lib/deckImport';
+import { legendsShort } from '../src/lib/deckFind';
 import { readTextExport, TEXT_EXPORT_LIMITS } from '../src/lib/textExport';
 import { Refusal, writeImport, type ImportLinksIO } from './import-links-run';
 import { ArgError, bool, parseArgs, str, usageOf } from './lib-node';
@@ -97,6 +98,10 @@ function run(argv: string[], io: ImportLinksIO): number {
     io.out('Colours read (and how many library decks have them):');
     for (const [p, n] of [...pills].sort((a, b) => (have.get(a[0]) ?? 0) - (have.get(b[0]) ?? 0) || a[0].localeCompare(b[0]))) io.out(`  ${p}: ${n} (library ${have.get(p) ?? 0})`);
   }
+  // ratings, tournaments and the gallery know a deck by its name: a name another deck has (the library's, or an earlier
+  // or later deck of this run: players call many lists "New Deck") gets its Legends and colours, then a number
+  const named = uniqueNames(decks, io.library());
+  if (named) io.out(`Renamed ${named} deck${named === 1 ? '' : 's'} whose name another deck has (the Legends and colours added).`);
   io.out('');
   if (!decks.length) {
     io.out('No deck to write.');
@@ -106,4 +111,32 @@ function run(argv: string[], io: ImportLinksIO): number {
   const now = io.now?.() ?? new Date();
   const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   return writeImport(files.length === 1 ? files[0]! : `${files.length} files`, importDocument(decks, day), [], V, io);
+}
+
+/**
+ * Give every deck of the run a name no library deck and no other deck of the run has, whatever the case of the letters:
+ * a repeated name gets ": <Legends> (<pill>)" (legendsShort, the imports' style), then " #2", " #3" while it still
+ * repeats. Changes the decks in place; returns how many were renamed. A deck whose Legends do not all match keeps its name
+ * (the import step refuses it anyway).
+ */
+export function uniqueNames(decks: RawDeck[], library: readonly { deck: { name: string } }[]): number {
+  const key = (n: string) => n.toLowerCase();
+  const taken = new Set(library.map((d) => key(d.deck.name)));
+  const count = new Map<string, number>();
+  for (const d of decks) count.set(key(d.name), (count.get(key(d.name)) ?? 0) + 1);
+  let renamed = 0;
+  for (const d of decks) {
+    if (!taken.has(key(d.name)) && count.get(key(d.name)) === 1) {
+      taken.add(key(d.name));
+      continue;
+    }
+    const b = buildDeck(d);
+    const base = b.unmatched.length || b.deck.legends.length !== 3 ? d.name : `${d.name}: ${legendsShort(b.deck.legends)}`;
+    let name = base;
+    for (let k = 2; taken.has(key(name)); k++) name = `${base} #${k}`;
+    taken.add(key(name));
+    if (name !== d.name) renamed++;
+    d.name = name;
+  }
+  return renamed;
 }

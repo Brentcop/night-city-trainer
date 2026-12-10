@@ -1,0 +1,36 @@
+// Community: blue yellow sasha
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Jackie Welles: Pour One Out For Me
+1 Kerry Eurodyne: Axe, Attitude, Audience
+1 V: Corporate Exile
+
+// Main Deck
+2 Secondhand Bombus
+3 Augmented Negotiators
+2 Dexter DeShawn: One Last Chance
+2 Mox Inciters
+2 Rita Wheeler: No Stupid Questions
+3 Lizzy Wizzy: Delicate Weapon
+2 MT0D12 Flathead
+2 Rogue Amendiares: Queen of the Afterlife
+2 Tetratronic Rippler
+3 Dying Night: V's Pistol
+1 NetWatch Netdriver
+2 Afterparty at Lizzie's
+2 The Heist
+2 Three Mouths, One Desire
+2 Cyberpsychosis
+3 Nocturne OP55 N1
+2 Pyramid Song
+3 Towerfall
+
+// Sideboard
+2 Evelyn Parker: Scheming Siren
+2 Placide: Voodoo Sentinel
+3 Les Élémens

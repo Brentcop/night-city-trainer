@@ -1,0 +1,35 @@
+// Community: Force Playing Sasha: Sasha / Padre / Panam (BGG)
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Padre: Man of the Cross
+1 Panam Palmer: Nomad Cavalry
+1 Sasha Yakovleva: Won't Let You Down
+
+// Main Deck
+3 MaxTac Squadron
+2 Valentino Street Racer
+3 Pepe Najarro: Working Doubles
+3 MaxTac AV
+2 MaxTac Heavy
+2 Sandayu Oda: Hanako's Guardian
+3 Tetratronic Rippler
+2 NetWatch Netdriver
+3 Sandevistan
+3 Overwatch: Panam's Gift
+2 Corporate Surveillance
+3 Reboot Optics
+2 Nocturne OP55 N1
+2 Memory Relapse
+3 Wild in the Streets
+2 (Don't Fear) The Reaper
+
+// Sideboard
+2 Nadia: Fighting Through Grief
+2 Riot Shield
+2 Chrome Reverie
+1 Nocturne OP55 N1

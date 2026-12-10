@@ -1,0 +1,36 @@
+// Community: RGB Quicks
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Johnny Silverhand: Rocking Renegade
+1 Panam Palmer: Nomad Cavalry
+1 V: Corporate Exile
+
+// Main Deck
+2 La Llorona: Ghost of the Past
+2 Swordwise Huscle
+2 Meredith Stout: Stone Cold Corpo
+2 Pepe Najarro: Working Doubles
+2 Rogue Amendiares: Queen of the Afterlife
+3 V: Roamer of the Badlands
+2 Nadia: Fighting Through Grief
+2 Mantis Blades
+2 Dying Night: V's Pistol
+2 Satori: Sword of Saburo
+2 NetWatch Netdriver
+3 Detonate
+3 Floor It
+2 Industrial Assembly
+3 Synapse Burnout
+3 Reboot Optics
+3 Take Control
+
+// Sideboard
+1 Chrome Fang
+2 Johnny Silverhand: Never Stop Fighting
+2 Riot Shield
+2 Over the Edge

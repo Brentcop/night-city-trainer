@@ -1,0 +1,32 @@
+// Community: notorious rbg
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Dexter DeShawn: Off the Grid
+1 Padre: Man of the Cross
+1 Wakako Okada: Peace and Harmony
+
+// Main Deck
+3 6th Street Recruits
+3 Pepe Najarro: Working Doubles
+3 Psycho Squad
+2 Lizzy Wizzy: Delicate Weapon
+2 Modded Kusanagi
+3 Mantis Blades
+3 Riot Shield
+3 Satori: Sword of Saburo
+3 Floor It
+3 Synapse Burnout
+3 Corporate Surveillance
+3 Take Control
+3 Chrome Reverie
+3 Nocturne OP55 N1
+
+// Sideboard
+3 Corpo Security
+2 Royce: Don't Call Me Simon
+2 Placide: Voodoo Sentinel

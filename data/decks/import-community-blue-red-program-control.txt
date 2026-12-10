@@ -1,0 +1,33 @@
+// Community: blue red program control
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Alt Cunningham: Soulkiller Architect
+1 Judy Álvarez: Braindance Maestro
+1 V: Streetkid
+
+// Main Deck
+3 Meredith Stout: Stone Cold Corpo
+3 Rita Wheeler: No Stupid Questions
+3 Lizzy Wizzy: Delicate Weapon
+3 V: Roamer of the Badlands
+3 Johnny Silverhand: Never Stop Fighting
+3 Placide: Voodoo Sentinel
+2 Dying Night: V's Pistol
+3 Floor It
+3 Trust No One
+3 Three Mouths, One Desire
+2 Chrome Reverie
+3 Pyramid Song
+3 Les Élémens
+3 Towerfall
+
+// Sideboard
+1 Misty Olszewski: Mender of Broken Spirits
+3 Reboot Optics
+1 Over the Edge
+2 Shattered Memories

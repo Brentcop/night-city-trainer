@@ -1,0 +1,37 @@
+// Community: reverse engineering
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Evelyn Parker: Beautiful Enigma
+1 Panam Palmer: Nomad Cavalry
+1 River Ward: Detective on the Hunt
+
+// Main Deck
+1 Hanako Arasaka: In a Gilded Cage
+2 Offduty Malfini
+3 Psycho Squad
+2 Rita Wheeler: No Stupid Questions
+3 MaxTac AV
+1 Heywood Ripperdoc
+3 Jackie Welles: Ride or Die Choom
+1 Modded Kusanagi
+3 Mandibular Upgrade
+3 Dying Night: V's Pistol
+3 Riot Shield
+3 Zetatech Faceplate
+3 Floor It
+3 Synapse Burnout
+2 Corporate Surveillance
+3 Nocturne OP55 N1
+1 Memory Relapse
+
+// Sideboard
+2 Valentino Street Racer
+2 Caliber: Totentanz's Top Dog
+1 Heywood Ripperdoc
+1 Modded Kusanagi
+1 Corporate Surveillance

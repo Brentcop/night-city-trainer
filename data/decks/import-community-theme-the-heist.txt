@@ -1,0 +1,30 @@
+// Community: Theme: The Heist
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Jackie Welles: Pour One Out For Me
+1 Viktor Vektor: Sit Down and Relax
+1 V: Corporate Exile
+
+// Main Deck
+2 Evelyn Parker: Scheming Siren
+1 Dexter DeShawn: One Last Chance
+1 Misty Olszewski: Mender of Broken Spirits
+3 Viktor Vektor: You Might Feel a Little Pinch
+2 Delamain Cab
+2 T-Bug: Amateur Philosopher
+3 MT0D12 Flathead
+2 Viktor Vektor: Drop Your Illusions
+3 Jackie Welles: Ride or Die Choom
+3 Kiroshi Optics
+3 Tetratronic Rippler
+3 Dying Night: V's Pistol
+3 Zetatech Faceplate
+3 NetWatch Netdriver
+3 Trust No One
+3 The Heist
+2 Towerfall

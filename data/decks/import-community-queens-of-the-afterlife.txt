@@ -1,0 +1,35 @@
+// Community: Queens of the Afterlife
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Alt Cunningham: Soulkiller Architect
+1 V: Corporate Exile
+1 Rogue Amendiares: Preem Solo
+
+// Main Deck
+3 Secondhand Bombus
+3 Psycho Squad
+3 Rita Wheeler: No Stupid Questions
+3 Rockn' Rockerboy
+2 Jackie Welles: Ride or Die Choom
+2 Modded Kusanagi
+3 Dying Night: V's Pistol
+3 Zetatech Faceplate
+3 NetWatch Netdriver
+2 Afterparty at Lizzie's
+2 Trust No One
+2 Chrome Reverie
+2 Cyberpsychosis
+2 Nocturne OP55 N1
+2 Pyramid Song
+3 Unlikely Bond
+
+// Sideboard
+2 Mox Inciters
+2 MaxTac Suppression Team
+1 Placide: Voodoo Sentinel
+2 Les Élémens

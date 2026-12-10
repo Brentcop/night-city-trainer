@@ -1,0 +1,34 @@
+// Community: BBY Meta
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Wakako Okada: Peace and Harmony
+1 V: Corporate Exile
+1 Rogue Amendiares: Preem Solo
+
+// Main Deck
+3 Jacked-In Voodoo Boy
+3 Psycho Squad
+3 Lizzy Wizzy: Delicate Weapon
+3 MaxTac Suppression Team
+2 Jackie Welles: Ride or Die Choom
+2 Placide: Voodoo Sentinel
+3 Dying Night: V's Pistol
+3 Zetatech Faceplate
+3 Floor It
+3 Trust No One
+3 Three Mouths, One Desire
+2 Chrome Reverie
+2 Nocturne OP55 N1
+1 Pyramid Song
+3 Les Élémens
+1 Towerfall
+
+// Sideboard
+3 Rita Wheeler: No Stupid Questions
+2 Heywood Ripperdoc
+2 NetWatch Netdriver

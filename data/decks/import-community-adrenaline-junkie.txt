@@ -1,0 +1,27 @@
+// Community: Adrenaline Junkie
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Alt Cunningham: Soulkiller Architect
+1 Hanako Arasaka: Daughter of the Emperor
+1 Padre: Man of the Cross
+
+// Main Deck
+3 Mox Inciters
+2 Pepe Najarro: Working Doubles
+3 Rita Wheeler: No Stupid Questions
+3 Riding Nomad
+3 Modded Kusanagi
+2 Sandayu Oda: Hanako's Guardian
+3 NetWatch Netdriver
+3 Sandevistan
+3 Overwatch: Panam's Gift
+3 Peace Offering
+3 Nocturne OP55 N1
+3 Memory Relapse
+3 Wild in the Streets
+3 (Don't Fear) The Reaper

@@ -1,0 +1,31 @@
+// Community: RGB Overdrive
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Evelyn Parker: Beautiful Enigma
+1 Padre: Man of the Cross
+1 Royce: Psycho on the Edge
+
+// Main Deck
+2 Field Operator
+3 6th Street Recruits
+3 Meredith Stout: Stone Cold Corpo
+2 Lizzy Wizzy: Delicate Weapon
+2 Screw: Lovelorn Fool
+2 Sandayu Oda: Hanako's Guardian
+2 Placide: Voodoo Sentinel
+3 Mantis Blades
+1 Riot Shield
+3 Satori: Sword of Saburo
+2 Floor It
+3 Synapse Burnout
+2 Reboot Optics
+2 Take Control
+2 Chrome Reverie
+3 Nocturne OP55 N1
+1 Over the Edge
+2 Memory Relapse

@@ -1,0 +1,34 @@
+// Community: GGB Programs
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Alt Cunningham: Soulkiller Architect
+1 Hanako Arasaka: Daughter of the Emperor
+1 Saburo Arasaka: Stubborn Patriarch
+
+// Main Deck
+2 Corpo Security
+2 Jacked-In Voodoo Boy
+2 Mox Inciters
+3 Goro Takemura: Losing His Way
+2 Rita Wheeler: No Stupid Questions
+3 Riding Nomad
+2 Placide: Voodoo Sentinel
+3 NetWatch Netdriver
+3 Sandevistan
+3 Overwatch: Panam's Gift
+3 Peace Offering
+3 Nocturne OP55 N1
+3 Memory Relapse
+3 Wild in the Streets
+3 (Don't Fear) The Reaper
+
+// Sideboard
+2 Modded Kusanagi
+2 Nadia: Fighting Through Grief
+2 Saul Bright: Stormrider
+1 Riot Shield

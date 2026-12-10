@@ -1,0 +1,35 @@
+// Community: Mixin' Paints
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Hanako Arasaka: Daughter of the Emperor
+1 River Ward: Detective on the Hunt
+1 Sasha Yakovleva: Won't Let You Down
+
+// Main Deck
+2 Secondhand Bombus
+3 Sketchy Ripper
+2 Hanako Arasaka: In a Gilded Cage
+2 Pepe Najarro: Working Doubles
+3 Psycho Squad
+2 Lizzy Wizzy: Delicate Weapon
+2 Rockn' Rockerboy
+3 Tetratronic Rippler
+3 Dying Night: V's Pistol
+3 Zetatech Faceplate
+2 Peace Offering
+2 Synapse Burnout
+3 Trust No One
+3 Chrome Reverie
+3 Nocturne OP55 N1
+2 Memory Relapse
+
+// Sideboard
+2 Modded Kusanagi
+2 Nadia: Fighting Through Grief
+1 Placide: Voodoo Sentinel
+2 Riot Shield

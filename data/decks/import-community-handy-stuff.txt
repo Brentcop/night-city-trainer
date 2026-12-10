@@ -1,0 +1,38 @@
+// Community: Handy Stuff
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Evelyn Parker: Beautiful Enigma
+1 Panam Palmer: Nomad Cavalry
+1 River Ward: Detective on the Hunt
+
+// Main Deck
+3 Augmented Negotiators
+3 Maelstrom Goons
+3 Rita Wheeler: No Stupid Questions
+3 Rogue Amendiares: Queen of the Afterlife
+2 Sandayu Oda: Hanako's Guardian
+2 Placide: Voodoo Sentinel
+3 Dying Night: V's Pistol
+3 Riot Shield
+3 Zetatech Faceplate
+3 NetWatch Netdriver
+2 Afterparty at Lizzie's
+2 Floor It
+2 Peace Offering
+2 Synapse Burnout
+2 Trust No One
+2 Reboot Optics
+
+// Sideboard
+1 Placide: Voodoo Sentinel
+1 Afterparty at Lizzie's
+1 Floor It
+1 Peace Offering
+1 Synapse Burnout
+1 Trust No One
+1 Reboot Optics

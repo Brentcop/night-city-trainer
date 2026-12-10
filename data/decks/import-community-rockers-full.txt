@@ -1,0 +1,32 @@
+// Community: Rockers full
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Johnny Silverhand: Rocking Renegade
+1 Muamar Reyes: El Capitán
+1 Wakako Okada: Peace and Harmony
+
+// Main Deck
+3 Kerry Eurodyne: The Last Rockerboy
+3 Meredith Stout: Stone Cold Corpo
+3 Lizzy Wizzy: Delicate Weapon
+3 Rockn' Rockerboy
+3 Johnny Silverhand: Never Stop Fighting
+3 Mantis Blades
+2 Dying Night: V's Pistol
+3 Satori: Sword of Saburo
+3 Zetatech Faceplate
+3 Afterparty at Lizzie's
+2 Detonate
+3 Industrial Assembly
+3 Chrome Reverie
+3 Nocturne OP55 N1
+
+// Sideboard
+3 MaxTac Suppression Team
+3 Heywood Ripperdoc
+1 Detonate

@@ -1,0 +1,38 @@
+// Community: Burger?
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Jackie Welles: Pour One Out For Me
+1 Sasha Yakovleva: Won't Let You Down
+1 Rogue Amendiares: Preem Solo
+
+// Main Deck
+3 Jacked-In Voodoo Boy
+3 Sketchy Ripper
+2 Dexter DeShawn: One Last Chance
+3 Maelstrom Goons
+3 Viktor Vektor: You Might Feel a Little Pinch
+2 Hacked Corpo
+2 Hanako Arasaka: In a Gilded Cage
+3 Lizzy Wizzy: Delicate Weapon
+3 Rogue Amendiares: Queen of the Afterlife
+2 Viktor Vektor: Drop Your Illusions
+3 Trauma Team Operatives
+2 Kiroshi Optics
+2 Zetatech Faceplate
+3 NetWatch Netdriver
+3 Afterparty at Lizzie's
+3 Trust No One
+3 Reboot Optics
+2 Cyberpsychosis
+3 Pyramid Song
+
+// Sideboard
+2 Maman Brigitte: Spirit of Death
+2 Mandibular Upgrade
+2 Unlikely Bond
+1 Les Élémens

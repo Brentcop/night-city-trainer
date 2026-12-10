@@ -1,0 +1,38 @@
+// Community: blue/red cantrips: V / Alt / Judy (RBB)
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Alt Cunningham: Soulkiller Architect
+1 Judy Álvarez: Braindance Maestro
+1 V: Streetkid
+
+// Main Deck
+3 Jacked-In Voodoo Boy
+3 Meredith Stout: Stone Cold Corpo
+2 Psycho Squad
+1 Rita Wheeler: No Stupid Questions
+1 Lizzy Wizzy: Delicate Weapon
+2 MT0D12 Flathead
+1 Rogue Amendiares: Queen of the Afterlife
+3 Johnny Silverhand: Never Stop Fighting
+2 Placide: Voodoo Sentinel
+3 Detonate
+2 Floor It
+3 Trust No One
+3 Three Mouths, One Desire
+2 Chrome Reverie
+3 Nocturne OP55 N1
+3 Pyramid Song
+3 Les Élémens
+2 Towerfall
+
+// Sideboard
+1 Psycho Squad
+2 Royce: Don't Call Me Simon
+2 Industrial Assembly
+1 Chrome Reverie
+1 Towerfall

@@ -1,0 +1,32 @@
+// Community: RGB V1
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Goro Takemura: Vengeful Bodyguard
+1 V: Corporate Exile
+1 Adam Smasher: Ender of Legends
+
+// Main Deck
+3 6th Street Recruits
+3 Pepe Najarro: Working Doubles
+3 Psycho Squad
+3 MaxTac AV
+3 Johnny Silverhand: Never Stop Fighting
+1 Modded Kusanagi
+3 Mantis Blades
+3 Dying Night: V's Pistol
+3 Riot Shield
+3 Satori: Sword of Saburo
+3 Chrome Reverie
+3 Nocturne OP55 N1
+3 Memory Relapse
+3 Shattered Memories
+
+// Sideboard
+2 Detonate
+3 Synapse Burnout
+2 Take Control

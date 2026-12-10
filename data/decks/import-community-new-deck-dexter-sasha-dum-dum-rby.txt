@@ -1,0 +1,34 @@
+// Community: New Deck: Dexter / Sasha / Dum Dum (RBY)
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Dexter DeShawn: Off the Grid
+1 Dum Dum: Maelstrom Triggerman
+1 Sasha Yakovleva: Won't Let You Down
+
+// Main Deck
+2 Ruthless Lowlife
+3 Secondhand Bombus
+1 Valentino Guerrera
+2 Offduty Malfini
+2 Psycho Squad
+2 Chrome Fang
+3 Heywood Ripperdoc
+3 Modded Kusanagi
+3 Mandibular Upgrade
+2 Mantis Blades
+3 Arasaka Emergency Radioport
+2 Dying Night: V's Pistol
+2 Satori: Sword of Saburo
+3 NetWatch Netdriver
+2 Afterparty at Lizzie's
+3 All is Lost
+3 Trust No One
+2 Reboot Optics
+3 Chrome Reverie
+1 Nocturne OP55 N1
+3 Unlikely Bond

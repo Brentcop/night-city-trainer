@@ -1,0 +1,36 @@
+// Community: Nomad Sasha
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Padre: Man of the Cross
+1 Panam Palmer: Nomad Cavalry
+1 Sasha Yakovleva: Won't Let You Down
+
+// Main Deck
+2 Corpo Security
+2 MaxTac Squadron
+3 Pepe Najarro: Working Doubles
+3 MaxTac AV
+2 Panam Palmer: Strength Through Family
+2 Placide: Voodoo Sentinel
+3 Riot Shield
+3 NetWatch Netdriver
+3 Sandevistan
+3 Overwatch: Panam's Gift
+1 Floor It
+2 Peace Offering
+2 Reboot Optics
+3 Memory Relapse
+3 Wild in the Streets
+3 (Don't Fear) The Reaper
+
+// Sideboard
+2 Nadia: Fighting Through Grief
+1 Sandayu Oda: Hanako's Guardian
+1 Floor It
+1 Peace Offering
+2 Nocturne OP55 N1

@@ -1,0 +1,28 @@
+// Community: New Deck: Evelyn / Judy / Viktor (BBY)
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Evelyn Parker: Beautiful Enigma
+1 Judy Álvarez: Braindance Maestro
+1 Viktor Vektor: Sit Down and Relax
+
+// Main Deck
+3 Evelyn Parker: Scheming Siren
+3 Misty Olszewski: Mender of Broken Spirits
+3 Mox Inciters
+3 Rita Wheeler: No Stupid Questions
+3 Lizzy Wizzy: Delicate Weapon
+3 Kiroshi Optics
+3 Mandibular Upgrade
+3 Zetatech Faceplate
+3 NetWatch Netdriver
+3 Afterparty at Lizzie's
+3 Three Mouths, One Desire
+3 Cyberpsychosis
+3 Pyramid Song
+3 Unlikely Bond
+3 Towerfall

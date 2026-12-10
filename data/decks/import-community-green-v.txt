@@ -1,0 +1,33 @@
+// Community: Green V
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Padre: Man of the Cross
+1 V: Corporate Exile
+1 Jackie Welles: Mama's Favorite
+
+// Main Deck
+2 Corpo Security
+3 Pepe Najarro: Working Doubles
+3 Psycho Squad
+3 Panam Palmer: Strength Through Family
+3 Placide: Voodoo Sentinel
+2 Dying Night: V's Pistol
+2 Riot Shield
+3 NetWatch Netdriver
+3 Peace Offering
+3 Synapse Burnout
+2 Take Control
+3 Nocturne OP55 N1
+3 Memory Relapse
+3 Wild in the Streets
+2 (Don't Fear) The Reaper
+
+// Sideboard
+2 Modded Kusanagi
+2 Nadia: Fighting Through Grief
+3 Overwatch: Panam's Gift

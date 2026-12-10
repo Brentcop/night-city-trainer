@@ -1,0 +1,27 @@
+// Community: Showdown
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 V: Corporate Exile
+1 Rogue Amendiares: Preem Solo
+1 Adam Smasher: Ender of Legends
+
+// Main Deck
+3 Augmented Negotiators
+3 Meredith Stout: Stone Cold Corpo
+3 Rita Wheeler: No Stupid Questions
+2 MaxTac Suppression Team
+2 Rockn' Rockerboy
+3 Heywood Ripperdoc
+3 Mantis Blades
+3 Arasaka Emergency Radioport
+3 Zetatech Faceplate
+3 NetWatch Netdriver
+3 Afterparty at Lizzie's
+3 Detonate
+3 Industrial Assembly
+3 Chrome Reverie

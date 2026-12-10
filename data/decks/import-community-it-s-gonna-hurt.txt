@@ -1,0 +1,35 @@
+// Community: It's gonna Hurt
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Dum Dum: Maelstrom Triggerman
+1 Evelyn Parker: Beautiful Enigma
+1 Goro Takemura: Vengeful Bodyguard
+
+// Main Deck
+2 Augmented Negotiators
+2 Field Operator
+2 Maelstrom Goons
+1 Mox Inciters
+2 Maelstrom Zealots
+2 Offduty Malfini
+1 Rita Wheeler: No Stupid Questions
+1 Wraith Marauders
+1 Sandayu Oda: Hanako's Guardian
+1 Placide: Voodoo Sentinel
+3 Mandibular Upgrade
+3 Riot Shield
+3 Zetatech Faceplate
+3 NetWatch Netdriver
+2 Zetatech Berserk
+1 Trust No One
+2 Corporate Surveillance
+2 Reboot Optics
+2 Take Control
+2 Cyberpsychosis
+1 Unlikely Bond
+1 We Gotta Live Together

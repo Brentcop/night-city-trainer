@@ -1,0 +1,37 @@
+// Community: RGB LED RAM Deck
+// Origin: Imported from cyberpunktcg.com
+// Author: unknown (the exported list names no author)
+// Via: cyberpunktcg.com Community Decks https://cyberpunktcg.com/decks?tab=community (collected 2026-12-09)
+// Added: 2026-12-09
+// Format: Constructed
+
+// Legends
+1 Judy Álvarez: Braindance Maestro
+1 Padre: Man of the Cross
+1 V: Streetkid
+
+// Main Deck
+2 Jacked-In Voodoo Boy
+2 Meredith Stout: Stone Cold Corpo
+3 Lizzy Wizzy: Delicate Weapon
+2 MaxTac AV
+2 Johnny Silverhand: Never Stop Fighting
+2 Placide: Voodoo Sentinel
+2 Mantis Blades
+2 Dying Night: V's Pistol
+3 Satori: Sword of Saburo
+2 All is Lost
+2 Detonate
+2 Industrial Assembly
+2 Trust No One
+2 Reboot Optics
+2 Chrome Reverie
+3 Nocturne OP55 N1
+3 Memory Relapse
+2 Shattered Memories
+
+// Sideboard
+2 Royce: Don't Call Me Simon
+1 Saul Bright: Stormrider
+2 Riot Shield
+2 Corporate Surveillance
