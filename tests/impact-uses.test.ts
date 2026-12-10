@@ -2,9 +2,11 @@
 // use is `mulligan: 'plain'`). The defaults follow `impact`, so every existing bot is unchanged.
 import { describe, expect, it } from 'vitest';
 import { HeuristicAgent } from '../src/ai/heuristic';
-import { makeTierBot, tierLabel, TIERS } from '../src/ai/tiers';
+import { HARD_WEIGHT_CHANGES, HARD_WEIGHTS, makeTierBot, tierLabel, TIERS } from '../src/ai/tiers';
+import { DEFAULT_WEIGHTS } from '../src/ai/eval';
 import { ledgerBot } from '../src/lib/changeLedger';
-import { fromSpec, HARD_MAIN_SPEC, HARD_SPEC, TIER_SPECS, VARIANT_SPECS } from '../scripts/agent-spec';
+import { fromSpec, HARD_MAIN_SPEC, HARD_SPEC, mergeSpec, TIER_SPECS, VARIANT_SPECS } from '../scripts/agent-spec';
+import { parseConfig } from '../scripts/deck-sensitivity-run';
 
 describe('card impact uses', () => {
   it('default to the impact weight', () => {
@@ -42,6 +44,27 @@ describe('card impact uses', () => {
     expect(tierLabel('hard-main')).toBe('Hard (main-phase rollouts only)');
     expect(makeTierBot('hard-main', 1).tier).toBe('hard-main');
     expect(ledgerBot('hard-main')).toEqual({ bot: 'hard-main' });
+  });
+  it('Hard is the CPF arm since SIM_VERSION 14: Hard v13 plus the spec string the owner adopted', () => {
+    const CPF = { weights: { engineGear: 10, engineCall: 20, heldTrick: 10, valueFix: 1, planFix: 1, sellState: 3 }, payEngine: true, freeCallFirst: true };
+    expect(HARD_WEIGHT_CHANGES).toEqual(CPF.weights);
+    expect(HARD_WEIGHTS).toEqual({ ...DEFAULT_WEIGHTS, ...CPF.weights });
+    const { weights: _w, payEngine: _p, freeCallFirst: _f, ...v13 } = HARD_SPEC;
+    expect(v13).toEqual({ noise: 0.15, deep: 3, deepAttacks: 0, deepReactions: 3, sellLookahead: 3, mulligan: 'plain' });
+    const strip = (o: object) => {
+      const { name: _a, seed: _b, ...rest } = o as { name?: unknown; seed?: unknown };
+      return rest;
+    };
+    expect(strip(fromSpec(mergeSpec(v13, CPF), 1).opts)).toEqual(strip(makeTierBot('hard', 1).opts));
+    expect(HARD_SPEC).toEqual(mergeSpec(v13, CPF));
+    // Medium and Easy are unchanged: no weights of their own, DEFAULT_WEIGHTS (or the fast weights) as before
+    expect(TIER_SPECS.medium).not.toHaveProperty('weights');
+    expect(makeTierBot('medium', 1).opts.weights).toEqual(DEFAULT_WEIGHTS);
+    expect(makeTierBot('medium', 1).opts).toMatchObject({ payEngine: false, freeCallFirst: false });
+    // `hard+{"weights":…}` adds to Hard's weight changes; a named set under them still applies
+    const plus = parseConfig('hard+{"weights":{"blocker":-20}}');
+    expect('spec' in plus && plus.spec.weights).toEqual({ ...CPF.weights, blocker: -20 });
+    expect(fromSpec(mergeSpec(HARD_SPEC, { weights: { blocker: -20 } }), 1).opts.weights).toEqual({ ...HARD_WEIGHTS, blocker: -20 });
   });
   it('can be set one by one', () => {
     expect(new HeuristicAgent({ impact: 40, impactSell: 0 }).opts).toMatchObject({ impact: 40, impactSell: 0, impactCards: 40 });

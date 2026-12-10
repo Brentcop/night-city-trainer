@@ -1,62 +1,9 @@
 {
-"kind": "nct-sideboard", "schema": 1, "simVersion": 13,
+"kind": "nct-sideboard", "schema": 1, "simVersion": 14,
 "sources": ["reports/optimize-import-collectors-campus-friendly-2-smasher-v-saburo-rrg-vs-import-discord-5k-7-smasher-river-viktor-ryy-latest.json","reports/optimize-import-collectors-campus-friendly-2-smasher-v-saburo-rrg-vs-import-showdown-2026-11-29-dexter-jackie-padre-rgg-latest.json","reports/optimize-import-collectors-campus-friendly-2-smasher-v-saburo-rrg-vs-ladder-bbg-jackie-alt-hanako-latest.json","reports/optimize-import-collectors-campus-friendly-2-smasher-v-saburo-rrg-vs-meta-rrg-dexter-midrange-latest.json","reports/sideboard/optimize-cc-sbpool-vs-import-discord-5k-7-smasher-river-viktor-ryy-latest.json","reports/sideboard/optimize-cc-sbpool-vs-import-showdown-2026-11-29-dexter-jackie-padre-rgg-latest.json","reports/sideboard/optimize-cc-sbpool-vs-ladder-bbg-jackie-alt-hanako-latest.json","reports/sideboard/optimize-cc-sbpool-vs-meta-rrg-dexter-midrange-latest.json","reports/sideboard/optimize-import-collectors-campus-friendly-2-smasher-v-saburo-rrg-vs-import-discord-5k-7-smasher-river-viktor-ryy-swap-memory_relapse-maxtac_av-latest.json","src/data/analysis.json"],
-"leftOut": [],
+"leftOut": [{"file":"reports/optimize-import-collectors-campus-friendly-2-smasher-v-saburo-rrg-vs-import-discord-5k-7-smasher-river-viktor-ryy-latest.json","why":"measured on simulator v13, not v14"},{"file":"reports/optimize-import-collectors-campus-friendly-2-smasher-v-saburo-rrg-vs-import-showdown-2026-11-29-dexter-jackie-padre-rgg-latest.json","why":"measured on simulator v13, not v14"},{"file":"reports/optimize-import-collectors-campus-friendly-2-smasher-v-saburo-rrg-vs-ladder-bbg-jackie-alt-hanako-latest.json","why":"measured on simulator v13, not v14"},{"file":"reports/optimize-import-collectors-campus-friendly-2-smasher-v-saburo-rrg-vs-meta-rrg-dexter-midrange-latest.json","why":"measured on simulator v13, not v14"},{"file":"reports/sideboard/optimize-cc-sbpool-vs-import-discord-5k-7-smasher-river-viktor-ryy-latest.json","why":"measured on simulator v13, not v14"},{"file":"reports/sideboard/optimize-cc-sbpool-vs-import-showdown-2026-11-29-dexter-jackie-padre-rgg-latest.json","why":"measured on simulator v13, not v14"},{"file":"reports/sideboard/optimize-cc-sbpool-vs-ladder-bbg-jackie-alt-hanako-latest.json","why":"measured on simulator v13, not v14"},{"file":"reports/sideboard/optimize-cc-sbpool-vs-meta-rrg-dexter-midrange-latest.json","why":"measured on simulator v13, not v14"},{"file":"reports/sideboard/optimize-import-collectors-campus-friendly-2-smasher-v-saburo-rrg-vs-import-discord-5k-7-smasher-river-viktor-ryy-swap-memory_relapse-maxtac_av-latest.json","why":"measured on simulator v13, not v14"}],
 "runs": [
-{"file":"reports/optimize-import-collectors-campus-friendly-2-smasher-v-saburo-rrg-vs-import-discord-5k-7-smasher-river-viktor-ryy-latest.json","kind":"main","list":"c3305790a4c49adf","deck":"Collectors Campus Friendly #2: Smasher / V / Saburo (RRG)","opp":"Discord 5k #7: Smasher / River / Viktor (RYY)","oppFile":"import-discord-5k-7-smasher-river-viktor-ryy.txt","oppList":"95e79a39a67668bb","bot":"medium","simVersion":13,"date":"2026-12-04","minGain":1,"pool":[], "swaps": [
-  {"cut":"memory_relapse","add":"johnny_silverhand_never_stop_fighting","games":560,"mean":-0.0018,"lower":-0.0405,"upper":0.0369,"se":0.01,"outcome":"inconclusive","stopped":"futility"},
-  {"cut":"synapse_burnout","add":"v_roamer_of_the_badlands","games":560,"mean":-0.0232,"lower":-0.0641,"upper":0.0177,"se":0.0105,"outcome":"inconclusive","stopped":"futility"},
-  {"cut":"memory_relapse","add":"screw_lovelorn_fool","games":560,"mean":-0.0054,"lower":-0.0464,"upper":0.0357,"se":0.0106,"outcome":"inconclusive","stopped":"futility"},
-  {"cut":"memory_relapse","add":"maxtac_av","games":1120,"mean":0.0232,"lower":0.001,"upper":0.0455,"se":0.0084,"outcome":"inconclusive"},
-  {"cut":"satori_sword_of_saburo","add":"kerry_eurodyne_the_last_rockerboy","games":560,"mean":-0.025,"lower":-0.0709,"upper":0.0209,"se":0.0118,"outcome":"inconclusive","stopped":"futility"}
-]},
-{"file":"reports/optimize-import-collectors-campus-friendly-2-smasher-v-saburo-rrg-vs-import-showdown-2026-11-29-dexter-jackie-padre-rgg-latest.json","kind":"main","list":"c3305790a4c49adf","deck":"Collectors Campus Friendly #2: Smasher / V / Saburo (RRG)","opp":"Showdown Nov 29: Dexter / Jackie / Padre (RGG)","oppFile":"import-showdown-2026-11-29-dexter-jackie-padre-rgg.txt","oppList":"58c0dce89f5900fd","bot":"medium","simVersion":13,"date":"2026-12-04","minGain":1,"pool":[], "swaps": [
-  {"cut":"memory_relapse","add":"maxtac_av","games":1120,"mean":0.0286,"lower":0.0119,"upper":0.0453,"se":0.0073,"outcome":"adopt"},
-  {"cut":"satori_sword_of_saburo","add":"royce_don_t_call_me_simon","games":560,"mean":-0.0125,"lower":-0.0385,"upper":0.0135,"se":0.0078,"outcome":"inconclusive","stopped":"futility"}
-]},
-{"file":"reports/optimize-import-collectors-campus-friendly-2-smasher-v-saburo-rrg-vs-ladder-bbg-jackie-alt-hanako-latest.json","kind":"main","list":"c3305790a4c49adf","deck":"Collectors Campus Friendly #2: Smasher / V / Saburo (RRG)","opp":"Ladder: Jackie / Alt / Hanako (BBG)","oppFile":"ladder-bbg-jackie-alt-hanako.txt","oppList":"e7b0b38e8ab5b225","bot":"medium","simVersion":13,"date":"2026-12-04","minGain":1,"pool":[], "swaps": [
-  {"cut":"bonnie_and_clyde","add":"maxtac_av","games":560,"mean":-0.0107,"lower":-0.0588,"upper":0.0374,"se":0.0124,"outcome":"inconclusive","stopped":"futility"},
-  {"cut":"satori_sword_of_saburo","add":"royce_don_t_call_me_simon","games":560,"mean":-0.0018,"lower":-0.0405,"upper":0.0369,"se":0.01,"outcome":"inconclusive","stopped":"futility"},
-  {"cut":"bonnie_and_clyde","add":"valentino_street_racer","games":560,"mean":-0.0036,"lower":-0.0507,"upper":0.0435,"se":0.0121,"outcome":"inconclusive","stopped":"futility"},
-  {"cut":"memory_relapse","add":"johnny_silverhand_never_stop_fighting","games":1120,"mean":0.0054,"lower":-0.0143,"upper":0.025,"se":0.0074,"outcome":"inconclusive"},
-  {"cut":"bonnie_and_clyde","add":"screw_lovelorn_fool","games":560,"mean":-0.0143,"lower":-0.0603,"upper":0.0317,"se":0.0118,"outcome":"inconclusive","stopped":"futility"},
-  {"cut":"bonnie_and_clyde","add":"nadia_fighting_through_grief","games":560,"mean":-0.0196,"lower":-0.0672,"upper":0.0279,"se":0.0122,"outcome":"inconclusive","stopped":"futility"}
-]},
-{"file":"reports/optimize-import-collectors-campus-friendly-2-smasher-v-saburo-rrg-vs-meta-rrg-dexter-midrange-latest.json","kind":"main","list":"c3305790a4c49adf","deck":"Collectors Campus Friendly #2: Smasher / V / Saburo (RRG)","opp":"RRG Dexter Midrange","oppFile":"meta-rrg-dexter-midrange.txt","oppList":"d615ca2a4ad09bf8","bot":"medium","simVersion":13,"date":"2026-12-04","minGain":1,"pool":[], "swaps": [
-  {"cut":"satori_sword_of_saburo","add":"screw_lovelorn_fool","games":560,"mean":-0.0107,"lower":-0.0546,"upper":0.0332,"se":0.0113,"outcome":"inconclusive","stopped":"futility"},
-  {"cut":"memory_relapse","add":"johnny_silverhand_never_stop_fighting","games":560,"mean":-0.0125,"lower":-0.0611,"upper":0.0361,"se":0.0125,"outcome":"inconclusive","stopped":"futility"},
-  {"cut":"memory_relapse","add":"maxtac_av","games":560,"mean":-0.0089,"lower":-0.0604,"upper":0.0426,"se":0.0132,"outcome":"inconclusive","stopped":"futility"},
-  {"cut":"6th_street_recruits","add":"royce_don_t_call_me_simon","games":560,"mean":-0.0304,"lower":-0.0712,"upper":0.0104,"se":0.0105,"outcome":"inconclusive","stopped":"futility"},
-  {"cut":"memory_relapse","add":"octant","games":560,"mean":-0.0196,"lower":-0.0606,"upper":0.0213,"se":0.0105,"outcome":"inconclusive","stopped":"futility"},
-  {"cut":"satori_sword_of_saburo","add":"chrome_fang","games":560,"mean":-0.0268,"lower":-0.0665,"upper":0.0129,"se":0.0102,"outcome":"inconclusive","stopped":"futility"}
-]},
-{"file":"reports/sideboard/optimize-cc-sbpool-vs-import-discord-5k-7-smasher-river-viktor-ryy-latest.json","kind":"between","list":"c3305790a4c49adf","deck":"CC sideboard pool","opp":"Discord 5k #7: Smasher / River / Viktor (RYY)","oppFile":"import-discord-5k-7-smasher-river-viktor-ryy.txt","oppList":"95e79a39a67668bb","bot":"hard","simVersion":13,"date":"2026-12-05","minGain":1,"pool":["detonate","nadia_fighting_through_grief","riot_shield","valentino_street_racer","maxtac_av"], "swaps": [
-  {"cut":"mantis_blades","add":"maxtac_av","games":560,"mean":-0.0196,"lower":-0.0658,"upper":0.0265,"se":0.0125,"outcome":"inconclusive","stopped":"futility"},
-  {"cut":"industrial_assembly","add":"maxtac_av","games":560,"mean":-0.0018,"lower":-0.0489,"upper":0.0454,"se":0.0128,"outcome":"inconclusive","stopped":"futility"},
-  {"cut":"peace_offering","add":"maxtac_av","games":560,"mean":-0.0125,"lower":-0.0673,"upper":0.0423,"se":0.0148,"outcome":"inconclusive","stopped":"futility"},
-  {"cut":"synapse_burnout","add":"maxtac_av","games":840,"mean":-0.0012,"lower":-0.0355,"upper":0.0331,"se":0.0116,"outcome":"inconclusive","stopped":"futility"}
-]},
-{"file":"reports/sideboard/optimize-cc-sbpool-vs-import-showdown-2026-11-29-dexter-jackie-padre-rgg-latest.json","kind":"between","list":"c3305790a4c49adf","deck":"CC sideboard pool","opp":"Showdown Nov 29: Dexter / Jackie / Padre (RGG)","oppFile":"import-showdown-2026-11-29-dexter-jackie-padre-rgg.txt","oppList":"58c0dce89f5900fd","bot":"hard","simVersion":13,"date":"2026-12-04","minGain":1,"pool":["detonate","nadia_fighting_through_grief","riot_shield","valentino_street_racer","maxtac_av"], "swaps": [
-  {"cut":"memory_relapse","add":"valentino_street_racer","games":560,"mean":0,"lower":-0.0503,"upper":0.0503,"se":0.0136,"outcome":"inconclusive","stopped":"futility"},
-  {"cut":"mantis_blades","add":"maxtac_av","games":1120,"mean":0.0268,"lower":0.0032,"upper":0.0504,"se":0.0093,"outcome":"inconclusive"},
-  {"cut":"memory_relapse","add":"maxtac_av","games":1120,"mean":0.0232,"lower":-0.0019,"upper":0.0483,"se":0.0099,"outcome":"inconclusive"},
-  {"cut":"6th_street_recruits","add":"maxtac_av","games":840,"mean":0.0464,"lower":0.011,"upper":0.0819,"se":0.012,"outcome":"adopt"}
-]},
-{"file":"reports/sideboard/optimize-cc-sbpool-vs-ladder-bbg-jackie-alt-hanako-latest.json","kind":"between","list":"c3305790a4c49adf","deck":"CC sideboard pool","opp":"Ladder: Jackie / Alt / Hanako (BBG)","oppFile":"ladder-bbg-jackie-alt-hanako.txt","oppList":"e7b0b38e8ab5b225","bot":"hard","simVersion":13,"date":"2026-12-05","minGain":1,"pool":["detonate","nadia_fighting_through_grief","riot_shield","valentino_street_racer","maxtac_av"], "swaps": [
-  {"cut":"bonnie_and_clyde","add":"valentino_street_racer","games":560,"mean":-0.0179,"lower":-0.0689,"upper":0.0332,"se":0.0138,"outcome":"inconclusive","stopped":"futility"},
-  {"cut":"peace_offering","add":"nadia_fighting_through_grief","games":560,"mean":0,"lower":-0.0467,"upper":0.0467,"se":0.0126,"outcome":"inconclusive","stopped":"futility"},
-  {"cut":"mantis_blades","add":"maxtac_av","games":1120,"mean":0.0205,"lower":-0.0005,"upper":0.0415,"se":0.0083,"outcome":"inconclusive"},
-  {"cut":"industrial_assembly","add":"riot_shield","games":560,"mean":-0.0196,"lower":-0.0483,"upper":0.009,"se":0.0077,"outcome":"reject"}
-]},
-{"file":"reports/sideboard/optimize-cc-sbpool-vs-meta-rrg-dexter-midrange-latest.json","kind":"between","list":"c3305790a4c49adf","deck":"CC sideboard pool","opp":"RRG Dexter Midrange","oppFile":"meta-rrg-dexter-midrange.txt","oppList":"d615ca2a4ad09bf8","bot":"hard","simVersion":13,"date":"2026-12-05","minGain":1,"pool":["detonate","nadia_fighting_through_grief","riot_shield","valentino_street_racer","maxtac_av"], "swaps": [
-  {"cut":"bonnie_and_clyde","add":"riot_shield","games":1120,"mean":0.0063,"lower":-0.0078,"upper":0.0203,"se":0.0056,"outcome":"inconclusive"},
-  {"cut":"bonnie_and_clyde","add":"detonate","games":560,"mean":-0.0018,"lower":-0.0397,"upper":0.0361,"se":0.0103,"outcome":"inconclusive","stopped":"futility"},
-  {"cut":"6th_street_recruits","add":"riot_shield","games":1120,"mean":-0.0062,"lower":-0.0289,"upper":0.0164,"se":0.009,"outcome":"inconclusive"},
-  {"cut":"6th_street_recruits","add":"detonate","games":560,"mean":-0.0018,"lower":-0.0499,"upper":0.0463,"se":0.013,"outcome":"inconclusive","stopped":"futility"}
-]},
-{"file":"reports/sideboard/optimize-import-collectors-campus-friendly-2-smasher-v-saburo-rrg-vs-import-discord-5k-7-smasher-river-viktor-ryy-swap-memory_relapse-maxtac_av-latest.json","kind":"main","list":"c3305790a4c49adf","deck":"Collectors Campus Friendly #2: Smasher / V / Saburo (RRG)","opp":"Discord 5k #7: Smasher / River / Viktor (RYY)","oppFile":"import-discord-5k-7-smasher-river-viktor-ryy.txt","oppList":"95e79a39a67668bb","bot":"hard","simVersion":13,"date":"2026-12-07","minGain":1,"pool":[], "swaps": [
-  {"cut":"memory_relapse","add":"maxtac_av","games":560,"mean":-0.0054,"lower":-0.048,"upper":0.0373,"se":0.0144,"outcome":"inconclusive","stopped":"futility"}
-]}
+
 ],
 "cards": {"file": "src/data/analysis.json", "bot": "hard", "simVersion": 13, "asOf": "2026-12-04", "byCard": {
 "6th_street_recruits": [12,3,46,0],

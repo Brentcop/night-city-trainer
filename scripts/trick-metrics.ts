@@ -18,7 +18,7 @@
 // (decision jobs are not).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { bool, cli, int, loadLibrary, runJobsDetailed, str, threadsOpt } from './lib-node';
-import { TIER_SPECS, VARIANT_SPECS, type AgentSpec } from './agent-spec';
+import { mergeSpec, TIER_SPECS, VARIANT_SPECS, type AgentSpec } from './agent-spec';
 import { mergeAggregates, type DecisionAggregate, type ModeAgg, type UseMode } from '../src/analysis/decisions';
 import { sellShareOf } from '../src/lib/sellShare';
 import { CARDS } from '../src/engine/cards';
@@ -50,7 +50,7 @@ const parseJson = (s: string, which: string): AgentSpec => {
 };
 const named: Record<string, AgentSpec> = { ...TIER_SPECS, ...VARIANT_SPECS };
 const base = Object.prototype.hasOwnProperty.call(named, positionals[0]) ? named[positionals[0]] : parseJson(positionals[0], 'the configuration');
-const spec: AgentSpec = { ...base, ...(positionals[1] ? parseJson(positionals[1], 'the overrides') : {}) };
+const spec: AgentSpec = mergeSpec(base, positionals[1] ? parseJson(positionals[1], 'the overrides') : {});
 if (V.json && existsSync(V.json) && !V.force) {
   console.error(`error: ${V.json} exists; pass --force to overwrite it.`);
   process.exit(2);

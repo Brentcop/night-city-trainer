@@ -138,9 +138,17 @@ export const gameDeck = (d: Pick<DeckList, 'name' | 'legends' | 'main'>): DeckLi
  *    in every projection and play-out world of the bots, the coach and the reviewer's oracle, re-dealing only the rest.
  *    A game where such a card comes into a hand has the new field in its state (another stateHash). Measured in
  *    docs/BOT_TOOLKIT.md §6 (2026-11-26).
+ * 14: Hard plays the "CPF" settings (REVIEW_2026-12-09 round 2; src/ai/tiers.ts HARD_WEIGHT_CHANGES, payEngine,
+ *    freeCallFirst): latent credit for an equipped spend-trigger Gear, a free-Call Gear that can still Call and a castable
+ *    Quick Program in hand, the corrected card values and Gig plan, and the keep order's state credit, so Hard keeps and
+ *    plays the cards it used to sell (Arasaka Emergency Radioport, Synapse Burnout as a reaction, Take Control, Safety
+ *    Override, Zetatech Faceplate). Adopted on the owner's decision of 2026-12-09, not on a measured gain: held out against
+ *    Hard v13, 50.5% [49.0, 52.0] (target set) and 52.3% [50.3, 54.3] (top set); docs/BOT_TOOLKIT.md §6. Hard, hard-main,
+ *    the mixed tier's Hard seats and the reviewer's Hard check play differently; Easy, Medium and the coach do not.
+ *    Recorded events, rating runs and ratings stay on version 13 until the rating series re-rates.
  * Events without `simVersion` predate all of these and no longer replay identically.
  */
-export const SIM_VERSION = 13;
+export const SIM_VERSION = 14;
 
 export interface GameRec {
   seed: number;

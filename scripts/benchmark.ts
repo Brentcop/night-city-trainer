@@ -15,7 +15,7 @@ import path from 'node:path';
 import { cli, int, str, bool, threadsOpt, workerPool, workerSource, runMain, Refusal, ArgError } from './lib-node';
 import { BENCH_KINDS, BENCH_STAGES, positionOutcomes, suiteRef, type BenchSuite, type SuitePosition } from '../src/ai/benchmark';
 import { positionStats, regretDifference, summarizeRegret, type PickRow, type PositionStat } from '../src/lib/benchmarkStats';
-import { TIER_SPECS, type AgentSpec } from './agent-spec';
+import { mergeSpec, TIER_SPECS, type AgentSpec } from './agent-spec';
 import type { BenchBot, BenchJob, BenchResult } from './benchmark-worker';
 
 const { values: V, positionals } = cli(
@@ -39,7 +39,7 @@ function parseBot(s: string): BenchBot {
       const base = (TIER_SPECS as Record<string, AgentSpec | undefined>)[plus[1]!.toLowerCase()];
       if (!base) throw new ArgError(`"${plus[1]}+..." needs one of ${Object.keys(TIER_SPECS).join(', ')} before the +`);
       const extra = JSON.parse(plus[2]!) as AgentSpec;
-      return { ...base, ...extra };
+      return mergeSpec(base, extra);
     }
     if (t.startsWith('{')) {
       const v = JSON.parse(t);

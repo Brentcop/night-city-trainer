@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { BUILTIN, loadCustom, upsertCustom } from '../src/lib/browserLibrary';
 import type { DeckList } from '../src/engine/types';
-import { CURRENT_SIM_VERSION } from '../src/lib/playedRecord';
+import { CURRENT_SIM_VERSION, isHistorical } from '../src/lib/playedRecord';
 import { addRun, emptyLedger, LEDGER_KEY, saveLedger } from '../src/lib/runLedger';
 import { ledgerRunOf } from '../src/lib/runLedgerEntry';
 import { defaultSiteConfig, siteConfigText } from '../src/lib/siteConfig';
@@ -222,7 +222,9 @@ describe('a copy of a library list', () => {
     expect(page).toContain('Same list as <a href="#/deck?d=meta-rrg-dexter-midrange.txt">');
     expect(page).toContain(': these are its recorded results.');
     expect(page).toContain('>Recorded results</h2>');
-    expect(page).toContain('Games played');
+    // (the record's tiles only while the ratings are of the current simulator: after a bump, until the series re-rates,
+    // they are under History and the panel shows "Not rated yet")
+    expect(page).toContain(isHistorical(RATINGS.manifest?.simVersion) ? 'Not rated yet' : 'Games played');
     expect(page).toContain('<h3 class="rec-sub">Your tournaments</h3>');
     expect(page).not.toContain('Provisional rating');
     // the library deck shows the same record of yours (same list), and resolves its recorded results as before

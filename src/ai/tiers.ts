@@ -5,9 +5,12 @@
 //   Medium — the Lookahead bot: scores every action one step ahead (with the tuned matchup profiles until SIM_VERSION 12).
 //   Hard   — the Deep bot: rolls out the rest of its turn and the rival's whole reply for its best 3 options and plays
 //            out each block / reaction; the plain mulligan rule and no card impact since SIM_VERSION 6; picks the card
-//            to sell by rollout among its 3 most sellable (sellLookahead 3) since SIM_VERSION 7.
+//            to sell by rollout among its 3 most sellable (sellLookahead 3) since SIM_VERSION 7; since SIM_VERSION 14 the
+//            "CPF" settings (HARD_WEIGHT_CHANGES, payEngine, freeCallFirst): it keeps and plays the tricks and spend-trigger
+//            Gear it used to sell (the owner's decision of 2026-12-09, not a measured gain; docs/BOT_TOOLKIT.md §6).
 // Medium and Hard (and the coach) evaluate with DEFAULT_WEIGHTS, the fitted set since SIM_VERSION 6 (goSolo 0 since 8),
-// the same for every matchup since SIM_VERSION 12 (no matchup profiles; the legacy `deep` and `hard-v1` bots keep them).
+// the same for every matchup since SIM_VERSION 12 (no matchup profiles; the legacy `deep` and `hard-v1` bots keep them);
+// since SIM_VERSION 14 Hard (and hard-main) add HARD_WEIGHT_CHANGES to it (HARD_WEIGHTS); Medium and the coach do not.
 // Paired botcheck on SIM_VERSION 9 (2026-11-18, reports/remeasure-2026-11-18.md): on all 71 library decks Hard vs Medium
 // 61.8% [61.1, 62.5] and Medium vs Easy 72.2% [71.7, 72.8]; on the 7 meta decks (--per 10) 68.0% and 77.4%, so the
 // meta-deck figures overstate the gaps for the library (on SIM_VERSION 8, 2026-11-13, meta: 67.0% and 79.8%).
@@ -20,11 +23,24 @@
 // recorded before a fix replay identically only with the code they were recorded with. Same code + same seed = same game.
 import { HeuristicAgent, type HeuristicOptions } from './heuristic';
 import { BEST_PROFILES } from './archetype';
+import { DEFAULT_WEIGHTS, type EvalWeights } from './eval';
 
 export type Tier = 'easy' | 'medium' | 'hard';
 
 /** A tier's settings as plain data (the HeuristicOptions a tier sets; `profiles: 'best'` = BEST_PROFILES). */
-export type TierSettings = Pick<HeuristicOptions, 'lookahead' | 'noise' | 'deep' | 'deepAttacks' | 'deepReactions' | 'sellLookahead' | 'holdTrick' | 'holdEngine' | 'engineGear' | 'payEngine' | 'freeCallFirst' | 'comboTricks' | 'sellHorizon' | 'sellLeaf' | 'sellLeafSim' | 'sellIdle' | 'sellIdleMin' | 'engineFade' | 'engineLive' | 'sellLeafEngine' | 'sellHorizonGate' | 'mulligan' | 'easyGuard'> & { profiles?: 'best' };
+export type TierSettings = Pick<HeuristicOptions, 'lookahead' | 'noise' | 'deep' | 'deepAttacks' | 'deepReactions' | 'sellLookahead' | 'holdTrick' | 'holdEngine' | 'engineGear' | 'payEngine' | 'freeCallFirst' | 'comboTricks' | 'sellHorizon' | 'sellLeaf' | 'sellLeafSim' | 'sellIdle' | 'sellIdleMin' | 'engineFade' | 'engineLive' | 'sellLeafEngine' | 'sellHorizonGate' | 'mulligan' | 'easyGuard' | 'weights'> & { profiles?: 'best' };
+
+/**
+ * Hard's evaluation weights over DEFAULT_WEIGHTS since SIM_VERSION 14 (2026-12-09), with `payEngine` and
+ * `freeCallFirst`: the "CPF" arm of REVIEW_2026-12-09 round 2 (docs/BOT_TOOLKIT.md §6). The latent terms credit a
+ * spend-trigger Gear equipped (engineGear), a free-Call Gear that can still Call (engineCall) and a castable Quick Program
+ * kept in hand (heldTrick); valueFix and planFix read the corrected card values and Gig plan; sellState is the keep order's
+ * state credit. The owner adopted it to teach Hard to play the cards it used to sell, not on a measured gain: held out
+ * against Hard v13 it scored 50.5% [49.0, 52.0] (target set) and 52.3% [50.3, 54.3] (top set), about 13% slower.
+ */
+export const HARD_WEIGHT_CHANGES = { engineGear: 10, engineCall: 20, heldTrick: 10, valueFix: 1, planFix: 1, sellState: 3 } as const satisfies Partial<EvalWeights>;
+/** Hard's whole weight set: DEFAULT_WEIGHTS with HARD_WEIGHT_CHANGES (a spec gives only the changes: scripts/agent-spec.ts). */
+export const HARD_WEIGHTS: Readonly<EvalWeights> = { ...DEFAULT_WEIGHTS, ...HARD_WEIGHT_CHANGES };
 
 /**
  * Each tier's settings: the one source for makeTierBot and for the scripts' worker specs (TIER_SPECS and HARD_SPEC in
@@ -38,11 +54,13 @@ export type TierSettings = Pick<HeuristicOptions, 'lookahead' | 'noise' | 'deep'
  *    against on, all decks: Hard 50.4% [50.0, 50.8] (version 9) and 50.2% [49.8, 50.6] (version 11), Medium 50.2%
  *    [50.0, 50.4] (version 11); no more decks moved than chance in Hard's per-deck report. `profiles: 'best'` stays
  *    available to a setting.
+ *  - Hard: the CPF settings since SIM_VERSION 14 (HARD_WEIGHT_CHANGES above, payEngine, freeCallFirst), on the owner's
+ *    decision of 2026-12-09.
  */
 export const TIER_SETTINGS: Readonly<Record<Tier, Readonly<TierSettings>>> = {
   easy: { lookahead: false, noise: 0, easyGuard: true },
   medium: { noise: 0.15 },
-  hard: { noise: 0.15, deep: 3, deepAttacks: 0, deepReactions: 3, sellLookahead: 3, mulligan: 'plain' },
+  hard: { noise: 0.15, deep: 3, deepAttacks: 0, deepReactions: 3, sellLookahead: 3, mulligan: 'plain', weights: HARD_WEIGHTS, payEngine: true, freeCallFirst: true },
 };
 
 /**

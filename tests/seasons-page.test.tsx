@@ -252,7 +252,9 @@ describe('the page', () => {
     expect(count(html, `title="${'This season was not played on the current simulator, so its numbers are historical: new games may differ.'}"`)).toBe(1);
     // every row and season current: no mark, no sentence
     const current = { ...D, leaderboard: [D.leaderboard[0]!], seasons: [D.seasons[1]!], manifest: { simVersion: 9 } };
-    const h2 = renderToStaticMarkup(<SeasonsView data={current} ratings={RATINGS} lib={BUILTIN} current={9} />);
+    // (the deck tiles' leads read the bundled ratings, which say "(older simulator)" after a simulator bump until the
+    // series re-rates: left out here, as they are not the seasons' marks)
+    const h2 = renderToStaticMarkup(<SeasonsView data={current} ratings={RATINGS} lib={BUILTIN} current={9} />).replace(/<span class="deck-tile-lead"[^]*?<\/span>/g, '');
     expect(h2).not.toContain('older simulator');
     expect(h2).not.toContain('historical');
     // every season older: the sentence says so, with the current version
@@ -341,7 +343,7 @@ describe('the page', () => {
     const t = text(html);
     const s4 = SEASONS.seasons.find((s) => s.season === 4)!;
     expect(s4.manifest?.simVersion).toBe(13);
-    const now = CURRENT_SIM_VERSION === 13;
+    const now = Number(CURRENT_SIM_VERSION) === 13;
     expect(t).toContain(`Season 4 (2026-12-02 · 16 games per pairing · Hard bot · simulator v13${now ? ')' : ', historical )'}`);
     // its rows in the leaderboard are marked only once a later simulator makes them historical
     const own = SEASONS.leaderboard.filter((r) => Object.keys(r.seasons).every((k) => k === '4'));

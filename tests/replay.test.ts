@@ -70,9 +70,12 @@ const GOLDEN: Record<string, { seed: number; first: 0 | 1; winner: 0 | 1 | 'tie'
   // Re-pinned 2026-11-26 for SIM_VERSION 13 (the cards both players know are in the rival's hand kept in every
   // re-deal, C.7): Hard game 2's log moved, winner and length unchanged; the Easy and Medium games and Hard game 1 did
   // not move. Version 12: hard a60f7e15.
+  // Re-pinned 2026-12-09 for SIM_VERSION 14 (Hard plays the CPF settings, the owner's decision): both Hard games moved,
+  // winners unchanged; Hard game 2 ends on turn 13 (was 11); Easy and Medium do not move. Version 13: hard ffdc9b8a,
+  // 11/fddc2c4f.
   hard: [
-    { seed: 301, first: 0, winner: 0, turns: 13, log: 'ffdc9b8a' },
-    { seed: 302, first: 1, winner: 1, turns: 11, log: 'fddc2c4f' },
+    { seed: 301, first: 0, winner: 0, turns: 13, log: '916605cc' },
+    { seed: 302, first: 1, winner: 1, turns: 13, log: 'e4d579fc' },
   ],
 };
 

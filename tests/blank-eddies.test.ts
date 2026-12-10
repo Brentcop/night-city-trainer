@@ -143,7 +143,8 @@ describe('without the option', () => {
     expect(await final('firstTurn')).toEqual(want);
     expect(await final('beforeHands')).toEqual(want);
   });
-  it('constructed play is unchanged, so the simulator version is', () => expect(SIM_VERSION).toBe(13));
+  // 14 since 2026-12-09 for Hard's CPF settings (src/lib/tournament.ts), not for anything here
+  it('constructed play is unchanged, so the simulator version is', () => expect(SIM_VERSION).toBe(14));
 });
 
 describe('a blank Eddie is unknown to everyone', () => {
