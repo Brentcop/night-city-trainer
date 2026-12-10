@@ -283,8 +283,8 @@ export const GREEN: Record<string, CardScript> = {
         const cands = g.P(p).trash.filter((u) => g.def(u).type === 'Unit' && (g.def(u).cost ?? 0) <= 3 && g.canPlayCard(p, u, true));
         const u = await g.chooseCard(p, cands, `${g.name(self)}: play a Unit (cost ≤3) from your trash (${i + 1}/2)`, true, 'playFree', 'help');
         if (u === null) break;
+        // the Units' {Play} effects wait until this Program has finished resolving (10.2.3, 10.14)
         await g.playFree(p, u, 'trash');
-        await g.resolvePending();
       }
     },
   },
@@ -298,8 +298,8 @@ export const GREEN: Record<string, CardScript> = {
 
   don_t_fear_the_reaper: {
     play: async (g, self) => {
+      // "when spent" triggers wait until this Program has finished resolving (10.2.3, 10.14)
       for (const c of rivalUnits(g, self, (c) => !c.spent)) g.spend(c.uid, 'effect');
-      await g.resolvePending();
       const t = await pick(g, self, g.allUnits().filter((c) => c.spent), `${g.name(self)}: defeat a spent Unit`, 'harm', false, 'defeat');
       if (t) await g.defeat(t.uid, { by: self.uid });
     },
