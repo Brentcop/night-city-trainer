@@ -174,5 +174,7 @@ describe('kb:eval --by-type', () => {
     expect(typed.comparisons[0]!.type).toBeUndefined();
     expect(typed.comparisons.slice(1).map((c) => c.type)).toEqual(ANSWERABLE_TYPES.filter((t) => typed.comparisons.some((c) => c.type === t)));
     expect(typed.comparisons.length).toBeGreaterThan(2);
-  }, 120_000);
+    // two full kb:eval runs: since the SIM_VERSION 14 re-rate (246 rated lists, about 61k matchup findings in the public
+    // pack, 2026-12-10) each takes about a minute, so 120 s timed out on CI; the work is the same, only the pack grew
+  }, 360_000);
 });
