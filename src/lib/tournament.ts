@@ -144,7 +144,11 @@ export const gameDeck = (d: Pick<DeckList, 'name' | 'legends' | 'main'>): DeckLi
  *    plays the cards it used to sell (Arasaka Emergency Radioport, Synapse Burnout as a reaction, Take Control, Safety
  *    Override, Zetatech Faceplate). Adopted on the owner's decision of 2026-12-09, not on a measured gain: held out against
  *    Hard v13, 50.5% [49.0, 52.0] (target set) and 52.3% [50.3, 54.3] (top set); docs/BOT_TOOLKIT.md §6. Hard, hard-main,
- *    the mixed tier's Hard seats and the reviewer's Hard check play differently; Easy, Medium and the coach do not.
+ *    the mixed tier's Hard seats and the reviewer's Hard check play differently. With it, six card rulings of the card
+ *    audit of 2026-12-09 (tests/rules-audit-2026-12-09.test.ts): We Gotta Live Together, (Don't Fear) The Reaper and The
+ *    Relic let the triggers they cause wait until they finish (The Relic bottom-decks its host first), Alt Cunningham:
+ *    Mother of Daemons draws even after leaving play, Maman Brigitte offers her discard with no rival unequipped Unit,
+ *    and Towerfall bottom-decks its Units in a random order (g.bottomDeckAll); these move games of every tier.
  *    Recorded events, rating runs and ratings stay on version 13 until the rating series re-rates.
  * Events without `simVersion` predate all of these and no longer replay identically.
  */

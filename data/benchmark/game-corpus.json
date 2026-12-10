@@ -9113,7 +9113,7 @@
    ],
    "winner": 0,
    "turns": 15,
-   "hash": "89e59cd825255cdf21017a0642f55f5777ee7af58f94c0779aa82bfa6e431606"
+   "hash": "eff0364a2f14e49bb8b089bfddfc12ededbac5565aa457c08836d94ca4e0bd93"
   },
   {
    "id": "medium-14",
@@ -9313,7 +9313,7 @@
    ],
    "winner": 0,
    "turns": 13,
-   "hash": "2badd94cb160c25678fcbdfd6765899dec18fbf2ccdc6449aa4011e6c28c5933"
+   "hash": "0fc23f80f6e3c3eb2e5709896d2a6318a323788377a228d33ab376271772b47d"
   },
   {
    "id": "medium-24",
@@ -9473,7 +9473,7 @@
    ],
    "winner": 1,
    "turns": 14,
-   "hash": "20f6069f241861a1ee82efd21ebff1a92990944b1a0213e09f26dcf6a36042d7"
+   "hash": "e5d1b72da30312cb483e0ad412cba5fbe7be85f78f3ecafa226e03988f7a8977"
   },
   {
    "id": "medium-32",
@@ -9513,7 +9513,7 @@
    ],
    "winner": 0,
    "turns": 15,
-   "hash": "a6d128b083545dbbfbf3ec767303dac01371c53ae773d5503e1169d5700f9f27"
+   "hash": "e2e7fa5e0abdd6edf78a88724f2d7cf768bb46cedc2af60ed94f809d159e8b72"
   },
   {
    "id": "medium-34",
@@ -9733,7 +9733,7 @@
    ],
    "winner": 1,
    "turns": 15,
-   "hash": "a9239c9a9aaae89bf3f3f946b09a3c5f5803540de5903b9fd3ee962f4621b7ee"
+   "hash": "47681116bb21d2abe624e763027470869a5b59d26536fc06dcdc23057a218b7a"
   },
   {
    "id": "medium-45",
@@ -10793,7 +10793,7 @@
    ],
    "winner": 1,
    "turns": 14,
-   "hash": "51cbccdbb38eb518e49816a3259e4ad7f45c5653434bf514c96d781fc318921d"
+   "hash": "d9a9a614f6fb857c19528763a6c5f23778e23b6c1367f82b06770e25c1d13b53"
   },
   {
    "id": "easy-21",
@@ -10813,7 +10813,7 @@
    ],
    "winner": 0,
    "turns": 12,
-   "hash": "513849c106fa8967694d0ccef8222b9a1841cf8b38c766c15e0da4388ae7cf34"
+   "hash": "a0ddc2998bbb7e068a303b7861eeeec8de507c087b6af3aef109f6ef3f498906"
   },
   {
    "id": "easy-22",
@@ -10973,7 +10973,7 @@
    ],
    "winner": 1,
    "turns": 13,
-   "hash": "ca9a5ca530ea7ac51240da4a231f8094350b0b718afaf807f07cb12667c51e6e"
+   "hash": "949b9f7ee81367835af70265d9d95321316a48cc8052daba71cd0f64c63048d1"
   },
   {
    "id": "easy-30",
@@ -11113,7 +11113,7 @@
    ],
    "winner": 0,
    "turns": 15,
-   "hash": "ff3532000744e1dfb0d59aa4baa9c87073be8ee0cd6ee7788ea85b2427a3d008"
+   "hash": "4f90cab8060befda60eefc0f5f4e8cf4341e4fb17220e8ae17d17f7ec9ce25c7"
   },
   {
    "id": "easy-37",
@@ -11893,7 +11893,7 @@
    ],
    "winner": 0,
    "turns": 14,
-   "hash": "3f92b903ad956d4df52cbca1fd741f5d5ef65e737fde0280f2d5c01db7e1c604"
+   "hash": "e6e27d94f3d758fa2e87f27e940015fb78f968a9e5a4923860978641793436b8"
   },
   {
    "id": "easy-76",

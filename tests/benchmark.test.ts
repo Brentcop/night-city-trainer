@@ -68,6 +68,18 @@ describe('rebuilding positions', () => {
     const at = await pauseAt({ decks, seed: 11, first: 1, answers: rec.answers }, k);
     expect(at.d.options.map((o) => o.label)).toEqual(rec.metas[k]!.labels);
   }, 60_000);
+
+  it('a Hard game, whose bots choose their payment sources (payEngine, SIM_VERSION 14), replays with its pay seats', async () => {
+    const meta = loadLibrary().filter((d) => d.kind === 'meta');
+    const decks = [meta[2]!.deck, meta[3]!.deck] as [typeof meta[0]['deck'], typeof meta[0]['deck']];
+    const rec = new GameRecorder([makeTierBot('hard', 12), makeTierBot('hard', 12 + 7777)]);
+    await Game.create(decks, rec.agents, { seed: 12, first: 0, log: false }).run();
+    expect(rec.pay).toEqual([true, true]);
+    const k = rec.answers.length - 1;
+    const at = await pauseAt({ decks, seed: 12, first: 0, answers: rec.answers, pay: rec.pay }, k);
+    expect(at.d.options.map((o) => o.label)).toEqual(rec.metas[k]!.labels);
+    expect(new GameRecorder([makeTierBot('medium', 1), makeTierBot('medium', 2)]).pay).toBeUndefined();
+  }, 60_000);
 });
 
 describe('report maths', () => {
