@@ -72,6 +72,23 @@ export async function playOut(cg: Game, p: PlayerId, move: PlayOutMove, onStep?:
 }
 
 /**
+ * Play n more whole turns in the clone `cg` after a play-out (start, main and end phase of the seat whose turn is next),
+ * with the clone's own bots. A game that ends on the way stops; any other error is thrown. The sell comparison's longer
+ * horizon (HeuristicOptions.sellHorizon).
+ */
+export async function playTurns(cg: Game, n: number): Promise<void> {
+  try {
+    for (let k = 0; k < n && cg.s.winner === null; k++) {
+      await cg.startPhase();
+      await cg.mainLoop();
+      await cg.endPhase();
+    }
+  } catch (e) {
+    if (!(e instanceof GameOverSignal)) throw e;
+  }
+}
+
+/**
  * The result of the start-of-turn check the play-out stops just before (engine.ts `startPhase`): a play-out ends after
  * an end phase, so the seat now active begins its turn next. In the engine's order: past the turn limit the game is a
  * tie; else that seat wins with 7+ Gigs. null when the game goes on (or already ended in the play-out). Overtime needs

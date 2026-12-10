@@ -2,7 +2,8 @@
 import { other, type Game } from '../engine/engine';
 import { attackBanned } from '../engine/game/combat';
 import type { CardInst, Gig, Mod, PlayerId } from '../engine/types';
-import { gigPlanOf, type GigPlan } from './knowledge';
+import { gigPlanOf, gigPlanOfFixed, isFreeCallGear, isSpendTriggerGear, type FixedGigPlan, type GigPlan } from './knowledge';
+import { CARDS } from '../engine/cards';
 import { classify, type Archetype } from './archetype';
 import { activeSteer, assemblyCredit, packageFacts, protectCredit, seatPackages, steerCredit } from './packages';
 
@@ -50,6 +51,37 @@ export interface EvalWeights {
   spentRiskMainOnly: number;
   /** 1: Unit sub-choices (targets to harm, a Unit to give up) ranked by unitValue with these weights, not the hand weights */
   subChoiceEval: number;
+  /**
+   * REVIEW_2026-12-09 round 2 (HeuristicOptions.engineGear): per Gear equipped on the field or a face-up Legend that pays
+   * off each time its host is spent (`isSpendTriggerGear`: draw, Gig adjust, a free Call; engineGearTerm below), for both
+   * seats; a free-Call Gear counts only while its seat has a face-down Legend it could Call. The evaluation counts a Gear
+   * only by `unitGear` / `legendGear`, so the bots almost never equip one. 0 (every built-in set) = the term is skipped.
+   */
+  engineGear: number;
+  /**
+   * Round 2 integration (HeuristicOptions.engineFade): 1 = engineGear scaled by the turns left, read off the leading
+   * seat's Gigs (full credit through 3 Gigs, a quarter less for each Gig after: 0 at 7). 0 (every built-in set) = flat.
+   */
+  engineGearFade: number;
+  /**
+   * Round 2 integration (HeuristicOptions.engineLive): 1 = engineGear counts a Gear on a Unit only while that Unit could
+   * attack next turn (power above 0, no attack ban), the host spent every turn; a face-up Legend (spent to pay) always
+   * counts. 0 (every built-in set) = every host counts.
+   */
+  engineGearLive: number;
+  // Latent value on the board and in hand (REVIEW_2026-12-09, attempt C; latentTerm below). 0 = the term is skipped, so
+  // every game is as before. Opt-in: no tier sets them. Carried with the weights, so a lookahead agent's rollout agents
+  // read them too.
+  heldTrick: number; // per Quick Program in the scoring seat's own hand it could cast on the rival's coming attacks
+  heldTrickCap: number; // at most this many held tricks credited (0 = every one)
+  // engineGear (attempt C's per equipped spend-trigger Gear) is the one field above, read by engineGearTerm only
+  engineCall: number; // per free-Call Gear (Arasaka Emergency Radioport) whose trigger can still Call a Legend this turn or next
+  /** 1: Hard's corrected card values and roles (src/ai/knowledge.ts fixedCardValue) in its sells and card choices */
+  valueFix: number;
+  /** the sell keep order's state credit (HeuristicAgent.stateKeep), in its units: 0 = off */
+  sellState: number;
+  /** 1: the Gig plan with Gorilla Arms and the less-Street-Cred cards read right (gigPlanOfFixed) */
+  planFix: number;
 }
 
 // Since SIM_VERSION 6 (2026-11-12): the fitted set `calibrated-2026-11` (src/ai/weightSets.ts, INFO-4: a logistic fit of
@@ -95,7 +127,19 @@ export const DEFAULT_WEIGHTS: EvalWeights = {
   readyCall: 0,
   spentRiskMainOnly: 0,
   subChoiceEval: 0,
+  engineGear: 0,
+  engineGearFade: 0,
+  engineGearLive: 0,
+  heldTrick: 0,
+  heldTrickCap: 0,
+  engineCall: 0,
+  valueFix: 0,
+  sellState: 0,
+  planFix: 0,
 };
+
+/** The latent-value weights (REVIEW_2026-12-09 attempt C; latentTerm): opt-in, 0 by default. */
+export const LATENT_WEIGHTS = ['heldTrick', 'engineGear', 'engineCall'] as const satisfies readonly (keyof EvalWeights)[];
 
 /** The next-turn weights of BOT-3 (not in TUNED_WEIGHTS: measured by paired botcheck, docs/BOT_TOOLKIT.md §3). */
 export const NEXT_TURN_WEIGHTS = ['exposed', 'threat', 'rivalLethal'] as const satisfies readonly (keyof EvalWeights)[];
@@ -158,12 +202,12 @@ export function ownedCards(g: Game, p: PlayerId): string[] {
  * copy, permute identities among one seat's own cards. tests/gig-plan-consistency.test.ts checks the cached values against a fresh
  * computation on live games and on copies, before and after hideInfo.
  */
-const listFacts = new WeakMap<object, { plans: (GigPlan | undefined)[]; archetypes: (Archetype | undefined)[] }>();
+const listFacts = new WeakMap<object, { plans: (GigPlan | undefined)[]; plansFix: (GigPlan | undefined)[]; archetypes: (Archetype | undefined)[] }>();
 
 function listFactsOf(g: Game) {
   const k = g.lineage();
   let f = listFacts.get(k);
-  if (!f) listFacts.set(k, (f = { plans: [], archetypes: [] }));
+  if (!f) listFacts.set(k, (f = { plans: [], plansFix: [], archetypes: [] }));
   return f;
 }
 
@@ -176,7 +220,13 @@ function listFactsOf(g: Game) {
  *    has the same value.
  *  - The rival's: the cards the viewer can see (field, trash, face-up Legends), recomputed on every call.
  */
-export function planFor(g: Game, p: PlayerId, viewer: PlayerId): GigPlan {
+export function planFor(g: Game, p: PlayerId, viewer: PlayerId, fix = 0): GigPlan {
+  // planFix (REVIEW_2026-12-09 attempt C): the corrected plan (gigPlanOfFixed), cached apart
+  if (fix) {
+    if (viewer !== p) return gigPlanOfFixed(knownCards(g, p, viewer));
+    const m = listFactsOf(g).plansFix;
+    return (m[p] ??= gigPlanOfFixed(ownedCards(g, p)));
+  }
   if (viewer !== p) return gigPlanOf(knownCards(g, p, viewer));
   const m = listFactsOf(g).plans;
   return (m[p] ??= gigPlanOf(ownedCards(g, p)));
@@ -255,8 +305,11 @@ export function planScore(gigs: Gig[], plan: GigPlan): number {
     if (cred % 2 === 0) s += 2 * plan.credEven;
     else if (cred % 2 === 1) s += 2 * plan.credOdd;
   }
-  // small generic preference for street cred
-  s += gigs.reduce((a, x) => a + x.value, 0) * 0.05;
+  // small generic preference for street cred (planFix: taken back, and turned, for a list that wants less of it)
+  const credSum = gigs.reduce((a, x) => a + x.value, 0);
+  s += credSum * 0.05;
+  const credLow = (plan as Partial<FixedGigPlan>).credLow;
+  if (credLow) s -= credSum * 0.1 * credLow;
   return s;
 }
 
@@ -357,19 +410,22 @@ export interface EvalBreakdown {
    * it there. With it, total = Σ w × feature + packages + tricks.
    */
   tricks: number;
+  /** latentTerm's contribution (0 unless heldTrick, engineGear or engineCall is set); total includes it */
+  latent: number;
 }
 
 /** evaluate() with its per-term features (INFO-4): total is evaluate()'s result exactly, and Σ w × feature + packages equals it up to rounding. */
 export function evaluateTerms(g: Game, p: PlayerId, w: EvalWeights = DEFAULT_WEIGHTS): EvalBreakdown {
-  const acc: TermAcc = { f: Object.fromEntries(EVAL_TERMS.map((k) => [k, 0])) as Record<EvalTerm, number>, packages: 0, tricks: 0 };
+  const acc: TermAcc = { f: Object.fromEntries(EVAL_TERMS.map((k) => [k, 0])) as Record<EvalTerm, number>, packages: 0, tricks: 0, latent: 0 };
   const total = evalCore(g, p, w, acc);
-  return { total, terminal: g.s.winner !== null, features: acc.f, packages: acc.packages, tricks: acc.tricks };
+  return { total, terminal: g.s.winner !== null, features: acc.f, packages: acc.packages, tricks: acc.tricks, latent: acc.latent };
 }
 
 interface TermAcc {
   f: Record<EvalTerm, number>;
   packages: number;
   tricks: number;
+  latent: number;
 }
 
 /** evaluate()'s arithmetic, unchanged; with `acc` it also records the features (never changing the value). */
@@ -408,7 +464,7 @@ function evalCore(g: Game, p: PlayerId, w: EvalWeights, acc: TermAcc | null): nu
     // legends also gear hosts
     for (const u of P.legends) side += g.c(u).gear.length * w.legendGear;
     if (P.deck.length < w.lowDeckAt) side -= (w.lowDeckAt - P.deck.length) * w.lowDeck;
-    const plan = planScore(g.gigsOf(pl), planFor(g, pl, p));
+    const plan = planScore(g.gigsOf(pl), planFor(g, pl, p, w.planFix));
     side += plan * w.plan;
     v += sign * side;
     if (f) {
@@ -433,6 +489,61 @@ function evalCore(g: Game, p: PlayerId, w: EvalWeights, acc: TermAcc | null): nu
     v += t;
     if (acc) acc.tricks = t;
   }
+  if (w.engineGear !== 0) {
+    const t = engineGearTerm(g, p, w);
+    v += t;
+    if (acc) acc.tricks += t;
+  }
+  // attempt C's latent terms (engineGear is counted once, by engineGearTerm above)
+  if (w.heldTrick !== 0 || w.engineCall !== 0) {
+    const t = latentTerm(g, p, w);
+    v += t;
+    if (acc) acc.latent = t;
+  }
+  return v;
+}
+
+/** Spend-trigger Gear (knowledge.ts isSpendTriggerGear, read here from the card text to keep eval.ts free of knowledge's tables). */
+const SPEND_TRIGGER_GEAR: ReadonlySet<string> = new Set(CARDS.filter((c) => c.type === 'Gear' && /When this Unit or Legend is spent/i.test(c.text)).map((c) => c.id));
+/** Of those, the ones whose payoff is a free Call (Arasaka Emergency Radioport). */
+const FREE_CALL_ENGINE: ReadonlySet<string> = new Set(CARDS.filter((c) => SPEND_TRIGGER_GEAR.has(c.id) && /Call it for free/i.test(c.text)).map((c) => c.id));
+/** Of those, the ones with a small payoff (look at the top card): half credit. */
+const SMALL_ENGINE: ReadonlySet<string> = new Set(CARDS.filter((c) => SPEND_TRIGGER_GEAR.has(c.id) && !/draw|Call|adjust/i.test(c.text)).map((c) => c.id));
+
+/**
+ * engineGear (REVIEW_2026-12-09 round 2): w.engineGear per spend-trigger Gear equipped on a Unit on the field or a
+ * face-up Legend, for each seat (p's own counted +, the rival's −). A free-Call Gear counts only while its seat has a
+ * face-down Legend it could Call: for p, one that is Arasaka or has Go Solo (p knows its own three Legends, not which slot
+ * is which); for the rival, any face-down Legend (p doesn't read the rival's identities). Gear with a small payoff counts half.
+ */
+function engineGearTerm(g: Game, p: PlayerId, w: EvalWeights): number {
+  let v = 0;
+  for (const pl of [p, other(p)] as PlayerId[]) {
+    const P = g.P(pl);
+    let n = 0;
+    let freeCallLive: boolean | null = null;
+    for (const u of [...P.field, ...P.legends]) {
+      const c = g.c(u);
+      if (c.zone === 'legends' && !c.faceUp) continue;
+      // engineGearLive: a Unit host that could not attack next turn is not spent each turn
+      if (w.engineGearLive && c.zone === 'field' && c.gear.length && (nextTurnPower(g, c, pl) <= 0 || attackBanned(g, c, null))) continue;
+      for (const x of c.gear) {
+        const id = g.c(x).defId;
+        if (!SPEND_TRIGGER_GEAR.has(id)) continue;
+        if (FREE_CALL_ENGINE.has(id)) {
+          if (freeCallLive === null) {
+            const fd = g.faceDownLegends(pl);
+            freeCallLive = pl === p ? fd.some((l) => g.isTag(l, 'Arasaka') || g.def(l).keywords.includes('goSolo')) : fd.length > 0;
+          }
+          if (!freeCallLive) continue;
+        }
+        n += SMALL_ENGINE.has(id) ? 0.5 : 1;
+      }
+    }
+    v += (pl === p ? 1 : -1) * n * w.engineGear;
+  }
+  // engineGearFade: the payoffs still to come, by the leading seat's Gigs (1 through 3 Gigs, 0 at 7)
+  if (w.engineGearFade) v *= Math.min(1, Math.max(0, (7 - Math.max(g.P(p).gigs.length, g.P(other(p)).gigs.length)) / 4));
   return v;
 }
 
@@ -626,6 +737,78 @@ export function readyTrickFeature(g: Game, p: PlayerId): number {
   if (!g.units(att).length) return 0;
   const t = readyTrickCover(g, d, false).trick;
   return d === p ? t : -t;
+}
+
+/** Can a free-Call Gear's trigger Call one of pl's face-down Legends (ARASAKA or {Go Solo})? The owner knows its own list. */
+function freeCallLeft(g: Game, pl: PlayerId, viewer: PlayerId): boolean {
+  const fd = g.faceDownLegends(pl);
+  if (!fd.length) return false;
+  // the rival's face-down Legends are hidden from the viewer: any one counts
+  if (pl !== viewer) return true;
+  return fd.some((c) => g.isTag(c, 'Arasaka') || g.def(c).keywords.includes('goSolo'));
+}
+
+/**
+ * REVIEW_2026-12-09 (attempt C): value the board and the hand hold past the evaluation's horizon, which the hand term
+ * (a card counts by number) and the Gear terms (unitGear, legendGear: a Gear counts by number) cannot see.
+ *  - engineGear (since the round-2 merge counted by engineGearTerm, not here): each spend-trigger Gear (`isSpendTriggerGear`) equipped on a seat's Unit or face-up Legend pays off every
+ *    time its host is spent (a Legend paying, a Unit attacking); a free-Call Gear counts only while its seat has a
+ *    face-down Legend it could Call. Both seats (the board is public).
+ *  - engineCall: on top, a free-Call Gear whose trigger can still Call this turn or next: on its seat's own main phase
+ *    the host is ready and no Legend has been Called this turn (a paid Call or a spent host wastes it); otherwise when its
+ *    seat's turn comes next (every host readies).
+ *  - heldTrick: each Quick Program in the scoring seat's own hand whose play condition holds and whose cost it can pay,
+ *    while the rival has a Unit that can attack it (a reaction window is likely). Only p's own hand: the rival's is hidden.
+ * Signed from p's view.
+ */
+export function latentTerm(g: Game, p: PlayerId, w: EvalWeights): number {
+  let v = 0;
+  if (w.engineCall !== 0) {
+    const s = g.s;
+    const next = nextTurnSeat(g);
+    for (const pl of [p, other(p)] as PlayerId[]) {
+      const P = g.P(pl);
+      let side = 0;
+      let callLeft: boolean | null = null;
+      const host = (u: number) => {
+        const c = g.c(u);
+        if (!c.gear.length) return;
+        for (const gu of c.gear) {
+          const id = g.c(gu).defId;
+          if (!isSpendTriggerGear(id)) continue;
+          if (isFreeCallGear(id)) {
+            if (callLeft === null) callLeft = freeCallLeft(g, pl, p);
+            if (!callLeft) continue;
+            const live = s.active === pl && s.phase === 'main' ? !c.spent && g.canCall(pl) : next === pl;
+            if (live) side += w.engineCall;
+          }
+        }
+      };
+      for (const u of P.field) host(u);
+      for (const u of P.legends) if (g.c(u).faceUp) host(u);
+      v += pl === p ? side : -side;
+    }
+  }
+  if (w.heldTrick !== 0) {
+    const r = other(p);
+    if (g.units(r).length) {
+      const P = g.P(p);
+      const pay = P.eddies.length + P.legends.length;
+      // heldTrickCap: at most this many tricks credited (0 = no cap), so a list of many tricks does not hoard them
+      let n = 0;
+      for (const u of P.hand) {
+        if (w.heldTrickCap > 0 && n >= w.heldTrickCap) break;
+        if (!isQuickProgram(g, u)) continue;
+        const c = g.c(u);
+        const sc = g.script(c);
+        if (sc.canPlay && !sc.canPlay(g, c, p)) continue;
+        if (g.playCost(u, p) > pay) continue;
+        v += w.heldTrick;
+        n++;
+      }
+    }
+  }
+  return v;
 }
 
 /** The package terms of evaluate() for p's own side (src/ai/packages.ts); 0 for a list built around no package. */

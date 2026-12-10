@@ -90,6 +90,8 @@ function computeCardValue(id: string): number {
  * `credOdd`: an even / odd Street Cred (the sum of the Gig values, CR 11.2).
  */
 export type GigPlan = { high: number; low: number; pairs: number; diverse: number; parity: number; credEven: number; credOdd: number; d20: number };
+/** A Gig plan with planFix's extra pattern (gigPlanOfFixed). */
+export type FixedGigPlan = GigPlan & { credLow: number };
 
 /**
  * Gig and Street Cred parity are read apart since SIM_VERSION 10 (C.1, REVIEW_2026-11-24 B4). Until then one pattern,
@@ -128,8 +130,87 @@ export function gigPlanOf(ids: string[]): GigPlan {
   return plan;
 }
 
+/**
+ * REVIEW_2026-12-09 attempt C (EvalWeights.planFix, opt-in): the Gig plan with two misreads corrected.
+ *  - Gorilla Arms steals a rival Gig "with a value not shared by a friendly Gig": it wants few own values, not diverse
+ *    ones, so it no longer counts for `diverse`.
+ *  - `credLow` (REVIEW_2026-11-26 K5): cards that pay off while their seat has less Street Cred than a rival (Towerfall,
+ *    MT0D12 Flathead, Modded Muramasa) count here; planScore then takes back the generic preference for more Street Cred.
+ */
+const PLAN_DROP: Record<string, (keyof GigPlan)[]> = { gorilla_arms: ['diverse'] };
+const CRED_LOW_PATTERN = /if you have less (?:☆|Street Cred)[^.]*than a Rival[^.]*(?:choose both|can't be blocked|ready this Unit)/i;
+const CRED_LOW: ReadonlySet<string> = new Set(CARDS.filter((c) => CRED_LOW_PATTERN.test(c.text)).map((c) => c.id));
+
+/** gigPlanOf with the corrections above (planFix). */
+export function gigPlanOfFixed(ids: string[]): FixedGigPlan {
+  const plan: FixedGigPlan = { high: 0, low: 0, pairs: 0, diverse: 0, parity: 0, credEven: 0, credOdd: 0, d20: 0, credLow: 0 };
+  for (const id of ids) {
+    const drop = PLAN_DROP[id];
+    for (const k of PLAN_VEC[id] ?? []) if (!drop?.includes(k)) plan[k] += 1;
+    if (CRED_LOW.has(id)) plan.credLow += 1;
+  }
+  const n = Math.max(1, ids.length) / 10;
+  for (const k of [...PLAN_KEYS, 'credLow' as const]) plan[k] = Math.min(1.5, plan[k] / n);
+  return plan;
+}
+
 /** Gear whose bottom text triggers "when this Unit or Legend is spent" — best on a face-up Legend (spent to pay every turn). */
 export function isSpendTriggerGear(id: string): boolean {
   return SPEND_TRIGGER.has(id);
 }
 const SPEND_TRIGGER = new Set(CARDS.filter((c) => /When this Unit or Legend is spent/i.test(c.text)).map((c) => c.id));
+
+/** Gear whose spend trigger Calls a Legend for free (Arasaka Emergency Radioport): worth something only with a face-down Legend left. */
+export function isFreeCallGear(id: string): boolean {
+  return FREE_CALL.has(id);
+}
+const FREE_CALL = new Set(CARDS.filter((c) => c.type === 'Gear' && /Call it for free/i.test(c.text)).map((c) => c.id));
+
+/**
+ * REVIEW_2026-12-09 attempt C (EvalWeights.valueFix, opt-in): the role tags the patterns above misread (REVIEW_2026-11-26
+ * K7 and the 2026-12-09 card audit), read against each card's text. Only fixedCardValue reads them; ROLES, cardValue and
+ * every other reader (Medium, the coach, the tools) are unchanged.
+ */
+const ROLE_FIX: Record<string, { drop?: Role[]; add?: Role[] }> = {
+  valentino_guerrera: { drop: ['blocker'] }, // may attack Units with {Blocker}; is not one
+  bonnie_and_clyde: { drop: ['protection'] }, // "defeat 2 instead" is more removal, not protection
+  royce_don_t_call_me_simon: { drop: ['protection'] }, // the same: a bigger target "instead"
+  live_with_the_aftermath: { drop: ['sweeper'] }, // each player defeats one of their own Units
+  don_t_fear_the_reaper: { drop: ['sweeper'] }, // spends every rival Unit, then defeats one
+  carnage_at_the_colosseum: { drop: ['ramp'] }, // the cost reduction is its own, not ramp
+};
+
+/** Roles with ROLE_FIX applied. */
+export function fixedRoles(id: string): Role[] {
+  const fix = ROLE_FIX[id];
+  const r = ROLES[id] ?? [];
+  if (!fix) return r;
+  return [...r.filter((x) => !fix.drop?.includes(x)), ...(fix.add ?? [])];
+}
+
+const FIXED_CACHE = new Map<string, number>();
+/**
+ * cardValue with the corrected roles and what the role table cannot see (valueFix):
+ *  - a {Quick} Program is worth +2 over a sorcery-speed one of the same cost: it is cast on the rival's turn, where the
+ *    rollouts that weigh a sell rarely reach (the audit's tricks: Detonate, Synapse Burnout, Safety Override, Reboot
+ *    Optics, Take Control);
+ *  - a spend-trigger Gear (isSpendTriggerGear) +3: it pays again every time its host is spent (Zetatech Faceplate,
+ *    NetWatch Netdriver, Tetratronic Rippler, Arasaka Emergency Radioport).
+ * Memoized: it depends on the card only.
+ */
+export function fixedCardValue(id: string): number {
+  let v = FIXED_CACHE.get(id);
+  if (v !== undefined) return v;
+  v = cardValue(id);
+  const c = CARD_BY_ID[id];
+  if (c) {
+    const was = ROLES[id] ?? [];
+    const now = fixedRoles(id);
+    const delta = (r: Role, n: number) => (now.includes(r) ? n : 0) - (was.includes(r) ? n : 0);
+    v += delta('removal', 4) + delta('sweeper', 5) + delta('draw', 2) + delta('finisher', 3) + delta('blocker', 1);
+    if (c.type === 'Program' && c.keywords.includes('quick')) v += 2;
+    if (isSpendTriggerGear(id)) v += 3;
+  }
+  FIXED_CACHE.set(id, v);
+  return v;
+}
