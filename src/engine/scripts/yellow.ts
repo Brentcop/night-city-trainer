@@ -231,10 +231,8 @@ export const YELLOW: Record<string, CardScript> = {
         .P(p)
         .trash.filter((u) => u !== info.uid && g.def(u).type === 'Unit' && (g.def(u).cost ?? 0) <= 9 && g.canPlayCard(p, u, true));
       const u = await g.chooseCard(p, cands, 'The Relic: play a Unit (cost ≤9) from your trash for free', false, 'playFree', 'help');
-      if (u !== null) {
-        await g.playFree(p, u, 'trash');
-        await g.resolvePending();
-      }
+      // the played Unit's {Play} waits until this effect has finished, bottom-deck included (10.2.3, 10.14)
+      if (u !== null) await g.playFree(p, u, 'trash');
       // "Then, bottom-deck this Unit". The Relic itself is no longer equipped in the trash, so it stays there (CR 11.23.3 example).
       if (g.c(info.uid).zone === 'trash') g.bottomDeck(info.uid);
     },
@@ -494,7 +492,7 @@ export const YELLOW: Record<string, CardScript> = {
   alt_cunningham_mother_of_daemons: {
     on: {
       spent: async (g, self, _h, ev) => {
-        if (self.zone !== 'field') return;
+        // once pending it resolves even if Alt has left the field meanwhile (10.15): the text has no condition on her
         const c = g.c(ev.uid);
         if (c.controller !== self.controller || c.gear.length === 0) return;
         if (c.zone !== 'field' && c.zone !== 'legends') return;

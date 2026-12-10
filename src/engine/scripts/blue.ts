@@ -336,8 +336,8 @@ export const BLUE: Record<string, CardScript> = {
       if (!both) mode = await g.chooseMode(p, 'Towerfall: choose one', ['Give all rival Units -5 power this turn', 'Bottom-deck all rival Units with power 0'], self.uid, 'mode');
       if (both || mode === 0) for (const u of rivalUnits(g, self)) g.givePower(u.uid, -5, 'endOfTurn', undefined, self.uid);
       if (both || mode === 1) {
-        const zeros = rivalUnits(g, self, (c) => g.power(c) === 0);
-        for (const u of zeros) g.bottomDeck(u.uid);
+        // bottom-decked at the same time, so randomized together (11.15.1.3)
+        g.bottomDeckAll(rivalUnits(g, self, (c) => g.power(c) === 0).map((u) => u.uid));
       }
     },
   },
@@ -494,8 +494,9 @@ export const BLUE: Record<string, CardScript> = {
     play: async (g, self) => {
       const p = self.controller;
       const progs = g.P(p).hand.filter((u) => g.def(u).type === 'Program');
-      const targets = rivalUnits(g, self, (c) => c.gear.length === 0);
-      if (progs.length < 2 || !targets.length) return;
+      // the discard may be chosen with no rival unequipped Unit to bottom-deck (10.6.2; FAQ ae31fcd3 rules the same
+      // "you may discard ... If you do, bottom-deck a rival Unit" shape on Placide)
+      if (progs.length < 2) return;
       if (!(await g.yesNo(p, 'Maman Brigitte: discard 2 Programs to bottom-deck a rival unequipped Unit?', 'discardFor', self.uid))) return;
       const d = await g.discard(p, 2, isProgram(g), false, 'Maman Brigitte: discard a Program');
       if (d.length < 2) return;
