@@ -73,9 +73,12 @@ const GOLDEN: Record<string, { seed: number; first: 0 | 1; winner: 0 | 1 | 'tie'
   // Re-pinned 2026-12-09 for SIM_VERSION 14 (Hard plays the CPF settings, the owner's decision): both Hard games moved,
   // winners unchanged; Hard game 2 ends on turn 13 (was 11); Easy and Medium do not move. Version 13: hard ffdc9b8a,
   // 11/fddc2c4f.
+  // Re-pinned 2026-12-10, still SIM_VERSION 14 (unreleased), for Hard's drawAhead 2 (adopted on the owner's "test it
+  // first" of 2026-12-09): both Hard games moved; game 1's winner and length unchanged, game 2 now won by seat 0 on turn
+  // 14 (was seat 1 on turn 13); Easy and Medium do not move. CPF alone: hard 916605cc, 13/1/e4d579fc.
   hard: [
-    { seed: 301, first: 0, winner: 0, turns: 13, log: '916605cc' },
-    { seed: 302, first: 1, winner: 1, turns: 13, log: 'e4d579fc' },
+    { seed: 301, first: 0, winner: 0, turns: 13, log: '9c55e05f' },
+    { seed: 302, first: 1, winner: 0, turns: 14, log: '7b2911fb' },
   ],
 };
 

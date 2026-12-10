@@ -149,6 +149,9 @@ export const gameDeck = (d: Pick<DeckList, 'name' | 'legends' | 'main'>): DeckLi
  *    Relic let the triggers they cause wait until they finish (The Relic bottom-decks its host first), Alt Cunningham:
  *    Mother of Daemons draws even after leaving play, Maman Brigitte offers her discard with no rival unequipped Unit,
  *    and Towerfall bottom-decks its Units in a random order (g.bottomDeckAll); these move games of every tier.
+ *    Hard also plays drawAhead 2 (src/ai/heuristic.ts: its two best main-phase rollouts re-checked in 2 worlds through
+ *    its own next turn), added 2026-12-10 before the version was released, after the calibration against human results
+ *    the owner asked for (docs/BOT_TOOLKIT.md §6 "SIM_VERSION 14, continued"); about twice CPF's time a game.
  *    Recorded events, rating runs and ratings stay on version 13 until the rating series re-rates.
  * Events without `simVersion` predate all of these and no longer replay identically.
  */

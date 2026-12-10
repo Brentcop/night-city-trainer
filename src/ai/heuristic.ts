@@ -2231,7 +2231,11 @@ export function compactScores(s: DecisionScores | null, d: Decision): ScoreRecor
   if (s.screen && s.screen.length > 1) {
     const screen = [...s.screen].sort((a, b) => b.v - a.v);
     rec.r1 = screen.findIndex((x) => x.i === s.chosen);
-    rec.rd = sorted.findIndex((x) => x.i === screen[0].i);
+    // the screen's top in the bot's final order: the chosen first, then the rest by value. Without drawAhead the chosen
+    // is the rollouts' top (sorted[0]), so this is its rank in `sorted`; drawAhead can choose the rollouts' second
+    // (m < 0), and the chosen still ranks 0 here
+    const rest = sorted.filter((x) => x !== mine).findIndex((x) => x.i === screen[0].i);
+    rec.rd = screen[0].i === s.chosen ? 0 : rest < 0 ? -1 : 1 + rest;
   }
   if (s.worlds && s.worlds.length > 1) rec.nw = s.worlds.length;
   return rec;
