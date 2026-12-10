@@ -80,7 +80,7 @@ describe('the words and defaults', () => {
   });
 
   it('the estimate’s sentence counts the confirming bot’s games and says what a Hard game costs', () => {
-    expect(confirmGamesWords({ screen: 'lookahead', confirm: 'hard' }, 4480)).toBe('Up to 4,480 of them are confirmation games, played with the Hard bot. A Hard game takes about 25 times as long as a Medium one (measured 2026-11-24).');
+    expect(confirmGamesWords({ screen: 'lookahead', confirm: 'hard' }, 4480)).toBe('Up to 4,480 of them are confirmation games, played with the Hard bot. A Hard game takes about 70 times as long as a Medium one (measured 2026-12-10).');
     expect(confirmGamesWords({ screen: 'easy', confirm: 'medium' }, 100)).toBe('Up to 100 of them are confirmation games, played with the Medium bot.');
     expect(confirmGamesWords({ screen: 'medium', confirm: 'hard' }, 7, true)).toMatch(/^Up to 7 of them are the confirmations and the comparison with your original, played with the Hard bot\./);
   });

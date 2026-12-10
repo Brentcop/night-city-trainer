@@ -20,7 +20,8 @@
 // meta-deck figures overstate the gaps for the library (on SIM_VERSION 8, 2026-11-13, meta: 67.0% and 79.8%).
 // Bot time per game (one thread, meta decks, SIM_VERSION 8, 2026-11-13): Easy 0.004 s, Medium 0.04 s, Hard 1.0 s; the
 // speed-ups of 2026-11-16 (no decision changed) made Hard about 35% faster, Medium a third and Easy a quarter. A Hard game
-// takes about as long as 25 to 30 Medium games (docs/REVIEW_2026-11-24.md §3 and §7; HARD_TIME_RATIO in src/lib/deckSearch.ts).
+// took about as long as 25 to 30 Medium games (docs/REVIEW_2026-11-24.md §3 and §7); on SIM_VERSION 14 (CPF + drawAhead 2) about
+// 70 (1.6 s a game on one thread, 2026-12-10; HARD_TIME_RATIO in src/lib/deckSearch.ts).
 // Tournaments can also mix Hard and Medium: each seat of each game is Hard or Medium, decided by the game seed,
 // so a replay rebuilds exactly the same bots.
 // Bot fixes change play for every tier and the legacy names alike (the owner chose to fix forward, 2026-11-10): events
@@ -88,7 +89,7 @@ export type BotChoice = Tier | 'mixed';
 export const TIERS: Record<Tier, { label: string; blurb: string; speed: string }> = {
   easy: { label: 'Easy', blurb: 'Plays by simple rules. Good for learning the game.', speed: 'instant' },
   medium: { label: 'Medium', blurb: 'Looks one move ahead before each action.', speed: 'fast' },
-  hard: { label: 'Hard', blurb: 'Plays out your whole reply, and its own blocks, before it acts. The strongest bot.', speed: '~0.1 s a move' },
+  hard: { label: 'Hard', blurb: 'Plays out your whole reply, and its own blocks, before it acts. The strongest bot.', speed: '~0.25 s a move' },
 };
 export const TOURNEY_BOTS: { key: BotChoice; label: string; blurb: string }[] = [
   { key: 'hard', label: 'All Hard', blurb: 'Most accurate results, slowest' },

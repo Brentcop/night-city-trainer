@@ -251,7 +251,7 @@ describe('Deck Lab result view', () => {
     expect(confirmHardOffered('medium')).toBe(true);
     expect(confirmHardOffered('hard')).toBe(false);
     expect(CONFIRM_HARD_SENTENCE).toBe(
-      'the changes the Medium bot picks are confirmed, and the tuned list compared with your original, on games the Hard bot plays. Hard is the bot the recorded events are played by, and a gain measured with Medium showed at about 0.75 of its size with Hard. A Hard game takes about 25 times as long as a Medium one.',
+      'the changes the Medium bot picks are confirmed, and the tuned list compared with your original, on games the Hard bot plays. Hard is the bot the recorded events are played by, and a gain measured with Medium showed at about 0.75 of its size with Hard. A Hard game takes about 70 times as long as a Medium one.',
     );
     expect(renderToStaticMarkup(<ConfirmHardCheckbox checked onChange={() => undefined} />)).toContain('checked=""');
     // off by default: the estimate says nothing about bots; on, it counts the Hard games
@@ -259,7 +259,7 @@ describe('Deck Lab result view', () => {
     const p = tunePlan({ games: 112, gens: 2, cands: 5, packageCands: 3, vsOriginal: vsOriginalGames(112), bot: 'medium', confirmBot: 'hard' });
     const props = { cards: 1, onCards: () => undefined, packages: 1, onPackages: () => undefined, packagesOn: false, estimate: p.estimate, budget: LAB_GAME_BUDGET, rule: p.rule, firstStage: p.firstStage };
     expect(renderToStaticMarkup(<DepthControls {...props} confirm={p.confirm} />)).toContain(
-      `Up to ${p.confirm!.games.toLocaleString('en-US')} of them are the confirmations and the comparison with your original, played with the Hard bot. A Hard game takes about 25 times as long as a Medium one (measured 2026-11-24).`,
+      `Up to ${p.confirm!.games.toLocaleString('en-US')} of them are the confirmations and the comparison with your original, played with the Hard bot. A Hard game takes about 70 times as long as a Medium one (measured 2026-12-10).`,
     );
     expect(renderToStaticMarkup(<DepthControls {...props} />)).not.toContain('Hard bot');
     // the further "until settled" games are the confirming bot's too, and the line says so
