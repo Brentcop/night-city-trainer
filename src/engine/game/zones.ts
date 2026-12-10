@@ -249,6 +249,27 @@ export function bottomDeck(game: Game, uid: number) {
   game.move(uid, 'deck', { position: 'bottom' });
 }
 
+/**
+ * Bottom-deck several cards at the same time (11.15.1.3): each owner's cards (with any Gear that went along) are
+ * randomized together at the bottom of their deck. One card is plain bottomDeck.
+ */
+export function bottomDeckAll(game: Game, uids: readonly number[]) {
+  if (uids.length < 2) {
+    for (const u of uids) bottomDeck(game, u);
+    return;
+  }
+  const before = ([0, 1] as PlayerId[]).map((p) => new Set(game.P(p).deck));
+  for (const u of uids) bottomDeck(game, u);
+  for (const p of [0, 1] as PlayerId[]) {
+    const deck = game.P(p).deck;
+    const added = deck.filter((u) => !before[p].has(u));
+    if (added.length < 2) continue;
+    const rest = deck.filter((u) => before[p].has(u));
+    shuffleInPlace(game.s, added);
+    deck.splice(0, deck.length, ...rest, ...added);
+  }
+}
+
 export function returnToHand(game: Game, uid: number) {
   game.log(game.s.cards[uid].owner, `returns ${game.name(uid)} to hand`);
   game.move(uid, 'hand');

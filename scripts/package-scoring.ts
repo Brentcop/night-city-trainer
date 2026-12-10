@@ -22,7 +22,7 @@ import { summarizePaired, type PairedSummary } from '../src/lib/evidence';
 import { SIM_VERSION } from '../src/lib/tournament';
 import { bool, cli, int, loadLibrary, oneOf, runJobs, runMain, str, threadsOpt } from './lib-node';
 import type { AgentSpec, MatchJob, MatchResult, PieceCounts } from './worker';
-import { HARD_SPEC } from './agent-spec';
+import { HARD_SPEC, mergeSpec } from './agent-spec';
 
 const { values: V } = cli(import.meta.url, {
   out: str(),
@@ -174,7 +174,7 @@ async function main() {
     const t1 = Date.now();
     const jobs = baseJobs.map((j, i) => ({
       ...j,
-      agentA: { ...tierSpec(), ...(Object.keys(cfg.weights).length ? { weights: cfg.weights as Record<string, number> } : {}), ...cfg.options },
+      agentA: mergeSpec(tierSpec(), { ...(Object.keys(cfg.weights).length ? { weights: cfg.weights as Record<string, number> } : {}), ...cfg.options }),
       piecesA: true,
       ...(stride && i % stride === 0 && i / stride < V['shadow-games'] ? { shadowA: tierSpec() } : {}),
     }));

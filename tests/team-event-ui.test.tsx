@@ -196,8 +196,9 @@ describe('setup links and re-runs', () => {
     const sealed = { ...(await run('chooms-sealed')), id: 3 } as unknown as RecordedEvent;
     const now = { contents: PACK_CONTENTS.version, builder: buildVersion(), main: AVERAGE_TEAM_MAIN };
     expect(open(teamRerun(sealed, BUILTIN, o(now)))).toMatchObject({ same: true, query: 'play=chooms-sealed&teams=4&r=3&t=0&bot=easy&s=900' });
-    const other = open(teamRerun(sealed, BUILTIN, o({ contents: 9, builder: 'x', main: 1 }, 14)));
-    for (const s of ['simulator v13', 'what packs hold', 'the deck builder has changed', 'the estimates']) expect(rerunNote(other, 14)).toContain(s);
+    // a later simulator than the one the event was recorded on (written relative to SIM_VERSION, so a bump leaves it true)
+    const other = open(teamRerun(sealed, BUILTIN, o({ contents: 9, builder: 'x', main: 1 }, SIM_VERSION + 1)));
+    for (const s of [`simulator v${SIM_VERSION}`, 'what packs hold', 'the deck builder has changed', 'the estimates']) expect(rerunNote(other, SIM_VERSION + 1)).toContain(s);
   });
 });
 

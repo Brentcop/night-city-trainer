@@ -67,12 +67,22 @@ describe('deck profile: recorded results first', () => {
     // re-rating of 2026-11-25 (SIM_VERSION 13, rating runs only, the events are version 9's) no row has a Swiss record, and
     // the tile and the deck page then show none (no "Swiss win rate")
     const swiss = !!RATINGS.decks.find((r) => r.file === RECORDED)?.gamesRecord;
-    for (const label of ['Games played', 'Going first / second', 'Power rank', 'Event finishes', ...(swiss ? ['Swiss win rate'] : [])]) expect(html).toContain(label);
+    // (after a simulator bump, until the series re-rates, only the power rating's "Not rated yet" tile: see below)
+    const tiles0 = isHistorical(RATINGS.manifest?.simVersion) ? ['Power rating'] : ['Games played', 'Going first / second', 'Power rank', 'Event finishes', ...(swiss ? ['Swiss win rate'] : [])];
+    for (const label of tiles0) expect(html).toContain(label);
     // its finals and seasons are an older simulator's (STAT-4): under History, not among the tiles
     const [open, history] = html.split('<details class="panel dp-history">');
     expect(open).not.toMatch(/Finals vs the meta|Seasons vs the meta/);
     expect(history).toContain('Finals: matchup by matchup');
     expect(history).toContain('Season leaderboard');
+    // after a simulator bump, until the rating series re-rates (SIM_VERSION 14 on 2026-12-09, ratings of version 13), the
+    // power rating and the rest of the record are an older simulator's: under History, and the open page says so
+    if (isHistorical(RATINGS.manifest?.simVersion)) {
+      expect(open).toContain(`no rated game on the current simulator`);
+      expect(history).toContain('expected vs the library as it was');
+      expect(html).not.toContain('No recorded games');
+      return;
+    }
     expect(open).toMatch(/data-stamp="\d+">Hard bot · simulator v\d+ · \d{4}-\d\d-\d\d/);
     if (swiss) {
       expect(html).toMatch(/the raw record \(\d+–\d+\) in \d+ games of Swiss rounds/);
@@ -148,9 +158,10 @@ describe('deck profile: recorded results first', () => {
     expect(html).toContain('Recorded results');
     expect(html).not.toContain('No recorded games');
     // its Swiss tile only while the ratings' pool holds a recorded event of the current simulator version (see above)
-    expect(html.includes('Swiss win rate')).toBe(!!RATINGS.decks.find((r) => r.name === d.deck.name)?.gamesRecord);
-    expect(html).toContain(leadExpected(leadOf(d)!));
-    expect(html).toContain('Power rank');
+    expect(html.includes('Swiss win rate')).toBe(!isHistorical(RATINGS.manifest?.simVersion) && !!RATINGS.decks.find((r) => r.name === d.deck.name)?.gamesRecord);
+    // (the lead and rank tiles only while the ratings are of the current simulator; else under History, as above)
+    if (!isHistorical(RATINGS.manifest?.simVersion)) expect(html).toContain(leadExpected(leadOf(d)!));
+    if (!isHistorical(RATINGS.manifest?.simVersion)) expect(html).toContain('Power rank');
     // it was never in a season: its record is historical only when its ratings are from an older simulator (version 9's
     // from SIM_VERSION 10 until the re-rating of 2026-11-25). Its event finishes (events 20 to 24, version 9's until an
     // event is recorded on the current version) say their own age where they are listed, and never mark the record.
@@ -162,7 +173,7 @@ describe('deck profile: recorded results first', () => {
     for (const e of finished) expect((isHistorical(e.simVersion) ? history : open)!.includes(`#/tournaments?e=${e.id}"`), `event ${e.id}`).toBe(true);
     // no "tournament games in 0 events" or "top 8 in 0 of 0 events" when the ratings' pool holds rating runs alone
     expect(html).not.toMatch(/in 0 events|of 0 events/);
-    expect(html).toMatch(/games in the power rating, from /);
+    if (!isHistorical(RATINGS.manifest?.simVersion)) expect(html).toMatch(/games in the power rating, from /);
     expect(html).toContain('origin-badge origin-shared');
     expect(html).toContain('Player list');
     expect(html).not.toContain('choom.gg guide');
@@ -178,8 +189,10 @@ describe('deck profile: recorded results first', () => {
     // the ratings' pool has Swiss games only when it holds a recorded event of the current simulator version; on the
     // re-rating of 2026-11-25 (SIM_VERSION 13, rating runs only, the events are version 9's) no row has a Swiss record, and
     // the tile and the deck page then show none (no "Swiss win rate")
-    if (RATINGS.decks.find((r) => r.file === RATED)?.gamesRecord) expect(rated).toMatch(/expected vs the library<\/span><span class="deck-tile-played"[^>]*>Swiss \d+% in [\d,]+ games/);
+    // (after a simulator bump, until the series re-rates, the lead says "(older simulator)")
+    if (RATINGS.decks.find((r) => r.file === RATED)?.gamesRecord) expect(rated).toMatch(/expected vs the library( \(older simulator\))?<\/span><span class="deck-tile-played"[^>]*>Swiss \d+% in [\d,]+ games/);
     else expect(rated).not.toMatch(/Swiss \d+%/);
+    expect(rated.includes('(older simulator)')).toBe(isHistorical(RATINGS.manifest?.simVersion));
     saveUnrecorded();
     const none = renderToStaticMarkup(<DeckTile d={loadCustom().find((d) => d.file === UNRECORDED)!} />);
     expect(none).toContain('Not rated yet: no recorded games');

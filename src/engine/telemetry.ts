@@ -119,7 +119,7 @@ export interface ScoreRecord {
   m: number;
   /** deep main phase: the chosen option's rank in the 1-ply screen (0 = the screen's own top: the rollouts kept it) */
   r1?: number;
-  /** deep main phase: where the 1-ply screen's top pick ended after the rollouts (0 = chosen) */
+  /** deep main phase: where the 1-ply screen's top pick ended after the rollouts (0 = chosen; the chosen first, then the rest by value, as drawAhead can choose the rollouts' second) */
   rd?: number;
   /** shared worlds the rollouts used, when there were several */
   nw?: number;

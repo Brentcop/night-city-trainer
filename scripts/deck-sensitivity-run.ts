@@ -1,6 +1,6 @@
 // The parts of scripts/deck-sensitivity.ts that tests can reach without running it: reading a configuration from the
 // command line, building the jobs, and the console report. The statistics are in src/lib/deckSensitivity.ts.
-import { TIER_SPECS, VARIANT_SPECS, type AgentSpec } from './agent-spec';
+import { mergeSpec, TIER_SPECS, VARIANT_SPECS, type AgentSpec } from './agent-spec';
 import type { MatchJob } from './worker';
 import type { DeckSensitivityRow, SensitivityReport } from '../src/lib/deckSensitivity';
 import { decksBeyond } from '../src/lib/deckSensitivity';
@@ -38,7 +38,7 @@ export function parseConfig(text: string): Config {
   if (plus) {
     const base = named(plus[1]!);
     if (!base) throw new Error(`"${plus[1]}+…" needs one of ${Object.keys(NAMED).join(', ')} before the +`);
-    return { label: t, spec: { ...base, ...asObject(plus[2]!) } };
+    return { label: t, spec: mergeSpec(base, asObject(plus[2]!)) };
   }
   if (t.startsWith('{')) return { label: t, spec: asObject(t) };
   if (named(t)) return { label: t.toLowerCase(), bot: t.toLowerCase() };

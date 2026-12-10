@@ -665,6 +665,10 @@ export class Game {
   bottomDeck(uid: number) {
     return zoneRules.bottomDeck(this, uid);
   }
+  /** Bottom-deck several cards at the same time, randomized together (11.15.1.3). */
+  bottomDeckAll(uids: readonly number[]) {
+    return zoneRules.bottomDeckAll(this, uids);
+  }
   returnToHand(uid: number) {
     return zoneRules.returnToHand(this, uid);
   }

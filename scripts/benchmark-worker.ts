@@ -21,7 +21,7 @@ export type BenchJob =
   | { type: 'ask'; refs: GameRef[]; at: { k: number; labels: string[]; seed: number }[]; bot: BenchBot };
 
 export type BenchResult =
-  | { type: 'sample'; answers: number[][]; metas: PositionMeta[]; turns: number; winner: PlayerId | 'tie' | null; ms: number }
+  | { type: 'sample'; answers: number[][]; pay?: [boolean, boolean]; metas: PositionMeta[]; turns: number; winner: PlayerId | 'tie' | null; ms: number }
   | { type: 'label'; out: number[][]; ms: number }
   | { type: 'ask'; picks: number[]; ms: number[] }
   | { type: 'error'; error: string };
@@ -40,7 +40,7 @@ async function run(job: BenchJob): Promise<BenchResult> {
     const rec = new GameRecorder([makeTierBot(job.bot, job.seed), makeTierBot(job.bot, job.seed + 7777)]);
     const g = Game.create([job.a, job.b], rec.agents, { seed: job.seed, first: job.first, log: false });
     const s = await g.run();
-    return { type: 'sample', answers: rec.answers, metas: rec.metas.filter((m) => !m.skip), turns: s.turn, winner: s.winner, ms: Date.now() - t0 };
+    return { type: 'sample', answers: rec.answers, ...(rec.pay ? { pay: rec.pay } : {}), metas: rec.metas.filter((m) => !m.skip), turns: s.turn, winner: s.winner, ms: Date.now() - t0 };
   }
   if (job.type === 'label') {
     // the replay must reach the same decision with the same options, or the labels would belong to another position

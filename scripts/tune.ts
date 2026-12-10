@@ -33,7 +33,7 @@ import { createRunManifest } from '../src/lib/runManifest';
 import { RULES_VERSIONS } from '../src/lib/rulesVersions';
 import { duplicateSummary, scoreOf, type DuplicateSummary } from '../src/lib/evidence';
 import { bool, cli, int, oneOf, loadLibrary, runJobs, runMain, str, threadsOpt } from './lib-node';
-import { HARD_SPEC, type AgentSpec } from './agent-spec';
+import { HARD_SPEC, mergeSpec, type AgentSpec } from './agent-spec';
 import type { MatchJob } from './worker';
 import { cliGameCache } from './game-cache';
 import { adoptInTraining, assertFitsWindow, DEFAULT_MIN_GAIN_PP, passesHeldOut, seedPlan, summarizePaired, WEIGHT_SEEDS, type PairedSummary } from './tuning';
@@ -92,8 +92,8 @@ const trainSeed = plan.train.start;
 const validationSeed = plan.heldOut.start;
 assertFitsWindow(`one evaluation (${field.length} meta decks, --per ${PER})`, evaluationSeeds, SEED_WINDOW, 'lower --per');
 
-/** The bot of one seat with these weights (only the weights the run touches; the worker fills in DEFAULT_WEIGHTS). */
-const spec = (weights: Record<string, number>, extra: AgentSpec = {}): AgentSpec => (V.bot === 'hard' ? { ...HARD_SPEC, weights, ...extra } : { weights, ...extra });
+/** The bot of one seat with these weights (only the weights the run touches, over Hard's own changes for --bot hard; the worker fills in DEFAULT_WEIGHTS). */
+const spec = (weights: Record<string, number>, extra: AgentSpec = {}): AgentSpec => (V.bot === 'hard' ? mergeSpec(HARD_SPEC, { weights, ...extra }) : { weights, ...extra });
 
 function jobsFor(seedBase: number, variant: Record<string, number>, base: Record<string, number>, special?: { lookaheadA?: boolean }) {
   const jobs: MatchJob[] = [];

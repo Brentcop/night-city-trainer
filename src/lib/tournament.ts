@@ -138,9 +138,24 @@ export const gameDeck = (d: Pick<DeckList, 'name' | 'legends' | 'main'>): DeckLi
  *    in every projection and play-out world of the bots, the coach and the reviewer's oracle, re-dealing only the rest.
  *    A game where such a card comes into a hand has the new field in its state (another stateHash). Measured in
  *    docs/BOT_TOOLKIT.md §6 (2026-11-26).
+ * 14: Hard plays the "CPF" settings (REVIEW_2026-12-09 round 2; src/ai/tiers.ts HARD_WEIGHT_CHANGES, payEngine,
+ *    freeCallFirst): latent credit for an equipped spend-trigger Gear, a free-Call Gear that can still Call and a castable
+ *    Quick Program in hand, the corrected card values and Gig plan, and the keep order's state credit, so Hard keeps and
+ *    plays the cards it used to sell (Arasaka Emergency Radioport, Synapse Burnout as a reaction, Take Control, Safety
+ *    Override, Zetatech Faceplate). Adopted on the owner's decision of 2026-12-09, not on a measured gain: held out against
+ *    Hard v13, 50.5% [49.0, 52.0] (target set) and 52.3% [50.3, 54.3] (top set); docs/BOT_TOOLKIT.md §6. Hard, hard-main,
+ *    the mixed tier's Hard seats and the reviewer's Hard check play differently. With it, six card rulings of the card
+ *    audit of 2026-12-09 (tests/rules-audit-2026-12-09.test.ts): We Gotta Live Together, (Don't Fear) The Reaper and The
+ *    Relic let the triggers they cause wait until they finish (The Relic bottom-decks its host first), Alt Cunningham:
+ *    Mother of Daemons draws even after leaving play, Maman Brigitte offers her discard with no rival unequipped Unit,
+ *    and Towerfall bottom-decks its Units in a random order (g.bottomDeckAll); these move games of every tier.
+ *    Hard also plays drawAhead 2 (src/ai/heuristic.ts: its two best main-phase rollouts re-checked in 2 worlds through
+ *    its own next turn), added 2026-12-10 before the version was released, after the calibration against human results
+ *    the owner asked for (docs/BOT_TOOLKIT.md §6 "SIM_VERSION 14, continued"); about twice CPF's time a game.
+ *    Recorded events, rating runs and ratings stay on version 13 until the rating series re-rates.
  * Events without `simVersion` predate all of these and no longer replay identically.
  */
-export const SIM_VERSION = 13;
+export const SIM_VERSION = 14;
 
 export interface GameRec {
   seed: number;

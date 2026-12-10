@@ -1,6 +1,8 @@
 // Whole events of real Easy games, pinned from the code before team events (MOD-7; commit e61a3a8): a constructed event and
 // one of each sealed format come out byte for byte as they did, the clock's fields and the data versions blanked. A
 // `SIM_VERSION` bump or a change of the sealed weights moves them; re-take them only from code before another change.
+// Re-taken 2026-12-09 for SIM_VERSION 14 (Hard's CPF settings): Easy plays every game as before, and with the events'
+// simVersion fields set back to 13 each pin is the version-13 one (bba55506…, 2a2da47e…, fa430199…, 79054635…).
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,7 +33,7 @@ describe('events are what they were before team events', () => {
     const decks = Object.entries(e.decks).slice(0, 4).map(([name, d]) => ({ name, legends: d.legends, main: d.main, sideboard: [] }));
     const n = noting();
     const ev = await runTournament(decks, { name: 'pin', rounds: 2, top: 2, bestOf: 3, bot: 'easy', seed: 7 }, n.play, { id: 7 });
-    expect(pin(ev, n.jobs)).toBe('bba55506d59543a4');
+    expect(pin(ev, n.jobs)).toBe('91c592847d956885');
   });
   it('each sealed format', async () => {
     const pins: string[] = [];
@@ -40,6 +42,6 @@ describe('events are what they were before team events', () => {
       const ev = await runSealed({ ...sealedDefaults(f), players: 5, rounds: 3, bestOf: 1, top: 2, seed: 900, bot: 'easy' }, n.play, { id: 900 });
       pins.push(pin(ev, n.jobs));
     }
-    expect(pins).toEqual(['2a2da47eeab6040f', 'fa4301993f32f473', '79054635501ebc45']);
+    expect(pins).toEqual(['4a5134fb23b0ce4c', '3c74a6356b79d119', 'a2dd0dc2e22dcd7f']);
   });
 });

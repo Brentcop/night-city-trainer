@@ -39,7 +39,7 @@ function roundRobin(per = 2): SeasonGame[] {
       }
   return out;
 }
-const run = (n: number, games = roundRobin()) => seasonRatingRun({ season: SEASON, n, date: DATE, field: FIELD, games, bot: 'hard', gamesPerPair: 2, seedBase: SEASON * 1_000_000 });
+const run = (n: number, games = roundRobin(), date = DATE) => seasonRatingRun({ season: SEASON, n, date, field: FIELD, games, bot: 'hard', gamesPerPair: 2, seedBase: SEASON * 1_000_000 });
 
 describe('the run file', () => {
   it('is a rating run check:data accepts: kind, schema, id, version, bot, manifest, a match list of the stored decks', () => {
@@ -58,8 +58,11 @@ describe('the run file', () => {
   });
 
   it('its games pool once for the ratings, beside the recorded events and runs, by list', () => {
-    const r = run(9) as unknown as RecordedEvent;
     const pooled = readPooled();
+    // dated a day after every recorded source, as a season's run on the current simulator is (after a simulator bump the
+    // newest recorded sources are the older version's, so a run dated before them would not be the newest)
+    const latest = pooled.reduce((m, e) => Math.max(m, Date.parse(String(e.date)) || 0), Date.parse(DATE));
+    const r = run(9, roundRobin(), new Date(latest + 86_400_000).toISOString()) as unknown as RecordedEvent;
     const was = selectEvents(pooled);
     // the recorded pool on the current version (as it was until SIM_VERSION 10): the run adds to it; on an older one
     // (since 2026-11-25, until the series re-rates), the run, on the current version, starts the pool afresh

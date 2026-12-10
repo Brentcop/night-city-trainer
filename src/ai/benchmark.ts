@@ -31,6 +31,11 @@ export interface GameRef {
   seed: number;
   first: PlayerId;
   answers: readonly (readonly number[])[];
+  /**
+   * The seats whose agent chose its own payment sources (Agent.choosesPayment: Hard's payEngine since SIM_VERSION 14), so
+   * the engine asked them a 'pay' decision for each €$; absent = neither, every cost paid by the automatic rule.
+   */
+  pay?: readonly [boolean, boolean];
 }
 
 /** A game paused at a decision. `answer` gives the choice, hands the rest of the game to `after` and plays it to the end. */
@@ -79,8 +84,15 @@ export function pauseAt(ref: GameRef, k: number): Promise<Paused> {
         }),
       ),
     );
-    const seat: Agent = { name: 'replay', decide: (g, d) => ctl.decide(g, d) };
-    const g = Game.create(ref.decks, [seat, seat], { seed: ref.seed, first: ref.first, log: false });
+    // each seat asks for its payment as the recorded agent did, and after the pause as the agent playing on does
+    const seat = (p: PlayerId): Agent => ({
+      name: 'replay',
+      get choosesPayment() {
+        return ctl.after ? !!ctl.after[p].choosesPayment : !!ref.pay?.[p];
+      },
+      decide: (g, d) => ctl.decide(g, d),
+    });
+    const g = Game.create(ref.decks, [seat(0), seat(1)], { seed: ref.seed, first: ref.first, log: false });
     done = g.run();
     // the game ending first means the position is not in this game; after the pause, the caller awaits `done` itself
     done.then(() => reject(new Error(`the game ended before decision ${k}`)), reject);
@@ -184,6 +196,11 @@ export class GameRecorder {
   answers: number[][] = [];
   metas: PositionMeta[] = [];
   readonly agents: [Agent, Agent];
+  /** GameRef.pay of the recorded game: which seats chose their payment sources (undefined: neither) */
+  get pay(): [boolean, boolean] | undefined {
+    const p: [boolean, boolean] = [!!this.agents[0].choosesPayment, !!this.agents[1].choosesPayment];
+    return p[0] || p[1] ? p : undefined;
+  }
   constructor(inner: [Agent, Agent]) {
     const wrap = (a: Agent): Agent => ({
       name: a.name,
@@ -214,6 +231,8 @@ export interface SuiteGame {
   first: PlayerId;
   /** encodeAnswers() of the answers before its last position */
   answers: string;
+  /** GameRef.pay: the seats whose agent chose its payment sources (absent: neither) */
+  pay?: [boolean, boolean];
 }
 
 /** One labelled position. */
@@ -270,7 +289,7 @@ export function suiteRef(suite: BenchSuite, pos: SuitePosition): GameRef {
   const a = suite.decks[g.a];
   const b = suite.decks[g.b];
   if (!a || !b) throw new Error(`game ${g.id}: unknown deck`);
-  return { decks: [a, b], seed: g.seed, first: g.first, answers: decodeAnswers(g.answers) };
+  return { decks: [a, b], seed: g.seed, first: g.first, answers: decodeAnswers(g.answers), ...(g.pay ? { pay: g.pay } : {}) };
 }
 
 /** A position's per-option scores, unpacked (keys: each group's first option index). */

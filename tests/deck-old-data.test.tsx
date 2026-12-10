@@ -12,6 +12,7 @@ import { CURRENT_SIM_VERSION } from '../src/lib/playedRecord';
 import { mergeStamps, stamp, stampAttr, stampOf, stampOld, stampWords } from '../src/lib/dataStamp';
 import { splitFigures, withoutBracketed } from '../src/lib/proseFigures';
 import { DECK_REPORTS } from '../src/data/deckReportsData';
+import { ANALYSIS_SUMMARY } from '../src/data/analysisData';
 import { SEASONS } from '../src/data/index';
 import { DECK_OBJECTIVES } from '../src/content/deckObjectives';
 import { noteFigures } from '../src/ui/components/GamePlan';
@@ -150,14 +151,17 @@ describe('the page, as recorded', () => {
     }
     expect(history).toContain('Deep bot · simulator v5 · 2026-11-11');
     expect(open).not.toMatch(/Finals vs the meta|season leaderboard #|season rating/);
-    // matchups: the current head-to-heads, with their estimate, games and name
-    const pairs = blocks(open).find((b) => b.title === 'Matchups against the meta decks')!;
+    // matchups: the head-to-heads, with their estimate, games and name; in the open while they are the current
+    // simulator's (after a simulator bump, until the series re-rates, they are the older one's and under History)
+    const h2hV = H2H.manifest?.simVersion;
+    const h2hNow = h2hV === CURRENT_SIM_VERSION;
+    const pairs = blocks(h2hNow ? open : history).find((b) => b.title === 'Matchups against the meta decks')!;
     expect(text(pairs.html)).toMatch(/estimate; raw \d+% in \d+ games/);
     // the head-to-heads' own day: a new rating run moves it, so the test reads no fixed date
-    expect(pairs.html).toMatch(/Hard bot · simulator v13 · \d{4}-\d{2}-\d{2}/);
-    expect(text(open)).toMatch(/Best matchup .*\(estimate; raw .*from the current head-to-heads/);
+    expect(pairs.html).toMatch(new RegExp(`Hard bot · simulator v${h2hV} · \\d{4}-\\d{2}-\\d{2}`));
+    if (h2hNow) expect(text(open)).toMatch(/Best matchup .*\(estimate; raw .*from the current head-to-heads/);
     // the seats come from the current telemetry, not the older finals (a new telemetry run moves the count, so no fixed figure)
-    expect(text(open)).toMatch(/Going first \/ second .*\b[\d,]+ games of telemetry across both seats/);
+    if (ANALYSIS_SUMMARY.manifest?.simVersion === CURRENT_SIM_VERSION) expect(text(open)).toMatch(/Going first \/ second .*\b[\d,]+ games of telemetry across both seats/);
     expect(open).toContain('Figures from older simulators are under History, at the end of this page.');
   });
 
@@ -166,8 +170,10 @@ describe('the page, as recorded', () => {
     const d = BUILTIN.find((x) => x.file === 'meta-rrg-dexter-midrange.txt')!;
     const [open, history] = halves(render(ProfileView, d));
     const ids = (html: string) => [...html.matchAll(/#\/tournaments\?e=(\d+)/g)].map((m) => +m[1]!);
-    expect(ids(open).length).toBeGreaterThan(0);
     const events = json('src/data/tournaments.json').events as { id: number; simVersion?: number }[];
+    // (none in the open after a simulator bump until an event is recorded on the new simulator)
+    if (events.some((e) => e.simVersion === CURRENT_SIM_VERSION)) expect(ids(open).length).toBeGreaterThan(0);
+    else expect(ids(open)).toEqual([]);
     const version = new Map(events.map((e) => [e.id, e.simVersion]));
     for (const id of ids(open)) expect(version.get(id)).toBe(CURRENT_SIM_VERSION);
     for (const id of ids(history)) expect(version.get(id)).not.toBe(CURRENT_SIM_VERSION);
@@ -260,11 +266,11 @@ describe('the page under other versions', () => {
     mock(CURRENT_SIM_VERSION, true);
     const { ProfileView } = await import('../src/ui/pages/DeckProfile');
     for (const d of decks) {
-      const [open, history] = halves(render(ProfileView, d));
+      const [open, history] = halves(render(ProfileView, d, dataFor(d, CURRENT_SIM_VERSION)));
       checkOpen(open, d.file);
       expect(blocks(history).map((b) => b.title).filter((t) => t !== 'Forge change line'), d.file).toEqual([]);
     }
-    const [open] = halves(render(ProfileView, decks[0]!));
+    const [open] = halves(render(ProfileView, decks[0]!, dataFor(decks[0]!, CURRENT_SIM_VERSION)));
     const titles = blocks(open).map((b) => b.title);
     for (const t of ['Matchups against the meta decks', 'Finals: matchup by matchup', 'Season results', 'Forge history', 'Telemetry insights']) expect(titles).toContain(t);
     expect(text(open)).toMatch(/Finals vs the meta|Seasons vs the meta/);

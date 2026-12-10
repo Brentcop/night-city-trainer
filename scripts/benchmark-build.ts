@@ -130,8 +130,8 @@ runMain(async () => {
       decks[kb] = g.b;
       gameIndex.set(c.gi, suiteGames.length);
       const answers = s.answers.slice(0, last);
-      suiteGames.push({ id: `s${g.seed}`, a: ka, b: kb, seed: g.seed, first: g.first, answers: encodeAnswers(answers) });
-      refs.push({ decks: [g.a, g.b], seed: g.seed, first: g.first, answers });
+      suiteGames.push({ id: `s${g.seed}`, a: ka, b: kb, seed: g.seed, first: g.first, answers: encodeAnswers(answers), ...(s.pay ? { pay: s.pay } : {}) });
+      refs.push({ decks: [g.a, g.b], seed: g.seed, first: g.first, answers, ...(s.pay ? { pay: s.pay } : {}) });
     }
 
     // 4. label: every option in the first --worlds worlds, then the contenders up to --max-worlds
