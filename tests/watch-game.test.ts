@@ -74,7 +74,9 @@ describe('an event game, played again', () => {
   it('a wrong seed or a wrong bot is refused with one sentence, never shown as the game', async () => {
     const seed = await refusal(playWatchGame(eventSource({ seed: game.seed + 1 })));
     expect(seed).toMatch(/^This game can't be watched: playing it again with this version of the bots and rules engine gives a different game \(it (ends in|lasts) .+ as recorded\)\.$/);
-    const bot = await refusal(playWatchGame(eventSource({ bot: 'easy' })));
+    // the wrong bot is Medium: since SIM_VERSION 15 Easy happens to end this deal as Hard does (seat 1 on turn 14), and
+    // the check compares the winner and the length; Medium ends it on turn 11 with seat 0
+    const bot = await refusal(playWatchGame(eventSource({ bot: 'medium' })));
     expect(bot).toMatch(/^This game can't be watched: .+ as recorded\)\.$/);
   }, 60_000);
 

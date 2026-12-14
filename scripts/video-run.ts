@@ -10,11 +10,12 @@ import { spawnSync } from 'node:child_process';
 import { cleanText } from '../src/lib/cleanText';
 import { around, findWords, readTranscript, transcriptOf, type Transcript } from '../src/lib/video/captions';
 import { clockText, frameName, frameTime, parseClock } from '../src/lib/video/clock';
-import { megabytes, pickPicture, pictureBytes, readInfo, readMeta, refusalWords, type VideoInfo, type VideoMeta } from '../src/lib/video/meta';
+import { megabytes, pickPicture, pickSound, pictureBytes, readInfo, readMeta, refusalWords, type VideoInfo, type VideoMeta } from '../src/lib/video/meta';
 import { guessWords, likelyCards } from '../src/lib/video/names';
 import { mergedText, mergeNotes, notesText, readNotes, type VideoNotes } from '../src/lib/video/notes';
 import { SOURCES, VIDEO_ID, videoOf } from '../src/lib/video/sources';
-import { captionArgs, frameArgs, infoArgs, pictureArgs, shownTimes, YTDLP_VERSION } from '../src/lib/video/ytdlp';
+import { captionArgs, frameArgs, infoArgs, pictureArgs, shownTimes, soundArgs, YTDLP_VERSION } from '../src/lib/video/ytdlp';
+import { whisperHint } from '../src/lib/video/whisper';
 import { ArgError, bool, int, parseArgs, str, usageOf } from './lib-node';
 
 export { parseClock };
@@ -42,6 +43,8 @@ export interface VideoIO {
   today(): string;
   store: string;
   venv: string;
+  /** a Python with faster-whisper and the model it loads (NCT_WHISPER_PYTHON, NCT_WHISPER_MODEL); absent: no transcripts */
+  whisper?: { python: string; model: string };
 }
 
 const venvPython = (venv: string) => (process.platform === 'win32' ? path.join(venv, 'Scripts', 'python.exe') : path.join(venv, 'bin', 'python'));
@@ -66,6 +69,7 @@ export const nodeIO = (): VideoIO => ({
   today: () => new Date().toISOString().slice(0, 10),
   store: VIDEO_STORE,
   venv: VENV,
+  ...(process.env.NCT_WHISPER_PYTHON && process.env.NCT_WHISPER_MODEL ? { whisper: { python: process.env.NCT_WHISPER_PYTHON, model: process.env.NCT_WHISPER_MODEL } } : {}),
 });
 
 // ------------------------------------------------------------------ what is kept
@@ -108,6 +112,19 @@ function picturesOf(dir: string): Picture[] {
     if (/^picture\.(mp4|webm|mkv|mov|m4v)$/i.test(f)) return [{ file: path.join(dir, f), from: null, to: null }];
     const m = f.match(/^part-(\d+)-(\d+)\.(mp4|webm|mkv|mov|m4v)$/i);
     return m ? [{ file: path.join(dir, f), from: Number(m[1]), to: Number(m[2]) }] : [];
+  });
+}
+
+interface Sound {
+  file: string;
+  /** null: the whole video */
+  from: number | null;
+  to: number | null;
+}
+function soundsOf(dir: string): Sound[] {
+  return fs.readdirSync(dir).flatMap((f): Sound[] => {
+    const m = f.match(/^sound(?:-part-(\d+)-(\d+))?\.(m4a|webm|opus|ogg|mp3|mp4)$/i);
+    return m ? [{ file: path.join(dir, f), from: m[1] ? Number(m[1]) : null, to: m[2] ? Number(m[2]) : null }] : [];
   });
 }
 
@@ -156,6 +173,7 @@ function callYtdlp(io: VideoIO, args: readonly string[]): Ran {
 type Values = {
   'captions-only': boolean;
   picture: boolean;
+  sound: boolean;
   from: string | undefined;
   to: string | undefined;
   height: number;
@@ -177,8 +195,8 @@ function span(v: Values): { from: number; to: number } | null {
   return { from: Math.floor(from), to: Math.ceil(to) };
 }
 
-function sizeGate(io: VideoIO, what: string, bytes: number, v: Values) {
-  io.out(`Picture: ${what}, about ${megabytes(bytes)}.`);
+function sizeGate(io: VideoIO, what: string, bytes: number, v: Values, label = 'Picture') {
+  io.out(`${label}: ${what}, about ${megabytes(bytes)}.`);
   if (bytes > ASK_BYTES && !v.yes) throw new Say(`That is more than ${ASK_BYTES / 1_000_000} MB: add --yes to fetch it, or name a part with --from and --to, or a lower --height.`);
   if (!bytes && !v.yes) throw new Say('Its size is not known before it is fetched: add --yes to fetch it anyway.');
 }
@@ -188,8 +206,8 @@ function getLink(io: VideoIO, link: string, v: Values) {
   if (!ref.ok) throw new Say(`Not read: ${ref.why}.`);
   const part = span(v);
   const had = readVideo(ref.id, io.store);
-  if (had && !v.picture && !v.again) {
-    io.out(`Already here: ${had.dir} (“${had.meta.title}”). --again fetches its captions once more; --picture its picture.`);
+  if (had && !v.picture && !v.sound && !v.again) {
+    io.out(`Already here: ${had.dir} (“${had.meta.title}”). --again fetches its captions once more; --picture its picture; --sound its sound.`);
     return;
   }
   io.out(`Asking ${ref.source.label} for the details of ${ref.id} (one request at a time, with pauses).`);
@@ -211,6 +229,12 @@ function getLink(io: VideoIO, link: string, v: Values) {
     if (part && info.meta.duration && part.from >= info.meta.duration) throw new Say(`The video is ${clockText(info.meta.duration)} long; --from is past its end.`);
     sizeGate(io, `${part ? `${clockText(part.from)} to ${clockText(part.to)}` : 'the whole video'} at ${pic.height} lines, no sound`, pictureBytes(pic, info.meta.duration, part), v);
     ffmpeg(io);
+  }
+  const snd = v.sound ? pickSound(info.sounds) : null;
+  if (v.sound) {
+    if (!snd) throw new Say('Not fetched: the site offers no plain sound of this video.');
+    if (part && info.meta.duration && part.from >= info.meta.duration) throw new Say(`The video is ${clockText(info.meta.duration)} long; --from is past its end.`);
+    sizeGate(io, `${part ? `${clockText(part.from)} to ${clockText(part.to)}` : 'the whole video'}, ${snd.kbps ? `${Math.round(snd.kbps)} kbps` : 'rate not known'}, no picture`, pictureBytes(snd, info.meta.duration, part), v, 'Sound');
   }
   fs.mkdirSync(dir, { recursive: true });
   const tmp = path.join(dir, 'info.tmp.json');
@@ -241,6 +265,16 @@ function getLink(io: VideoIO, link: string, v: Values) {
         const file = picturesOf(dir).find((p) => path.basename(p.file).startsWith(`${name}.`))?.file;
         if (!file) throw new Say('yt-dlp ended without a picture.');
         io.out(`Picture: ${file} (${megabytes(fs.statSync(file).size)}).`);
+      }
+    }
+    if (snd) {
+      const name = part ? `sound-part-${part.from}-${part.to}` : 'sound';
+      if (soundsOf(dir).some((p) => path.basename(p.file).startsWith(`${name}.`))) io.out(`The sound is already here: ${name}.`);
+      else {
+        callYtdlp(io, soundArgs(tmp, snd.id, `${path.join(dir, name).replace(/%/g, '%%')}.%(ext)s`, { part, maxBytes: MAX_BYTES }));
+        const file = soundsOf(dir).find((p) => path.basename(p.file).startsWith(`${name}.`))?.file;
+        if (!file) throw new Say('yt-dlp ended without the sound.');
+        io.out(`Sound: ${file} (${megabytes(fs.statSync(file).size)}). A transcript of it: npm run video -- transcribe ${ref.id}`);
       }
     }
     io.out(`Kept in ${dir}: “${meta.title}”, ${meta.duration ? clockText(meta.duration) : 'length not known'}.`);
@@ -276,6 +310,28 @@ function getFile(io: VideoIO, file: string, v: Values) {
     if (r.status !== 0) throw new Say(`ffmpeg stopped: ${lastError(r)}`);
   } else if (v.picture) fs.copyFileSync(file, path.join(dir, `picture${ext}`));
   io.out(`Kept in ${dir} as ${id}.`);
+}
+
+/** A transcript of the sound by Whisper on this computer, for a video without captions (or with --again, instead of them). */
+function transcribe(io: VideoIO, id: string | undefined, v: Values) {
+  const { dir, meta } = need(io, id);
+  if (meta.captions && meta.captions !== 'whisper' && !v.again) throw new Say(`It has captions (${meta.captions}) already; --again makes a transcript of its sound instead.`);
+  if (!io.whisper) throw new Say('No Whisper is named here: set NCT_WHISPER_PYTHON (a Python with faster-whisper) and NCT_WHISPER_MODEL (the model folder or name).');
+  const part = span(v);
+  const sounds = soundsOf(dir);
+  if (!sounds.length) throw new Say(`Its sound is not here: npm run video -- get <link> --sound`);
+  const snd = part ? sounds.find((p) => (p.from ?? 0) <= part.from && (p.to ?? Infinity) >= part.to) : (sounds.find((p) => p.from === null) ?? sounds[0]);
+  if (!snd) throw new Say(`The sound here is ${sounds.map((p) => (p.from === null ? 'the whole video' : `${clockText(p.from)} to ${clockText(p.to!)}`)).join(', ')}.`);
+  const hint = path.join(dir, 'whisper-hint.txt');
+  fs.writeFileSync(hint, whisperHint());
+  const out = path.join(dir, 'whisper.vtt');
+  const offset = snd.from ?? 0;
+  io.out(`Transcribing ${snd.from === null ? 'the whole sound' : `${clockText(snd.from)} to ${clockText(snd.to!)}`} with Whisper on this computer (an hour of talk takes minutes on a graphics card, far longer without).`);
+  const r = io.run(io.whisper.python, ['-I', path.resolve('tools/video_whisper.py'), snd.file, out, '--model', io.whisper.model, '--offset', String(offset), '--hint-file', hint, '--batch', '12', ...(part ? ['--from', String(part.from - offset), '--to', String(part.to - offset)] : [])]);
+  if (r.status !== 0 || !fs.existsSync(out)) throw new Say(`Whisper stopped: ${lastError(r)}`);
+  const t = keepCaptions(dir, fs.readFileSync(out, 'utf8'));
+  writeJson(path.join(dir, 'meta.json'), { ...meta, captions: 'whisper', automatic: true });
+  io.out(`Transcript: ${t.paragraphs.length} paragraphs in transcript.txt, made by a machine (names are often wrong: npm run video -- names "<words>").`);
 }
 
 function need(io: VideoIO, id: string | undefined): { dir: string; meta: VideoMeta } {
@@ -413,11 +469,12 @@ function setup(io: VideoIO, v: Values) {
   io.out(`${want} is in ${io.venv}.`);
 }
 
-const COMMANDS = ['setup', 'get', 'frames', 'show', 'names', 'notes', 'list', 'forget'] as const;
+const COMMANDS = ['setup', 'get', 'transcribe', 'frames', 'show', 'names', 'notes', 'list', 'forget'] as const;
 /** The flags each command takes. */
 const TAKES: Record<(typeof COMMANDS)[number], readonly string[]> = {
   setup: ['yes'],
-  get: ['captions-only', 'picture', 'from', 'to', 'height', 'yes', 'again', 'captions'],
+  get: ['captions-only', 'picture', 'sound', 'from', 'to', 'height', 'yes', 'again', 'captions'],
+  transcribe: ['from', 'to', 'again'],
   frames: ['every', 'from', 'to', 'scene', 'height'],
   show: ['at', 'find'],
   names: [],
@@ -437,6 +494,7 @@ export function videoCommand(argv: readonly string[], io: VideoIO, scriptUrl: st
       {
         'captions-only': bool(),
         picture: bool(),
+        sound: bool(),
         from: str(),
         to: str(),
         height: int(720, { min: 100, max: MAX_HEIGHT }),
@@ -461,10 +519,11 @@ export function videoCommand(argv: readonly string[], io: VideoIO, scriptUrl: st
     if (extra.length) throw new ArgError(`${c} does not take ${extra.map((f) => `--${f}`).join(', ')}`);
     if (c === 'get') {
       if (!what) throw new ArgError('get takes the link or the file of one video');
-      if (v.picture && v['captions-only']) throw new ArgError('--captions-only and --picture are opposites');
-      if (!v.picture && (v.from !== undefined || v.to !== undefined)) throw new ArgError('--from and --to are for --picture');
+      if ((v.picture || v.sound) && v['captions-only']) throw new ArgError(`--captions-only and --${v.picture ? 'picture' : 'sound'} are opposites`);
+      if (!v.picture && !v.sound && (v.from !== undefined || v.to !== undefined)) throw new ArgError('--from and --to are for --picture or --sound');
       const isLink = /^[a-z][a-z0-9+.-]*:\/\//i.test(what);
       if (isLink && v.captions !== undefined) throw new ArgError('--captions is for a file on this computer');
+      if (!isLink && v.sound) throw new ArgError('--sound is for a link; a file of this computer is transcribed as it is');
       if (isLink) getLink(io, what, v);
       else if (fs.existsSync(what) && fs.statSync(what).isFile()) getFile(io, what, v);
       else throw new Say(`Not read: “${cleanText(what, 100)}” is neither a link (https://…) nor a file here.`);
@@ -473,7 +532,7 @@ export function videoCommand(argv: readonly string[], io: VideoIO, scriptUrl: st
       io.out(`Guesses for “${cleanText(what, 100)}”, never a reading: ${guessWords(likelyCards(what))}`);
     } else if (c === 'list') listAll(io);
     else if (c === 'setup') setup(io, v);
-    else ({ frames, show, notes, forget })[c](io, what, v);
+    else ({ transcribe, frames, show, notes, forget })[c](io, what, v);
     return 0;
   } catch (e) {
     if (e instanceof ArgError) {

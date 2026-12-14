@@ -260,6 +260,16 @@ export interface HeuristicOptions {
    * only. false (default) = exactly as before.
    */
   equipSolo?: boolean;
+  /**
+   * Bot audit 2026-12-13 (modefix-with-calls.patch; no tier sets it): the effect-mode rule (chooseModeOpt's label
+   * scores) with its misfires fixed: "can't be defeated" is protection, not removal, and is worth nothing with no
+   * friendly Unit; "+N power" needs a friendly Unit; a power-0 clause needs a rival Unit with power 0; the rival's pick
+   * (Gunpoint Diplomacy) is scored from the card controller's side; "Draw N" with fewer than N cards left scores below
+   * everything; and a Legend's Call outside an attack takes Draw 1 over its other mode (REVIEW_2026-11-26 K2, measured on
+   * SIM_VERSION 13). This bot's own play-out bots (the deciding seat's fast agents and rollout bots) use the same rule;
+   * the rival seat's do not. false (default) = exactly as before.
+   */
+  modeFix?: boolean;
   /** Internal (fastTricks): the weights a fast agent values a trick with; set by fastAgents() from its parent's weights. */
   trickWeights?: EvalWeights | null;
   /**
@@ -499,6 +509,7 @@ export class HeuristicAgent implements Agent {
       readyTricks: opts.readyTricks ?? 0,
       fastTricks: opts.fastTricks ?? false,
       equipSolo: opts.equipSolo ?? false,
+      modeFix: opts.modeFix ?? false,
       trickWeights: opts.trickWeights ?? null,
       quiet: opts.quiet ?? false,
       rolloutPool: opts.rolloutPool ?? undefined,
@@ -586,6 +597,7 @@ export class HeuristicAgent implements Agent {
     if (o.readyTricks) parts.push(`ready${o.readyTricks}`);
     if (o.fastTricks) parts.push('ftricks');
     if (o.equipSolo) parts.push('esolo');
+    if (o.modeFix) parts.push('modefix');
     if (o.memSeen) parts.push(`mseen${o.memSeen}`);
     if (o.memCounter) parts.push(`mctr${o.memCounter}`);
     if (o.memSold) parts.push(`msold${o.memSold}`);
@@ -622,8 +634,15 @@ export class HeuristicAgent implements Agent {
   /**
    * The fast agents of simulate() / reaction clones: FAST_WEIGHTS, plus the deciding seat's package weights when set.
    * With fastTricks they also value tricks in reaction windows, with this bot's weights (the rival seat's without packages).
+   * With modeFix the deciding seat's fast agent uses the same mode rule (the rival seat's keeps the old one).
    */
   private fastAgents(p: PlayerId): [Agent, Agent] {
+    const pair = this.fastAgentsTricks(p);
+    if (this.opts.modeFix) (pair[p] as HeuristicAgent).opts.modeFix = true;
+    return pair;
+  }
+
+  private fastAgentsTricks(p: PlayerId): [Agent, Agent] {
     if (!this.opts.fastTricks) return this.fastAgentsPlain(p);
     const pair = this.fastAgentsPlain(p) as [HeuristicAgent, HeuristicAgent];
     const tw = this.opts.trickWeights ?? this.opts.weights;
@@ -639,16 +658,17 @@ export class HeuristicAgent implements Agent {
   }
 
   /**
-   * The round-2 play options a play-out bot inherits (payEngine, freeCallFirst), and the hand prior (match memory), only
-   * for the deciding seat's own bot; none when off.
+   * The round-2 play options a play-out bot inherits (payEngine, freeCallFirst), the mode rule (modeFix), and the hand
+   * prior (match memory), only for the deciding seat's own bot; none when off.
    */
-  private playExtras(own: boolean): Pick<HeuristicOptions, 'payEngine' | 'freeCallFirst' | 'handPrior'> {
+  private playExtras(own: boolean): Pick<HeuristicOptions, 'payEngine' | 'freeCallFirst' | 'modeFix' | 'handPrior'> {
     if (!own) return {};
-    const out: Pick<HeuristicOptions, 'payEngine' | 'freeCallFirst' | 'handPrior'> = {};
+    const out: Pick<HeuristicOptions, 'payEngine' | 'freeCallFirst' | 'modeFix' | 'handPrior'> = {};
     if (this.opts.payEngine || this.opts.freeCallFirst) {
       out.payEngine = this.opts.payEngine;
       out.freeCallFirst = this.opts.freeCallFirst;
     }
+    if (this.opts.modeFix) out.modeFix = true;
     if (this.prior) out.handPrior = this.prior;
     return out;
   }
@@ -2165,6 +2185,7 @@ export class HeuristicAgent implements Agent {
       const trash = d.options.findIndex((o) => /^Trash/.test(o.label));
       if (add >= 0 && trash >= 0) return revealed > AVERAGE_CARD_VALUE ? trash : add;
     }
+    if (this.opts.modeFix) return modeFixChoice(g, d);
     const rivalUnits = g.units(other(p));
     const myUnits = g.units(p);
     const rivalReady = rivalUnits.filter((c) => !c.spent);
@@ -2191,6 +2212,51 @@ export class HeuristicAgent implements Agent {
     });
     return best;
   }
+}
+
+/**
+ * HeuristicOptions.modeFix: chooseModeOpt's label scores with the bot audit's fixes (modefix-with-calls.patch,
+ * reports/private/chicago/audit-2026-12-13/BOT_AUDIT.md step 4, misfires M1-M6 and W1). The old rule above is untouched.
+ */
+function modeFixChoice(g: Game, d: Decision): number {
+  // when the rival chooses an effect for us, the rival picks the weaker one, and the labels are read from the side of the
+  // card's controller (Gunpoint Diplomacy: "attack ready Units" needs the chooser's ready Units, "+3 power" the
+  // controller's Unit), not the chooser's (M5)
+  const harmful = d.tag === 'rivalChoice';
+  const me = harmful ? other(d.player) : d.player;
+  const rivalUnits = g.units(other(me));
+  const myUnits = g.units(me);
+  const rivalReady = rivalUnits.filter((c) => !c.spent);
+  const deckLeft = g.P(me).deck.length;
+  // a Legend's Call outside an attack (Muamar, Wakako, Dexter, Padre): Draw 1 over its other mode (W1: REVIEW_2026-11-26
+  // K2, Draw 1 played out better for all four Calls, with a Medium continuation, SIM_VERSION 13)
+  const quietCall = !g.s.attack && d.source !== undefined && g.def(g.c(d.source)).type === 'Legend';
+  const scoreLabel = (label: string): number => {
+    let s = 1;
+    const m = label.match(/Draw (\d)/i);
+    // drawing from an empty deck loses the game (zones.ts draw) (M6)
+    if (m) s = deckLeft >= +m[1] ? Math.max(s, 3.5 * +m[1]) : -1;
+    // "can't be defeated" is protection, not removal (M1); a power-0 clause needs a rival Unit with power 0 (M4, Towerfall)
+    if (/defeat|bottom-deck/i.test(label) && !/can't be defeated/i.test(label)) {
+      const hit = /power 0/i.test(label) ? rivalUnits.some((c) => g.power(c) === 0) : rivalUnits.length > 0;
+      s = Math.max(s, hit ? 9 : 0);
+    }
+    if (/can't attack/i.test(label)) s = Math.max(s, rivalReady.length ? 5 : 0.5);
+    if (/spend a rival/i.test(label)) s = Math.max(s, rivalReady.length ? 6 : 0);
+    if (/-\d power/i.test(label)) s = Math.max(s, rivalUnits.length ? 4 : 0);
+    // "+N power" needs a friendly Unit (M3); protection with no friendly Unit does nothing (M2)
+    if (/\+\d power/i.test(label)) s = Math.max(s, myUnits.length > 0 && (myUnits.some((c) => !c.spent) || g.s.attack) ? 4 : 1);
+    if (/can't be defeated/i.test(label)) s = Math.max(s, !myUnits.length ? 0 : g.s.attack ? 7 : 2);
+    if (/attack ready/i.test(label)) s = Math.max(s, rivalReady.length ? 4 : 0);
+    if (/Go Solo/i.test(label)) s = Math.max(s, g.P(me).legends.some((u) => g.c(u).faceUp && g.hasKw(u, 'goSolo')) ? 4 : 0);
+    return quietCall && !m ? Math.min(s, 3) : s;
+  };
+  const scores = d.options.map((o) => scoreLabel(o.label));
+  let best = 0;
+  scores.forEach((s, i) => {
+    if (harmful ? s < scores[best] : s > scores[best]) best = i;
+  });
+  return best;
 }
 
 const r1 = (x: number) => Math.round(x * 10) / 10;

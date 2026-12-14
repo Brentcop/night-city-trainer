@@ -45,21 +45,29 @@ describe('card impact uses', () => {
     expect(makeTierBot('hard-main', 1).tier).toBe('hard-main');
     expect(ledgerBot('hard-main')).toEqual({ bot: 'hard-main' });
   });
-  it('Hard is the CPF arm with drawAhead 2 since SIM_VERSION 14: Hard v13 plus the spec strings the owner adopted', () => {
+  it('Hard is the CPF arm with drawAhead 2 since SIM_VERSION 14 and modeFix since 15: Hard v13 plus the spec strings the owner adopted', () => {
     const CPF = { weights: { engineGear: 10, engineCall: 20, heldTrick: 10, valueFix: 1, planFix: 1, sellState: 3 }, payEngine: true, freeCallFirst: true };
     const DA2 = { drawAhead: 2 };
+    const MF = { modeFix: true };
     expect(HARD_WEIGHT_CHANGES).toEqual(CPF.weights);
     expect(HARD_WEIGHTS).toEqual({ ...DEFAULT_WEIGHTS, ...CPF.weights });
-    const { weights: _w, payEngine: _p, freeCallFirst: _f, drawAhead: _d, ...v13 } = HARD_SPEC;
+    const { weights: _w, payEngine: _p, freeCallFirst: _f, drawAhead: _d, modeFix: _m, ...v13 } = HARD_SPEC;
     expect(v13).toEqual({ noise: 0.15, deep: 3, deepAttacks: 0, deepReactions: 3, sellLookahead: 3, mulligan: 'plain' });
     const strip = (o: object) => {
       const { name: _a, seed: _b, ...rest } = o as { name?: unknown; seed?: unknown };
       return rest;
     };
-    expect(strip(fromSpec(mergeSpec(mergeSpec(v13, CPF), DA2), 1).opts)).toEqual(strip(makeTierBot('hard', 1).opts));
-    expect(HARD_SPEC).toEqual(mergeSpec(mergeSpec(v13, CPF), DA2));
-    // the calibration arms of 2026-12-09: `hard` is DA2 itself, and CPF is `hard` with drawAhead off
-    expect(mergeSpec(HARD_SPEC, { drawAhead: 0 })).toEqual({ ...mergeSpec(v13, CPF), drawAhead: 0 });
+    const v14 = mergeSpec(mergeSpec(v13, CPF), DA2);
+    expect(strip(fromSpec(mergeSpec(v14, MF), 1).opts)).toEqual(strip(makeTierBot('hard', 1).opts));
+    expect(HARD_SPEC).toEqual(mergeSpec(v14, MF));
+    // the calibration arms of 2026-12-09: CPF is v14 with drawAhead off
+    expect(mergeSpec(v14, { drawAhead: 0 })).toEqual({ ...mergeSpec(v13, CPF), drawAhead: 0 });
+    // the arms measured 2026-12-13: `hard+{"modeFix":true}` on v14 is Hard v15, and Hard with modeFix off is v14
+    expect(mergeSpec(HARD_SPEC, { modeFix: false })).toEqual({ ...v14, modeFix: false });
+    expect(makeTierBot('hard', 1).opts.modeFix).toBe(true);
+    expect(makeTierBot('hard-main', 1).opts.modeFix).toBe(true);
+    expect(makeTierBot('medium', 1).opts.modeFix).toBe(false);
+    expect(makeTierBot('easy', 1).opts.modeFix).toBe(false);
     expect(makeTierBot('hard', 1).opts).toMatchObject({ drawAhead: 2, drawAheadMargin: 0, drawAheadTurns: 1 });
     expect(makeTierBot('hard-main', 1).opts).toMatchObject({ drawAhead: 2, deepReactions: 0, sellLookahead: 0 });
     expect(makeTierBot('medium', 1).opts).toMatchObject({ drawAhead: 0 });

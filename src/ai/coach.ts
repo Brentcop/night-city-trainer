@@ -357,7 +357,8 @@ function cardWhy(g: Game, d: Decision, index: number): string {
   return `${name}: the best available choice by card value.`;
 }
 
-function modeWhy(g: Game, d: Decision, index: number): string {
+/** `modeFix`: the coach's bot uses HeuristicOptions.modeFix, so "can't be defeated" is never explained as removal (audit M7). */
+function modeWhy(g: Game, d: Decision, index: number, modeFix = false): string {
   const p = d.player;
   const opt = d.options[index];
   if (!opt) return '';
@@ -370,7 +371,7 @@ function modeWhy(g: Game, d: Decision, index: number): string {
   }
   if (d.tag === 'rivalChoice') return `${label}: the weakest effect for the rival's purposes.`;
   const rivalUnits = g.units(other(p));
-  if (/defeat|bottom-deck/i.test(label) && rivalUnits.length) return `${label}: removes a rival Unit from the board.`;
+  if (/defeat|bottom-deck/i.test(label) && !(modeFix && /can't be defeated/i.test(label)) && rivalUnits.length) return `${label}: removes a rival Unit from the board.`;
   if (/Draw \d/i.test(label)) return `${label}: card advantage is the priority here.`;
   if (/can't attack/i.test(label) && rivalUnits.some((u) => !u.spent)) return `${label}: shuts down ready rival Units.`;
   if (/can't be defeated/i.test(label) && g.s.attack) return `${label}: protects your Unit in the current fight.`;
@@ -409,7 +410,7 @@ export async function advise(g: Game, d: Decision, lift?: SeatLift, rolloutPool?
   } else if (d.kind === 'card') {
     why = cardWhy(g, d, index);
   } else if (d.kind === 'mode') {
-    why = modeWhy(g, d, index);
+    why = modeWhy(g, d, index, coach.opts.modeFix);
   }
   // anything still in the bot's raw form (scored without the values above): plain words
   const m = why.match(/^(.*?) \((?:eval|projected) (-?[\d.]+) vs (?:pass )?(-?[\d.]+)\)$/);

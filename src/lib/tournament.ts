@@ -153,9 +153,16 @@ export const gameDeck = (d: Pick<DeckList, 'name' | 'legends' | 'main'>): DeckLi
  *    its own next turn), added 2026-12-10 before the version was released, after the calibration against human results
  *    the owner asked for (docs/BOT_TOOLKIT.md §6 "SIM_VERSION 14, continued"); about twice CPF's time a game.
  *    Recorded events, rating runs and ratings stay on version 13 until the rating series re-rates.
+ * 15: Hard plays modeFix (bot audit 2026-12-13, src/ai/heuristic.ts modeFixChoice): a Legend's Call outside an attack
+ *    takes the draw and inside one the fight effect, as strong players did at the Chicago regional, and the effect-mode
+ *    misfires M1-M6 are fixed; its own play-out bots answer with the same rule. Held out against Hard v14 (duplicate
+ *    format, the meta lists as the field): 52.4% [51.8, 53.1] on the 35 Muamar lists (7,808 games) and 51.8% [51.1, 52.5]
+ *    on the 15 RRG/RRB lists (7,344 games); docs/BOT_TOOLKIT.md §6. Adopted on the owner's "Yes, adopt v15" (2026-12-14).
+ *    Hard, hard-main, the mixed tier's Hard seats and the reviewer's Hard check play differently; Easy, Medium and the
+ *    coach do not. Recorded events, rating runs and ratings stay on version 14 until the rating series re-rates.
  * Events without `simVersion` predate all of these and no longer replay identically.
  */
-export const SIM_VERSION = 14;
+export const SIM_VERSION = 15;
 
 export interface GameRec {
   seed: number;
