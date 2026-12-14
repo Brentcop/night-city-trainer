@@ -11,7 +11,10 @@
 //            and, in the same unreleased version, drawAhead 2: its two best main-phase rollouts re-checked in 2 worlds
 //            through its own next turn (held out 54.8% [51.9, 57.7] of Bo3 matches against CPF; not measurably farther
 //            from human results, ΔMSE −1.3 pp² [−8.2, 5.5]; about twice CPF's time; adopted 2026-12-10 on the owner's
-//            "test it first").
+//            "test it first"). Since SIM_VERSION 15 it also plays modeFix: a Legend's Call outside an attack takes the
+//            draw, inside one the fight effect, and the effect-mode misfires M1-M6 are fixed (bot audit 2026-12-13; held
+//            out against Hard v14, 52.4% [51.8, 53.1] on the Muamar lists and 51.8% [51.1, 52.5] on the RRG/RRB lists;
+//            adopted on the owner's "Yes, adopt v15", 2026-12-14).
 // Medium and Hard (and the coach) evaluate with DEFAULT_WEIGHTS, the fitted set since SIM_VERSION 6 (goSolo 0 since 8),
 // the same for every matchup since SIM_VERSION 12 (no matchup profiles; the legacy `deep` and `hard-v1` bots keep them);
 // since SIM_VERSION 14 Hard (and hard-main) add HARD_WEIGHT_CHANGES to it (HARD_WEIGHTS); Medium and the coach do not.
@@ -33,7 +36,7 @@ import { DEFAULT_WEIGHTS, type EvalWeights } from './eval';
 export type Tier = 'easy' | 'medium' | 'hard';
 
 /** A tier's settings as plain data (the HeuristicOptions a tier sets; `profiles: 'best'` = BEST_PROFILES). */
-export type TierSettings = Pick<HeuristicOptions, 'lookahead' | 'noise' | 'deep' | 'deepAttacks' | 'deepReactions' | 'sellLookahead' | 'holdTrick' | 'holdEngine' | 'engineGear' | 'payEngine' | 'freeCallFirst' | 'comboTricks' | 'sellHorizon' | 'sellLeaf' | 'sellLeafSim' | 'sellIdle' | 'sellIdleMin' | 'engineFade' | 'engineLive' | 'sellLeafEngine' | 'sellHorizonGate' | 'drawAhead' | 'mulligan' | 'easyGuard' | 'weights'> & { profiles?: 'best' };
+export type TierSettings = Pick<HeuristicOptions, 'lookahead' | 'noise' | 'deep' | 'deepAttacks' | 'deepReactions' | 'sellLookahead' | 'holdTrick' | 'holdEngine' | 'engineGear' | 'payEngine' | 'freeCallFirst' | 'comboTricks' | 'sellHorizon' | 'sellLeaf' | 'sellLeafSim' | 'sellIdle' | 'sellIdleMin' | 'engineFade' | 'engineLive' | 'sellLeafEngine' | 'sellHorizonGate' | 'drawAhead' | 'modeFix' | 'mulligan' | 'easyGuard' | 'weights'> & { profiles?: 'best' };
 
 /**
  * Hard's evaluation weights over DEFAULT_WEIGHTS since SIM_VERSION 14 (2026-12-09), with `payEngine` and
@@ -62,11 +65,13 @@ export const HARD_WEIGHTS: Readonly<EvalWeights> = { ...DEFAULT_WEIGHTS, ...HARD
  *  - Hard: the CPF settings since SIM_VERSION 14 (HARD_WEIGHT_CHANGES above, payEngine, freeCallFirst), on the owner's
  *    decision of 2026-12-09; drawAhead 2 in the same version, adopted 2026-12-10 after the calibration against human
  *    results the owner asked for (docs/BOT_TOOLKIT.md §6 "SIM_VERSION 14, continued").
+ *  - Hard: modeFix since SIM_VERSION 15 (2026-12-14, the owner's "Yes, adopt v15"; docs/BOT_TOOLKIT.md §6 "SIM_VERSION 15").
+ *    Easy, Medium and the coach keep the old effect-mode rule (only Hard was measured).
  */
 export const TIER_SETTINGS: Readonly<Record<Tier, Readonly<TierSettings>>> = {
   easy: { lookahead: false, noise: 0, easyGuard: true },
   medium: { noise: 0.15 },
-  hard: { noise: 0.15, deep: 3, deepAttacks: 0, deepReactions: 3, sellLookahead: 3, mulligan: 'plain', weights: HARD_WEIGHTS, payEngine: true, freeCallFirst: true, drawAhead: 2 },
+  hard: { noise: 0.15, deep: 3, deepAttacks: 0, deepReactions: 3, sellLookahead: 3, mulligan: 'plain', weights: HARD_WEIGHTS, payEngine: true, freeCallFirst: true, drawAhead: 2, modeFix: true },
 };
 
 /**

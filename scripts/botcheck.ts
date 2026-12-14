@@ -1,11 +1,13 @@
 // Compare two bot configurations head-to-head in the duplicate format: every ordered pairing of the chosen decks, --per
 // deals each, and every deal played twice with the same decks, seed and first player: A piloting the first deck against
 // B, then B piloting it against A. What the deal favours cancels out of the difference.
-//   npx tsx scripts/botcheck.ts '{"deep":3}' '{}' [--per 4] [--decks meta|all|<file prefix>] [--seed 31337] [--threads N]
+//   npx tsx scripts/botcheck.ts '{"deep":3}' '{}' [--per 4] [--decks meta|all|<file prefix>[,...]] [--vs <deck set>] [--seed 31337] [--threads N]
 // A config is a JSON AgentSpec, or (since 2026-11-25) a bot name or name+{json} as scripts/deck-sensitivity.ts takes them:
 //   'hard' is Hard's spec (TIER_SETTINGS), 'hard+{"weightSet":"<name>"}' Hard with a named weight set.
 // --decks: the meta lists (default), the whole library (data/decks and data/decks/custom), or the library files whose
-//   name starts with the prefix (e.g. ladder-, s2-).
+//   name starts with the prefix (e.g. ladder-, s2-); a comma-separated list of these is their union (since 2026-12-13).
+// --vs: a deck set as --decks takes one (since 2026-12-13): each --decks deck plays each --vs deck in both seats, instead
+//   of every ordered pairing of --decks (e.g. --decks <the lists under test> --vs meta: those lists against the meta field).
 // --seed: the first deal's seed; each deal after it takes the next seed.
 // Prints A's win rate with the paired 95% interval (duplicateSummary, src/lib/evidence.ts), the pairs split (each config
 // won one game) and swept, the per-pair SD of the difference, and the plain binomial interval on the same games for
@@ -14,7 +16,7 @@
 //   (scripts/game-cache.ts); prints how many games were hits.
 // --cred-trace: also count each deck's Street Cred parity at every turn end (observe-only, the same games) and print C.1's
 //   intended-effect metric for A against B (scripts/cred-trace.ts). Without it the jobs and the output are as before.
-import { bool, cli, int, loadLibrary, runJobsDetailed, str, threadsOpt } from './lib-node';
+import { bool, cli, deckPairs, deckSet, int, loadLibrary, runJobsDetailed, str, threadsOpt } from './lib-node';
 import { cliGameCache } from './game-cache';
 import { duplicateSummary, scoreOf } from '../src/lib/evidence';
 import type { AgentSpec, MatchJob, MatchResult } from './worker';
@@ -23,12 +25,14 @@ import { parseConfig } from './deck-sensitivity-run';
 import { TIER_SPECS, VARIANT_SPECS } from './agent-spec';
 
 const NAMED_SPECS: Readonly<Record<string, AgentSpec>> = { ...TIER_SPECS, ...VARIANT_SPECS };
+const DECK_SET = /^[\w.-]+(,[\w.-]+)*$/;
 
 const { values: V, positionals } = cli(
   import.meta.url,
   {
     per: int(4, { min: 1 }),
-    decks: str('meta', (v) => (/^[\w.-]+$/.test(v) ? undefined : 'a deck set: meta, all, or a file-name prefix')),
+    decks: str('meta', (v) => (DECK_SET.test(v) ? undefined : 'a deck set: meta, all, or a file-name prefix, or a comma-separated list of these')),
+    vs: str(undefined, (v) => (DECK_SET.test(v) ? undefined : 'a deck set: meta, all, or a file-name prefix, or a comma-separated list of these')),
     seed: int(31337),
     threads: threadsOpt(),
     cache: bool(),
@@ -58,10 +62,12 @@ const parseSpec = (s: string | undefined, which: string): AgentSpec => {
 };
 const [A, B] = [parseSpec(positionals[0], 'A'), parseSpec(positionals[1], 'B')];
 const lib = loadLibrary();
-const baseName = (file: string) => file.slice(file.lastIndexOf('/') + 1);
-const field = V.decks === 'meta' ? lib.filter((d) => d.kind === 'meta') : V.decks === 'all' ? lib : lib.filter((d) => baseName(d.file).startsWith(V.decks));
-if (field.length < 2) {
-  console.error(`error: --decks ${V.decks} matches ${field.length} deck${field.length === 1 ? '' : 's'}; at least 2 are needed.\nRun with --help for usage.`);
+const field = deckSet(lib, V.decks);
+const opponents = V.vs === undefined ? undefined : deckSet(lib, V.vs);
+const pairs = deckPairs(field, opponents);
+if (!pairs.length) {
+  const n = (k: number) => `${k} deck${k === 1 ? '' : 's'}`;
+  console.error(`error: --decks ${V.decks} matches ${n(field.length)}${opponents ? ` and --vs ${V.vs} ${n(opponents.length)}, which make no pairing` : '; at least 2 are needed'}.\nRun with --help for usage.`);
   process.exit(2);
 }
 
@@ -69,7 +75,7 @@ if (field.length < 2) {
 // a, bot seeded with the game seed) and agentB seat 1 (deck b, seed + 7777); the swap changes only which config is which.
 const deal: Omit<MatchJob, 'agentA' | 'agentB'>[] = [];
 let seed = V.seed;
-for (const x of field) for (const y of field) if (x !== y) for (let k = 0; k < V.per; k++) deal.push({ a: x.deck, b: y.deck, seed: seed++, first: (k % 2) as 0 | 1, bot: 'lookahead', ...(V['cred-trace'] ? { credTrace: true } : {}) });
+for (const [x, y] of pairs) for (let k = 0; k < V.per; k++) deal.push({ a: x.deck, b: y.deck, seed: seed++, first: (k % 2) as 0 | 1, bot: 'lookahead', ...(V['cred-trace'] ? { credTrace: true } : {}) });
 // The two halves are two batches on the one game pool (they share its --threads workers), so each result is known to
 // belong to its half.
 const cache = cliGameCache(V.cache);
@@ -93,7 +99,7 @@ const s = duplicateSummary(aSeat0, bSeat0);
 const pc = (x: number) => (100 * x).toFixed(1);
 const pairedHalf = (s.upper95 - s.lower95) / 2;
 console.log(
-  `A ${JSON.stringify(A)} vs B ${JSON.stringify(B)}: A wins ${pc(s.winRate)}% [${pc(s.lower95)}, ${pc(s.upper95)}] (95%, paired) over ${s.pairs} pairs (${2 * s.pairs} games, ${field.length} decks)` +
+  `A ${JSON.stringify(A)} vs B ${JSON.stringify(B)}: A wins ${pc(s.winRate)}% [${pc(s.lower95)}, ${pc(s.upper95)}] (95%, paired) over ${s.pairs} pairs (${2 * s.pairs} games, ${field.length} decks${opponents ? ` against ${opponents.length}` : ''})` +
     (errs.length ? `, ${errs.length} game errors (their pairs excluded): ${errs[0].error?.slice(0, 300)}` : ''),
 );
 console.log(`  pairs split ${s.split} (each config won one), swept ${s.swept} (A ${s.sweptByA}, B ${s.swept - s.sweptByA}), with a tie ${s.tied}`);

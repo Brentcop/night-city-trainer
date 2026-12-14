@@ -72,6 +72,40 @@ export function resolveDeck(q: string, lib = loadLibrary()): LibraryDeck {
   return hit;
 }
 
+/**
+ * A deck set as botcheck's --decks and --vs take it: `meta` (the meta lists), `all` (the library), a file-name prefix
+ * (e.g. ladder-, s2-), or a comma-separated list of those, whose union it is, in library order.
+ */
+export function deckSet(lib: readonly LibraryDeck[], spec: string): LibraryDeck[] {
+  const parts = spec.split(',').filter(Boolean);
+  const base = (file: string) => file.slice(file.lastIndexOf('/') + 1);
+  const hit = (d: LibraryDeck, s: string) => (s === 'meta' ? d.kind === 'meta' : s === 'all' || base(d.file).startsWith(s));
+  return lib.filter((d) => parts.some((s) => hit(d, s)));
+}
+
+/**
+ * The ordered deck pairs (seat 0, seat 1) of a duplicate comparison, never a deck against itself. Without `vs`: every
+ * ordered pairing of `field`, the first deck in the outer loop (botcheck's layout before --vs). With `vs`: each deck of
+ * `field` against each deck of `vs` in both seats, every ordered pair once (a deck in both sets meets the rest of `vs`).
+ */
+export function deckPairs<T>(field: readonly T[], vs?: readonly T[]): [T, T][] {
+  const out: [T, T][] = [];
+  const seen = new Map<T, Set<T>>();
+  const add = (x: T, y: T) => {
+    const s = seen.get(x) ?? new Set<T>();
+    seen.set(x, s);
+    if (x === y || s.has(y)) return;
+    s.add(y);
+    out.push([x, y]);
+  };
+  for (const x of field)
+    for (const y of vs ?? field) {
+      add(x, y);
+      if (vs) add(y, x);
+    }
+  return out;
+}
+
 /** File-name slug for a deck name: lower case, runs of other characters become one dash, no dash at either end. */
 export function slugify(name: string, max = Infinity): string {
   return name
