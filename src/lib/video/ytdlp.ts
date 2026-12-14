@@ -75,6 +75,9 @@ export const pictureArgs = (infoFile: string, format: string, out: string, o: { 
   out,
 ];
 
+/** Its sound alone (for a transcript), whole or a part: the same call as a picture, with a sound format. */
+export const soundArgs = pictureArgs;
+
 /** Still frames: every `every` seconds, or at each change of scene; showinfo prints the time of each on stderr. */
 export function frameArgs(file: string, out: string, o: { every: number; scene: boolean; from: number | null; to: number | null; height: number }): string[] {
   const pick = o.scene ? 'isnan(prev_selected_t)+gt(scene,0.2)' : `isnan(prev_selected_t)+gte(t-prev_selected_t,${o.every})`;

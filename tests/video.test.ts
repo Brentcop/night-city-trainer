@@ -9,11 +9,12 @@ import { parseRecord } from '../src/lib/gameRecord/notation';
 import { around, CAPTION_LIMITS, findWords, parseCues, readTranscript, saidLines, transcriptOf } from '../src/lib/video/captions';
 import { clockText, frameName, frameTime, parseClock } from '../src/lib/video/clock';
 import { draftRecord } from '../src/lib/video/draft';
-import { pickPicture, pictureBytes, readInfo, readMeta, refusalWords } from '../src/lib/video/meta';
+import { pickPicture, pickSound, pictureBytes, readInfo, readMeta, refusalWords } from '../src/lib/video/meta';
 import { likelyCards, likeness, soundKey } from '../src/lib/video/names';
 import { mergedText, mergeNotes, notesText, readNotes } from '../src/lib/video/notes';
 import { SOURCES, videoOf } from '../src/lib/video/sources';
-import { captionArgs, FORBIDDEN_FLAGS, frameArgs, infoArgs, pictureArgs, SAFE_FLAGS, shownTimes } from '../src/lib/video/ytdlp';
+import { captionArgs, FORBIDDEN_FLAGS, frameArgs, infoArgs, pictureArgs, SAFE_FLAGS, shownTimes, soundArgs } from '../src/lib/video/ytdlp';
+import { whisperHint } from '../src/lib/video/whisper';
 import { framesOf, readVideo, videoCommand, type Ran, type VideoIO } from '../scripts/video-run';
 
 const ID = 'AbCdEfGhI-1';
@@ -51,6 +52,8 @@ describe('the command lines', () => {
     captionArgs(info, { lang: 'en', automatic: false }, 'C:/x/captions'),
     pictureArgs(info, '136', 'C:/x/part-1-2.%(ext)s', { part: { from: 90, to: 120 }, maxBytes: 9 }),
     pictureArgs(info, '136', 'C:/x/picture.%(ext)s', { part: null, maxBytes: 9 }),
+    soundArgs(info, '139', 'C:/x/sound.%(ext)s', { part: null, maxBytes: 9 }),
+    soundArgs(info, '139', 'C:/x/sound-part-1-2.%(ext)s', { part: { from: 90, to: 120 }, maxBytes: 9 }),
   ];
   it('never hold a flag that signs in, disguises, searches, runs something or gets past a check', () => {
     for (const args of lines) for (const a of args) for (const bad of FORBIDDEN_FLAGS) expect(a).not.toMatch(bad);
@@ -173,6 +176,11 @@ const INFO = (over: Record<string, unknown> = {}) => ({
     { format_id: '136; calc', vcodec: 'avc1.x', acodec: 'none', protocol: 'https', height: 720 },
     { format_id: '22', vcodec: 'avc1.x', acodec: 'mp4a', protocol: 'https', height: 720 },
     { format_id: '609', vcodec: 'vp9', acodec: 'none', protocol: 'm3u8_native', height: 720 },
+    { format_id: '599', vcodec: 'none', acodec: 'mp4a.40.5', protocol: 'https', abr: 31, filesize: 15_000_000 },
+    { format_id: '139', vcodec: 'none', acodec: 'mp4a.40.5', protocol: 'https', abr: 48, filesize: 24_000_000 },
+    { format_id: '251', vcodec: 'none', acodec: 'opus', protocol: 'https', abr: 130, filesize: 65_000_000 },
+    { format_id: '233', vcodec: 'none', acodec: 'mp4a.40.5', protocol: 'm3u8_native', abr: 48 },
+    { format_id: '140', vcodec: 'none', acodec: 'mp4a.40.2', protocol: 'http_dash_segments', abr: 144, filesize: 70_000_000 },
   ],
   ...over,
 });
@@ -191,6 +199,11 @@ describe('the details of a video', () => {
     expect(pickPicture(r.info.pictures, 1080)!.id).toBe('137');
     expect(pickPicture(r.info.pictures, 100)).toBeNull();
     expect(pictureBytes(r.info.pictures[2]!, 4000, { from: 0, to: 400 })).toBe(36_000_000);
+    // sound alone, plain https; speech needs little, so the smallest of 40 kbps or more
+    expect(r.info.sounds.map((f) => f.id)).toEqual(['599', '139', '251', '140']);
+    expect(pickSound(r.info.sounds)!.id).toBe('139');
+    expect(pickSound(r.info.sounds.filter((f) => f.id === '599'))!.id).toBe('599');
+    expect(pickSound([])).toBeNull();
     const written = readInfo(INFO({ subtitles: { en: [], live_chat: [] } }), WANT);
     expect(written.ok && written.info.captions).toEqual({ lang: 'en', automatic: false });
     const full = { ...r.info.meta, fetched: '2026-12-01', captions: 'en', automatic: true };
@@ -300,6 +313,7 @@ describe('the command', () => {
   let calls: { program: string; args: string[] }[] = [];
   let answers: (program: string, args: string[]) => Ran;
   let typed: string | null = null;
+  let whisper: { python: string; model: string } | null = null;
   const ok = (stdout = '', stderr = ''): Ran => ({ status: 0, stdout, stderr });
   const io = (): VideoIO => ({
     out: (l) => out.push(l),
@@ -312,6 +326,7 @@ describe('the command', () => {
     today: () => '2026-12-01',
     store: path.join(dir, 'video'),
     venv: path.join(dir, 'venv'),
+    ...(whisper ? { whisper } : {}),
   });
   const url = pathToFileURL(path.resolve('scripts/video.ts')).href;
   const run = (...argv: string[]) => {
@@ -343,6 +358,7 @@ describe('the command', () => {
     fs.writeFileSync(py, '');
     answers = site();
     typed = null;
+    whisper = null;
   });
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
@@ -378,6 +394,47 @@ describe('the command', () => {
     expect(run('frames', ID, '--from', '0:10', '--to', '0:20')).toBe(1);
     expect(said()).toContain('The parts here are 1:30 to 6:20.');
     expect(run('get', LINK, '--picture', '--height', '1440')).toBe(2);
+  });
+
+  it('fetches the sound of a video without captions, and makes a transcript with the Whisper named here', () => {
+    const fetch = site(INFO({ automatic_captions: {} }));
+    answers = (program, args) => {
+      if (whisper && program === whisper.python) {
+        fs.writeFileSync(args[3]!, 'WEBVTT\n\n00:00:31.000 --> 00:00:34.000\nhe sells the Gear for two Eddies\n\n');
+        return ok('', '50%\n100%');
+      }
+      return fetch(program, args);
+    };
+    expect(run('get', LINK, '--sound')).toBe(0);
+    expect(said()).toMatch(/Sound: the whole video, 48 kbps, no picture, about 24 MB/);
+    const v = path.join(dir, 'video', ID);
+    expect(fs.existsSync(path.join(v, 'sound.mp4'))).toBe(true);
+    expect(calls.at(-1)!.args).toContain('139');
+    expect(run('transcribe', ID)).toBe(1);
+    expect(said()).toMatch(/No Whisper is named here/);
+    whisper = { python: 'C:/w/python.exe', model: 'C:/w/large-v3' };
+    expect(run('transcribe', ID)).toBe(0);
+    const c = calls.find((x) => x.program === 'C:/w/python.exe')!;
+    expect(c.args[0]).toBe('-I');
+    expect(c.args).toEqual(expect.arrayContaining(['--model', 'C:/w/large-v3', '--offset', '0', '--hint-file']));
+    expect(readVideo(ID, path.join(dir, 'video'))!.meta).toMatchObject({ captions: 'whisper', automatic: true });
+    expect(fs.readFileSync(path.join(v, 'transcript.txt'), 'utf8')).toContain('two Eddies');
+    expect(fs.readFileSync(path.join(v, 'whisper-hint.txt'), 'utf8')).toContain('Eddies');
+    // a part of the sound: its times stay the video's
+    expect(run('get', LINK, '--sound', '--from', '1:30', '--to', '6:20')).toBe(0);
+    expect(fs.existsSync(path.join(v, 'sound-part-90-380.mp4'))).toBe(true);
+    expect(run('get', LINK, '--sound', '--captions-only')).toBe(2);
+  });
+
+  it('transcribes over captions only when told, and a file of this computer is not fetched for its sound', () => {
+    whisper = { python: 'C:/w/python.exe', model: 'm' };
+    expect(run('get', LINK, '--sound')).toBe(0);
+    expect(run('transcribe', ID)).toBe(1);
+    expect(said()).toMatch(/has captions \(en-orig\) already/);
+    const file = path.join(dir, 'game.mp4');
+    fs.writeFileSync(file, 'x');
+    expect(run('get', file, '--sound')).toBe(2);
+    expect(run('transcribe', ID, '--find', 'x')).toBe(2);
   });
 
   it('keeps nothing of a video that is refused, and never tries again', () => {
@@ -446,6 +503,16 @@ describe('the command', () => {
     for (const bad of [['dance'], [], ['get'], ['get', LINK, '--from', '1:00'], ['get', LINK, '--picture', '--captions-only'], ['show', ID, '--every', '3'], ['get', LINK, '--cookies', 'x'], ['get', LINK, '--picture', '--from', '5:00', '--to', '4:00']]) expect(run(...bad), bad.join(' ')).toBe(2);
     expect(run('--help')).toBe(0);
     expect(said()).toContain('npm run video -- get <link|file>');
+  });
+});
+
+describe('the words Whisper is primed with', () => {
+  it('are the game\'s terms and the Legends\' names, short enough for Whisper to read whole', () => {
+    const h = whisperHint();
+    expect(h).toContain('Eddies');
+    expect(h).toContain('Legends:');
+    expect(h.length).toBeLessThanOrEqual(702);
+    expect(whisperHint(200).length).toBeLessThanOrEqual(202);
   });
 });
 

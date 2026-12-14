@@ -47,6 +47,8 @@ node --import tsx scripts/video.ts notes --all
 
 - `get` takes the captions only. Ask the user before `--picture` (it says the size first; above 300 MB it needs `--yes`,
   which is the user's to give). Prefer a part: `--picture --from 1:30 --to 6:20`.
+- A video without captions: ask the user before `--sound` (same size rule), then `transcribe <id>` makes a transcript with
+  the Whisper named by `NCT_WHISPER_PYTHON` and `NCT_WHISPER_MODEL`. Its card names are a machine's: check them with `names`.
 - `frames <id> --every 5` (or `--scene`) after that; `list`; `forget <id>` only when the user asks.
 - `setup` says what it would install; run it with `--yes` only when the user agrees.
 

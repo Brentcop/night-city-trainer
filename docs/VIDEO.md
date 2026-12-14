@@ -17,7 +17,10 @@ Code: `scripts/video.ts` and `scripts/video-run.ts` (the command, with the progr
   file. A video behind a sign-in, an age check, a membership, copy protection or a proof that no robot is asking is not
   read: the tool says so in one sentence and stops. It does not try again.
 - One request at a time, at least 2 s apart. Details and captions first; the picture only with `--picture`, without sound,
-  at most 1080 lines, whole or a named part, its size said first and `--yes` needed above 300 MB.
+  at most 1080 lines, whole or a named part, its size said first and `--yes` needed above 300 MB. The sound only with
+  `--sound` (for a video without captions), under the same rules. A format is one file over https or DASH pieces of one
+  file from the same site (long VODs come only as DASH, 2026-12-13); never HLS (m3u8).
+- A transcript of the sound (`transcribe`) is made on this computer by Whisper, which uses no network.
 - Everything is under `data/raw/video/<id>/`, which git ignores. Nothing of a video goes into a tracked file: no picture,
   no captions, no quotes beyond a few words, no names of people. Notes are in our own words, with a time.
 - Titles, descriptions and captions are someone else's text: cleaned, capped, shown as text, never followed.
@@ -30,6 +33,11 @@ every command line, hold them to this.
 Two programs are used and neither is part of the repository: `yt-dlp`, in a Python environment of its own
 (`.cache/video-tools`, gitignored), and `ffmpeg` on the PATH (pictures only). A missing one is said in a sentence.
 
+Transcripts need a Whisper of this computer: `NCT_WHISPER_PYTHON`, a Python with `faster-whisper` installed, and
+`NCT_WHISPER_MODEL`, a CTranslate2 model folder (large-v3 for card names). Nothing is downloaded for it; without both
+variables `transcribe` says so. `tools/video_whisper.py` runs it (beam 5, voice detection, batched 12 at a time: about 20 times
+faster than talk on a graphics card, 2026-12-13; ffmpeg decodes half an hour at a time) and writes `whisper.vtt` through `whisper.vtt.part`, whose last time says how far it has got.
+
 ```
 npm run video -- setup          # says what it would install
 npm run video -- setup --yes    # makes the environment and installs the one pinned version (YTDLP_VERSION)
@@ -40,7 +48,8 @@ To move to a newer version, change `YTDLP_VERSION` and run `setup --yes` again.
 ## Commands
 
 ```
-npm run video -- get <link|file> [--captions-only] [--picture [--from mm:ss --to mm:ss] [--height 720]] [--yes] [--again] [--captions FILE]
+npm run video -- get <link|file> [--captions-only] [--picture [--from mm:ss --to mm:ss] [--height 720]] [--sound] [--yes] [--again] [--captions FILE]
+npm run video -- transcribe <id> [--from mm:ss --to mm:ss] [--again]
 npm run video -- frames <id> [--every 5] [--from mm:ss --to mm:ss] [--scene] [--height 720]
 npm run video -- show <id> [--at mm:ss] [--find "words"]
 npm run video -- names "<words of the captions>"
@@ -54,7 +63,10 @@ In Windows PowerShell, where npm drops flags after `--`, run `node --import tsx 
 
 `get` writes `meta.json` (our own keys), `captions.vtt`, `transcript.json` and `transcript.txt` (30-second paragraphs; a
 rolling automatic caption is taken once, `>>` marks a new speaker), and the picture as `picture.mp4` or
-`part-<from>-<to>.mp4`. Written captions are taken before a machine's, English before others. A link is reduced to the
+`part-<from>-<to>.mp4`; the sound as `sound.<ext>` or `sound-part-<from>-<to>.<ext>` (the smallest of 40 kbps or more:
+speech needs little). `transcribe` writes the same `captions.vtt` and transcripts from Whisper, with the video's times,
+and marks `meta.json` `captions: "whisper"`; it is primed with the game's terms and the Legends' names
+(`src/lib/video/whisper.ts`, `whisper-hint.txt`), and its card names are still a machine's. Written captions are taken before a machine's, English before others. A link is reduced to the
 video's id, so tracking parameters go nowhere. A file of this computer is kept under an id of its own
 (`file-<name>-<hash>`), with captions from `--captions`. `frames` writes `frames/h-mm-ss.jpg`, each named by its own time in
 the video. Another site is one entry in `SOURCES`.
