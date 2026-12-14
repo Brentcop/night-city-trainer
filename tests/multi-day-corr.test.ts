@@ -66,8 +66,10 @@ const HOUR = 3_600_000;
 async function pair(o: { decks?: [DeckList, DeckList]; days?: number; phrase?: string } = {}) {
   const clock = { t: T0 };
   const now = () => clock.t;
-  const hs = kvCorrStore(memKV());
-  const gs = kvCorrStore(memKV());
+  // the stores prune by the devices' clock (a settled game's last packet goes 30 days after its last move): the test's
+  // clock, not today's date, or the games of 2026-11-12 lose it as the real date passes 2026-12-12
+  const hs = kvCorrStore(memKV(), undefined, now);
+  const gs = kvCorrStore(memKV(), undefined, now);
   const hr = recorder();
   const gr = recorder();
   const [dh, dg] = o.decks ?? [deckA, deckB];
@@ -277,7 +279,7 @@ describe('an invite and a reply locked with a phrase (NET-13)', () => {
     const b = await createInvite({ name: 'Ana', deck: deckA, days: 5, prefFirst: true }, T0, PHRASE);
     const j = await joinGame(b.code, { name: 'Bo', deck: deckB, days: 0, prefFirst: false, auto: true }, T0, PHRASE);
     if (!j.ok) throw new Error(j.why);
-    const hs = kvCorrStore(memKV());
+    const hs = kvCorrStore(memKV(), undefined, () => T0);
     hs.save(a.game);
     const host = await CorrSession.open(a.game, { store: hs, recorder: recorder().r, now: () => T0 });
     expect(await host.receive(j.code)).toMatch(/locked for another invite/);
@@ -297,7 +299,7 @@ describe('the host checks a claim on time by its own clock (NET-8)', () => {
     const { host, guest } = P;
     await untilHostDecides(P, 13, 4);
     // a modified guest (its clock three days ahead) claims at once
-    const fake = await CorrSession.open(JSON.parse(JSON.stringify(guest.g)) as CorrGame, { store: kvCorrStore(memKV()), recorder: recorder().r, now: () => P.now() + 3 * DAY_MS });
+    const fake = await CorrSession.open(JSON.parse(JSON.stringify(guest.g)) as CorrGame, { store: kvCorrStore(memKV(), undefined, () => P.now() + 3 * DAY_MS), recorder: recorder().r, now: () => P.now() + 3 * DAY_MS });
     expect(await fake.claimWin()).toBe(true);
     const head = JSON.stringify(host.g.head);
     expect(await host.receive(fake.outbox!.code)).toMatch(/claims your time ran out, but by this device.s clock you still have/);
@@ -383,7 +385,7 @@ describe('packets refused, with the reason, and nothing applied', () => {
     // replayed: a packet the guest already opened
     expect(await guest.receive(codes[0]!)).toMatch(/already opened|older than/);
     // reordered: the older copy gets a later packet first
-    const old = await CorrSession.open(copyOfGuest, { store: kvCorrStore(memKV()), recorder: recorder().r, now: P.now });
+    const old = await CorrSession.open(copyOfGuest, { store: kvCorrStore(memKV(), undefined, P.now), recorder: recorder().r, now: P.now });
     expect(await old.receive(codes[2]!)).toMatch(/A packet is missing/);
     // edited by hand: the MAC no longer fits
     expect(await guest.receive(edited(codes[2]!, (j) => j.replace('"t":', '"t":1')))).toMatch(/changed after it was made/);
@@ -402,7 +404,7 @@ describe('packets refused, with the reason, and nothing applied', () => {
     const P = await pair();
     const { host, guest } = P;
     await playOn(P, { seed: 8, until: () => !!guest.seat.pending && host.g.head!.n >= 4 });
-    const fork = await CorrSession.open(JSON.parse(JSON.stringify(guest.g)) as CorrGame, { store: kvCorrStore(memKV()), recorder: recorder().r, now: P.now });
+    const fork = await CorrSession.open(JSON.parse(JSON.stringify(guest.g)) as CorrGame, { store: kvCorrStore(memKV(), undefined, P.now), recorder: recorder().r, now: P.now });
     const d = guest.seat.pending!.d;
     guest.seat.answer(d, 0);
     await guest.idle();
@@ -498,7 +500,7 @@ describe('moving a game to another device', () => {
     const back = parseOngoingFile(file, parseCorrGame);
     expect(back.ok).toBe(true);
     if (!back.ok || back.value.type !== 'pvp') return;
-    const store = kvCorrStore(memKV());
+    const store = kvCorrStore(memKV(), undefined, P.now);
     store.save(back.value.game);
     const moved = await CorrSession.open(store.load()[0]!, { store, recorder: recorder().r, now: P.now });
     expect(moved.seat.pending!.d).toEqual(P.guest.seat.pending!.d);
