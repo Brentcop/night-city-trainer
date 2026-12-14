@@ -1,0 +1,31 @@
+// Chicago EOR #20: Smasher / V / Padre (RRG)
+// Origin: Imported from melee.gg (placed 20th at the Edgerunner Open Regional in Chicago; read from its standings and deck lists by the owner)
+// Via: the Edgerunner Open Regional in Chicago on melee.gg, played 2026-12-11 to 2026-12-13; the top 64's standings and deck lists, saved by the owner on 2026-12-14 (player and store names are not kept). Placed 20th (9-2-0 in matches, 18-6-0 in games), 27 match points.
+// Added: 2026-12-14
+// Format: Constructed
+
+// Legends
+1 Adam Smasher: Ender of Legends
+1 Padre: Man of the Cross
+1 V: Streetkid
+
+// Main Deck
+3 Animals Wrecker
+3 Bonnie and Clyde
+3 Carnage at the Colosseum
+3 Detonate
+3 Industrial Assembly
+3 Maelstrom Zealots
+3 Mantis Blades
+3 Memory Relapse
+3 Meredith Stout: Stone Cold Corpo
+3 Peace Offering
+3 Pepe Najarro: Working Doubles
+3 Synapse Burnout
+3 Yorinobu Arasaka: Steel Dragon
+1 Riot Shield
+
+// Sideboard
+3 6th Street Recruits
+3 Royce: Don't Call Me Simon
+1 Sandayu Oda: Hanako's Guardian

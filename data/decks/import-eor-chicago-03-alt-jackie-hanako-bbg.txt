@@ -1,0 +1,37 @@
+// Chicago EOR #3: Alt / Jackie / Hanako (BBG)
+// Origin: Imported from melee.gg (placed 3rd at the Edgerunner Open Regional in Chicago; read from its standings and deck lists by the owner)
+// Via: the Edgerunner Open Regional in Chicago on melee.gg, played 2026-12-11 to 2026-12-13; the top 64's standings and deck lists, saved by the owner on 2026-12-14 (player and store names are not kept). Placed 3rd (12-2-0 in matches, 25-7-0 in games), 30 match points.
+// Added: 2026-12-14
+// Format: Constructed
+
+// Legends
+1 Alt Cunningham: Soulkiller Architect
+1 Hanako Arasaka: Daughter of the Emperor
+1 Jackie Welles: Pour One Out For Me
+
+// Main Deck
+3 Floor It
+3 Jacked-In Voodoo Boy
+3 Les Élémens
+3 Maman Brigitte: Spirit of Death
+3 Nocturne OP55 N1
+3 Peace Offering
+3 Pepe Najarro: Working Doubles
+3 Pyramid Song
+3 Three Mouths, One Desire
+3 Towerfall
+3 Trust No One
+2 Riot Shield
+2 Valentino Street Racer
+1 Lizzy Wizzy: Delicate Weapon
+1 Memory Relapse
+1 Take Control
+
+// Sideboard
+1 Chrome Reverie
+1 Delamain: Rideshare AI
+1 Dying Night: V's Pistol
+1 Memory Relapse
+1 Modded Kusanagi
+1 Take Control
+1 Valentino Street Racer

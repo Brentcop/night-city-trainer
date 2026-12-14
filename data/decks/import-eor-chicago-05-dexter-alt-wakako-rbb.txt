@@ -1,0 +1,38 @@
+// Chicago EOR #5: Dexter / Alt / Wakako (RBB)
+// Origin: Imported from melee.gg (placed 5th at the Edgerunner Open Regional in Chicago; read from its standings and deck lists by the owner)
+// Via: the Edgerunner Open Regional in Chicago on melee.gg, played 2026-12-11 to 2026-12-13; the top 64's standings and deck lists, saved by the owner on 2026-12-14 (player and store names are not kept). Placed 5th (10-1-2 in matches, 21-7-6 in games), 29 match points.
+// Added: 2026-12-14
+// Format: Constructed
+
+// Legends
+1 Alt Cunningham: Soulkiller Architect
+1 Dexter DeShawn: Off the Grid
+1 Wakako Okada: Peace and Harmony
+
+// Main Deck
+3 6th Street Recruits
+3 Floor It
+3 Industrial Assembly
+3 Jacked-In Voodoo Boy
+3 Les Élémens
+3 Nocturne OP55 N1
+3 Psycho Squad
+3 Pyramid Song
+3 Three Mouths, One Desire
+3 Towerfall
+3 Trust No One
+1 Chrome Reverie
+1 Detonate
+1 Lizzy Wizzy: Delicate Weapon
+1 Maman Brigitte: Spirit of Death
+1 Meredith Stout: Stone Cold Corpo
+1 MT0D12 Flathead
+1 Royce: Don't Call Me Simon
+
+// Sideboard
+2 Royce: Don't Call Me Simon
+1 Detonate
+1 Maman Brigitte: Spirit of Death
+1 Meredith Stout: Stone Cold Corpo
+1 Modded Kusanagi
+1 Over the Edge

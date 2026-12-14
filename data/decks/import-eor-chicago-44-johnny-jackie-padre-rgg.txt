@@ -1,0 +1,36 @@
+// Chicago EOR #44: Johnny / Jackie / Padre (RGG)
+// Origin: Imported from melee.gg (placed 44th at the Edgerunner Open Regional in Chicago; read from its standings and deck lists by the owner)
+// Via: the Edgerunner Open Regional in Chicago on melee.gg, played 2026-12-11 to 2026-12-13; the top 64's standings and deck lists, saved by the owner on 2026-12-14 (player and store names are not kept). Placed 44th (8-2-1 in matches, 18-7-1 in games), 25 match points.
+// Added: 2026-12-14
+// Format: Constructed
+
+// Legends
+1 Jackie Welles: Mama's Favorite
+1 Johnny Silverhand: Rocking Renegade
+1 Padre: Man of the Cross
+
+// Main Deck
+3 (Don't Fear) The Reaper
+3 Corpo Security
+3 Johnny Silverhand: Never Stop Fighting
+3 Mantis Blades
+3 MaxTac AV
+3 MaxTac Squadron
+3 Sandevistan
+2 Corporate Surveillance
+2 Industrial Assembly
+2 Memory Relapse
+2 Meredith Stout: Stone Cold Corpo
+2 Overwatch: Panam's Gift
+2 Pepe Najarro: Working Doubles
+2 Satori: Sword of Saburo
+2 Synapse Burnout
+1 Detonate
+1 Take Control
+1 Wild in the Streets
+
+// Sideboard
+3 Riding Nomad
+2 Detonate
+1 Synapse Burnout
+1 Take Control

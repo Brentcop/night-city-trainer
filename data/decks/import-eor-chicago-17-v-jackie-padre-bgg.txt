@@ -1,0 +1,34 @@
+// Chicago EOR #17: V / Jackie / Padre (BGG)
+// Origin: Imported from melee.gg (placed 17th at the Edgerunner Open Regional in Chicago; read from its standings and deck lists by the owner)
+// Via: the Edgerunner Open Regional in Chicago on melee.gg, played 2026-12-11 to 2026-12-13; the top 64's standings and deck lists, saved by the owner on 2026-12-14 (player and store names are not kept). Placed 17th (9-2-0 in matches, 19-8-0 in games), 27 match points.
+// Added: 2026-12-14
+// Format: Constructed
+
+// Legends
+1 Jackie Welles: Mama's Favorite
+1 Padre: Man of the Cross
+1 V: Corporate Exile
+
+// Main Deck
+3 (Don't Fear) The Reaper
+3 Corpo Security
+3 MaxTac AV
+3 MaxTac Squadron
+3 Nocturne OP55 N1
+3 Overwatch: Panam's Gift
+3 Pepe Najarro: Working Doubles
+3 Sandevistan
+3 Synapse Burnout
+2 Dying Night: V's Pistol
+2 Memory Relapse
+2 NetWatch Netdriver
+2 Panam Palmer: Strength Through Family
+2 Riot Shield
+2 Wild in the Streets
+1 Rogue Amendiares: Queen of the Afterlife
+
+// Sideboard
+3 Riding Nomad
+2 Take Control
+1 Mox Inciters
+1 Saul Bright: Stormrider

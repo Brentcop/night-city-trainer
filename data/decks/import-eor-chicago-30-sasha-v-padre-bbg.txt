@@ -1,0 +1,33 @@
+// Chicago EOR #30: Sasha / V / Padre (BBG)
+// Origin: Imported from melee.gg (placed 30th at the Edgerunner Open Regional in Chicago; read from its standings and deck lists by the owner)
+// Via: the Edgerunner Open Regional in Chicago on melee.gg, played 2026-12-11 to 2026-12-13; the top 64's standings and deck lists, saved by the owner on 2026-12-14 (player and store names are not kept). Placed 30th (8-0-3 in matches, 17-6-6 in games), 27 match points.
+// Added: 2026-12-14
+// Format: Constructed
+
+// Legends
+1 Padre: Man of the Cross
+1 Sasha Yakovleva: Won't Let You Down
+1 V: Corporate Exile
+
+// Main Deck
+3 Chrome Reverie
+3 Corpo Security
+3 Dying Night: V's Pistol
+3 Les Élémens
+3 MaxTac AV
+3 MT0D12 Flathead
+3 NetWatch Netdriver
+3 Nocturne OP55 N1
+3 Peace Offering
+3 Pepe Najarro: Working Doubles
+2 Maman Brigitte: Spirit of Death
+2 Memory Relapse
+2 Synapse Burnout
+2 Take Control
+2 Towerfall
+
+// Sideboard
+3 Valentino Street Racer
+2 Riot Shield
+1 Floor It
+1 Modded Kusanagi

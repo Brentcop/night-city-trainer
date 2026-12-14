@@ -1,0 +1,32 @@
+// Chicago EOR #55: Smasher / River / Viktor (RYY)
+// Origin: Imported from melee.gg (placed 55th at the Edgerunner Open Regional in Chicago; read from its standings and deck lists by the owner)
+// Via: the Edgerunner Open Regional in Chicago on melee.gg, played 2026-12-11 to 2026-12-13; the top 64's standings and deck lists, saved by the owner on 2026-12-14 (player and store names are not kept). Placed 55th (8-2-1 in matches, 19-12-1 in games), 25 match points.
+// Added: 2026-12-14
+// Format: Constructed
+
+// Legends
+1 Adam Smasher: Ender of Legends
+1 River Ward: Detective on the Hunt
+1 Viktor Vektor: Sit Down and Relax
+
+// Main Deck
+3 Adrenaline Converter
+3 Bootleg Black Sapphire Show
+3 Dexter DeShawn: One Last Chance
+3 Johnny Silverhand: Never Stop Fighting
+3 Live with the Aftermath
+3 Mandibular Upgrade
+3 Mantis Blades
+3 MaxTac Suppression Team
+3 Meredith Stout: Stone Cold Corpo
+3 Safety Override
+3 Satori: Sword of Saburo
+3 Zetatech Faceplate
+2 Secondhand Bombus
+1 Gorilla Arms
+1 Offduty Malfini
+
+// Sideboard
+3 Detonate
+3 Royce: Don't Call Me Simon
+1 Heywood Ripperdoc

@@ -1,0 +1,34 @@
+// Chicago EOR #2: V / Reyes / River (BYY)
+// Origin: Imported from melee.gg (placed 2nd at the Edgerunner Open Regional in Chicago; read from its standings and deck lists by the owner)
+// Via: the Edgerunner Open Regional in Chicago on melee.gg, played 2026-12-11 to 2026-12-13; the top 64's standings and deck lists, saved by the owner on 2026-12-14 (player and store names are not kept). Placed 2nd (12-2-1 in matches, 26-11-3 in games), 28 match points.
+// Added: 2026-12-14
+// Format: Constructed
+
+// Legends
+1 Muamar Reyes: El Capitán
+1 River Ward: Detective on the Hunt
+1 V: Corporate Exile
+
+// Main Deck
+3 Adrenaline Converter
+3 Afterparty at Lizzie's
+3 Bootleg Black Sapphire Show
+3 Chrome Reverie
+3 Dexter DeShawn: One Last Chance
+3 Floor It
+3 Live with the Aftermath
+3 Nocturne OP55 N1
+3 Placide: Voodoo Sentinel
+3 Safety Override
+3 Zetatech Faceplate
+2 Lizzy Wizzy: Delicate Weapon
+2 Mox Inciters
+2 Psycho Squad
+1 MaxTac Suppression Team
+
+// Sideboard
+3 Caliber: Totentanz's Top Dog
+1 Jacked-In Voodoo Boy
+1 MaxTac Suppression Team
+1 Modded Kusanagi
+1 Psycho Squad

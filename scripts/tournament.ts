@@ -9,7 +9,7 @@
 //             so an archived id is never reused). The event id is also its seed, so an id of 1000 or more is refused
 //             (its games would use the rating series' seeds).
 //   --force   allow overwriting events that are already recorded (otherwise the run refuses before playing anything)
-//   --field   all | meta | ladder | original | guide | shared | showdown | top16 | added:YYYY-MM-DD (the decks whose Added line
+//   --field   all | meta | ladder | original | guide | shared | showdown | eor-chicago | top16 | added:YYYY-MM-DD (the decks whose Added line
 //             is that day or later) | a comma list of deck files/names (e.g. meta-rry-smasher-aggro,s2-08-explorer-rrg), which
 //             may name presets too: showdown,added:2026-12-03 is both, in that order, each deck once
 //   --allow-same-lists   enter decks whose lists are the same (see "One entry per list" below)

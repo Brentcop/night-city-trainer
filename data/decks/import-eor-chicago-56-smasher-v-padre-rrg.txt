@@ -1,0 +1,35 @@
+// Chicago EOR #56: Smasher / V / Padre (RRG)
+// Origin: Imported from melee.gg (placed 56th at the Edgerunner Open Regional in Chicago; read from its standings and deck lists by the owner)
+// Via: the Edgerunner Open Regional in Chicago on melee.gg, played 2026-12-11 to 2026-12-13; the top 64's standings and deck lists, saved by the owner on 2026-12-14 (player and store names are not kept). Placed 56th (8-2-1 in matches, 16-7-3 in games), 25 match points.
+// Added: 2026-12-14
+// Format: Constructed
+
+// Legends
+1 Adam Smasher: Ender of Legends
+1 Padre: Man of the Cross
+1 V: Streetkid
+
+// Main Deck
+3 Bonnie and Clyde
+3 Carnage at the Colosseum
+3 Detonate
+3 Industrial Assembly
+3 Mantis Blades
+3 Memory Relapse
+3 Pepe Najarro: Working Doubles
+3 Riot Shield
+3 Satori: Sword of Saburo
+3 Yorinobu Arasaka: Steel Dragon
+2 6th Street Recruits
+2 Animals Wrecker
+2 Maelstrom Zealots
+2 Meredith Stout: Stone Cold Corpo
+1 MaxTac AV
+1 Saul Bright: Stormrider
+
+// Sideboard
+2 Nadia: Fighting Through Grief
+2 Royce: Don't Call Me Simon
+1 6th Street Recruits
+1 Maelstrom Zealots
+1 Meredith Stout: Stone Cold Corpo

@@ -6,6 +6,7 @@ import { leadShort, NOT_RATED, swissWords } from '../../lib/deckLead';
 import { tileRecord } from '../../lib/playedRecord';
 import { deckSource, SOURCES } from '../../lib/deckSource';
 import { loadHidden } from '../../lib/hiddenDecks';
+import { START_GROUP, startDecks } from '../../lib/startDecks';
 import { useLibraryVersion } from '../useLibrary';
 import { leadOf, recordedRow, simTierOf, tierOptionText } from './TierBadges';
 
@@ -21,14 +22,17 @@ export function deckOptionTail(d: Pick<LibraryDeck, 'file' | 'deck' | 'tier'>): 
 }
 
 /**
- * A deck <select>, grouped by source. Decks hidden in this browser are left out, except the one already picked; a
- * picked deck that no longer exists (deleted) shows as such instead of silently showing another deck.
+ * A deck <select>, grouped by source after a first group of the Chicago EOR's top 8 (src/lib/startDecks.ts; each deck
+ * appears once). Decks hidden in this browser are left out, except the one already picked; a picked deck that no longer
+ * exists (deleted) shows as such instead of silently showing another deck.
  */
 export function DeckPicker({ value, onChange, label }: { value: string; onChange: (key: string) => void; label?: string }) {
   useLibraryVersion(); // re-render after a save, delete or hide elsewhere
   const hidden = loadHidden();
   const decks = allDecks().filter((d) => !hidden.has(d.file) || d.file === value);
-  const groups: [string, LibraryDeck[]][] = SOURCES.map((s) => [s.label, decks.filter((d) => deckSource(d) === s.key)]);
+  const start = startDecks(decks);
+  const first = new Set(start.map((d) => d.file));
+  const groups: [string, LibraryDeck[]][] = [[START_GROUP, start], ...SOURCES.map((s): [string, LibraryDeck[]] => [s.label, decks.filter((d) => deckSource(d) === s.key && !first.has(d.file))])];
   const missing = !!value && !decks.some((d) => d.file === value);
   return (
     <label className="row">
@@ -62,9 +66,13 @@ export function findDeck(key: string | undefined | null): LibraryDeck | undefine
   return deckByFile(allDecks(), key);
 }
 
-/** The first deck not hidden in this browser (a default pick), or the first deck when every one is hidden. */
+/**
+ * A new game's deck (a default pick): the best-placed list of the Chicago EOR's top 8 not hidden in this browser
+ * (src/lib/startDecks.ts), else the first deck not hidden, else the first deck when every one is hidden. `skip` leaves one
+ * out: Play's bot deck is firstVisibleDeck(your deck), so a new game is the winner against the runner-up.
+ */
 export function firstVisibleDeck(skip?: string): LibraryDeck | undefined {
   const hidden = loadHidden();
   const lib = allDecks();
-  return lib.find((d) => !hidden.has(d.file) && d.file !== skip) ?? lib.find((d) => d.file !== skip);
+  return startDecks(lib).find((d) => !hidden.has(d.file) && d.file !== skip) ?? lib.find((d) => !hidden.has(d.file) && d.file !== skip) ?? lib.find((d) => d.file !== skip);
 }

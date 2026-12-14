@@ -9,7 +9,7 @@ import type { LibraryDeck } from '../src/lib/library';
 import type { DeckList } from '../src/engine/types';
 import { distinctLists, type SameList } from '../src/lib/distinctLists';
 import { listOf } from '../src/lib/listTwin';
-import { isShowdownWinner } from '../src/lib/importedOrigin';
+import { isEorChicagoTop64, isShowdownWinner } from '../src/lib/importedOrigin';
 import { drawField, FieldDrawError, fieldDrawRecord, type DrawnField, type FieldDrawRecord, type PillWeights, type RatedRow } from '../src/lib/mixedField';
 import {
   autoRounds,
@@ -209,7 +209,7 @@ const COPY = /^(.*\S) #(\d+)$/;
 // ---------------------------------------------------------------- the automatic fields (--field)
 
 /** The --field presets; anything else is a comma list of deck files or names. */
-export const FIELD_KEYS = ['all', 'meta', 'ladder', 'original', 'guide', 'shared', 'showdown', 'top16'] as const;
+export const FIELD_KEYS = ['all', 'meta', 'ladder', 'original', 'guide', 'shared', 'showdown', 'eor-chicago', 'top16'] as const;
 
 /** `added:YYYY-MM-DD`: the decks whose provenance header's Added line is that day or later. */
 const ADDED = /^added:(\d{4}-\d{2}-\d{2})$/;
@@ -234,7 +234,8 @@ export function fieldPool(lib: readonly LibraryDeck[]): LibraryDeck[] {
 
 /**
  * The decks a --field value names, in order: a preset (`all`, a library kind, `top16` from the ratings table in rating
- * order; `showdown`: the Night City Showdown winning lists, isShowdownWinner) or a comma list resolved by `find`. Before the one-entry-per-list rule, which buildEvent applies: `top16` reads
+ * order; `showdown`: the Night City Showdown winning lists, isShowdownWinner; `eor-chicago`: the Chicago EOR's top 64,
+ * isEorChicagoTop64) or a comma list resolved by `find`. Before the one-entry-per-list rule, which buildEvent applies: `top16` reads
  * down the ratings until it has 16 different lists (a deck with a list already taken is kept here, for buildEvent to
  * leave out and name), so the field still holds 16 decks; with allowSameLists it is the first 16 rated decks.
  */
@@ -242,6 +243,7 @@ export function pickField(field: string, pool: readonly LibraryDeck[], find: (re
   if (field === 'all') return [...pool];
   if (['meta', 'ladder', 'original', 'guide', 'shared'].includes(field)) return pool.filter((d) => d.kind === field);
   if (field === 'showdown') return pool.filter((d) => isShowdownWinner(d.prov.origin));
+  if (field === 'eor-chicago') return pool.filter((d) => isEorChicagoTop64(d.prov));
   if (field.startsWith('added:')) {
     const day = ADDED.exec(field)?.[1];
     if (!day || Number.isNaN(Date.parse(`${day}T00:00:00Z`))) throw new Error(`"${field}" must be added:YYYY-MM-DD (the decks added to the library on that day or later)`);

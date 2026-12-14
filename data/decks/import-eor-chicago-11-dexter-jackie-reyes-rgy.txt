@@ -1,0 +1,37 @@
+// Chicago EOR #11: Dexter / Jackie / Reyes (RGY)
+// Origin: Imported from melee.gg (placed 11th at the Edgerunner Open Regional in Chicago; read from its standings and deck lists by the owner)
+// Via: the Edgerunner Open Regional in Chicago on melee.gg, played 2026-12-11 to 2026-12-13; the top 64's standings and deck lists, saved by the owner on 2026-12-14 (player and store names are not kept). Placed 11th (9-2-1 in matches, 20-8-3 in games), 28 match points.
+// Added: 2026-12-14
+// Format: Constructed
+
+// Legends
+1 Dexter DeShawn: Off the Grid
+1 Jackie Welles: Mama's Favorite
+1 Muamar Reyes: El Capitán
+
+// Main Deck
+3 Detonate
+3 Mantis Blades
+3 MaxTac AV
+3 Meredith Stout: Stone Cold Corpo
+3 Over the Edge
+3 Pepe Najarro: Working Doubles
+3 Satori: Sword of Saburo
+3 Zetatech Faceplate
+2 Arasaka Emergency Radioport
+2 MaxTac Suppression Team
+2 Memory Relapse
+2 Riot Shield
+2 Synapse Burnout
+2 Valentino Street Racer
+1 Dexter DeShawn: One Last Chance
+1 Heywood Ripperdoc
+1 Saul Bright: Stormrider
+1 Take Control
+
+// Sideboard
+3 Royce: Don't Call Me Simon
+1 6th Street Recruits
+1 Heywood Ripperdoc
+1 MaxTac Suppression Team
+1 Saul Bright: Stormrider

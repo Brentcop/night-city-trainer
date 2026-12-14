@@ -1,0 +1,33 @@
+// Chicago EOR #53: V / River / Rogue (BYY)
+// Origin: Imported from melee.gg (placed 53rd at the Edgerunner Open Regional in Chicago; read from its standings and deck lists by the owner)
+// Via: the Edgerunner Open Regional in Chicago on melee.gg, played 2026-12-11 to 2026-12-13; the top 64's standings and deck lists, saved by the owner on 2026-12-14 (player and store names are not kept). Placed 53rd (8-2-1 in matches, 18-6-3 in games), 25 match points.
+// Added: 2026-12-14
+// Format: Constructed
+
+// Legends
+1 River Ward: Detective on the Hunt
+1 Rogue Amendiares: Preem Solo
+1 V: Corporate Exile
+
+// Main Deck
+3 Adrenaline Converter
+3 Bootleg Black Sapphire Show
+3 Chrome Reverie
+3 Dexter DeShawn: One Last Chance
+3 Floor It
+3 Live with the Aftermath
+3 MaxTac Suppression Team
+3 Nocturne OP55 N1
+3 Psycho Squad
+3 Safety Override
+3 Zetatech Faceplate
+2 Augmented Negotiators
+2 Dying Night: V's Pistol
+2 Placide: Voodoo Sentinel
+1 Gorilla Arms
+
+// Sideboard
+3 Heywood Ripperdoc
+2 Caliber: Totentanz's Top Dog
+1 Modded Kusanagi
+1 Offduty Malfini

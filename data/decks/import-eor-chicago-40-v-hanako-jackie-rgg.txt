@@ -1,0 +1,33 @@
+// Chicago EOR #40: V / Hanako / Jackie (RGG)
+// Origin: Imported from melee.gg (placed 40th at the Edgerunner Open Regional in Chicago; read from its standings and deck lists by the owner)
+// Via: the Edgerunner Open Regional in Chicago on melee.gg, played 2026-12-11 to 2026-12-13; the top 64's standings and deck lists, saved by the owner on 2026-12-14 (player and store names are not kept). Placed 40th (8-2-1 in matches, 18-11-1 in games), 25 match points.
+// Added: 2026-12-14
+// Format: Constructed
+
+// Legends
+1 Hanako Arasaka: Daughter of the Emperor
+1 Jackie Welles: Mama's Favorite
+1 V: Streetkid
+
+// Main Deck
+3 (Don't Fear) The Reaper
+3 Johnny Silverhand: Never Stop Fighting
+3 Mantis Blades
+3 MaxTac AV
+3 Overwatch: Panam's Gift
+3 Peace Offering
+3 Pepe Najarro: Working Doubles
+3 Sandevistan
+2 Corpo Security
+2 Detonate
+2 MaxTac Squadron
+2 Memory Relapse
+2 Meredith Stout: Stone Cold Corpo
+2 Riot Shield
+2 Satori: Sword of Saburo
+2 Synapse Burnout
+
+// Sideboard
+3 Royce: Don't Call Me Simon
+2 Pacifica Netrunner
+2 Valentino Street Racer

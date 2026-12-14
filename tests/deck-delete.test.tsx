@@ -1,9 +1,11 @@
 // Deleting decks saved in this browser (with a confirm dialog and Undo) and hiding built-in ones, and what refers to
-// them afterwards: the cached library, the deck pickers, the practice defaults and an open profile.
+// them afterwards: the cached library, the deck pickers, the practice defaults and an open profile; and the decks a new
+// game starts from and the pickers list first (the Chicago EOR's top 8, src/lib/startDecks.ts).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { allDecks, BUILTIN, deleteCustomDecks, loadStored, restoreCustom, upsertCustom, CUSTOM_KEY } from '../src/lib/browserLibrary';
 import { HIDDEN_KEY, loadHidden, setHidden } from '../src/lib/hiddenDecks';
+import { START_GROUP, startDecks } from '../src/lib/startDecks';
 import { DeckPicker, findDeck, firstVisibleDeck } from '../src/ui/components/DeckPicker';
 import { DeleteDialog, deleteWords, UndoToast } from '../src/ui/components/DeckActions';
 import { DeckProfilePage, DeckMissing } from '../src/ui/pages/DeckProfile';
@@ -91,10 +93,40 @@ describe('hiding built-in decks', () => {
     const picked = renderToStaticMarkup(<DeckPicker value={a} onChange={() => undefined} />);
     expect(picked).toContain(`value="${a}"`);
     expect(picked).toContain('(hidden)');
-    expect(firstVisibleDeck()?.file).toBe(b);
+    // a new game starts from the Chicago EOR's top 8 (the next block), never from a hidden deck
+    expect(firstVisibleDeck()?.file).toBe(startDecks(BUILTIN)[0]!.file);
     expect(firstVisibleDeck(b)?.file).not.toBe(a);
     expect(findDeck(a)?.file).toBe(a);
     expect(renderToStaticMarkup(<DeckProfilePage file={a} />)).toContain('hidden in this browser');
+  });
+  it('a new game is the Chicago winner against the runner-up; a hidden start deck gives way to the next', () => {
+    const start = startDecks(BUILTIN).map((d) => d.file);
+    expect(start).toEqual([
+      'import-eor-chicago-01-alt-jackie-hanako-bbg.txt',
+      'import-eor-chicago-02-v-reyes-river-byy.txt',
+      'import-eor-chicago-03-alt-jackie-hanako-bbg.txt',
+      'import-eor-chicago-04-goro-jackie-reyes-ggy.txt',
+      'import-eor-chicago-05-dexter-alt-wakako-rbb.txt',
+      'import-showdown-week-dec-3-19-alt-jackie-hanako-bbg.txt',
+      'import-eor-chicago-07-v-jackie-padre-rgg.txt',
+      'import-eor-chicago-08-jackie-panam-river-ggy.txt',
+    ]);
+    const [winner, second, third] = start as [string, string, string];
+    expect(firstVisibleDeck()?.file).toBe(winner);
+    expect(firstVisibleDeck(winner)?.file).toBe(second);
+    setHidden([winner], true);
+    expect(firstVisibleDeck()?.file).toBe(second);
+    expect(firstVisibleDeck(second)?.file).toBe(third);
+    setHidden(start, true);
+    expect(start).not.toContain(firstVisibleDeck()?.file);
+  });
+  it('every picker lists the Chicago top 8 first, in placing order, each deck once', () => {
+    const start = startDecks(BUILTIN).map((d) => d.file);
+    const html = renderToStaticMarkup(<DeckPicker value={start[0]!} onChange={() => undefined} />);
+    expect(html.indexOf(`<optgroup label="${START_GROUP}">`)).toBe(html.indexOf('<optgroup'));
+    const first = html.slice(html.indexOf('<optgroup'), html.indexOf('</optgroup>'));
+    expect([...first.matchAll(/value="([^"]+)"/g)].map((m) => m[1])).toEqual(start);
+    for (const f of start) expect(html.split(`value="${f}"`).length - 1, f).toBe(1);
   });
   it('a picker whose deck was deleted says so instead of showing another deck', () => {
     const html = renderToStaticMarkup(<DeckPicker value="custom:Gone" onChange={() => undefined} />);

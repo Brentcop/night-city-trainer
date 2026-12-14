@@ -1,6 +1,6 @@
 // Showdown week Dec 3 #19: Alt / Jackie / Hanako (BBG)
 // Origin: Imported from melee.gg (won a Night City Showdown store event; read from its deck page by the owner)
-// Via: a Night City Showdown on melee.gg, played between 2026-11-26 and 2026-12-03; read by the owner from the events' deck pages, collected 2026-12-03 (player and store names are not kept)
+// Via: a Night City Showdown on melee.gg, played between 2026-11-26 and 2026-12-03; read by the owner from the events' deck pages, collected 2026-12-03 (player and store names are not kept). The same main deck placed 6th, 46th, 49th and 50th at the Edgerunner Open Regional in Chicago (2026-12-11 to 2026-12-13; from the top 64's standings and deck lists the owner saved on 2026-12-14).
 // Added: 2026-12-03
 // Format: Constructed
 

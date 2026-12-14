@@ -11,7 +11,7 @@ import { distinctLists, leftOutLine } from '../src/lib/distinctLists';
 import { poolEvents, type PoolEvent } from '../scripts/event-pool';
 import { buildH2H } from '../scripts/build-h2h';
 import type { LibraryDeck } from '../src/lib/library';
-import { isShowdownWinner } from '../src/lib/importedOrigin';
+import { eorChicagoPlace, isEorChicagoTop64, isShowdownWinner } from '../src/lib/importedOrigin';
 import { runTournament, type GameJob, type GameRec } from '../src/lib/tournament';
 
 const lib: LibraryDeck[] = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'].map((name, i) => ({
@@ -165,7 +165,9 @@ describe('one entry per list (--field, --entrants, --allow-same-lists)', () => {
           ? rated.map((r) => before.find((d) => d.deck.name === r.name)).filter((d): d is LibraryDeck => !!d).slice(0, 16)
           : field === 'showdown'
             ? before.filter((d) => isShowdownWinner(d.prov.origin))
-            : before.filter((d) => d.kind === field);
+            : field === 'eor-chicago'
+              ? before.filter((d) => isEorChicagoTop64(d.prov))
+              : before.filter((d) => d.kind === field);
     const pool = fieldPool(LIB);
     const find = (x: string) => pool.find((d) => d.file === x || d.file === `${x}.txt` || d.deck.name === x)!;
     for (const field of FIELD_KEYS) {
@@ -187,6 +189,14 @@ describe('one entry per list (--field, --entrants, --allow-same-lists)', () => {
     expect(isShowdownWinner('Night City Showdown')).toBe(false);
     expect(isShowdownWinner('Imported from choom.gg (placed 1st)')).toBe(false);
     expect(isShowdownWinner(undefined)).toBe(false);
+    expect(isEorChicagoTop64({ origin: 'Imported from melee.gg (placed 1st)', via: 'the Edgerunner Open Regional in Chicago on melee.gg' })).toBe(true);
+    expect(isEorChicagoTop64({ origin: 'choom.gg', via: 'the Edgerunner Open Regional in Chicago' })).toBe(false);
+    expect(isEorChicagoTop64({ origin: 'Imported from melee.gg (placed 1st)' })).toBe(false);
+    expect(isEorChicagoTop64(undefined)).toBe(false);
+    // the best place a list took: the lowest ordinal in its Via line
+    expect(eorChicagoPlace({ origin: 'Imported from melee.gg', via: 'the Edgerunner Open Regional in Chicago, 2026-12-11 to 2026-12-13. Placed 21st (9-2-0). The same main deck also placed 26th (9-2-0).' })).toBe(21);
+    expect(eorChicagoPlace({ origin: 'Imported from melee.gg', via: 'a Showdown, 2026-12-03. The same main deck placed 6th, 46th, 49th and 50th at the Edgerunner Open Regional in Chicago' })).toBe(6);
+    expect(eorChicagoPlace({ origin: 'Imported from melee.gg', via: 'a Showdown; placed 1st' })).toBeNull();
   });
 });
 

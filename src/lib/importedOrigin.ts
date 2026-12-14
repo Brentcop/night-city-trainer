@@ -35,3 +35,24 @@ export const SHOWDOWN_WORDS = 'Night City Showdown';
  * "Showdown winners" quick set read it.
  */
 export const isShowdownWinner = (origin: string | undefined): boolean => isImportedOrigin(origin) && (origin ?? '').includes(SHOWDOWN_WORDS);
+
+/** The words the Via line of every list of the Chicago Edgerunner Open Regional's top 64 carries. */
+const EOR_CHICAGO_WORDS = 'Edgerunner Open Regional in Chicago';
+
+/**
+ * Whether a deck is a list of the Chicago Edgerunner Open Regional's top 64 (2026-12-11 to 13), which the owner saved from
+ * melee.gg with the standings and asked to add on 2026-12-14: an imported deck whose Via line names that event
+ * (data/decks/import-eor-chicago-*.txt, and the Showdown list four of the 64 played). The one test of it: the tournament
+ * command's `--field eor-chicago` and the runner's "Chicago EOR top 64" quick set read it.
+ */
+export const isEorChicagoTop64 = (prov: { origin?: string; via?: string } | undefined): boolean => isImportedOrigin(prov?.origin) && (prov?.via ?? '').includes(EOR_CHICAGO_WORDS);
+
+/**
+ * The best place a list of the Chicago EOR's top 64 took: the lowest "<n>st/nd/rd/th" in its Via line ("Placed 1st (…).
+ * The same main deck also placed 27th"; the Showdown list "placed 6th, 46th, 49th and 50th"), or null for any other deck.
+ */
+export function eorChicagoPlace(prov: { origin?: string; via?: string } | undefined): number | null {
+  if (!isEorChicagoTop64(prov)) return null;
+  const places = [...(prov?.via ?? '').matchAll(/\b(\d+)(?:st|nd|rd|th)\b/g)].map((m) => Number(m[1]));
+  return places.length ? Math.min(...places) : null;
+}

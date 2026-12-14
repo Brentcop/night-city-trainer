@@ -1,0 +1,35 @@
+// Chicago EOR #19: V / Jackie / Padre (RGG)
+// Origin: Imported from melee.gg (placed 19th at the Edgerunner Open Regional in Chicago; read from its standings and deck lists by the owner)
+// Via: the Edgerunner Open Regional in Chicago on melee.gg, played 2026-12-11 to 2026-12-13; the top 64's standings and deck lists, saved by the owner on 2026-12-14 (player and store names are not kept). Placed 19th (9-2-0 in matches, 19-5-0 in games), 27 match points.
+// Added: 2026-12-14
+// Format: Constructed
+
+// Legends
+1 Jackie Welles: Mama's Favorite
+1 Padre: Man of the Cross
+1 V: Streetkid
+
+// Main Deck
+3 (Don't Fear) The Reaper
+3 Johnny Silverhand: Never Stop Fighting
+3 Mantis Blades
+3 MaxTac Squadron
+3 Overwatch: Panam's Gift
+3 Pepe Najarro: Working Doubles
+3 Sandevistan
+3 Satori: Sword of Saburo
+3 Synapse Burnout
+2 Corpo Security
+2 MaxTac AV
+2 Memory Relapse
+2 Peace Offering
+2 Wild in the Streets
+1 Meredith Stout: Stone Cold Corpo
+1 Valentino Street Racer
+1 We Gotta Live Together
+
+// Sideboard
+3 Royce: Don't Call Me Simon
+2 Detonate
+1 Riot Shield
+1 Valentino Street Racer
