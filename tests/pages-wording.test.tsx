@@ -42,8 +42,12 @@ const withC = (fn: (c: SiteConfig) => void): SiteConfig => {
 };
 
 describe('UX-8: each headline number is named for its source', () => {
-  const leader = SEASONS.leaderboard[0]!;
-  const d = BUILTIN.find((x) => x.file === leader.file)!;
+  // the best leaderboard deck with a power rating: a partial re-rate after a simulator bump can leave the top row unrated
+  // (its power figure is the point of both tests), and any rating run moves which rows are rated
+  const deckOf = (file: string) => BUILTIN.find((x) => x.file === file);
+  const leader = SEASONS.leaderboard.find((r) => deckOf(r.file) && leadOf(deckOf(r.file)!)) ?? SEASONS.leaderboard[0]!;
+  const d = deckOf(leader.file)!;
+  const lead = leadOf(d);
   it('Home calls the Seasons figure a season rating, never "All-time rating", with a proper ordinal', () => {
     const html = renderToStaticMarkup(<RecommendedHeroView d={d} lib={BUILTIN} rep={deckReports(d.file)} />);
     expect(html).not.toContain('All-time rating');
@@ -52,7 +56,7 @@ describe('UX-8: each headline number is named for its source', () => {
     // the power rating comes first (STAT-1), with its range, and the Swiss record after it
     expect(html.indexOf('Power rating')).toBeGreaterThan(0);
     if (figure) expect(html.indexOf('Power rating')).toBeLessThan(html.indexOf('Season rating'));
-    expect(html).toContain(leadExpected(leadOf(d)!));
+    if (lead) expect(html).toContain(leadExpected(lead));
     if (RATINGS.decks.find((r) => r.name === d.deck.name)?.gamesRecord) expect(html).toMatch(/\) · Swiss \d+% in \d+ games/);
     if (figure) {
       expect(html).toContain('vs the meta decks in the breeding seasons');
@@ -71,8 +75,9 @@ describe('UX-8: each headline number is named for its source', () => {
     if (RATINGS.decks.find((r) => r.name === d.deck.name)?.gamesRecord) expect(html).toContain('Swiss win rate: the raw record');
     else expect(html).not.toMatch(/Swiss \d+%/);
     // the one number in bold is the power rating (STAT-1)
-    expect(html).toContain('Power rating: expected win rate against the library');
-    expect(html.slice(html.indexOf('deck-tile-stats')).match(/<b class="num[^>]*>[^<]*<\/b>/g)).toEqual([`<b class="num ">${leadPct(leadOf(d)!.v)}</b>`]);
+    // (no leaderboard deck rated, only after a bump with nothing re-rated: then the tile has no bold number)
+    if (lead) expect(html).toContain('Power rating: expected win rate against the library');
+    expect(html.slice(html.indexOf('deck-tile-stats')).match(/<b class="num[^>]*>[^<]*<\/b>/g) ?? []).toEqual(lead ? [`<b class="num ">${leadPct(lead.v)}</b>`] : []);
   });
   it('ordinals: 1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st, 81st', () => {
     expect([1, 2, 3, 4, 11, 12, 13, 21, 81, 112].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '81st', '112th']);

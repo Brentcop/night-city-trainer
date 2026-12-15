@@ -44,14 +44,23 @@ describe('the rule: shown below the bar', () => {
     expect(RETIRE_RULE_WORDS).toContain('a deck that could be at the bar stays');
   });
 
-  it('by default a season judges only its own new decks; --retire-earlier the earlier seasons’ (on today’s ratings, 9 of 22)', () => {
+  it('by default a season judges only its own new decks; --retire-earlier the earlier seasons’ (on the recorded ratings)', () => {
+    // every figure from the bundled ratings as they are: a rating run moves them, and after a simulator bump a partial
+    // re-rate leaves some decks, meta decks among them, without a row (the nightly run of 2026-12-14 on version 15)
+    const rated = new Map(RATINGS.decks.filter((d) => Number.isFinite(d.wrField)).map((d) => [d.name, d]));
     const own = retireOwn(LIB, RATINGS.decks, ['s3-06-counter-rbg.txt'], 9);
-    expect(own.judged).toBe(1);
+    const s306 = LIB.find((d) => d.file === 's3-06-counter-rbg.txt')!;
+    expect(own.judged).toBe(rated.has(s306.deck.name) ? 1 : 0);
     expect(own.retired.every((d) => d.file === 's3-06-counter-rbg.txt')).toBe(true);
     const earlier = retireEarlier(LIB, RATINGS.decks, 4, 9);
-    const meta = META.map((d) => RATINGS.decks.find((x) => x.name === d.deck.name)!.wrField).sort((x, y) => x - y);
-    expect(earlier.metaMedian).toBe(meta[3]);
-    const below = BRED.filter((d) => RATINGS.decks.find((x) => x.name === d.deck.name)!.wrFieldHi < earlier.metaMedian!).map((d) => d.file);
+    const meta = META.flatMap((d) => (rated.has(d.deck.name) ? [rated.get(d.deck.name)!.wrField] : [])).sort((x, y) => x - y);
+    const mid = Math.floor(meta.length / 2);
+    expect(earlier.metaMedian).toBe(meta.length === 0 ? null : meta.length % 2 ? meta[mid] : (meta[mid - 1]! + meta[mid]!) / 2);
+    // the earlier seasons' rated decks are judged; a season-4 deck is the season's own, never an earlier one
+    const earlierBred = BRED.filter((d) => +d.file.match(/^s(\d+)-/)![1]! < 4);
+    const judged = earlierBred.filter((d) => rated.get(d.deck.name) && Number.isFinite(rated.get(d.deck.name)!.wrFieldHi));
+    expect(earlier.judged).toBe(meta.length ? judged.length : 0);
+    const below = meta.length ? judged.filter((d) => rated.get(d.deck.name)!.wrFieldHi < earlier.metaMedian!).map((d) => d.file) : [];
     expect(earlier.retired.map((d) => d.file)).toEqual(below);
     for (const d of earlier.retired) expect(d.hi).toBeLessThan(earlier.metaMedian!);
     // a season never judges its own or later seasons' decks as earlier ones

@@ -20,6 +20,7 @@ import { readIndex } from '../src/ui/evidenceData';
 import { readSynergyReport } from '../src/ui/synergyReport';
 import type { ProfileData } from '../src/ui/pages/DeckProfile';
 import { setArtEnabled } from '../src/ui/art';
+import { ratedRow } from './ratingsFixture';
 
 function memoryStorage() {
   const m = new Map<string, string>();
@@ -32,7 +33,31 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const json = (f: string) => JSON.parse(fs.readFileSync(f, 'utf8'));
-const H2H = json('public/data/h2h.json') as H2HFile;
+/**
+ * The head-to-heads with a meta pairing for each of `names` that has none: 30 games, even, against the first other meta
+ * deck. The rating runs pair decks by rating, so after a simulator bump a partial re-rate can leave a deck with no meta
+ * pairing or no games at all (s1-01 after the nightly run of 2026-12-14 on version 15); the blocks below need one.
+ */
+function withMetaPairs(file: H2HFile, names: readonly string[], meta: readonly string[]): H2HFile {
+  const decks = [...file.decks];
+  const pairs = [...file.pairs];
+  const shrunk = file.pairs.map((_, q) => file.shrunk?.[q] ?? 0.5);
+  const at = (n: string) => (decks.includes(n) ? decks.indexOf(n) : decks.push(n) - 1);
+  for (const n of names) {
+    if (h2hFor(n, file).some((m) => meta.includes(m.opp))) continue;
+    const [i, j] = [at(n), at(meta.find((m) => m !== n)!)].sort((a, b) => a - b) as [number, number];
+    pairs.push([i, j, 15, 30]);
+    shrunk.push(0.5);
+  }
+  return { ...file, decks, pairs, shrunk };
+}
+const META_NAMES = BUILTIN.filter((x) => x.kind === 'meta').map((x) => x.deck.name);
+const PAGE_DECKS = ['s1-01-mutant-rry.txt', 's3-03-cross-rrr.txt', 'meta-rrg-dexter-midrange.txt', 'nc-07-braindance-burn-rrb.txt'];
+const H2H = withMetaPairs(
+  json('public/data/h2h.json') as H2HFile,
+  PAGE_DECKS.map((f) => BUILTIN.find((d) => d.file === f)!.deck.name),
+  META_NAMES,
+);
 const SYNERGIES = json('public/data/synergies.json');
 const EVIDENCE = json('public/data/evidence/index.json');
 const at = <T extends object>(x: T, simVersion: number) => ({ ...x, manifest: { ...(x as { manifest?: object }).manifest, simVersion } });
@@ -214,9 +239,15 @@ describe('the page under other versions', () => {
       const capped = m.SEASONS.seasons.map((s) => ((s.manifest?.simVersion ?? 0) > v ? at(s, v) : s));
       // the meta round robin likewise (it was played on today's simulator on 2026-12-04)
       const review = (m.REVIEW.manifest?.simVersion ?? 0) > v ? at(m.REVIEW, v) : m.REVIEW;
+      // the decks the page is drawn for each have a ratings row (a partial re-rate can leave one without: a fixture row)
+      const rows = [...m.RATINGS.decks];
+      for (const f of PAGE_DECKS) {
+        const d = BUILTIN.find((x) => x.file === f)!;
+        if (!rows.some((r) => r.name === d.deck.name)) rows.push(ratedRow(d.deck.name, f, { wr: 0.5, lo: 0.47, hi: 0.53, games: 600 }));
+      }
       return {
         ...m,
-        RATINGS: at(m.RATINGS, v),
+        RATINGS: at({ ...m.RATINGS, decks: rows }, v),
         ...(all
           ? { REVIEW: at(m.REVIEW, v), SEASONS: { ...m.SEASONS, seasons: m.SEASONS.seasons.map((s) => at(s, v)), leaderboard: m.SEASONS.leaderboard.map((r) => ({ ...r, seasons: Object.fromEntries(Object.entries(r.seasons).filter(([k]) => k !== '0')) })) } }
           : { REVIEW: review, SEASONS: { ...m.SEASONS, seasons: capped } }),
@@ -245,12 +276,12 @@ describe('the page under other versions', () => {
     for (const f of ['index', 'analysisData', 'tournamentIndex', 'deckReportsData']) vi.doUnmock(`../src/data/${f}`);
     vi.resetModules();
   });
-  const decks = ['s1-01-mutant-rry.txt', 's3-03-cross-rrr.txt', 'meta-rrg-dexter-midrange.txt', 'nc-07-braindance-burn-rrb.txt'].map((f) => BUILTIN.find((d) => d.file === f)!);
+  const decks = PAGE_DECKS.map((f) => BUILTIN.find((d) => d.file === f)!);
 
   it('after a simulator change with nothing measured again: no figure of ours is left in the open', { timeout: 30_000 }, async () => {
     mock(OLD);
     const { ProfileView } = await import('../src/ui/pages/DeckProfile');
-    const META = new Set(BUILTIN.filter((x) => x.kind === 'meta').map((x) => x.deck.name));
+    const META = new Set(META_NAMES);
     let withMeta = 0;
     for (const d of decks) {
       const [open, history] = halves(render(ProfileView, d, dataFor(d, OLD)));

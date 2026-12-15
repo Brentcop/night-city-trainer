@@ -31,6 +31,7 @@ import { CURRENT_SIM_VERSION } from '../src/lib/playedRecord';
 import { leadPlusMinus } from '../src/lib/deckLead';
 import { SeasonsView } from '../src/ui/pages/Seasons';
 import { setArtEnabled } from '../src/ui/art';
+import { ratedRow, ratingsWith } from './ratingsFixture';
 
 setArtEnabled(false);
 
@@ -72,6 +73,15 @@ async function gateRecord(): Promise<SeasonGate> {
   };
 }
 
+// the ratings the synthetic seasons are read against: every rating run moves the bundled file, and a partial re-rate after
+// a simulator bump leaves decks out (RRG Dexter Midrange had 90 games, under PARENT_MIN_GAMES, after the nightly run of
+// 2026-12-14), so these rows hold the parent and the bred deck the fixture names
+const FIX = ratingsWith(RATINGS, [
+  ratedRow('RRG Dexter Midrange', 'meta-rrg-dexter-midrange.txt', { wr: 0.651, lo: 0.618, hi: 0.683, games: 1290 }),
+  ratedRow('S2-02 Mutant (RGG)', 's2-02-mutant-rgg.txt', { wr: 0.583, lo: 0.55, hi: 0.615, games: 640 }),
+  ratedRow('BBG Cunningham Econ', 'meta-bbg-cunningham-econ.txt', { wr: 0.55, lo: 0.52, hi: 0.58, games: 900 }),
+]);
+
 const row = (name: string, file: string, seasons: Record<string, number>): LeaderRow => ({ name, file, origin: 'S origin', colors: 'RGG', arch: 'midrange', vsMeta: 0.6, rating: 0.58, metaG: 100, percentile: 50, seasons });
 
 async function fixture(): Promise<SeasonsData> {
@@ -101,11 +111,11 @@ describe('then and now, as rows', () => {
   it('each bred deck: its season number, its rating now, its best parent now, its test; nothing computed between them', async () => {
     const D = await fixture();
     const s3 = D.seasons[1]!;
-    const ranked = rankLibraryParents(BUILTIN, RATINGS.decks);
-    const rows = bredThenAndNow(s3, BUILTIN, RATINGS.decks, ranked);
+    const ranked = rankLibraryParents(BUILTIN, FIX.decks);
+    const rows = bredThenAndNow(s3, BUILTIN, FIX.decks, ranked);
     expect(rows.map((r) => r.name)).toEqual(['S2-02 Mutant (RGG)', 'S3-02 Gone (RRB)', 'S2-07 Explorer (RRB)']);
     const [mutant, gone, explorer] = rows as [(typeof rows)[0], (typeof rows)[0], (typeof rows)[0]];
-    const rated = (n: string) => RATINGS.decks.find((d) => d.name === n)!;
+    const rated = (n: string) => FIX.decks.find((d) => d.name === n)!;
     expect(mutant.file).toBe('s2-02-mutant-rgg.txt');
     expect(mutant.season).toBe(0.61);
     expect(mutant.now).toEqual({ wr: rated('S2-02 Mutant (RGG)').wrField, lo: rated('S2-02 Mutant (RGG)').wrFieldLo, hi: rated('S2-02 Mutant (RGG)').wrFieldHi, games: rated('S2-02 Mutant (RGG)').games });
@@ -205,7 +215,7 @@ const text = (html: string) => html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g,
 describe('the page', () => {
   it('a gated season and an ungated one: the table, the links, the tests, and the decks that did not enter', async () => {
     const D = await fixture();
-    const html = renderToStaticMarkup(<SeasonsView data={D} ratings={RATINGS} lib={BUILTIN} current={9} />);
+    const html = renderToStaticMarkup(<SeasonsView data={D} ratings={FIX} lib={BUILTIN} current={9} />);
     const t = text(html);
     expect(count(html, 'Bred decks, then and now')).toBe(2);
     expect(t).toContain('Season 3 round robin');
@@ -217,8 +227,9 @@ describe('the page', () => {
     expect(t).toContain('none: an explorer');
     expect(t).toContain('none of its parents is rated now');
     expect(t).toContain('not rated');
-    // the rating as RATINGS holds it today (every rating series run moves it): the cell's figures, the games with a comma
-    const dexter = RATINGS.decks.find((d) => d.name === 'RRG Dexter Midrange')!;
+    // the parent's rating as the ratings handed in hold it: the cell's figures, the games with a comma
+    const dexter = FIX.decks.find((d) => d.name === 'RRG Dexter Midrange')!;
+    expect(dexter.games).toBeGreaterThanOrEqual(1000);
     expect(t).toContain(`RRG Dexter Midrange ${(dexter.wrField * 100).toFixed(1)}% ${leadPlusMinus({ v: dexter.wrField, lo: dexter.wrFieldLo, hi: dexter.wrFieldHi, games: dexter.games, small: false, historical: false })} ${dexter.games.toLocaleString('en-US')} games`);
     expect(t).toContain('Entered: not shown worse than RRG Dexter Midrange (its best parent then)');
     // the ungated season: every row says it was not tested
@@ -320,16 +331,22 @@ describe('the page', () => {
     // Season 3 round robin figure (a deck without one reads "not rated": the synthetic cases above)
     const ranked = rankLibraryParents(BUILTIN, RATINGS.decks);
     const rows = bredThenAndNow(s3, BUILTIN, RATINGS.decks, ranked);
+    // (each row's rating now is the bundled ratings' row, or "not rated" where a re-rate has not reached the deck yet)
     const rated = new Map(RATINGS.decks.map((d) => [d.name, d]));
     expect(rows.map((r) => [r.name, r.now, r.test?.entered])).toEqual(
       s3.bred.map((b) => {
-        const d = rated.get(b.name)!;
-        return [b.name, { wr: d.wrField, lo: d.wrFieldLo, hi: d.wrFieldHi, games: d.games }, true];
+        const d = rated.get(b.name);
+        return [b.name, d ? { wr: d.wrField, lo: d.wrFieldLo, hi: d.wrFieldHi, games: d.games } : null, true];
       }),
     );
-    for (const r of rows) expect(r.now!.games, r.name).toBeGreaterThanOrEqual(20);
-    expect(t).toMatch(/S3-03 Cross \(RRR\) crossover Ladder: V \/ Smasher \/ Padre \(RRG\) \+ NC-07 Braindance Burn \(RRB\) 45\.0% \d+\.\d% ±\d+\.\d \d+ games/);
-    expect(t).toMatch(/S3-07 Explorer \(RRG\) explorer a new Legend trio 41\.3% \d+\.\d% ±\d+\.\d \d+ games none: an explorer/);
+    const nowCell = (name: string) => {
+      const d = rated.get(name);
+      if (!d) return 'not rated';
+      const plusMinus = leadPlusMinus({ v: d.wrField, lo: d.wrFieldLo, hi: d.wrFieldHi, games: d.games, small: false, historical: false });
+      return `${(d.wrField * 100).toFixed(1)}% ${plusMinus} ${d.games.toLocaleString('en-US')} games`;
+    };
+    expect(t).toContain(`S3-03 Cross (RRR) crossover Ladder: V / Smasher / Padre (RRG) + NC-07 Braindance Burn (RRB) 45.0% ${nowCell('S3-03 Cross (RRR)')}`);
+    expect(t).toContain(`S3-07 Explorer (RRG) explorer a new Legend trio 41.3% ${nowCell('S3-07 Explorer (RRG)')} none: an explorer`);
     // Season 3 (Hard, version 9) says what it shares with the ratings: the bot always, the simulator only while the
     // ratings are version 9's (until the re-rating of 2026-11-25 on version 13)
     expect(t).toContain(RATINGS.manifest?.simVersion === 9 ? 'with another field but the same bot and simulator' : 'with another field and simulator but the same bot');
