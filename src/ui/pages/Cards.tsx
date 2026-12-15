@@ -18,7 +18,7 @@ export function CardsPage() {
   return (
     <div className="grid">
       <PageHead kicker="Learn" title="Card database">
-        Welcome to Night City. Choose a card for its full text, rulings and the decks that play it.
+        Pick a card for its text, rulings and decks.
       </PageHead>
       <CardFilterBar filter={filter} onChange={setFilter} shown={list.length} total={CARDS.length} placeholder="Search name, text, tag, role (e.g. removal, blocker)…">
         <select aria-label="Sort cards" value={sort} onChange={(e) => setSort(e.target.value as CardSort)}>

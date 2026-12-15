@@ -1037,7 +1037,7 @@ label.row > input[type='radio']:first-child {
   .page-head {
     padding: 12px 12px 14px 16px;
   }
-  .page-head-sub:not(.is-open) {
+  .page-head-sub:not(.is-open):not(.has-more) {
     display: -webkit-box;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
@@ -1723,6 +1723,78 @@ tr.top-cut td:first-child {
   background: var(--accent-bg);
   border: 2px solid var(--panel);
 }
+/* A table that turns into stacked blocks on a phone (table.stack-rows): each row is a block, the column headers are
+   kept for screen readers only, and a cell with a data-label says its column before its value (docs/systems/ui-copy.md). */
+@media (max-width: 600px) {
+  table.stack-rows thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  table.stack-rows,
+  table.stack-rows tbody,
+  table.stack-rows tr,
+  table.stack-rows td,
+  table.stack-rows th[scope='row'],
+  table.stack-rows th[scope='rowgroup'] {
+    display: block;
+  }
+  table.stack-rows tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  table.stack-rows td,
+  table.stack-rows th[scope='row'] {
+    border: 0;
+    padding: 2px 0;
+    text-align: left;
+  }
+  table.stack-rows td[data-label]::before {
+    content: attr(data-label) ': ';
+    font-weight: 600;
+    color: var(--muted);
+  }
+  /* power ratings: rank, tier and deck on one line, the Power bar under them, then the other figures run on */
+  table.ratings tr:not(.tier-divider) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 12px;
+  }
+  table.ratings tr.tier-divider {
+    padding: 0;
+    border-bottom: 0;
+  }
+  table.ratings .rt-deck {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  table.ratings .rt-legends {
+    display: none;
+  }
+  /* "Power: 57.2% ±3.9" and the range bar beside it */
+  table.ratings td.rt-power {
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  table.ratings .rt-power .ci {
+    order: 1;
+    flex: 1 1 auto;
+    min-width: 80px;
+  }
+  table.ratings .rt-stat {
+    flex: none;
+  }
+}
+.ratings .rt-deck {
+  min-width: 240px;
+}
 /* power ratings: a divider row where the Sim tier band changes */
 tr.tier-divider th {
   text-align: left;
@@ -1734,6 +1806,12 @@ tr.tier-divider th {
   border-top: 2px solid var(--mat-edge);
   border-bottom: 0;
   padding-top: 10px;
+}
+/* Card stats: the method note behind an ⓘ */
+.insights-how > summary {
+  cursor: pointer;
+  color: var(--muted);
+  width: fit-content;
 }
 .sim-tier-note > summary {
   cursor: pointer;

@@ -241,7 +241,7 @@ export const PAY_MODE_LABEL: Record<PayMode, string> = {
   after: 'Choose after playing',
 };
 export const PAY_MODE_HELP: Record<PayMode, string> = {
-  auto: 'The game pays every cost for you without asking: Eddies first, then the Legends that lose least by being spent. To pick what pays, choose before or after playing.',
+  auto: 'Pays every cost for you: Eddies first, then the Legends that lose least by being spent.',
   before: 'Select what to spend first (tap your €$ pile or the "Pay with" row), then play the card.',
   after: 'Play the card, then pick what to spend. Cancel takes the play back.',
 };
@@ -255,10 +255,10 @@ export const END_TURN_HELP: Record<EndTurnMode, string> = {
 };
 export const CONFIRM_ACTIONS_LABEL = 'Confirm before acting';
 export const CONFIRM_ACTIONS_HELP =
-  'Ticked, a card you drag onto the board asks before it acts. Unticked, a drop that can mean only one thing happens at once; one that could mean more (Play or Go Solo) still asks which. Undo takes back a move in practice games; against a person there is no Undo.';
+  'Ticked, a card dropped on the board asks before it acts. Unticked, only a drop that could mean more (Play or Go Solo) asks. Undo works in practice games; against a person there is no Undo.';
 export const COACH_LABEL = 'Coach';
 export const COACH_HELP =
-  'Ticked, the coach marks the move it would make, says why, warns you about threats on the board and grades your moves against its pick. Turning it off or on takes effect at once, from the decision in front of you; grades already given are kept. Only in games against the bot.';
+  'Marks the move it would make and says why, warns of threats and grades your moves. Takes effect at once; grades given are kept. Bot games only.';
 export const POSITION_LABEL: Record<PanelPosition, string> = { right: 'Right', left: 'Left', bottom: 'Bottom', hidden: 'Hidden' };
 export const ACCENT_LABEL: Record<Accent, string> = {
   yellow: 'Yellow (default)',

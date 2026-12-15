@@ -221,7 +221,7 @@ export function RecommendedHeroView({ d, backup, lib, rep, own, facts }: { d: Li
           <a className="btn" href={`#/play?d=${encodeURIComponent((build ?? d).file)}`}>
             ▶ Practice with it
           </a>
-          <a className="btn" href="#/guides">
+          <a className="btn" href="#/guides?g=tournament-plan">
             Tournament plan
           </a>
         </div>

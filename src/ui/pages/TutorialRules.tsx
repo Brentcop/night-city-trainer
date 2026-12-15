@@ -105,7 +105,7 @@ export function RulesInFive() {
   return (
     <div className="grid tut-rules">
       <p className="muted">
-        The same ground as the lessons, to read. Rule numbers are the official Comprehensive Rules (CR); underlined terms open the Glossary.
+        CR numbers cite the official Comprehensive Rules; underlined terms open the Glossary.
       </p>
 
       <Section

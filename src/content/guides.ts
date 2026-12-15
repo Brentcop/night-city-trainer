@@ -17,12 +17,6 @@ export interface Guide {
 
 export const GUIDES: Guide[] = [
   {
-    slug: 'tournament-plan',
-    title: 'Tournament plan (EOR Chicago)',
-    summary: 'Which deck to register, why, and how to prepare in the time left.',
-    md: TOURNAMENT_PLAN,
-  },
-  {
     slug: 'fundamentals',
     title: 'Fundamentals',
     summary: 'How games are won in this format — read this before any deck guide.',
@@ -250,5 +244,12 @@ Go second, deploy proactive Units from turn one, and contest Gigs immediately. T
 
 The author reports a 9–2 record in Division II. The full piloting guide is paid content on choom.gg.
 `,
+  },
+  // the event is over (2026-12-11 to 13): kept as the record of what we planned, last in the list
+  {
+    slug: 'tournament-plan',
+    title: 'Chicago EOR plan (pre-event)',
+    summary: 'What we planned before the event.',
+    md: TOURNAMENT_PLAN,
   },
 ];

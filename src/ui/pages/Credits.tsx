@@ -34,14 +34,19 @@ export function CreditsPage() {
   }
   return (
     <div className="grid">
-      <PageHead kicker="Learn" title="Credits & deck provenance">
-        Every deck on this site is tagged with where it came from and who made it. Lists collected from other sites keep their author and a link
-        back. Lists made here say how they were made (hand-designed, bred, optimized) and what they were derived from. This is an unofficial
-        fan-made tool, not affiliated with CD PROJEKT RED, WeirdCo, choom.gg or cyberpunk-tcg-sim.online.
+      <PageHead
+        kicker="Learn"
+        title="Credits & deck provenance"
+        more="Lists collected from other sites keep their author and a link back. Lists made here say how they were made (hand-designed, bred, optimized) and what they were derived from."
+      >
+        Where every deck and figure came from, and who made it.
+        <br />
+        <span className="small">Unofficial fan tool, not affiliated with CD PROJEKT RED, WeirdCo, choom.gg or cyberpunk-tcg-sim.online.</span>
       </PageHead>
       <div className="panel scroll-x">
         <h2 style={{ marginTop: 0 }}>Data sources</h2>
-        <table className="small">
+        {/* phones (under 600 px, styles.css): stacked blocks, like the deck tables below */}
+        <table className="small stack-rows">
           <tbody>
             {sources.map(([what, who, url]) => (
               <tr key={what}>
@@ -64,7 +69,7 @@ export function CreditsPage() {
           <h2 style={{ marginTop: 0 }}>
             {origin} <span className="muted small">({ds.length})</span>
           </h2>
-          <table className="small">
+          <table className="small stack-rows">
             <thead>
               <tr>
                 <th>Deck</th>
@@ -81,10 +86,10 @@ export function CreditsPage() {
                     <span className="tag">{deckColors(d.deck)}</span> <a href={`#/decks?d=${encodeURIComponent(d.file)}`}>{d.deck.name}</a>
                     {d.prov.origin && /season/.test(d.prov.origin) && <div className="muted">{d.prov.origin}</div>}
                   </td>
-                  <td>{d.prov.author ?? '—'}</td>
-                  <td>{[d.prov.parents, d.prov.credits].filter(Boolean).join(' · ') || '—'}</td>
-                  <td>{d.prov.added ?? '—'}</td>
-                  <td>
+                  <td data-label="By">{d.prov.author ?? '—'}</td>
+                  <td data-label="Derived from">{[d.prov.parents, d.prov.credits].filter(Boolean).join(' · ') || '—'}</td>
+                  <td data-label="Added">{d.prov.added ?? '—'}</td>
+                  <td data-label="Source">
                     {safeHref(d.prov.source) ? (
                       <a href={safeHref(d.prov.source)!} target="_blank" rel="noreferrer">
                         link

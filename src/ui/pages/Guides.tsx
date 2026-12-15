@@ -12,6 +12,7 @@ import { DeckInsights } from '../components/DeckInsights';
 import { ProvenanceBlock } from '../components/Provenance';
 import { LegendStrip } from '../components/DeckIdentity';
 import { allDecks } from '../../lib/browserLibrary';
+import { IfPage } from '../components/SiteChrome';
 
 function simTable(name: string): string | null {
   const R = REVIEW;
@@ -44,6 +45,11 @@ export function GuidesPage({ initial }: { initial?: string }) {
     <div className="sidebar-layout">
       <div className="panel">
         <h3 style={{ marginTop: 0 }}>Strategy guides</h3>
+        <IfPage path="results">
+          <p className="small" style={{ marginTop: 0 }}>
+            <a href="#/results">Chicago EOR results →</a>
+          </p>
+        </IfPage>
         {GUIDES.map((x) => (
           <button key={x.slug} type="button" className="side-item" aria-current={x.slug === sel ? 'true' : undefined} onClick={() => setSel(x.slug)}>
             {x.badge && <span className={`tier tier-${x.badge}`}>{x.badge}</span>} {x.title}
@@ -57,13 +63,13 @@ export function GuidesPage({ initial }: { initial?: string }) {
             {g.deckFile && (
               <>
                 <a className="btn" href={`#/deck?d=${encodeURIComponent(g.deckFile)}`}>
-                  Deck profile & stats
+                  Deck stats
                 </a>
                 <a className="btn primary" href={`#/play?d=${encodeURIComponent(g.deckFile)}`}>
-                  Practice with it
+                  Practice
                 </a>
                 <a className="btn" href={`#/play?o=${g.deckFile}`}>
-                  Practice against it
+                  Play against
                 </a>
               </>
             )}
@@ -84,10 +90,10 @@ export function GuidesPage({ initial }: { initial?: string }) {
         <Markdown text={withLiveCountdown(g.md)} />
         {g.deckName && insights ? (
           <>
-            <h2>Data-driven insights</h2>
+            <h2>Insights</h2>
             <DeckInsights r={insights} compact />
             <p className="small">
-              <a href={`#/insights?d=${encodeURIComponent(g.deckName)}`}>Full statistics →</a>
+              <a href={`#/insights?d=${encodeURIComponent(g.deckName)}`}>Full stats →</a>
             </p>
           </>
         ) : (

@@ -132,8 +132,8 @@ export function ProfilePage({ sub }: { sub: string }) {
   const newer = useMemo(() => profileFromNewerVersion(), []);
   return (
     <div className="profile-page">
-      <PageHead kicker="Profile" title={profile.name ? profile.name : 'Your profile'}>
-        {STORED_HERE} Every number comes from the practice games recorded here.
+      <PageHead kicker="Profile" title={profile.name ? profile.name : 'Your profile'} more={`${STORED_HERE} Every number comes from the practice games recorded here.`}>
+        Kept in this browser only.
       </PageHead>
       {newer && (
         <div className="panel small" role="alert">
@@ -333,7 +333,7 @@ function History({ games, replays, reload }: { games: PracticeGame[]; replays: M
     return (
       <>
         <p className="muted">
-          No practice games recorded in this browser yet. Finished games against the bot are recorded here. <a href="#/play">Play a game →</a>
+          No practice games recorded in this browser yet. <a href="#/play">Play a game →</a>
         </p>
         {imported}
       </>
@@ -396,8 +396,7 @@ function History({ games, replays, reload }: { games: PracticeGame[]; replays: M
         </nav>
       )}
       <p className="small muted">
-        The last 500 games are kept; the last 25 also keep a replay you can review. The coach grade is recorded for games played with the coach on; the review's accuracy and
-        costly moves once you have opened its Game review. Open a game file exported from Play (⤓ Export game) to review it here.
+        Keeps 500 games, the last 25 with replays. Grades need the coach on; accuracy shows once you open a game's review. Open a file from Play's ⤓ Export game to review it.
       </p>
       {imported}
       {review && <GameReviewModal src={review.src} title={review.title} onClose={() => setReview(null)} />}
@@ -428,10 +427,7 @@ function DeckStatsPage({ games, lib }: { games: PracticeGame[]; lib: readonly Li
   if (!rows.length) return <p className="muted">No practice games recorded yet, so there are no deck stats. <a href="#/play">Play a game →</a></p>;
   return (
     <section aria-label="Deck stats">
-      <p className="small muted">
-        Every deck you played against the bot. Rates under 20 games are a small sample: dimmed, and best read as a rough guide. First / second is
-        your win rate when you went first and when you went second.
-      </p>
+      <p className="small muted">Under 20 games is a small sample (dimmed). First / second: your win rate going first or second.</p>
       <DeckStatsTable rows={rows} deckLink={link} />
     </section>
   );
@@ -485,7 +481,7 @@ function MyDecksPage({ lib }: { lib: readonly LibraryDeck[] }) {
           </div>
         );
       })}
-      <p className="small muted">Decks saved here before this page existed don't record whether they were imported or built, or when.</p>
+      <p className="small muted">Older saves don't record their origin or date.</p>
     </section>
   );
 }
@@ -526,8 +522,7 @@ function Sharing({ profile, update, games, lib, reload }: { profile: ProfileDoc;
           What is public
         </h2>
         <p className="small muted">
-          Everything is private until you switch it on. “Public” means only this: the section goes into the link or file you make below. Nothing is
-          uploaded, and anyone you give the link or file to sees those sections.
+          All private until you switch a section on. Public sections go into the link or file you make below; nothing is uploaded.
         </p>
         <ul className="plain-list share-switches">
           {PROFILE_SECTIONS.map((k) => (
@@ -668,7 +663,7 @@ export function ProfileViewPage({ payload }: { payload: string }) {
   return (
     <div className="profile-page">
       <PageHead kicker="Shared profile" title={res?.ok && res.profile.identity?.name ? res.profile.identity.name : 'A shared profile'}>
-        Shared by its owner as a link or file. It is not your profile and is not saved here.
+        A profile someone shared with you. It isn't saved here.
       </PageHead>
       {!payload && !res && (
         <div className="panel">

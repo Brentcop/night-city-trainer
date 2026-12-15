@@ -19,9 +19,18 @@ export function GlossaryPage({ initial }: { initial?: string }) {
   const match = (t: Term) => termMatches(t, q);
   return (
     <div className="grid">
-      <PageHead kicker="Learn" title="Glossary & bot toolkit" actions={<input aria-label="Search terms" placeholder="Search terms…" value={q} onChange={(e) => setQ(e.target.value)} />}>
-        Every term is defined from the official Comprehensive Rules (rule numbers cited). <b>Engine</b> notes say how this simulator models it;{' '}
-        <b>Bot</b> notes say how the practice bots reason about it — so you know exactly what you are practicing against.
+      <PageHead
+        kicker="Learn"
+        title="Glossary & bot toolkit"
+        actions={<input aria-label="Search terms" placeholder="Search terms…" value={q} onChange={(e) => setQ(e.target.value)} />}
+        more={
+          <>
+            Each term is defined from the official Comprehensive Rules, with its rule number. <b>Engine</b> notes say how this simulator models it; <b>Bot</b> notes say how the
+            practice bots reason about it.
+          </>
+        }
+      >
+        Every rules term, with how the simulator and bots handle it.
       </PageHead>
       {groups.every((g) => !GLOSSARY.some((t) => t.group === g && match(t))) && <div className="empty-state">No terms match “{q}”.</div>}
       {groups.map((g) => {

@@ -162,7 +162,7 @@ describe('board settings store', () => {
     }
     expect(COACH_LABEL).toBe('Coach');
     // the help says what the coach does and when a change applies, in plain words
-    expect(COACH_HELP).toMatch(/marks the move/);
+    expect(COACH_HELP).toMatch(/Marks the move/);
     expect(COACH_HELP).toMatch(/grades/);
     expect(COACH_HELP).toMatch(/at once/);
     expect(COACH_HELP).not.toMatch(/`|lookahead|worker|play-out/);

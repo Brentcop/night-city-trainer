@@ -5,7 +5,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 
 export function PageHead({ kicker, title, actions, children, more }: { kicker?: string; title: React.ReactNode; actions?: React.ReactNode; children?: React.ReactNode; more?: React.ReactNode }) {
   // phones: the context is cut to three lines (styles.css) with "More" to read the rest, so the page's content starts
-  // on the first screen (UX-12); the button shows only when the text is actually cut
+  // on the first screen (UX-12); the button shows only when the text is actually cut. A head with `more` is never cut:
+  // its line is already short and the detail lives behind the toggle.
   const sub = useRef<HTMLDivElement>(null);
   const [cut, setCut] = useState(false);
   const [open, setOpen] = useState(false);
@@ -24,7 +25,7 @@ export function PageHead({ kicker, title, actions, children, more }: { kicker?: 
         {kicker && <span className="page-kicker">{kicker}</span>}
         <h1>{title}</h1>
         {children && (
-          <div ref={sub} className={`page-head-sub ${open ? 'is-open' : ''}`}>
+          <div ref={sub} className={`page-head-sub${open ? ' is-open' : ''}${more ? ' has-more' : ''}`}>
             {children}
           </div>
         )}

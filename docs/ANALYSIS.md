@@ -8,7 +8,7 @@ Game (trace: true) ──► TraceEvent[] ──► summarize() ──► Player
                      analyzeAll() ──► DeckReport (cards, tempo, matchups, insights)
                                                         │
         reports/analysis-latest.{md,json}  ◄────────────┤
-        src/data/analysis.json ─► Insights page, "Data-driven insights" in each guide
+        src/data/analysis.json ─► Insights page, "Insights" in each guide
 ```
 
 ## 1. Telemetry (`src/engine/engine.ts`, opt-in `GameOptions.trace`)

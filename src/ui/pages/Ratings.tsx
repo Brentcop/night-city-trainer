@@ -59,23 +59,28 @@ export function RatingsPage() {
   const x = (v: number) => `${((Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * 100}%`;
   return (
     <div className="grid">
-      <PageHead kicker="Tournaments" title="Power ratings">
+      <PageHead
+        kicker="Tournaments"
+        title="Power ratings"
+        more={
+          <div className="small ratings-how">
+            <p>
+              One model fitted to every tournament game every deck has played: each deck's <b>expected win rate against the whole field</b> (going first and going second averaged), with a
+              bar for the 90% confidence range. {OVERLAP_WORDS} {RANGE_LIMITS_WORDS} {R.ranks && <>The range beside a rank says {RANK_RANGE_MEANS}.</>} {seatEdgeWords(R.firstPlayerEdge)}{' '}
+              {TITLES_LUCK}
+              {ratingsHistorical(R) && <> These games were recorded before the current simulator (v{CURRENT_SIM_VERSION}), so the ratings are historical.</>}
+            </p>
+            {peopleOn && <p className="for-people-note">{FOR_PEOPLE_WORDS}</p>}
+          </div>
+        }
+      >
         <b>
           {R.events} events{R.runs ? ` + ${R.runs} rating run${R.runs === 1 ? '' : 's'}` : ''} · {R.games.toLocaleString()} games
         </b>{' '}
         <RatingsCaveat />
         <br />
-        Power: expected win rate vs the field, with its 90% range.
+        Power: win rate vs the field, ± its 90% range.
       </PageHead>
-      <details className="panel small ratings-how">
-        <summary>How ratings work</summary>
-        <p>
-          One model fitted to every tournament game every deck has played: each deck's <b>expected win rate against the whole field</b> (going first and going second averaged), with a bar
-          for the 90% confidence range. {OVERLAP_WORDS} {RANGE_LIMITS_WORDS} {R.ranks && <>The range beside a rank says {RANK_RANGE_MEANS}.</>} {seatEdgeWords(R.firstPlayerEdge)} {TITLES_LUCK}
-          {ratingsHistorical(R) && <> These games were recorded before the current simulator (v{CURRENT_SIM_VERSION}), so the ratings are historical.</>}
-        </p>
-        {peopleOn && <p className="for-people-note">{FOR_PEOPLE_WORDS}</p>}
-      </details>
       {luckOn && !ratingsHistorical(R) && (
         <Suspense fallback={null}>
           <BestDeckLine />
@@ -90,7 +95,8 @@ export function RatingsPage() {
         ))}
       </div>
       <div className="panel scroll-x flair">
-        <table className="small ratings">
+        {/* phones (under 600 px, styles.css): each deck is a stacked block, the Legend chips go (the name and the badge say it) */}
+        <table className="small ratings stack-rows">
           <thead>
             <tr>
               <th title={`Place by power rating, and its 90% range: ${RANK_RANGE_MEANS}`}>{R.ranks ? 'Rank (90% range)' : '#'}</th>
@@ -132,10 +138,10 @@ export function RatingsPage() {
                   <td>
                     <SimTierBadge tier={simTier(r)} showUnrated />
                   </td>
-                  <td style={{ minWidth: 240 }}>
+                  <td className="rt-deck">
                     <div className="row" style={{ flexWrap: 'nowrap' }}>
                       {d && (
-                        <div style={{ width: 84, flex: 'none' }}>
+                        <div className="rt-legends" style={{ width: 84, flex: 'none' }}>
                           <LegendStrip legends={d.deck.legends} height={30} />
                         </div>
                       )}
@@ -149,7 +155,7 @@ export function RatingsPage() {
                       </div>
                     </div>
                   </td>
-                  <td>
+                  <td className="rt-power" data-label="Power">
                     <div className="ci">
                       <div className="ci-mid" style={{ left: x(0.5) }} />
                       <div className="ci-range" style={{ left: x(r.wrFieldLo), width: `calc(${x(r.wrFieldHi)} - ${x(r.wrFieldLo)})` }} />
@@ -159,14 +165,26 @@ export function RatingsPage() {
                       <Wr v={r.wrField} n={r.games} digits={1} strong /> {lead && <span title={`90% range ${leadRange(lead)}%`}>{leadPlusMinus(lead)}</span>}
                     </div>
                   </td>
-                  {peopleOn && <td className="muted for-people">{forPeopleShort(forPeople(r.wrField))}</td>}
-                  <td><Wr v={r.wrMeta} digits={1} /></td>
-                  <td>{r.titles ? `🏆 ${r.titles}` : '—'}</td>
-                  <td>
+                  {peopleOn && (
+                    <td className="muted for-people rt-stat" data-label={FOR_PEOPLE_LABEL}>
+                      {forPeopleShort(forPeople(r.wrField))}
+                    </td>
+                  )}
+                  <td className="rt-stat" data-label="vs meta">
+                    <Wr v={r.wrMeta} digits={1} />
+                  </td>
+                  <td className="rt-stat" data-label="Titles">
+                    {r.titles ? `🏆 ${r.titles}` : '—'}
+                  </td>
+                  <td className="rt-stat" data-label="Top 8">
                     {r.top8}/{r.events}
                   </td>
-                  <td>{r.avgFinish === null ? '—' : `${ordinal(Math.round(r.avgFinish * 100))} percentile`}</td>
-                  <td>{r.games}</td>
+                  <td className="rt-stat" data-label="Avg finish">
+                    {r.avgFinish === null ? '—' : `${ordinal(Math.round(r.avgFinish * 100))} percentile`}
+                  </td>
+                  <td className="rt-stat" data-label="Games">
+                    {r.games}
+                  </td>
                 </tr>
                 </Fragment>
               );

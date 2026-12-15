@@ -23,8 +23,8 @@ export function TutorialPage({ sub = '' }: { sub?: string }) {
   if (lesson) return <LessonPlayer key={lesson.id} lesson={lesson} />;
   return (
     <div className="grid tut-page">
-      <PageHead kicker="Learn" title="How to play">
-        New to the game? Play the short lessons on the real board, one rule at a time, or read the rules in five minutes. Lessons are practice only: nothing is recorded, and you can leave one at any point.
+      <PageHead kicker="Learn" title="How to play" more="Each lesson is played on the real board, one rule at a time. Lessons are practice only: nothing is recorded, and you can leave one at any point.">
+        Short lessons on the real board, or the rules in five minutes.
       </PageHead>
       <nav className="tut-tabs" aria-label="How to play">
         <a href="#/tutorial" className={sub === 'rules' ? '' : 'active'} aria-current={sub === 'rules' ? undefined : 'page'}>
@@ -95,12 +95,11 @@ function LessonList({ unknown }: { unknown: string | null }) {
             </span>
             <div className="tut-lesson-body">
               <h2>
-                <a href={`#/tutorial/${l.id}`}>
+                <a href={`#/tutorial/${l.id}`} title={l.teaches}>
                   <span className="sr-only">Lesson {k + 1}: </span>
                   {l.title}
                 </a>
               </h2>
-              <p className="small">{l.teaches}</p>
               <p className="small muted">
                 Goal: {l.goal} · {l.minutes}
                 {done.has(l.id) && <span className="tut-done-tag"> · done</span>}
@@ -113,12 +112,12 @@ function LessonList({ unknown }: { unknown: string | null }) {
         ))}
       </ol>
       <p className="small muted">
-        After the lessons: <a href="#/tutorial/rules">the rules in five minutes</a> as a recap
+        Next: <a href="#/tutorial/rules">the rules in five minutes</a>
         <IfPage path="glossary">
-          , the <a href="#/glossary">Glossary</a> for every term
+          , the <a href="#/glossary">Glossary</a>
         </IfPage>
         <IfPage path="guides">
-          , and <a href="#/guides">Strategy</a> when you want to win more
+          , <a href="#/guides">Strategy</a>
         </IfPage>
         .
       </p>

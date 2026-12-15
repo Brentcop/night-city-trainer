@@ -51,9 +51,9 @@ import { CardBack } from '../TcgCard';
 import { BOT_SPEEDS } from './prefs';
 import { BoardFx } from './Zones';
 
-export const END_TURN_NOTE = 'A change applies from your next game. In multi-day games against a person your turn always ends by itself.';
-export const PAY_NOTE = 'Eddies are interchangeable in the current rules, so choosing changes nothing in the game unless a Legend could pay instead.';
-export const GLOW_NOTE = 'Off keeps only the halo the action marks always had; their outline and icon say what a card can do at every level.';
+export const END_TURN_NOTE = 'Applies from your next game. In multi-day games your turn always ends by itself.';
+export const PAY_NOTE = 'Eddies are interchangeable, so choosing matters only when a Legend could pay instead.';
+export const GLOW_NOTE = 'Off keeps only the action marks’ halo; their outline and icon still say what a card can do.';
 
 /** Panels that stay open for the browser session (shown only during a game). */
 export interface SessionPanels {
@@ -188,7 +188,7 @@ export function SettingsDialog({
   return (
     <Modal labelledBy={id} onClose={onClose} className="pb-settings">
       <h3 id={id}>Settings</h3>
-      <p className="small muted pb-set-note">Changes apply at once and are saved in this browser.</p>
+      <p className="small muted pb-set-note">Saved in this browser as you change them.</p>
 
       <h4 className="pb-set-group">Game</h4>
       {hasCoach && (
@@ -234,7 +234,7 @@ export function SettingsDialog({
       <fieldset>
         <legend>Side panel (game log and coach)</legend>
         <Select<PanelPosition> label="Position" value={p.position} options={PANEL_POSITIONS.map((v) => ({ value: v, label: POSITION_LABEL[v] }))} onChange={(v) => setPanel({ position: v })} />
-        <p className="small muted pb-set-note">Phones always show it as a sheet from the bottom; Hidden hides it there too.</p>
+        <p className="small muted pb-set-note">Phones show it as a bottom sheet; Hidden hides it there too.</p>
         <Select<PanelDensity>
           label="Lines"
           value={p.density}
@@ -302,7 +302,7 @@ export function SettingsDialog({
             <span className="small muted">Your own mix: change anything below and it shows here.</span>
           </Choice>
         </div>
-        <p className="small muted pb-set-note">A preset sets the colours, both backgrounds, card backs, glow and frames together.</p>
+        <p className="small muted pb-set-note">Sets colours, backgrounds, card backs, glow and frames at once.</p>
       </fieldset>
 
       <fieldset>
@@ -320,7 +320,7 @@ export function SettingsDialog({
             </Choice>
           ))}
         </div>
-        <p className="small muted pb-set-note">The accent colours apply to the whole site, card backs included. Light or dark is the ☀/☾ button in the site menu.</p>
+        <p className="small muted pb-set-note">Accents apply site-wide. Light or dark: ☀/☾ in the site menu.</p>
       </fieldset>
 
       <fieldset>

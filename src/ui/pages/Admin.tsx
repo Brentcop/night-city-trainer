@@ -349,9 +349,12 @@ export function AdminPage({ initial }: { initial?: SiteConfig } = {}) {
 
   return (
     <div className="grid admin-page">
-      <PageHead kicker="Owner" title="Site config editor">
-        This page is not a security boundary: anyone can open it, and it only builds a file that changes nothing until you commit it. The site reads{' '}
-        <code>public/{SITE_CONFIG_FILE}</code>; edit it here, then:
+      <PageHead
+        kicker="Owner"
+        title="Site config editor"
+        more="This page is not a security boundary: anyone can open it, and it only builds a file that changes nothing until you commit it."
+      >
+        Builds <code>public/{SITE_CONFIG_FILE}</code>; nothing changes until you commit it. Edit it here, then:
       </PageHead>
       <ol className="small">
         <li>Fix any problems listed below, then press Download {SITE_CONFIG_FILE} (or Copy JSON).</li>
@@ -361,7 +364,7 @@ export function AdminPage({ initial }: { initial?: SiteConfig } = {}) {
         <li>Commit and push to main. GitHub Pages deploys it; visitors get it on their next visit.</li>
       </ol>
       <p className="small muted">
-        Every key, its default and what it does are in <code>docs/SITE_CONFIG.md</code>. Your draft is kept in this browser until you reset it.
+        Every key is in <code>docs/SITE_CONFIG.md</code>. The draft stays in this browser until you reset it.
       </p>
 
       <div className="row admin-toolbar">

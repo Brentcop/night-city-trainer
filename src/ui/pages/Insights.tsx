@@ -62,11 +62,16 @@ export function InsightsPage({ initial, view: initialView }: { initial?: string;
       <div className="panel">
         <h3 style={{ marginTop: 0 }}>Decks</h3>
         <div className="small muted">
-          {A.decks.reduce((a, d) => a + d.games, 0) / 2} bot games · {A.bot} bot · {A.date.slice(0, 10)}
+          {A.decks.reduce((a, d) => a + d.games, 0) / 2} games · {A.bot} bot · {A.date.slice(0, 10)}
+          {isHistorical(A.manifest?.simVersion) && (
+            <>
+              {' '}
+              <span className="tag ratings-caveat" title={`Recorded on simulator v${A.manifest?.simVersion}, before the current v${CURRENT_SIM_VERSION}: historical`}>
+                older sim · v{A.manifest?.simVersion}
+              </span>
+            </>
+          )}
         </div>
-        {isHistorical(A.manifest?.simVersion) && (
-          <div className="small muted">Recorded before the current simulator (v{CURRENT_SIM_VERSION}): historical.</div>
-        )}
         {A.decks.map((d) => (
           <button key={d.deck} type="button" className="side-item" aria-current={d.deck === sel ? 'true' : undefined} onClick={() => setSel(d.deck)}>
             <span className="spread">
@@ -93,7 +98,7 @@ export function InsightsPage({ initial, view: initialView }: { initial?: string;
               <div className="row">
                 <OriginBadge deck={d} full />
                 <a className="btn primary" href={`#/deck?d=${encodeURIComponent(d.file)}`}>
-                  Full deck profile →
+                  Deck profile →
                 </a>
               </div>
             ) : null;
@@ -110,11 +115,14 @@ export function InsightsPage({ initial, view: initialView }: { initial?: string;
           </Suspense>
         ) : (
           <>
-            <p className="muted small">
-              Statistics from bot-vs-bot telemetry. "Δ when drawn" compares the win rate in games where the card was drawn with games where it
-              was not (like 17lands' IWD). It is an association, not a card's value, and each gap has a 95% range: a card is listed as drawn more in
-              wins or losses only when its range is clear of zero.
-            </p>
+            <details className="small insights-how">
+              <summary>ⓘ What “Δ when drawn” means</summary>
+              <p className="muted">
+                Bot-vs-bot telemetry. "Δ when drawn" compares the win rate in games where the card was drawn with games where it was not (like 17lands' IWD).
+                It is an association, not a card's value, and each gap has a 95% range: a card is listed as drawn more in wins or losses only when its range is
+                clear of zero.
+              </p>
+            </details>
             {full ? <DeckInsights r={full} /> : r ? <p className="muted">Loading {r.deck}…</p> : null}
           </>
         )}

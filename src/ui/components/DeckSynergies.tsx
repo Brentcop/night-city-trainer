@@ -76,8 +76,9 @@ export function DeckSynergies({ deck, named = [], loaded: given }: { deck: Pick<
         <p className="dp-caption">{ODDS_HELP}</p>
       </details>
       {measured && <StampLine s={from} />}
+      {/* phones (under 600 px, styles.css): each package is a stacked block, each figure under its column's name */}
       <div className="scroll-x">
-        <table className="small">
+        <table className="small stack-rows">
           <thead>
             <tr>
               <th scope="col">Package</th>
@@ -102,7 +103,7 @@ export function DeckSynergies({ deck, named = [], loaded: given }: { deck: Pick<
                   )}
                   <div className="muted small">{x.synergy.bond === 'requires' ? 'pieces need each other' : 'pieces help each other'}</div>
                 </th>
-                <td>
+                <td data-label="Pieces">
                   {roleText(x.copies)}
                   <div className="muted small">
                     {/* members are known by id: linked by id */}
@@ -115,8 +116,10 @@ export function DeckSynergies({ deck, named = [], loaded: given }: { deck: Pick<
                     {x.cards.length > 6 && `, +${x.cards.length - 6} more`}
                   </div>
                 </td>
-                <td className="num">{x.odds.map((o) => pct(o.p)).join(' / ')}</td>
-                <td>
+                <td className="num" data-label={`Odds by turn ${ODDS_ROUNDS.join(' / ')}`}>
+                  {x.odds.map((o) => pct(o.p)).join(' / ')}
+                </td>
+                <td data-label="Measured">
                   <Measured row={measured?.synergies.find((s) => s.id === x.synergy.id)} report={loaded.state === 'ready' && !old} />
                 </td>
               </tr>
