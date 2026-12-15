@@ -224,11 +224,15 @@ function DeckWorkbench({ initial, onGallery }: { initial?: string; onGallery: ()
           <div className="panel">
             <h3>Import a deck list</h3>
             <p className="small muted">
-              Paste from choom.gg (Export &amp; Share → Copy list, either "choom.gg" or "Official" format), the official deck builder, ChoomBattler,
+              A list, a deck link or JSON, e.g. <code>3 Psycho Squad</code>.
+            </p>
+            <details className="small muted">
+              <summary>What can I paste?</summary>
+              choom.gg (Export &amp; Share → Copy list, either "choom.gg" or "Official" format), the official deck builder, ChoomBattler,
               cyberpunk-tcg-sim.online (text, deck JSON, or a deck-builder link that has the list in it), or a plain list like{' '}
               <code>3 Psycho Squad</code> / <code>3x Towerfall</code>. Legends are detected automatically. A link is read from its own text: no page is
               opened.
-            </p>
+            </details>
             <textarea aria-label="Deck list to import" rows={12} value={importText} onChange={(e) => setImportText(e.target.value)} placeholder={'# My deck\n// Legends (3)\n1 Dexter DeShawn: Off the Grid\n...'} />
             <div className="row" style={{ marginTop: 8 }}>
               <button className="primary" onClick={() => void doImport()} disabled={!importText.trim()} aria-busy={reading || undefined}>
@@ -290,8 +294,8 @@ function DeckWorkbench({ initial, onGallery }: { initial?: string; onGallery: ()
               ))}
             </div>
           ) : (
-            <div className="small" style={{ color: 'var(--green)', marginTop: 8 }}>
-              ✓ Tournament legal (3 Legends, 40–50 cards, ≤3 copies, within RAM limits)
+            <div className="small" style={{ color: 'var(--green)', marginTop: 8 }} title="3 Legends, 40–50 cards, ≤3 copies, within RAM limits">
+              ✓ Tournament legal
             </div>
           )}
         </div>

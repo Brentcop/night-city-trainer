@@ -10,9 +10,7 @@ import { typeSplit } from '../../lib/deckTypes';
 import { ordinal, SMALL_SAMPLE, tileRecord } from '../../lib/playedRecord';
 import { listOf } from '../../lib/listTwin';
 import { TypeSplitBar } from './TypeSplit';
-import { deckColorSplit } from '../../lib/colorSplit';
-import { DeckColorLine } from './ColorBreakdown';
-import { leadMark, leadPct, leadPlusMinus, leadTitle, NOT_RATED, swissWords, TITLES_LUCK } from '../../lib/deckLead';
+import { leadPct, leadPlusMinus, leadTitle, NOT_RATED, swissWords, TITLES_LUCK } from '../../lib/deckLead';
 import { ChoomTierBadge, leadOf, RATED_FIELD, recordedRow, recordedSource, SimTierBadge, simTierOf, YourTierBadge } from './TierBadges';
 import { useYourStats, yourStatsFor } from '../useYourStats';
 
@@ -140,13 +138,11 @@ export function DeckTile({ d, selected, href }: { d: LibraryDeck; selected?: boo
         <div className="deck-tile-stats">
           {lead ? (
             <span className="deck-tile-lead" title={leadTitle(lead, RATED_FIELD)}>
-              <b className={`num ${lead.small ? 'thin' : ''}`}>{leadPct(lead.v)}</b> {leadPlusMinus(lead)} expected vs the library{leadMark(lead)}
+              <b className={`num ${lead.small ? 'thin' : ''}`}>{leadPct(lead.v)}</b> {leadPlusMinus(lead)}
+              {lead.small ? <span className="muted"> · small sample</span> : null}
             </span>
           ) : (
-            <span className="deck-tile-lead">
-              {NOT_RATED}
-              {!mine && !st.leader && !st.review ? ': no recorded games' : ''}
-            </span>
+            <span className="deck-tile-lead muted">{NOT_RATED}</span>
           )}
           {played && (
             <span className="deck-tile-played" title={`Swiss win rate: the raw record in the Swiss rounds of recorded tournament events.${played.titles + played.top8 > 0 ? ` ${TITLES_LUCK}` : ''}`}>
@@ -174,7 +170,6 @@ export function DeckTile({ d, selected, href }: { d: LibraryDeck; selected?: boo
           )}
         </div>
         <TypeSplitBar split={typeSplit(d.deck.main)} mini />
-        <DeckColorLine split={deckColorSplit(d.deck)} label={false} />
       </div>
     </>
   );

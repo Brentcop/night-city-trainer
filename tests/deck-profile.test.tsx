@@ -59,7 +59,7 @@ describe('deck profile: recorded results first', () => {
     expect(html.slice(html.indexOf('<h1'), h1)).toContain(name.replace(/'/g, '&#x27;'));
     expect(rec).toBeGreaterThan(h1);
     // nothing else between the name and the record
-    expect(html.slice(h1, rec)).not.toMatch(/Legends:|Practice with it|Origin|Decklist/);
+    expect(html.slice(h1, rec)).not.toMatch(/Legends:|▶ Practice|Origin|Decklist/);
     expect(rec).toBeLessThan(html.indexOf('Legends:'));
     expect(rec).toBeLessThan(html.indexOf('Decklist'));
     // tiles with their samples
@@ -158,7 +158,7 @@ describe('deck profile: recorded results first', () => {
     saveUnrecorded();
     const html = renderToStaticMarkup(<DeckProfilePage file={UNRECORDED} />);
     expect(html).toContain('Recorded results');
-    expect(html).toContain('Not rated yet. No recorded games.');
+    expect(html).toContain('<b>Not rated yet</b> · <a href="#/arena">Test in Matchup Lab</a>');
     expect(html).not.toContain('Historical:');
     expect(html).not.toContain('Games played');
   });
@@ -204,23 +204,25 @@ describe('deck profile: recorded results first', () => {
     // the ratings' pool has Swiss games only when it holds a recorded event of the current simulator version; on the
     // re-rating of 2026-11-25 (SIM_VERSION 13, rating runs only, the events are version 9's) no row has a Swiss record, and
     // the tile and the deck page then show none (no "Swiss win rate")
-    // (after a simulator bump, until the series re-rates, the lead says "(older simulator)")
-    if (RATINGS.decks.find((r) => r.file === RATED)?.gamesRecord) expect(rated).toMatch(/expected vs the library( \(older simulator\))?<\/span><span class="deck-tile-played"[^>]*>Swiss \d+% in [\d,]+ games/);
+    // (after a simulator bump, until the series re-rates, the lead's title says "(older simulator)"; the gallery says it once)
+    if (RATINGS.decks.find((r) => r.file === RATED)?.gamesRecord) expect(rated).toMatch(/±\d+\.\d(<span class="muted"> · small sample<\/span>)?<\/span><span class="deck-tile-played"[^>]*>Swiss \d+% in [\d,]+ games/);
     else expect(rated).not.toMatch(/Swiss \d+%/);
     expect(rated.includes('(older simulator)')).toBe(isHistorical(RATINGS.manifest?.simVersion));
     saveUnrecorded();
     const none = renderToStaticMarkup(<DeckTile d={loadCustom().find((d) => d.file === UNRECORDED)!} />);
-    expect(none).toContain('Not rated yet: no recorded games');
+    expect(none).toContain('deck-tile-lead muted">Not rated yet<');
   });
 
-  it('the deck page and its tile give the deck’s own split by colour, Legends and cards, in words', () => {
+  it('the deck page gives the deck’s own split by colour, short, with the words in its title; the tile leaves it to the pill', () => {
     const d = BUILTIN.find((x) => x.file === RATED)!;
     const s = deckColorSplit(d.deck);
     const line = `Legends ${colorCountText(s.legends)} · Main deck ${colorCountText(s.cards)}`;
     const page = renderToStaticMarkup(<DeckProfilePage file={RATED} />);
-    expect(page).toContain(`Colours: </span>${line}`);
+    expect(page).toContain(`<span class="sr-only">Colours: ${line}</span>`);
+    expect(page).toContain(`<div class="small color-line" title="${line}">`);
+    expect(page).toContain(`Main deck </span>${s.cards.filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`).join(' · ')}`);
     expect(page.indexOf(line)).toBeGreaterThan(page.indexOf('Legends:'));
-    expect(renderToStaticMarkup(<DeckTile d={d} />)).toContain(`<div class="small color-line">${line}</div>`);
+    expect(renderToStaticMarkup(<DeckTile d={d} />)).not.toContain('color-line');
   });
 });
 
@@ -299,7 +301,7 @@ describe('deck profile: game plan', () => {
     expect(plan(renderToStaticMarkup(<DeckProfilePage file={RECORDED} />))).toContain('Draft from the parent deck’s notes');
   });
 
-  it('labels the sim-ladder drafts, and marks a needs-owner placeholder as waiting for the owner’s notes', () => {
+  it('labels the sim-ladder drafts, and shows a needs-owner placeholder as one line, not its placeholder text', () => {
     setArtEnabled(false);
     const file = 'ladder-rrg-v-smasher-saburo.txt';
     const draft = plan(renderToStaticMarkup(<DeckProfilePage file={file} />));
@@ -312,8 +314,9 @@ describe('deck profile: game plan', () => {
     Object.assign(note, { status: 'needs-owner', placeholder: true, objective: `Placeholder: ${note.objective}` });
     try {
       const p = plan(renderToStaticMarkup(<DeckProfilePage file={file} />));
-      expect(p).toContain('Needs the owner’s notes');
-      expect(p).toContain('Placeholder read off the list');
+      expect(p).toContain('>Plan not written yet</p>');
+      expect(p).not.toContain('Placeholder');
+      expect(p).not.toContain('>Key cards</h3>');
     } finally {
       delete note.placeholder;
       Object.assign(note, saved);

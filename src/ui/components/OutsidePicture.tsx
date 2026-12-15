@@ -1,6 +1,6 @@
 // The outside picture on screen (ROADMAP2 §13 goal 4): what other sites say about the decks people really play, always
-// with the site's name, a link to its page and the day it was collected, and never in the same column or order as our
-// own numbers. Two views: a deck page's block "What other sites say" (the rows for the deck's Legend trio) and Power
+// with the site's name, a link to its page and the day it was collected (on a deck page, short: the site and its day in
+// the line, the day collected in its title), and never in the same column or order as our own numbers. Two views: a deck page's block "What other sites say" (the rows for the deck's Legend trio) and Power
 // ratings' section "The outside picture" (each source's decks beside the library decks that share their Legends). The
 // data and the words are src/lib/outsideMeta.ts; the cyberpunk-tcg-sim.online figures come from
 // src/data/outsideMetaData.ts (absent: those rows are not shown), choom.gg's hand ratings from src/data/meta.json.
@@ -30,6 +30,7 @@ import {
   type OutsideTrio,
 } from '../../lib/outsideMeta';
 import { simTier } from '../../lib/simTier';
+import { shortDay } from '../../lib/homeTimeline';
 import { useFeature } from '../useSiteConfig';
 import { ChoomTierBadge, SimTierBadge } from './TierBadges';
 
@@ -57,14 +58,33 @@ export function SourceCite({ site, title, link, collected, when }: { site: strin
 }
 
 const citeFor = (s: OutsideSource) => <SourceCite site={s.site} title={s.title} link={s.link} collected={s.collected} when={sourceWhen(s)} />;
-const choomCite = (r: ChoomRow) => <SourceCite site={CHOOM_META.site} title={`${CHOOM_META.title}: ${r.title}`} link={r.link} collected={r.collected} />;
 
 /** choom.gg's archetypes with their library decks (meta.json is small and ships with these pages anyway). */
 export const choomRows = (lib: readonly LibraryDeck[]) => choomArchetypes(meta, lib);
 
 // ---------------------------------------------------------------- a deck's page
 
-/** The block on a deck's page; nothing when no source has the deck's Legend trio. `data` is for tests. */
+/** "Collector’s Campus Online Friendly Brawl": a source's title without "meta report". */
+const shortTitle = (s: OutsideSource) => s.title.replace(/\s*meta report$/i, '');
+/** "Sep 5 – Nov 15" or "Nov 23": a source's own period or day, short. */
+const shortWhen = (s: OutsideSource): string =>
+  s.kind === 'season' ? (s.period.from && s.period.to ? `${shortDay(s.period.from)} – ${shortDay(s.period.to)}` : '') : s.date ? shortDay(s.date) : '';
+/** "46.6% WR", its games in the title. */
+function Wr({ r }: { r: { winRate?: number; wins?: number; losses?: number } }) {
+  if (r.winRate === undefined) return null;
+  return (
+    <>
+      {' · '}
+      <span title={`win rate ${winRateWords(r)}`}>{r.winRate.toFixed(1)}% WR</span>
+    </>
+  );
+}
+
+/**
+ * The block on a deck's page, one short line per source (docs/systems/ui-copy.md): the site, its page (a link) and its
+ * day stay visible; the long words and the day it was collected are in the titles. Nothing when no source has the deck's
+ * Legend trio. `data` is for tests.
+ */
 export function DeckOutsidePanel({ d, lib, data = OUTSIDE_META }: { d: Pick<LibraryDeck, 'deck'>; lib: readonly LibraryDeck[]; data?: OutsideMetaFile | null }) {
   const head = useId();
   const shown = useOutsideMeta(data);
@@ -76,57 +96,69 @@ export function DeckOutsidePanel({ d, lib, data = OUTSIDE_META }: { d: Pick<Libr
       <h3 className="dp-section-title rule-head" id={head}>
         What other sites say
       </h3>
-      <p className="dp-caption">
-        {OUTSIDE_WORDS.sameLegends} {OUTSIDE_WORDS.notOurs}
+      <p className="dp-caption" title={`${OUTSIDE_WORDS.sameLegends} ${OUTSIDE_WORDS.notOurs}`}>
+        Same Legends; the list may differ. Their numbers, not ours.
       </p>
       <ul className="outside-list">
         {choom.map((r) => (
-          <li key={`choom:${r.title}`}>
-            <div className="outside-what">
-              <ChoomTierBadge tier={r.tier} /> <b>{r.title}</b>
-              {r.power !== null && <>: power {r.power} of 100</>}
-              {r.complexity && <>, complexity {r.complexity}</>}; {OUTSIDE_WORDS.choomRated}.
-            </div>
-            {choomCite(r)}
+          <li key={`choom:${r.title}`} className="outside-what" title={r.collected ? `${CHOOM_META.site} ${CHOOM_META.title}, collected ${r.collected}` : undefined}>
+            <ChoomTierBadge tier={r.tier} />{' '}
+            <a href={r.link} target="_blank" rel="noreferrer">
+              {r.title}
+            </a>
+            {r.power !== null && <> · power {r.power}/100</>}
+            {r.complexity && <> · {r.complexity}</>}
+            {' · '}
+            <span title={OUTSIDE_WORDS.choomRated}>hand-rated</span>
+            {r.collected && <span className="muted"> · {shortDay(r.collected)}</span>}
           </li>
         ))}
         {sim.map(({ source: s, field, tier, places }) => (
-          <li key={s.id}>
-            <div className="outside-what">
-              {s.kind === 'season' ? (
-                <>
-                  {tier ? (
-                    <>
-                      Ranked <b>#{tier.rank}</b> of its top {s.tiers.length}, the site’s <b>tier {tier.tier}</b>;{' '}
-                    </>
-                  ) : (
-                    `Not in its top-${s.tiers.length} ranking; `
-                  )}
-                  {winRateWords(tier ?? field ?? {}) && <>win rate <b>{winRateWords(tier ?? field ?? {})}</b>; </>}
-                  <b>{pct1((field ?? tier)!.share)}</b> of {s.shareOf}.
-                </>
-              ) : (
-                <>
-                  {field?.players !== undefined && (
-                    <>
-                      Brought by <b>{field.players}</b> of {s.totals.players ?? '?'} players ({pct1(field.share)});{' '}
-                    </>
-                  )}
-                  {field && winRateWords(field) && <>win rate {winRateWords(field)}; </>}
-                  {places.length ? (
-                    <>
-                      top cut: <b>{places.map(placeWords).join(', ')}</b>
-                      {places.includes(1) ? ' (the champion)' : ''}.
-                    </>
-                  ) : field?.best ? (
-                    <>best finish {placeWords(field.best)}.</>
-                  ) : (
-                    'no top-cut place.'
-                  )}
-                </>
-              )}
-            </div>
-            {citeFor(s)}
+          <li key={s.id} className="outside-what" title={`${s.site}: ${sourceTitle(s)}${s.collected ? ` · collected ${s.collected}` : ''}`}>
+            <span className="muted">Sim site</span> ·{' '}
+            <a href={s.link} target="_blank" rel="noreferrer">
+              {shortTitle(s)}
+            </a>
+            {shortWhen(s) && <span className="muted"> ({shortWhen(s)})</span>}
+            {s.kind === 'season' ? (
+              <>
+                {tier ? (
+                  <>
+                    {' · '}
+                    <b>#{tier.rank}</b> · tier {tier.tier}
+                  </>
+                ) : (
+                  ` · not in its top ${s.tiers.length}`
+                )}
+                <Wr r={tier ?? field ?? {}} />
+                {' · '}
+                <span title={`share of ${s.shareOf}`}>
+                  <b>{pct1((field ?? tier)!.share)}</b> of {s.shareOf.replace(/\s*\(.*\)$/, '')}
+                </span>
+              </>
+            ) : (
+              <>
+                {field?.players !== undefined && (
+                  <>
+                    {' · '}
+                    <span title={`brought by ${field.players} of ${s.totals.players ?? '?'} players (${pct1(field.share)})`}>
+                      <b>{field.players}</b> of {s.totals.players ?? '?'}
+                    </span>
+                  </>
+                )}
+                {field && <Wr r={field} />}
+                {places.length ? (
+                  <>
+                    {' · top cut '}
+                    <b>{places.map(placeWords).join(', ')}</b>
+                  </>
+                ) : field?.best ? (
+                  ` · best ${placeWords(field.best)}`
+                ) : (
+                  ' · no top cut'
+                )}
+              </>
+            )}
           </li>
         ))}
       </ul>

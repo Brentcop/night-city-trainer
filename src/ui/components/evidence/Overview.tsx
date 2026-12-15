@@ -227,10 +227,13 @@ export function EvidenceOverview({ index, problem }: { index: EvidenceIndex; pro
         <GapList gaps={index.gaps} />
       </section>
 
-      <section className="panel ev-block" aria-labelledby="ev-how-h" id="how">
-        <h2 className="ev-h2 rule-head" id="ev-how-h">
-          {OVERVIEW_WORDS.howTitle}
-        </h2>
+      <details className="panel ev-block ev-how" id="how">
+        <summary>
+          <h2 className="ev-h2 rule-head" id="ev-how-h">
+            {OVERVIEW_WORDS.howTitle}
+          </h2>
+          <span className="small ev-how-toggle" aria-hidden="true" />
+        </summary>
         <p>{OVERVIEW_WORDS.strengthRule}</p>
         <dl className="ev-rule">
           {(['strong', 'moderate', 'weak', 'no-difference', 'not-enough'] as const).map((s) => (
@@ -250,7 +253,7 @@ export function EvidenceOverview({ index, problem }: { index: EvidenceIndex; pro
           <b>{OVERVIEW_WORDS.mediumHelp}</b> {FLAG_WORDS['medium-only']}
         </p>
         <p>{spreadWords(m.spreadSd, m.spreadMeasured)}</p>
-      </section>
+      </details>
     </div>
   );
 }

@@ -8,7 +8,6 @@ import { allDecks } from '../../lib/browserLibrary';
 import type { LibraryDeck } from '../../lib/library';
 import { deckStats } from '../../lib/deckStats';
 import { classify } from '../../ai/archetype';
-import { RATINGS } from '../../data/index';
 import { deckSource, SOURCES } from '../../lib/deckSource';
 import { loadHidden } from '../../lib/hiddenDecks';
 import {
@@ -35,9 +34,8 @@ import { profileHref } from './DeckStats';
 import { TypeLegend } from './TypeSplit';
 import { loadPref, savePref } from '../prefs';
 import { PageHead } from './PageHead';
-import { CURRENT_SIM_VERSION, ratingsHistorical } from '../../lib/playedRecord';
 import { leadPct } from '../../lib/deckLead';
-import { leadOf, RATED_FIELD, simTierOf } from './TierBadges';
+import { leadOf, RATED_FIELD, RatingsCaveat, simTierOf } from './TierBadges';
 import { isBuiltin } from '../deckLookup';
 import { useLibraryVersion } from '../useLibrary';
 import { useDeckActions } from './DeckActions';
@@ -218,9 +216,7 @@ export function DeckGallery({ onNew, query = '' }: { onNew: () => void; query?: 
           </>
         }
       >
-        Every deck in one list: filter it by source, colour or tier, or group it by source. Click a tile to edit or export it; “Profile” opens every stat and its lineage. Tiles lead with
-        each deck’s power rating: its expected win rate against the library, ± its 90% range (the number the list is sorted by), with its Swiss record under it. The <b>Sim</b> letter is our tier from that rating, the <b>choom</b> letter is choom.gg’s editorial tier.
-        {ratingsHistorical(RATINGS) && <> Those results were recorded before the current simulator (v{CURRENT_SIM_VERSION}), so they are historical.</>}
+        Power: expected win rate vs the library, ± its 90% range. <RatingsCaveat />
       </PageHead>
       <div className={`panel gal-panel ${filtersOpen ? 'is-open' : ''}`}>
         <div className="gal-filters">
@@ -397,7 +393,7 @@ export function DeckGallery({ onNew, query = '' }: { onNew: () => void; query?: 
       )}
       {shown.length > 0 && (
         <div className="row small muted gal-type-legend">
-          <span>Bar under each deck: main-deck card types</span>
+          <span>Card types</span>
           <TypeLegend />
         </div>
       )}
@@ -430,7 +426,7 @@ export function DeckGallery({ onNew, query = '' }: { onNew: () => void; query?: 
           >
             <summary className="gal-group-title">
               {s.icon} {s.label} <span className="small muted">({list.length})</span>
-              {best.length > 0 && <span className="small muted">best power rating {leadPct(Math.max(...best))}</span>}
+              {best.length > 0 && <span className="small muted">best {leadPct(Math.max(...best))}</span>}
               <span className="small muted gal-group-help" style={{ fontFamily: 'var(--font)', fontWeight: 400 }}>
                 {s.help}
               </span>

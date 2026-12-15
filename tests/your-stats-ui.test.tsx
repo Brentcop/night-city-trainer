@@ -82,9 +82,9 @@ const off = () => {
 describe('nothing to show', () => {
   it('a deck saved here with no games anywhere says so on its tile and page', () => {
     const d = saved(MINE);
-    expect(renderToStaticMarkup(<DeckTile d={d} />)).toContain('Not rated yet: no recorded games');
+    expect(renderToStaticMarkup(<DeckTile d={d} />)).toContain('deck-tile-lead muted">Not rated yet<');
     const page = renderToStaticMarkup(<DeckRecordPanel d={d} headingId="h" />);
-    expect(page).toContain('No recorded games.');
+    expect(page).toContain('<b>Not rated yet</b> · <a href="#/arena">Test in Matchup Lab</a>');
     expect(page).not.toContain('Your tournaments');
     expect(renderToStaticMarkup(<YourStatsLine />)).toContain('Tournaments you finish here count toward your deck stats, in this browser only. Only All Hard runs give a provisional rating comparable with the recorded ones.');
     expect(renderToStaticMarkup(<YourStatsLine />)).not.toContain('Clear your tournament stats');
@@ -126,7 +126,7 @@ describe('a record only (no Hard-bot games)', () => {
     const line = renderToStaticMarkup(<YourStatsLine />);
     expect(line).toContain('1 older tournament ran on an earlier simulator and is left out.');
     expect(line).toContain('Clear your tournament stats');
-    expect(renderToStaticMarkup(<DeckTile d={loadCustom()[0]!} />)).toContain('Not rated yet: no recorded games');
+    expect(renderToStaticMarkup(<DeckTile d={loadCustom()[0]!} />)).toContain('deck-tile-lead muted">Not rated yet<');
   });
 });
 
@@ -209,7 +209,7 @@ describe('a copy of a library list', () => {
     if (RATINGS.decks.find((r) => r.name === RATED.deck.name)?.gamesRecord) expect(tile).toMatch(/Swiss \d+% in [\d,]+ games/);
     else expect(tile).not.toMatch(/Swiss \d+%/);
     // the library deck's own rating leads (STAT-1)
-    expect(tile).toContain(`>${leadPct(leadOf(RATED)!.v)}</b> ${leadPlusMinus(leadOf(RATED)!)} expected vs the library`);
+    expect(tile).toContain(`>${leadPct(leadOf(RATED)!.v)}</b> ${leadPlusMinus(leadOf(RATED)!)}`);
     expect(tile).toContain(`Same list as ${RATED.deck.name}`);
     expect(tile).toContain('tierb tierb-sim');
     // the same recorded Sim tier as the library deck (choom.gg's editorial tier belongs to the library entry, not the list)
@@ -244,10 +244,10 @@ describe('the feature off', () => {
     storeRun(MINE, { bot: 'hard', per: 6 });
     await loadYourStatsRuntime();
     off();
-    expect(renderToStaticMarkup(<DeckTile d={d} />)).toContain('Not rated yet: no recorded games');
+    expect(renderToStaticMarkup(<DeckTile d={d} />)).toContain('deck-tile-lead muted">Not rated yet<');
     expect(renderToStaticMarkup(<DeckTile d={d} />)).not.toContain('tierb-yours');
     const page = renderToStaticMarkup(<DeckRecordPanel d={d} headingId="h" />);
-    expect(page).toContain('No recorded games.');
+    expect(page).toContain('<b>Not rated yet</b> · <a href="#/arena">Test in Matchup Lab</a>');
     expect(page).not.toContain('Your tournaments');
     expect(renderToStaticMarkup(<YourStatsLine />)).toBe('');
     expect(renderToStaticMarkup(<RatingsPage />)).not.toContain('Your decks');

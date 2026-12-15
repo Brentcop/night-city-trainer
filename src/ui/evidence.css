@@ -9,6 +9,21 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* "How to read this page": collapsed under its heading (docs/systems/ui-copy.md rule 6) */
+.ev-how > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.ev-how > summary::-webkit-details-marker {
+  display: none;
+}
+.ev-how-toggle::after {
+  content: '▸ show';
+  color: var(--accent);
+}
+.ev-how[open] .ev-how-toggle::after {
+  content: '▾ hide';
+}
 .ev-h2 {
   font-family: var(--display);
   font-size: 1.3rem;

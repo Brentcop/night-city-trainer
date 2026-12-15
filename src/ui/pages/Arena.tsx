@@ -177,7 +177,7 @@ export function ArenaPage({ q }: { q?: URLSearchParams }) {
           </div>
           <div className="vs-badge">VS</div>
           <div>
-            <DeckPicker label="Deck B" value={b} onChange={setB} />
+            <DeckPicker label="Deck B" value={b} onChange={setB} caveat={false} />
             {findDeck(b) && <DeckTile d={findDeck(b)!} href={`#/deck?d=${encodeURIComponent(b)}`} />}
           </div>
         </div>

@@ -244,9 +244,8 @@ export function DeckRecordPanel({ d, headingId, h2hFile, history }: { d: Pick<Li
       )}
       {!rec.hasAny ? (
         yours ?? (
-        <p className="rec-empty">
-          <b>{NOT_RATED}. No recorded games.</b> This deck has not played in a recorded event, season or report yet. Measure it in the <a href="#/arena">Matchup Lab</a> (the
-          results stay in your browser).
+        <p className="rec-empty" title="No recorded games: this deck has not played in a recorded event, season or report yet. A Matchup Lab test stays in your browser.">
+          <b>{NOT_RATED}</b> · <a href="#/arena">Test in Matchup Lab</a>
         </p>
         )
       ) : (

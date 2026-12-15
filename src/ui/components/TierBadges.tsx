@@ -11,6 +11,7 @@ import { BUILTIN } from '../../lib/browserLibrary';
 import { deckLead, type DeckLead } from '../../lib/deckLead';
 import type { LibraryDeck } from '../../lib/library';
 import { libraryTwin, isSavedHere, isTournamentBuild } from '../../lib/listTwin';
+import { CURRENT_SIM_VERSION, ratingsHistorical } from '../../lib/playedRecord';
 import { provisionalTierText, simTier, simTierShort, simTierText, simTierVersionNote, type SimTier } from '../../lib/simTier';
 
 /** Ratings rows by deck name (ratings.json is in the entry chunk anyway, through the Home page). */
@@ -105,6 +106,20 @@ export function YourTierBadge({ tier, showUnrated }: { tier: SimTier | null | un
         {simTierShort(tier)}
       </span>
       <span className="sr-only">{name}</span>
+    </span>
+  );
+}
+
+/**
+ * The power figures' one caveat, said once above a grid or beside a picker (docs/systems/ui-copy.md rule 3): "older sim ·
+ * v14" while the ratings are an older simulator's, nothing otherwise. Its title says what the numbers are.
+ */
+export function RatingsCaveat() {
+  const v = RATINGS.manifest?.simVersion;
+  if (!ratingsHistorical(RATINGS) || typeof v !== 'number') return null;
+  return (
+    <span className="tag ratings-caveat" title={`Power: expected win rate against the library. These ratings were fitted on simulator v${v}, an older version than the current one (v${CURRENT_SIM_VERSION}), so they are historical.`}>
+      older sim · v{v}
     </span>
   );
 }

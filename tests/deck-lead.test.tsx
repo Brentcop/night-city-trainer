@@ -59,8 +59,11 @@ describe('the tile number is the sort key', () => {
       if (r && r.games > 0) {
         expect(power, d.file).toBe(r.wrField);
         expect(shown(html), d.file).toBe(leadPct(r.wrField));
-        expect(html).toContain(`</b> ${leadPlusMinus(leadOf(d)!)} expected vs the library`);
-        expect(html.includes('older simulator')).toBe(isHistorical(RATINGS.manifest?.simVersion));
+        // the number and its range only; what it is, and an older simulator, are in its title (the caveat is said once
+        // above the grid: docs/systems/ui-copy.md)
+        expect(html).toContain(`</b> ${leadPlusMinus(leadOf(d)!)}`);
+        expect(html).not.toContain('expected vs the library');
+        expect(/rated games \((small sample, )?older simulator\)/.test(html)).toBe(isHistorical(RATINGS.manifest?.simVersion));
       } else {
         expect(power, d.file).toBeNull();
         expect(shown(html), d.file).toBeNull();
@@ -84,7 +87,7 @@ describe('the tile number is the sort key', () => {
     upsertCustom({ ...base, name: 'AAA my own list', main: [other, ...base.main.slice(1)], sideboard: [] });
     const mine = loadCustom().find((d) => d.deck.name === 'AAA my own list')!;
     expect(leadOf(mine)).toBeNull();
-    expect(renderToStaticMarkup(<DeckTile d={mine} />)).toContain('Not rated yet: no recorded games');
+    expect(renderToStaticMarkup(<DeckTile d={mine} />)).toContain('deck-tile-lead muted">Not rated yet<');
     expect(deckOptionTail(mine)).toContain(' · not rated yet');
     const order = applyView(deckFacts([mine, ...BUILTIN], new Set()), DEFAULT_VIEW);
     expect(order.findIndex((f) => f.file === mine.file)).toBe(order.filter((f) => f.power !== null).length);
@@ -96,18 +99,20 @@ describe('ratings from an older simulator', () => {
     vi.doUnmock('../src/data/index');
     vi.resetModules();
   });
-  it('are marked on the tile and in the pickers, and under History on the deck page', async () => {
+  it('are marked in the tile’s title, the pickers’ option titles and badge, and under History on the deck page', async () => {
     vi.resetModules();
     vi.doMock('../src/data/index', async (orig) => {
       const m = await orig<typeof import('../src/data/index')>();
       return { ...m, RATINGS: { ...m.RATINGS, manifest: { ...m.RATINGS.manifest, simVersion: CURRENT_SIM_VERSION - 1 } } };
     });
     const Tile = (await import('../src/ui/components/DeckIdentity')).DeckTile;
-    const tail = (await import('../src/ui/components/DeckPicker')).deckOptionTail;
+    const { deckOptionTitle: title, DeckPicker: Picker } = await import('../src/ui/components/DeckPicker');
     const { DeckProfilePage } = await import('../src/ui/pages/DeckProfile');
     const d = BUILTIN.find((x) => leadOf(x) && !leadOf(x)!.small)!;
-    expect(renderToStaticMarkup(<Tile d={d} />)).toContain('expected vs the library (older simulator)');
-    expect(tail(d)).toContain('(older simulator)');
+    expect(renderToStaticMarkup(<Tile d={d} />)).toContain('rated games (older simulator)');
+    expect(title(d)).toContain('(older simulator)');
+    expect(renderToStaticMarkup(<Picker value={d.file} onChange={() => undefined} />)).toContain(`older sim · v${CURRENT_SIM_VERSION - 1}`);
+    expect(renderToStaticMarkup(<Picker value={d.file} onChange={() => undefined} caveat={false} />)).not.toContain('ratings-caveat');
     // the deck page keeps it under History, with its version (STAT-4: tests/deck-old-data.test.tsx)
     const page = renderToStaticMarkup(<DeckProfilePage file={d.file} />);
     const [open, history] = page.split('<details class="panel dp-history">');

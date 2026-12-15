@@ -17,6 +17,9 @@ import { CardMention, MentionText } from './CardMention';
 
 const name = (id: string) => (CARD_BY_ID[id] ? cardLabel(CARD_BY_ID[id]) : id);
 
+/** How the odds are worked out, under the block's ⓘ. */
+const ODDS_HELP = `Packages from the synergy catalogue (drafts, being checked by the owner). Odds: the chance of holding the needed pieces by your own turn ${ODDS_ROUNDS.join(', ')} from the opening 6 and one draw a turn, with Legends counted as held.`;
+
 function Measured({ row, report }: { row: SynergyRow | undefined; report: boolean }) {
   if (!row) return <span className="muted small">{report ? 'not measured for this list' : '—'}</span>;
   return (
@@ -64,17 +67,14 @@ export function DeckSynergies({ deck, named = [], loaded: given }: { deck: Pick<
         Synergies in this list
       </h2>
       <p className="dp-caption">
-        Packages from the synergy catalogue (drafts, being checked by the owner) that this list holds the pieces for. Odds: the chance of holding the needed
-        pieces by your own turn {ODDS_ROUNDS.join(', ')} from the opening 6 and one draw a turn, with Legends counted as held.
-        {measured
-          ? ` Measured: ${measured.games} bot games of this list; rates are association, not value.`
-          : old
-            ? ' Its measurements are from an older simulator and are under History.'
-            : loaded.state === 'ready'
-            ? ' The synergy report has not measured this exact list.'
-            : ''}
-        {loaded.state === 'ready' && !loaded.current && ' The report used an earlier version of the catalogue.'}
+        Packages this list holds pieces for
+        {measured ? ` · measured in ${measured.games} bot games (association, not value)` : old ? ' · older measurements under History' : loaded.state === 'ready' ? ' · not measured for this list' : ''}
+        {loaded.state === 'ready' && !loaded.current && ' · report from an earlier catalogue'}
       </p>
+      <details className="dp-info small">
+        <summary>ⓘ How the odds work</summary>
+        <p className="dp-caption">{ODDS_HELP}</p>
+      </details>
       {measured && <StampLine s={from} />}
       <div className="scroll-x">
         <table className="small">

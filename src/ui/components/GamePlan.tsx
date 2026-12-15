@@ -71,10 +71,24 @@ export function GamePlanPanel({ d, lib, figures = true, from }: { d: Pick<Librar
         <h2 id={headingId} className="dp-section-title rule-head">
           Game plan
         </h2>
-        <p className="dp-plan-status muted">No game plan has been written for this deck yet.</p>
+        <p className="dp-plan-status muted">Plan not written yet</p>
       </section>
     );
   const { note, current } = found;
+  // a placeholder holds nothing the list doesn't show: one line, not its "to be written" lines (docs/systems/ui-copy.md)
+  if (note.placeholder)
+    return (
+      <section className={`panel flair dp-plan is-${note.status}`} aria-labelledby={headingId}>
+        <div className="rec-head">
+          <h2 id={headingId} className="dp-section-title rule-head">
+            Game plan
+          </h2>
+          <p className={`dp-plan-status status-${note.status}`} title="Waiting for the owner’s notes on this deck">
+            Plan not written yet
+          </p>
+        </div>
+      </section>
+    );
   const risks = figures ? note.risks : note.risks.map((r) => splitFigures(r).plain).filter(Boolean);
   const terms = [...new Set(note.signals.flatMap((s) => s.terms))] as SignalTerm[];
   return (
@@ -90,11 +104,6 @@ export function GamePlanPanel({ d, lib, figures = true, from }: { d: Pick<Librar
       {!current && (
         <p className="dp-plan-warn" role="note">
           <span aria-hidden="true">⚠ </span>Written for an earlier version of this list, so the note may be out of date.
-        </p>
-      )}
-      {note.placeholder && (
-        <p className="dp-plan-warn" role="note">
-          <span aria-hidden="true">✎ </span>Placeholder read off the list until the owner writes this deck’s plan.
         </p>
       )}
       <p className="dp-plan-objective">

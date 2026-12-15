@@ -91,7 +91,7 @@ export function PlaySetup({
       <TutorialNudge />
       <div className="panel grid">
         <DeckPicker label="Your deck" value={mine} onChange={setMine} />
-        <DeckPicker label="Bot deck" value={opp} onChange={setOpp} />
+        <DeckPicker label="Bot deck" value={opp} onChange={setOpp} caveat={false} />
         <label className="row">
           <span className="muted small">Seat</span>
           <select value={seat} onChange={(e) => setSeat(e.target.value as Seat)}>

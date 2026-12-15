@@ -283,8 +283,7 @@ const bare = (x: number) => formatValue(x, 'points', { bare: true });
 const seRange = (mean: number, se: number) => `95% range ${pts(mean - 1.96 * se)} to ${pts(mean + 1.96 * se)}`;
 
 /** What the page is (the overview's first lines). */
-export const PAGE_INTRO =
-  'Every number this site reports about a deck, as a finding: what was measured, the estimate with its range and the games behind it, and a word for how strong the evidence is, given by a stated rule. Recorded results, measured effects and associations are kept in separate lists: only a measured effect compares a list with and without a change.';
+export const PAGE_INTRO = 'Every deck figure with its range, games and strength. Only measured effects compare changes.';
 
 /** One line per nature, for the page's key. */
 export const NATURE_HELP: Readonly<Record<Nature, string>> = {
@@ -690,10 +689,9 @@ export const pooledWords = (p: { games: number; mean: number; se: number }): str
 /** The deck profile's evidence panel. */
 export const DECK_PANEL_WORDS = {
   title: 'Evidence',
-  intro: 'Every number about this deck as a finding, with its range, the games behind it and how strong it is.',
   link: 'See the evidence →',
   /** findings of an older simulator among the counted ones */
-  stale: (n: number) => `${plural(n, 'finding')} of these ${n === 1 ? 'is' : 'are'} from an older simulator, marked with the version on that page and never called strong.`,
+  stale: (n: number) => `${plural(n, 'finding')} from an older simulator (never called strong).`,
 } as const;
 
 /** The overview's words. */
@@ -704,16 +702,15 @@ export const OVERVIEW_WORDS = {
   openButton: 'Open',
   opening: 'Looking up the finding…',
   listIntro: {
-    effects: 'Changes to a list measured as paired games, each question named once by its best-supported measurement.',
-    results: 'What the recorded games show, where the range clearly excludes “no difference” across the whole pool.',
-    patterns: 'Games where a card was drawn or a package came online, against games where not, where the range clearly excludes “no difference” across the whole pool.',
+    effects: 'Paired games: the list with and without a change.',
+    results: 'Recorded results whose range clearly excludes “no difference”.',
+    patterns: 'Won with a card drawn or a package online vs without. Worth testing, not an effect.',
   },
   others: (n: number) => `also measured ${plural(n, 'other time')}`,
   healthTitle: 'How the tuning tools have done',
-  healthIntro:
-    'Each tool’s nominees and how they ended, and how far its first readings sat from the later ones: one record per simulator version and bots, because figures of different versions or bots are never averaged together, and each nominee counted once. A figure the record does not hold is left out.',
+  healthIntro: 'Each tool’s nominees and how they ended, per simulator version and bots (never averaged across).',
   decksTitle: 'All decks',
-  decksIntro: 'Each deck’s expected win rate against the field with its range and strength word, beside its Sim tier from the same ratings, then its findings counted by strength word.',
+  decksIntro: 'Win rate vs the field with its range, Sim tier, and findings by strength.',
   noStrength: 'no rating',
   showAll: (n: number) => `Show all ${thousands(n)}`,
   showFewer: 'Show the first 5 only',
@@ -755,12 +752,11 @@ export const RUN_WORDS = {
 
 /** The opening sentence of each block of a deck's page. */
 export const BLOCK_WORDS = {
-  strength: 'Its expected win rate against the field, from the power ratings, and the Sim tier drawn from the same range.',
-  matchups:
-    'One cell per opponent, worst first: the expected win rate from the ratings and the head-to-head record, with how sure it is. Then the seat, game length and how its wins ended.',
-  cards: 'How often the deck won in games where a card was drawn or a package came online, against games where not. These are patterns worth testing, not measured effects.',
-  changes: 'Changes to the list measured as paired games: the list with and without the change, on the same deals.',
-  open: 'Changes still undecided: what their games read so far, and about how many more held-out games would settle them.',
+  strength: 'Win rate vs the field from the power ratings, and its Sim tier.',
+  matchups: 'Per opponent, worst first, with how sure; then seat, game length and endings.',
+  cards: 'Won with a card drawn or a package online vs without: patterns worth testing, not measured effects.',
+  changes: 'Paired games: the list with and without the change, on the same deals.',
+  open: 'Undecided changes: the read so far and the held-out games left to settle them.',
 } as const;
 
 /** The at-a-glance strip's labels. */
@@ -783,8 +779,7 @@ export const DECK_PAGE_WORDS = {
   perOpponent: 'Per opponent (paired difference, 95% range):',
   perSeat: 'Per seat (paired difference, 95% range):',
   heldOutFinding: 'Its held-out finding',
-  head: (simVersion: number, findings: number | null) =>
-    `The findings for this list, built for simulator version ${simVersion}${findings !== null ? `: ${plural(findings, 'finding')}` : ''}. Each names its strength, its range, the games behind it and the bot that played them.`,
+  head: (simVersion: number, findings: number | null) => `${findings !== null ? `${plural(findings, 'finding')} · ` : ''}simulator v${simVersion} ·`,
   seatHead: 'Going first or second',
   lengthHead: 'Game length',
   endingsHead: 'How its wins ended',

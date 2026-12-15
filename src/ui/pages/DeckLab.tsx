@@ -136,7 +136,7 @@ export function DeckLabPage({ q }: { q: URLSearchParams }) {
         </div>
         }
       >
-        Tune a deck against the field you choose, or breed new ones from what the recorded results say works. Everything runs in your browser.
+        Tune a deck or breed new ones. Runs in your browser.
       </PageHead>
       {tab === 'tune' ? (
         <TunePanel initialFile={q.get('d') ?? undefined} handoff={handoff} onBusy={setBusy} />
@@ -455,23 +455,26 @@ function TunePanel({ initialFile, handoff, onBusy }: { initialFile?: string; han
   return (
     <>
       <div className="panel grid">
-        <p className="muted small" style={{ margin: 0 }}>
-          Submit a deck and the lab fine-tunes it against the meta you choose:
-        </p>
-        <ol className="muted small" style={{ margin: 0, paddingLeft: 20 }}>
-          <li>It plays the deck with telemetry to find its weakest and strongest cards.</li>
-          <li>It tests one-card swaps on the same games (and whole-package moves, if you turn them on below).</li>
-          <li>
-            It confirms the best swap on fresh games paired with your list, in stages, and adopts it only when the gain is clearly above {planned.rule.minGainPp} point; otherwise it rejects it or says it
-            could not tell, and keeps the list.
-          </li>
-          <li>After every generation that adopts a change, it plays the tuned list and your original list on the same held-out games, and the result says whether the tuned list is shown better than yours.</li>
-        </ol>
+        <details className="muted small">
+          <summary>How tuning works</summary>
+          <ol style={{ margin: '4px 0 0', paddingLeft: 20 }}>
+            <li>It plays the deck with telemetry to find its weakest and strongest cards.</li>
+            <li>It tests one-card swaps on the same games (and whole-package moves, if you turn them on below).</li>
+            <li>
+              It confirms the best swap on fresh games paired with your list, in stages, and adopts it only when the gain is clearly above {planned.rule.minGainPp} point; otherwise it rejects it or says
+              it could not tell, and keeps the list.
+            </li>
+            <li>After every generation that adopts a change, it plays the tuned list and your original list on the same held-out games, and the result says whether the tuned list is shown better than yours.</li>
+            <li>
+              Partner-aware cuts: a card in one of the list’s synergy packages is judged by its games with a partner piece, a cut that lowers a package’s odds of coming together costs in proportion, and
+              a card that completes or deepens a package gets credit. Each generation shows why a card was or was not offered as a cut.
+            </li>
+          </ol>
+        </details>
         <label className="row small">
           <input type="checkbox" checked={partnerAware} onChange={(e) => setPartnerAware(e.target.checked)} disabled={running} />
           <span>
-            <b>Partner-aware cuts</b> (on by default): a card in one of the list’s synergy packages is judged by its games with a partner piece, a cut that lowers a package’s odds of coming together costs
-            in proportion, and a card that completes or deepens a package gets credit. Each generation shows why a card was or was not offered as a cut.
+            <b>Partner-aware cuts</b> (on by default)
           </span>
         </label>
         <div className="seg">
@@ -544,9 +547,13 @@ function TunePanel({ initialFile, handoff, onBusy }: { initialFile?: string; han
           </label>
         </div>
         {field === 'regional' && (
-          <p className="small muted">
-            Regional field: the best-rated library list of each of the {regionalNames.length} Legend trios players bring most ({outsideNow ? 'by the Showdown winners and the other sites’ reports' : 'by the Showdown winners'}): {regionalNames.join(', ')}. Each plays the same number of games; the deck you tune does not play itself.
-          </p>
+          <details className="small muted">
+            <summary>
+              Regional field: the {regionalNames.length} Legend trios players bring most
+            </summary>
+            The best-rated library list of each ({outsideNow ? 'by the Showdown winners and the other sites’ reports' : 'by the Showdown winners'}): {regionalNames.join(', ')}. Each plays the same number of games; the
+            deck you tune does not play itself.
+          </details>
         )}
         <HeldOutCheckbox checked={useEarlier} onChange={setUseEarlier} disabled={running} state={heldOut.state} holding={holding} noList={!parsed.deck || parsed.errors.length > 0} {...(confirmBot ? { confirmBot } : {})} />
         <SettleCheckbox checked={settleOn} onChange={setSettleOn} disabled={running} reach={DEFAULT_REACH} />
@@ -1016,23 +1023,23 @@ function BreedPanel({ onTune, onBusy }: { onTune: (d: DeckList) => void; onBusy:
   return (
     <>
       <div className="panel grid">
-        <p className="muted small" style={{ margin: 0 }}>
-          Breed new decks from what the data says works, the same way the breeding seasons do:
-        </p>
-        <ul className="muted small" style={{ margin: 0, paddingLeft: 20 }}>
-          <li>
-            <b>Parents</b> are chosen by power rating, with card choices weighted by how each card performed in its deck.
-          </li>
-          <li>
-            <b>Mutants</b> swap one Legend of a top deck.
-          </li>
-          <li>
-            <b>Crossovers</b> merge two strong decks.
-          </li>
-          <li>
-            <b>Explorers</b> try untested Legend trios.
-          </li>
-        </ul>
+        <details className="muted small">
+          <summary>How breeding works</summary>
+          <ul style={{ margin: '4px 0 0', paddingLeft: 20 }}>
+            <li>
+              <b>Parents</b> are chosen by power rating, with card choices weighted by how each card performed in its deck.
+            </li>
+            <li>
+              <b>Mutants</b> swap one Legend of a top deck.
+            </li>
+            <li>
+              <b>Crossovers</b> merge two strong decks.
+            </li>
+            <li>
+              <b>Explorers</b> try untested Legend trios.
+            </li>
+          </ul>
+        </details>
         <div className="row small">
           <label className="row muted">
             How many

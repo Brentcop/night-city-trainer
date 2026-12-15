@@ -53,9 +53,11 @@ describe('a set of decks', () => {
 });
 
 describe('rendered', () => {
-  it('a deck line names each colour in words', () => {
+  it('a deck line shows the main deck short, and names each colour in words in its title and accessible text', () => {
     const html = renderToStaticMarkup(<DeckColorLine split={deckColorSplit({ legends: [G, R, R], main: ['all_is_lost'] })} />);
-    expect(html).toContain('Colours: </span>Legends Red 2, Green 1 · Main deck Red 1');
+    expect(html).toContain('title="Legends Red 2, Green 1 · Main deck Red 1"');
+    expect(html).toContain('<span class="sr-only">Colours: Legends Red 2, Green 1 · Main deck Red 1</span>');
+    expect(html).toContain('<span class="muted">Main deck </span>1 R');
   });
 
   it('the field: colours as words beside their dots, and the pills with their counts', () => {

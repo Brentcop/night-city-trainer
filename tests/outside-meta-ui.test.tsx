@@ -70,28 +70,33 @@ const DATA: OutsideMetaFile = {
 };
 
 describe('a deck page: What other sites say', () => {
-  it('shows each source with its numbers, its link and the day it was collected, and says the list may differ', () => {
+  it('shows each source on one short line: its numbers, its link and its day, the day collected in its title, and says the list may differ', () => {
     const html = renderToStaticMarkup(<DeckOutsidePanel d={deck} lib={BUILTIN} data={DATA} />);
     expect(html).toContain('What other sites say');
-    expect(html).toContain('Same Legends; the list may differ');
-    expect(html).toContain('never mixed into them');
-    expect(html).toContain('Ranked <b>#2</b> of its top 1, the site’s <b>tier 1</b>');
-    expect(html).toContain('53.3% over 300 games');
-    expect(html).toContain('<b>12.5%</b> of high-rank decks');
+    expect(html).toContain('Same Legends; the list may differ. Their numbers, not ours.');
+    // the long words stay in the caption's title
+    expect(html).toContain('title="Same Legends; the list may differ: these sites count Legend trios, not lists. Another site’s numbers, shown beside ours and never mixed into them."');
+    expect(html).toContain('<b>#2</b> · tier 1');
+    expect(html).toContain('title="win rate 53.3% over 300 games">53.3% WR</span>');
+    expect(html).toContain('<b>12.5%</b> of high-rank decks</span>');
     expect(html).toContain('href="https://cyberpunk-tcg-sim.online/meta/made-up-season"');
-    expect(html).toContain('(2026-09-01 to 2026-11-15) · collected 2026-11-18');
-    expect(html).toContain('Brought by <b>4</b> of 40 players (10.0%)');
-    expect(html).toContain('top cut: <b>3rd</b>');
-    expect(html).toContain('(played 2026-11-07) · collected 2026-11-17');
+    expect(html).toContain('>Made-up season report</a><span class="muted"> (Sep 1 – Nov 15)</span>');
+    expect(html).toContain('title="cyberpunk-tcg-sim.online: Made-up season report (2026-09-01 to 2026-11-15) · collected 2026-11-18"');
+    expect(html).toContain('<b>4</b> of 40</span>');
+    expect(html).toContain('title="brought by 4 of 40 players (10.0%)"');
+    expect(html).toContain(' · top cut <b>3rd</b>');
+    expect(html).toContain('>Made-up Cup</a><span class="muted"> (Nov 7)</span>');
+    expect(html).toContain('· collected 2026-11-17"');
     expect(html).toMatch(/aria-labelledby="[^"]+"/);
   });
   it('shows choom.gg’s hand rating, labelled the same way, for a deck with an archetype’s Legends', () => {
     const html = renderToStaticMarkup(<DeckOutsidePanel d={meta} lib={BUILTIN} data={null} />);
     expect(html).toContain('choom.gg tier S');
     expect(html).toContain('BBG Cunningham Econ');
-    expect(html).toContain('rated by hand by the choom.gg editors, not computed from results');
+    expect(html).toContain('title="rated by hand by the choom.gg editors, not computed from results">hand-rated</span>');
     expect(html).toContain('href="https://choom.gg/meta/bbg-cunningham-econ"');
     expect(html).toContain('collected 2026-11-09');
+    expect(html).toContain('<span class="muted"> · Nov 9</span>');
   });
   it('shows nothing for a trio no source has', () => {
     const other = BUILTIN.find((d) => d.deck.legends.length === 3 && !d.deck.legends.every((id) => deck.deck.legends.includes(id)) && !BUILTIN.some((m) => m.file.startsWith('meta-') && [...m.deck.legends].sort().join() === [...d.deck.legends].sort().join()))!;

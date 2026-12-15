@@ -17,12 +17,46 @@
   gap: 10px;
   min-width: 0;
 }
-.dp-origin {
+/* Origin: collapsed to its one short line; the full origin, via and credits open under it */
+.dp-origin-sum {
+  display: grid;
+  gap: 2px;
+  cursor: pointer;
+  list-style: none;
+}
+.dp-origin-sum::-webkit-details-marker {
+  display: none;
+}
+.dp-origin-toggle::after {
+  content: '▸ more';
+  color: var(--accent);
+}
+.dp-origin[open] .dp-origin-toggle::after {
+  content: '▾ less';
+}
+.dp-origin-body {
   display: grid;
   gap: 10px;
+  margin-top: 10px;
 }
-.dp-origin > * {
+.dp-origin-body > * {
   min-width: 0;
+}
+/* an ⓘ that opens a method note under a block's caption */
+.dp-info {
+  margin: -6px 0 8px;
+}
+.dp-info > summary {
+  cursor: pointer;
+  color: var(--muted);
+  width: fit-content;
+}
+/* the deck page's secondary actions: smaller than the primary pair above them */
+.dp-actions-more .btn,
+.dp-actions-more button {
+  font-size: 13px;
+  padding: 4px 10px;
+  min-height: 32px;
 }
 
 /* ---- recorded results (components/DeckRecord.tsx): a patch of the board's mat with stat tiles ---- */

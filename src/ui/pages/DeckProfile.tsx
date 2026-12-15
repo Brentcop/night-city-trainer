@@ -9,7 +9,8 @@ import { deckColors } from '../../engine/deck';
 import { deckColorSplit } from '../../lib/colorSplit';
 import { DeckColorLine } from '../components/ColorBreakdown';
 import { allDecks, BUILTIN } from '../../lib/browserLibrary';
-import type { LibraryDeck } from '../../lib/library';
+import { shortCredit, type LibraryDeck } from '../../lib/library';
+import { isShowdownWinner } from '../../lib/importedOrigin';
 import { bredInfo, deckStats, leaderStamp, pct, REVIEW_STAMP, statsName } from '../../lib/deckStats';
 import { finalsGamesWords, ordinal } from '../../lib/playedRecord';
 import { extremes, type H2HFile, type Finish } from '../../lib/deckRecord';
@@ -76,6 +77,19 @@ const METHOD_TEXT: Record<string, string> = {
   counter: 'a counter — built from the decks with the best head-to-head estimates against the current top decks; those estimates today follow the power ratings, so it is in effect a crossover of the top decks',
   explorer: 'an explorer — an untested Legend trio, filled with cards chosen from format-wide card impact (no parent deck)',
 };
+
+/**
+ * The Origin block's one visible line: where the list comes from, short ("melee.gg · Chicago EOR · 1st", "choom.gg meta ·
+ * <author>", "NC bred S3 crossover"); the full origin, via and credits are under it.
+ */
+function originShort(d: Pick<LibraryDeck, 'prov' | 'kind'>, bredSeason?: number): string {
+  const o = d.prov.origin ?? '';
+  const event = o.match(/at the Edgerunner Open Regional in ([A-Z][\w ]*?)[;)]/)?.[1];
+  const place = o.match(/\(placed (\d+(?:st|nd|rd|th))/)?.[1];
+  const parts = [shortCredit(d), event ? `${event} EOR` : '', isShowdownWinner(o) ? 'Showdown win' : '', place ?? ''];
+  if (!o && bredSeason !== undefined) parts[0] = `Bred in Season ${bredSeason}`;
+  return parts.filter(Boolean).join(' · ') || 'Details';
+}
 
 function DeckLink({ d }: { d: LibraryDeck }) {
   return (
@@ -406,22 +420,24 @@ export function ProfileView({ d, lib, actions, data }: { d: LibraryDeck; lib: re
           <DeckColorLine split={deckColorSplit(d.deck)} />
           <div className="row">
             <IfPage path="play">
-            <a className="btn primary" href={`#/play?d=${enc}`}>
-              ▶ Practice with it
-            </a>
-            <a className="btn" href={`#/play?o=${enc}`}>
-              ⚔ Practice against it
-            </a>
+              <a className="btn primary" href={`#/play?d=${enc}`} title="Practise with this deck against a bot">
+                ▶ Practice
+              </a>
+              <a className="btn" href={`#/play?o=${enc}`} title="Practise against this deck: the bot plays it">
+                ⚔ Play against
+              </a>
             </IfPage>
+          </div>
+          <div className="row dp-actions-more">
             <IfPage path="arena">
-            <a className="btn" href={`#/arena?d=${enc}`}>
-              🧪 Test in Matchup Lab
-            </a>
+              <a className="btn" href={`#/arena?d=${enc}`} title="Test it in the Matchup Lab">
+                🧪 Matchup Lab
+              </a>
             </IfPage>
             <IfPage path="lab">
-            <a className="btn" href={`#/lab?d=${enc}`}>
-              🔧 Tune in Deck Lab
-            </a>
+              <a className="btn" href={`#/lab?d=${enc}`} title="Tune it in the Deck Lab">
+                🔧 Deck Lab
+              </a>
             </IfPage>
             {!saved && (
               <IfPage path="evidence">
@@ -432,8 +448,8 @@ export function ProfileView({ d, lib, actions, data }: { d: LibraryDeck; lib: re
             )}
             {d.deck.sideboard.length > 0 && (
               <IfPage path="sideboard">
-                <a className="btn" href={`#/sideboard?d=${enc}`}>
-                  🔁 Sideboard guide
+                <a className="btn" href={`#/sideboard?d=${enc}`} title="Sideboard guide">
+                  🔁 Sideboard
                 </a>
               </IfPage>
             )}
@@ -441,7 +457,7 @@ export function ProfileView({ d, lib, actions, data }: { d: LibraryDeck; lib: re
               ✎ Edit / Export
             </a>
             {d.tuned && pageOn(site, 'tuned') && (
-              <a className="btn" href="#/tuned">
+              <a className="btn" href="#/tuned" title="This deck's tuning result">
                 🔧 Tuning result
               </a>
             )}
@@ -450,8 +466,12 @@ export function ProfileView({ d, lib, actions, data }: { d: LibraryDeck; lib: re
                 🗑 Delete
               </button>
             ) : (
-              <button onClick={() => actions.hide([d.file], !hidden)} title="Built-in decks ship with the site and cannot be deleted; hiding takes it out of the gallery and pickers in this browser">
-                {hidden ? '👁 Unhide' : 'Hide from gallery'}
+              <button
+                onClick={() => actions.hide([d.file], !hidden)}
+                aria-label={hidden ? 'Unhide in the gallery' : 'Hide from gallery'}
+                title="Built-in decks ship with the site and cannot be deleted; hiding takes it out of the gallery and pickers in this browser"
+              >
+                {hidden ? '👁 Unhide' : 'Hide'}
               </button>
             )}
           </div>
@@ -477,8 +497,14 @@ export function ProfileView({ d, lib, actions, data }: { d: LibraryDeck; lib: re
       <DeckSynergies deck={d.deck} named={objective?.note.synergies} loaded={synergies} />
 
       {hasOrigin && (
-        <div className="panel dp-origin">
-          <h3 className="dp-section-title rule-head">Origin</h3>
+        <details className="panel dp-origin">
+          <summary className="dp-origin-sum">
+            <h3 className="dp-section-title rule-head">Origin</h3>
+            <span className="small">
+              <span className="muted">{originShort(d, bred?.season)}</span> <span className="dp-origin-toggle" aria-hidden="true" />
+            </span>
+          </summary>
+          <div className="dp-origin-body">
           {bred && (
             <div className="dp-lineage">
               🧬 <b>Bred in Season {bred.season}</b> by the automated breeder
@@ -525,10 +551,11 @@ export function ProfileView({ d, lib, actions, data }: { d: LibraryDeck; lib: re
           {/* a library deck's idea names its cards; a saved deck's is the player's own text, left plain */}
           {d.idea && <div>💡 {saved ? d.idea : <MentionText text={ideaOld ? withoutBracketed(d.idea) : d.idea} />}</div>}
           <ProvenanceBlock prov={d.prov} figures={false} />
-        </div>
+          </div>
+        </details>
       )}
 
-      <Section title="Decklist" flair caption="Legends, then Units, Gear and Programs by cost. ×N is the number of copies.">
+      <Section title="Decklist" flair>
         <CurveAndTypes deck={d.deck} />
         <DeckStructure deck={d.deck} />
       </Section>

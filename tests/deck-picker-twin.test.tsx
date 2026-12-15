@@ -6,9 +6,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { BUILTIN, loadCustom, saveCustom } from '../src/lib/browserLibrary';
 import { RATINGS } from '../src/data/index';
 import { SIM_TIER_MIN_GAMES, simTierShort } from '../src/lib/simTier';
-import { leadShort } from '../src/lib/deckLead';
+import { leadPct, leadShort } from '../src/lib/deckLead';
 import { libraryTwin } from '../src/lib/listTwin';
-import { deckOptionTail, DeckPicker } from '../src/ui/components/DeckPicker';
+import { deckOptionTail, deckOptionTitle, DeckPicker } from '../src/ui/components/DeckPicker';
 import { EntrantPicker } from '../src/ui/components/EventSetup';
 import { leadOf, simTierFor } from '../src/ui/components/TierBadges';
 
@@ -27,10 +27,14 @@ const otherCard = BUILTIN.flatMap((d) => d.deck.main).find((id) => !lib.deck.mai
 const changed = { file: 'custom:My edited copy', deck: { ...lib.deck, name: 'My edited copy', main: [...lib.deck.main.slice(1), otherCard] } };
 
 describe('deck pickers resolve recorded results by list, as tiles do', () => {
-  it('a saved copy of a library list gets the library deck’s Sim tier and record', () => {
+  it('a saved copy of a library list gets the library deck’s number, Sim tier and record', () => {
     expect(lib).toBeDefined();
     const tier = simTierShort(simTierFor(lib.deck.name));
-    const own = deckOptionTail({ ...lib, tier: undefined });
+    // the option's text is the number alone; the tiers, range and record are in its title (docs/systems/ui-copy.md)
+    expect(deckOptionTail({ ...lib, tier: undefined })).toBe(` · ${leadPct(leadOf(lib)!.v)}`);
+    expect(deckOptionTail(copy)).toBe(deckOptionTail({ ...lib, tier: undefined }));
+    // the title: the name and credit, then the tiers, the power rating with its range, the Swiss record
+    const own = deckOptionTitle({ ...lib, tier: undefined });
     expect(own).toContain(`[Sim ${tier}]`);
     // the ratings' pool has Swiss games only when it holds a recorded event of the current simulator version; on the
     // re-rating of 2026-11-25 (SIM_VERSION 13, rating runs only, the events are version 9's) no row has a Swiss record, and
@@ -38,15 +42,18 @@ describe('deck pickers resolve recorded results by list, as tiles do', () => {
     if (RATED.get(lib.deck.name)?.gamesRecord) expect(own).toMatch(/ · Swiss \d+% in \d+ games/);
     else expect(own).not.toMatch(/% in \d+ games/);
     // the power rating comes before the Swiss record (STAT-1)
-    expect(own.startsWith(` [Sim ${tier}] · ${leadShort(leadOf(lib)!)}`)).toBe(true);
+    const tail = `[Sim ${tier}] · Power ${leadShort(leadOf(lib)!)}`;
+    expect(own).toContain(` · ${tail}`);
     expect(leadShort(leadOf(lib)!)).toMatch(/^\d+\.\d% ±\d+\.\d/);
-    expect(deckOptionTail(copy)).toBe(own);
+    const copyTitle = deckOptionTitle({ ...copy, prov: {}, kind: 'custom' });
+    expect(copyTitle.slice(copyTitle.indexOf(tail))).toBe(own.slice(own.indexOf(tail)));
   });
   it('a saved deck with a changed list gets none', () => {
     expect(deckOptionTail(changed)).toBe(' · not rated yet');
+    expect(deckOptionTitle({ ...changed, prov: {}, kind: 'custom' })).not.toContain('[Sim');
   });
   it('a library deck still resolves by its own name', () => {
-    expect(deckOptionTail(lib)).toContain(`[Sim ${simTierShort(simTierFor(lib.deck.name))}]`);
+    expect(deckOptionTitle(lib)).toContain(`[Sim ${simTierShort(simTierFor(lib.deck.name))}]`);
   });
   it('the <select> picker shows the twin’s tier on the saved copy’s option', () => {
     saveCustom([
@@ -54,8 +61,11 @@ describe('deck pickers resolve recorded results by list, as tiles do', () => {
       { ...changed.deck, sideboard: [] },
     ]);
     const html = renderToStaticMarkup(<DeckPicker value={copy.file} onChange={() => {}} />);
-    const option = (file: string) => html.match(new RegExp(`<option value="${file.replace(/[:]/g, '\\$&')}"[^>]*>([^<]*)</option>`))?.[1] ?? '';
+    const option = (file: string) => html.match(new RegExp(`<option value="${file.replace(/[:]/g, '\\$&')}"[^>]*>([^<]*)</option>`))?.[0] ?? '';
+    // the short text: the colour pill, the name and the number; the tier in the option's title
+    expect(option(copy.file)).toContain(`My renamed copy · ${leadPct(leadOf(lib)!.v)}</option>`);
     expect(option(copy.file)).toContain(`[Sim ${simTierShort(simTierFor(lib.deck.name))}]`);
+    expect(option(changed.file)).toContain('My edited copy · not rated yet</option>');
     expect(option(changed.file)).not.toContain('[Sim');
   });
   it('the runner’s entrant picker shows the twin’s Sim badge on the saved copy, and none on the changed list', () => {

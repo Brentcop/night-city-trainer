@@ -16,10 +16,7 @@ export function DeckEvidenceSummary({ entry, from }: { entry: EvidenceIndex['dec
       <StampLine s={from} />
       <p className="ev-intro">{countsWords(entry.counts, entry.findings)}</p>
       <CountChips counts={entry.counts} />
-      <p className="small muted">
-        {DECK_PANEL_WORDS.intro}
-        {entry.stale > 0 && ` ${DECK_PANEL_WORDS.stale(entry.stale)}`}
-      </p>
+      {entry.stale > 0 && <p className="small muted">{DECK_PANEL_WORDS.stale(entry.stale)}</p>}
       <p>
         <a className="btn" href={deckEvidenceHref(entry.listId)}>
           {DECK_PANEL_WORDS.link}

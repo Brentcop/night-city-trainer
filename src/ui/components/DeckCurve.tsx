@@ -38,15 +38,15 @@ export function CurveAndTypes({ deck }: { deck: DeckList }) {
   return (
     <div className="grid cols-2">
       <div>
-        <div className="zone-label">Cost curve</div>
-        <p className="dp-caption">Main-deck cards at each Eddie (€$) cost · average {avg.toFixed(2)}</p>
+        <div className="zone-label" title="Main-deck cards at each Eddie (€$) cost">
+          Curve · avg {avg.toFixed(2)}
+        </div>
         <CostCurve ids={ids} />
       </div>
       <div>
-        <div className="zone-label">Card types</div>
-        <p className="dp-caption">
-          {ids.length} main-deck cards · {sellable} sellable for Eddies ({Math.round((100 * sellable) / n)}%)
-        </p>
+        <div className="zone-label" title={`${ids.length} main-deck cards; ${sellable} can be sold for Eddies`}>
+          Types · {ids.length} cards · {sellable} sellable ({Math.round((100 * sellable) / n)}%)
+        </div>
         <TypeSplitBar split={split} />
         <TypeLegend split={split} className="dp-type-legend" />
       </div>

@@ -164,10 +164,10 @@ export function TunedDeckCard({ e, lib, onDelete, onOpen }: { e: TunedEntry; lib
         <a className="btn" href={profileHref(d.file)}>
           📊 Profile
         </a>
-        <a className="btn" href={`#/lab?d=${enc}`}>
-          🔧 Re-tune in the Lab
+        <a className="btn" href={`#/lab?d=${enc}`} title="Tune it again in the Deck Lab">
+          🔧 Re-tune
         </a>
-        <button onClick={() => download(`${fileName(d.deck.name)}.txt`, exportOfficial(d.deck))}>⤓ Export list</button>
+        <button onClick={() => download(`${fileName(d.deck.name)}.txt`, exportOfficial(d.deck))}>⤓ Export</button>
         <button className="danger-soft" onClick={onDelete}>
           🗑 Delete
         </button>
@@ -251,8 +251,7 @@ export function TunedDecksPage() {
           </>
         }
       >
-        Every deck tuned in the <a href="#/lab">Deck Lab</a> and saved in this browser, newest first, with its end result: whether the tuned list is shown better than the original on the same
-        held-out games, and each change it adopted. Tuned decks live in this browser’s storage: <b>Export all</b> keeps them, <b>Import</b> brings them into another browser.
+        Decks tuned in the <a href="#/lab">Deck Lab</a>, saved in this browser. <b>Export all</b> to keep them.
       </PageHead>
       {msg && (
         <div className="panel small" role="status">
@@ -261,31 +260,33 @@ export function TunedDecksPage() {
       )}
       {entries.length > 0 && (
         <div className="rec-tiles tuned-summary">
-          <Stat label="Tuned decks" value={sum.total}>
-            saved in this browser
-          </Stat>
+          <Stat label="Tuned decks" value={sum.total} />
           <Stat label="Shown better" value={sum.better}>
-            {sum.total ? `of ${sum.total}: the lower bound of the gain clears the bar` : ''}
+            {sum.total ? <span title="The lower bound of the gain against the original clears the bar">of {sum.total}</span> : ''}
           </Stat>
-          <Stat label="Median gain (shown better)" value={sum.medianGain === null ? '—' : <Signed v={sum.medianGain} unit=" pts" />}>
-            vs the original, same held-out games
+          <Stat label="Median gain" value={sum.medianGain === null ? '—' : <Signed v={sum.medianGain} unit=" pts" />}>
+            <span title="Of the decks shown better, against the original on the same held-out games">shown better, vs original</span>
           </Stat>
         </div>
       )}
       {legacy.length > 0 && (
-        <p className="small muted" role="note">
-          {legacy.length} saved deck{legacy.length === 1 ? '' : 's'} named like Lab output ({legacy.slice(0, 3).map((d) => `“${d.deck.name}”`).join(', ')}
-          {legacy.length > 3 ? ', …' : ''}) {legacy.length === 1 ? 'was' : 'were'} tuned before the Lab kept a tuning record, so {legacy.length === 1 ? 'it is' : 'they are'} not listed here. {legacy.length === 1 ? 'It is' : 'They are'} in{' '}
-          <a href="#/decks?src=tuned">the deck library</a>.
+        <p className="small muted" role="note" title={`Named like Lab output (${legacy.slice(0, 3).map((d) => `“${d.deck.name}”`).join(', ')}${legacy.length > 3 ? ', …' : ''}) but tuned before the Lab kept a tuning record`}>
+          {legacy.length} older Lab deck{legacy.length === 1 ? '' : 's'} without a record: in <a href="#/decks?src=tuned">the deck library</a>.
         </p>
       )}
       {entries.length === 0 ? (
         <div className="empty-state">
           <h2>No tuned decks in this browser yet</h2>
           <p>
-            Open the <a href="#/lab">Deck Lab</a>, pick a deck and press <b>Tune</b>. When the run finishes, <b>Overwrite</b> (a deck you saved here) or <b>Save as a copy</b> keeps the tuned list with its result, and it shows up here. A tuned deck
-            saved in another browser can be brought here with that browser’s <b>Export all</b> and <b>Import</b> on this page.
+            <a className="btn primary" href="#/lab">
+              🔧 Tune a deck
+            </a>
           </p>
+          <details className="small muted">
+            <summary>How tuned decks get here</summary>
+            In the Deck Lab, pick a deck and press <b>Tune</b>. When the run finishes, <b>Overwrite</b> (a deck you saved here) or <b>Save as a copy</b> keeps the tuned list with its result, and it shows up here. A tuned deck
+            saved in another browser can be brought here with that browser’s <b>Export all</b> and <b>Import</b> on this page.
+          </details>
         </div>
       ) : (
         <div className="panel">
@@ -339,9 +340,8 @@ export function TunedDecksPage() {
           <h2 id="tuned-forged" className="rule-head" style={{ marginTop: 0 }}>
             Forged in the repository
           </h2>
-          <p className="small muted">
-            Library decks the command-line forge tuned and committed (read-only here). Each line is the deck file’s forge record; newer forge runs also write each change’s held-out paired gain
-            and the adoption rule.
+          <p className="small muted" title="Each line is the deck file’s forge record; newer forge runs also write each change’s held-out paired gain and the adoption rule.">
+            Library decks tuned by the command-line forge (read-only).
           </p>
           <ul className="tuned-forged">
             {forged.map((x) => {

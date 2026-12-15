@@ -18,13 +18,21 @@ const share = (n: number, of: number) => (of ? `${Math.round((100 * n) / of)}%` 
 /** "12–8 (60%)": won-lost with the rate over the decided matches; "–" with none. */
 const record = (won: number, lost: number) => (won + lost ? `${won}–${lost} (${share(won, won + lost)})` : '–');
 
-/** A deck's own split: Legends and main-deck cards by colour. */
-export function DeckColorLine({ split, label = true }: { split: DeckColorSplit; label?: boolean }) {
+/**
+ * A deck's own split, short (the colour pill beside it already gives the Legends): "Main deck 29 B · 11 G", with the
+ * Legends and the colours' words in its title and accessible name.
+ */
+export function DeckColorLine({ split }: { split: DeckColorSplit }) {
+  const full = `Legends ${colorCountText(split.legends)} · Main deck ${colorCountText(split.cards)}${split.unknown > 0 ? ` (${split.unknown} unknown)` : ''}`;
+  const short = split.cards.filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k}`);
   return (
-    <div className="small color-line">
-      {label && <span className="muted">Colours: </span>}
-      Legends {colorCountText(split.legends)} · Main deck {colorCountText(split.cards)}
-      {split.unknown > 0 && ` (${split.unknown} unknown)`}
+    <div className="small color-line" title={full}>
+      <span className="sr-only">Colours: {full}</span>
+      <span aria-hidden="true">
+        <span className="muted">Main deck </span>
+        {short.length ? short.join(' · ') : 'none'}
+        {split.unknown > 0 && ` · ${split.unknown} ?`}
+      </span>
     </div>
   );
 }
