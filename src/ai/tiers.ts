@@ -107,7 +107,7 @@ export const TIERS: Record<Tier, { label: string; blurb: string; speed: string }
 export const TOURNEY_BOTS: { key: BotChoice; label: string; blurb: string }[] = [
   { key: 'hard', label: 'All Hard', blurb: 'Most accurate results, slowest' },
   { key: 'mixed', label: 'Hard + Medium mix', blurb: 'Each seat is Hard or Medium at random: adds human-like variance' },
-  { key: 'medium', label: 'All Medium', blurb: 'Good results, ~20× quicker than Hard' },
+  { key: 'medium', label: 'All Medium', blurb: 'Good results, ~100× quicker than Hard' },
   { key: 'easy', label: 'All Easy', blurb: 'Quick sanity checks only' },
 ];
 
