@@ -275,7 +275,7 @@ describe('teams, not decks', async () => {
     expect(renderToStaticMarkup(<TournamentsPage />)).toContain('Event #1');
     const html = renderToStaticMarkup(<TournamentsPage initial="2" />);
     for (const s of ['Event #2', '4 teams · 18 games', '<th>Team</th>', 'Chooms: not counted as a title', '>Chooms</span>']) expect(html).toContain(s);
-    expect(html).not.toContain('Sim: each deck’s tier now');
+    expect(html).not.toContain('Sim: tier from all events');
   });
   it('a deck saved here as "Team 1" is not that team', async () => {
     const d = BUILTIN[0]!.deck;

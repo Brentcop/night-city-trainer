@@ -129,7 +129,7 @@ describe('where it shows', () => {
     expect(html).toContain(esc(FOR_PEOPLE_WORDS));
     expect(html).toContain(forPeopleShort(forPeople(row.wrField)));
     // the bot figure stays, in bold
-    expect(html.indexOf('Expected win % vs field')).toBeLessThan(html.indexOf(`>${FOR_PEOPLE_LABEL}<`));
+    expect(html.indexOf('Power (90% range)')).toBeLessThan(html.indexOf(`>${FOR_PEOPLE_LABEL}<`));
   });
   it('the deck page: under the power rating, smaller and not in its place', () => {
     if (!d) return;

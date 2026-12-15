@@ -81,11 +81,32 @@ export function ForecastPage() {
       return null;
     }
   }, [file]);
+  const versionNote = model ? forecastVersionNote(model.source, CURRENT_SIM_VERSION) : null;
   return (
     <div className="grid forecast-page">
-      <PageHead kicker="Tournaments" title="Regionals forecast">
-        <b>{FORECAST_WORDS.what}</b> For a tournament you describe and a field you choose, each deck’s chance to make the top cut, with a 90% range, and the
-        opponents that decide it. Nothing here is a measured picture of what people play: the field is yours to set, and the page always says which one it used.
+      <PageHead
+        kicker="Tournaments"
+        title="Regionals forecast"
+        more={
+          <>
+            <b>{FORECAST_WORDS.what}</b> For a tournament you describe and a field you choose, each deck’s chance to make the top cut, with a 90% range, and the opponents that decide it.
+            Nothing here is a measured picture of what people play: the field is yours to set, and the page always says which one it used.
+            {versionNote && <> {versionNote}</>}
+          </>
+        }
+      >
+        Each deck’s chance to make the top cut, in a field you set.{' '}
+        <span className="tag ratings-caveat" title={FORECAST_WORDS.what}>
+          not human results
+        </span>
+        {versionNote && model && (
+          <>
+            {' '}
+            <span className="tag ratings-caveat forecast-version" title={versionNote}>
+              older sim · v{model.source.simVersion ?? '?'}
+            </span>
+          </>
+        )}
       </PageHead>
       {file === undefined ? (
         <p className="muted" aria-live="polite">
@@ -246,7 +267,6 @@ function ForecastTool({ model }: { model: ForecastModel }) {
 
   return (
     <>
-      {versionNote && <p className="panel forecast-problem forecast-version">{versionNote}</p>}
       <form
         className="panel forecast-form"
         onSubmit={(e) => {
@@ -266,7 +286,7 @@ function ForecastTool({ model }: { model: ForecastModel }) {
             <label className="row">
               <input type="radio" name="forecast-format" checked={two} onChange={() => chooseFormat('two')} />
               <span>
-                <b>Regional, two days</b>: Swiss rounds, a points line, more Swiss rounds on day 2 for those who reach it, then the top cut.
+                <b>Regional, two days</b>: Swiss, a points line for day 2, then the top cut.
               </span>
             </label>
           </div>
@@ -327,13 +347,16 @@ function ForecastTool({ model }: { model: ForecastModel }) {
               {day2Problems.length === 0 && playersOk && roundsOk && day2
                 ? twoDayForecastWords({ players: n, rounds: roundsN, bestOf, top, playCut: true, day2 }).join(' ')
                 : 'Set the two days’ numbers, or pick a published regional.'}{' '}
-              A match win is 3 points. With {TOP64_PLAYERS} players or more the forecast also gives the chance to finish in the first {TOP64} (a prize line published for Chicago).
+              <span title={`A match win is 3 points. With ${TOP64_PLAYERS} players or more the forecast also gives the chance to finish in the first ${TOP64} (a prize line published for Chicago).`}>
+                3 points a win.
+              </span>
             </p>
           ) : (
-          <p className="muted small">
-            Rounds left empty: {autoRounds ?? '—'}, ⌈log₂ players⌉, enough for one undefeated player (the event’s own count may differ). Pairing, tie-breaks and the cut follow our events’ rules: points, then
-            opponents’ match-win %, then game-win %. The cut is played as single elimination for a title chance.
-          </p>
+          <details className="muted small">
+            <summary>Empty rounds: {autoRounds ?? '—'} (auto)</summary>
+            ⌈log₂ players⌉, enough for one undefeated player (the event’s own count may differ). Pairing, tie-breaks and the cut follow our events’ rules: points, then opponents’ match-win %,
+            then game-win %. The cut is played as single elimination for a title chance.
+          </details>
           )}
           {!playersOk && <p className="forecast-problem">Players: a whole number from 8 to {maxPlayers.toLocaleString('en-US')}.</p>}
           {!roundsOk && <p className="forecast-problem">{two ? 'Day 1 rounds' : 'Swiss rounds'}: a whole number from 1 to 20.</p>}
@@ -350,20 +373,20 @@ function ForecastTool({ model }: { model: ForecastModel }) {
             <label className="row">
               <input type="radio" name="forecast-field" checked={kind === 'uniform'} onChange={() => setKind('uniform')} />
               <span>
-                <b>Uniform</b>: each of our {model.names.length} rated decks equally often. <span className="muted">Assumed: no information about what people play.</span>
+                <b>Uniform</b>: our {model.names.length} rated decks, equally. <span className="muted" title="Assumed: no information about what people play">Assumed.</span>
               </span>
             </label>
             <label className="row">
               <input type="radio" name="forecast-field" checked={kind === 'user'} onChange={() => setKind('user')} />
               <span>
-                <b>Your field</b>: one <code>deck name: weight</code> per line. Decks you leave out weigh 0; weights are relative.
+                <b>Your field</b>: <code>deck name: weight</code> per line. <span className="muted">Missing decks weigh 0.</span>
               </span>
             </label>
             {sources.length > 0 && (
               <label className="row">
                 <input type="radio" name="forecast-field" checked={kind === 'outside'} onChange={() => setKind('outside')} />
                 <span>
-                  <b>An outside source’s shares</b>: its field by Legend trio, split equally among our decks of each trio.
+                  <b>An outside source</b>: <span title="Its field by Legend trio, split equally among our decks of each trio">its shares by Legend trio.</span>
                 </span>
               </label>
             )}

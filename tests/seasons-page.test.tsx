@@ -28,6 +28,7 @@ import {
 } from '../src/lib/bredDecks';
 import { rankLibraryParents, seasonVersions, staleLeaderRow } from '../src/lib/parentStrength';
 import { CURRENT_SIM_VERSION } from '../src/lib/playedRecord';
+import { leadPlusMinus } from '../src/lib/deckLead';
 import { SeasonsView } from '../src/ui/pages/Seasons';
 import { setArtEnabled } from '../src/ui/art';
 
@@ -218,7 +219,7 @@ describe('the page', () => {
     expect(t).toContain('not rated');
     // the rating as RATINGS holds it today (every rating series run moves it): the cell's figures, the games with a comma
     const dexter = RATINGS.decks.find((d) => d.name === 'RRG Dexter Midrange')!;
-    expect(t).toContain(`RRG Dexter Midrange ${(dexter.wrField * 100).toFixed(1)}% 90% range ${(dexter.wrFieldLo * 100).toFixed(1)}–${(dexter.wrFieldHi * 100).toFixed(1)}% ${dexter.games.toLocaleString('en-US')} games`);
+    expect(t).toContain(`RRG Dexter Midrange ${(dexter.wrField * 100).toFixed(1)}% ${leadPlusMinus({ v: dexter.wrField, lo: dexter.wrFieldLo, hi: dexter.wrFieldHi, games: dexter.games, small: false, historical: false })} ${dexter.games.toLocaleString('en-US')} games`);
     expect(t).toContain('Entered: not shown worse than RRG Dexter Midrange (its best parent then)');
     // the ungated season: every row says it was not tested
     expect(count(t, NOT_TESTED)).toBe(SEASONS.seasons[0]!.bred.length);
@@ -247,8 +248,8 @@ describe('the page', () => {
     );
     expect(text(renderToStaticMarkup(<SeasonsView data={{ ...D, manifest: { simVersion: 9 } }} ratings={RATINGS} lib={BUILTIN} current={9} />))).toContain('Season 1 was played on an older simulator (v5)');
     // each season's panel names its simulator; the older one says it is historical
-    expect(t).toMatch(/Season 3 \(2026-11-20 · 24 games per pairing · Deep bot · simulator v9\)/);
-    expect(t).toMatch(/Season 1 \(2026-11-11 · \d+ games per pairing · Deep bot · simulator v5, historical \)/);
+    expect(t).toMatch(/Season 3 2026-11-20 · 24 games a pairing · Deep bot · v9 /);
+    expect(t).toMatch(/Season 1 2026-11-11 · \d+ games a pairing · Deep bot · v5 older sim /);
     expect(count(html, `title="${'This season was not played on the current simulator, so its numbers are historical: new games may differ.'}"`)).toBe(1);
     // every row and season current: no mark, no sentence
     const current = { ...D, leaderboard: [D.leaderboard[0]!], seasons: [D.seasons[1]!], manifest: { simVersion: 9 } };
@@ -281,15 +282,17 @@ describe('the page', () => {
       );
     expect(t).not.toContain('These results were recorded before the current simulator');
     // each panel names its bot and simulator
-    expect(t).toMatch(/Season 3 \(2026-11-16 · 24 games per pairing · Hard bot · simulator v9, historical \)/);
-    expect(t).toMatch(/Season 2 \(2026-11-12 · 24 games per pairing · Deep bot · simulator v5, historical \)/);
-    expect(t).toMatch(/Season 1 \(2026-11-11 · \d+ games per pairing · Deep bot · simulator v5, historical \)/);
+    expect(t).toMatch(/Season 3 2026-11-16 · 24 games a pairing · Hard bot · v9 older sim /);
+    expect(t).toMatch(/Season 2 2026-11-12 · 24 games a pairing · Deep bot · v5 older sim /);
+    expect(t).toMatch(/Season 1 2026-11-11 · \d+ games a pairing · Deep bot · v5 older sim /);
     // the leaderboard: every one of the 36 rows Seasons 0 to 3 wrote has an older season behind it and is marked (on
     // version 9 the 8 rows with only Season 3 behind them were not); a later season's rows are marked when they are stale
     const early = SEASONS.leaderboard.filter((r) => Object.keys(r.seasons).some((k) => +k <= 3));
     expect(early).toHaveLength(36);
     expect(early.filter((r) => staleLeaderRow(r, versions))).toHaveLength(36);
-    expect(count(html, '>older simulator</span>')).toBe(SEASONS.leaderboard.filter((r) => staleLeaderRow(r, versions)).length);
+    // rows are marked only while some are current; every row stale, the header's one badge says it
+    const staleRows = SEASONS.leaderboard.filter((r) => staleLeaderRow(r, versions)).length;
+    expect(count(html, '>older simulator</span>')).toBe(staleRows === SEASONS.leaderboard.length ? 0 : staleRows);
     for (const r of SEASONS.leaderboard.filter((x) => !staleLeaderRow(x, versions))) {
       const at = html.indexOf(`${r.name.replace(/'/g, '&#x27;')}</b></a>`);
       expect(at, r.name).toBeGreaterThan(0);
@@ -325,8 +328,8 @@ describe('the page', () => {
       }),
     );
     for (const r of rows) expect(r.now!.games, r.name).toBeGreaterThanOrEqual(20);
-    expect(t).toMatch(/S3-03 Cross \(RRR\) crossover Ladder: V \/ Smasher \/ Padre \(RRG\) \+ NC-07 Braindance Burn \(RRB\) 45\.0% \d+\.\d% 90% range \d+\.\d–\d+\.\d% \d+ games/);
-    expect(t).toMatch(/S3-07 Explorer \(RRG\) explorer a new Legend trio 41\.3% \d+\.\d% 90% range \d+\.\d–\d+\.\d% \d+ games none: an explorer/);
+    expect(t).toMatch(/S3-03 Cross \(RRR\) crossover Ladder: V \/ Smasher \/ Padre \(RRG\) \+ NC-07 Braindance Burn \(RRB\) 45\.0% \d+\.\d% ±\d+\.\d \d+ games/);
+    expect(t).toMatch(/S3-07 Explorer \(RRG\) explorer a new Legend trio 41\.3% \d+\.\d% ±\d+\.\d \d+ games none: an explorer/);
     // Season 3 (Hard, version 9) says what it shares with the ratings: the bot always, the simulator only while the
     // ratings are version 9's (until the re-rating of 2026-11-25 on version 13)
     expect(t).toContain(RATINGS.manifest?.simVersion === 9 ? 'with another field but the same bot and simulator' : 'with another field and simulator but the same bot');
@@ -344,7 +347,7 @@ describe('the page', () => {
     const s4 = SEASONS.seasons.find((s) => s.season === 4)!;
     expect(s4.manifest?.simVersion).toBe(13);
     const now = Number(CURRENT_SIM_VERSION) === 13;
-    expect(t).toContain(`Season 4 (2026-12-02 · 16 games per pairing · Hard bot · simulator v13${now ? ')' : ', historical )'}`);
+    expect(t).toContain(`Season 4 2026-12-02 · 16 games a pairing · Hard bot · v13${now ? ' ' : ' older sim '}`);
     // its rows in the leaderboard are marked only once a later simulator makes them historical
     const own = SEASONS.leaderboard.filter((r) => Object.keys(r.seasons).every((k) => k === '4'));
     expect(own.length).toBeGreaterThanOrEqual(8);
@@ -359,7 +362,7 @@ describe('the page', () => {
     expect(t).toContain(`Entered: not shown worse than ${parent} with the Hard bot; the Medium bot showed it worse, but only the Hard bot can keep a deck out. Tested as a runner-up of the screen, for a slot a deck kept out left open Medium bot: −5.1 points`);
     // the seven kept out, each shown worse by the Hard bot; four of the eight slots went to runners-up of the screen
     expect(notEntered(s4.gate).map((d) => d.name)).toEqual(['S4-01 Mutant (RRG)', 'S4-06 Mutant (RRY)', 'S4-08 Cross (RGG)', 'S4-04 Mutant (RYY)', 'S4-10 Cross (GGG)', 'S4-09 Cross (RGG)', 'S4-13 Counter (GGY)']);
-    const panel = t.slice(t.indexOf('Season 4 ('), t.indexOf('Season 3 ('));
+    const panel = t.slice(t.indexOf('Season 4 2026-'), t.indexOf('Season 3 2026-'));
     expect(count(panel, 'Kept out: shown worse than')).toBe(7);
     expect(count(panel, 'with the Hard bot Medium bot:') + count(panel, 'with the Hard bot. Tested as a runner-up')).toBe(7);
     expect(count(panel, 'Entered:')).toBe(8);

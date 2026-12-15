@@ -1,8 +1,9 @@
 // A page's header band in the Play board's look (the playmat, its frame bar and the signature line): an optional
-// kicker naming the section, the page's one <h1>, a line of context, and the page's main actions.
+// kicker naming the section, the page's one <h1>, a line of context, and the page's main actions. `more` is the detail
+// behind the line (method notes, counts, caveats in full: docs/systems/ui-copy.md rule 6), shown on "More…" at any width.
 import { useLayoutEffect, useRef, useState } from 'react';
 
-export function PageHead({ kicker, title, actions, children }: { kicker?: string; title: React.ReactNode; actions?: React.ReactNode; children?: React.ReactNode }) {
+export function PageHead({ kicker, title, actions, children, more }: { kicker?: string; title: React.ReactNode; actions?: React.ReactNode; children?: React.ReactNode; more?: React.ReactNode }) {
   // phones: the context is cut to three lines (styles.css) with "More" to read the rest, so the page's content starts
   // on the first screen (UX-12); the button shows only when the text is actually cut
   const sub = useRef<HTMLDivElement>(null);
@@ -27,8 +28,13 @@ export function PageHead({ kicker, title, actions, children }: { kicker?: string
             {children}
           </div>
         )}
-        {children && (cut || open) && (
-          <button type="button" className="ghost small page-head-more" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {more && (
+          <div className="page-head-detail" hidden={!open}>
+            {more}
+          </div>
+        )}
+        {(more || (children && (cut || open))) && (
+          <button type="button" className={`ghost small page-head-more${more ? ' has-more' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)}>
             {open ? 'Less' : 'More…'}
           </button>
         )}

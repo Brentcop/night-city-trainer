@@ -132,7 +132,7 @@ function EventList({ doc, change }: { doc: JournalDoc; change: Change }) {
         }}
       />
       {doc.events.length === 0 ? (
-        <p className="muted">No event yet. Start one above, then add a round for each match you play.</p>
+        <p className="muted">No event yet. Start one above, then add a round per match.</p>
       ) : (
         <section className="panel" aria-label="Your events">
           <h3 className="rule-head">Your events</h3>
@@ -313,12 +313,17 @@ export function JournalPage({ sub }: { sub: string }) {
             />
           </>
         }
+        more={
+          <>
+            Your deck, the opponent’s Legends and the cards you saw, each game’s result, who went first and the final Gigs. {STORED_HERE}
+          </>
+        }
       >
-        Log the matches you play at an event: your deck, the opponent’s Legends and the cards you saw, each game’s result, who went first and the final Gigs. {STORED_HERE}
+        Log your event matches. Stays in this browser.
       </PageHead>
       {newer && (
         <div className="panel small" role="alert">
-          This browser holds a match journal saved by a newer version of the site. It is left as it is; reload the page to get the latest version.
+          Saved by a newer version of the site, so left as it is. Reload the page to update.
         </div>
       )}
       {failed && (

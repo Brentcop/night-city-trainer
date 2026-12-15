@@ -1018,6 +1018,21 @@ label.row > input[type='radio']:first-child {
 .page-head-more {
   display: none;
 }
+/* a head with detail behind it (PageHead's `more`): the toggle shows at every width */
+.page-head-more.has-more {
+  display: inline-flex;
+  min-height: 32px;
+  margin-top: 2px;
+  padding: 2px 8px;
+}
+.page-head-detail {
+  margin-top: 6px;
+  color: var(--muted);
+  max-width: 90ch;
+}
+.page-head-detail[hidden] {
+  display: none;
+}
 @media (max-width: 640px) {
   .page-head {
     padding: 12px 12px 14px 16px;

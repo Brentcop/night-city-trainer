@@ -400,18 +400,18 @@ describe('a two-day event on screen (src/lib/twoDay.ts)', () => {
     setup,
   };
   const lib = { deck: () => undefined, base: (n: string) => n, copyText: () => null, hasCopies: false } as never;
-  it('the line says how it runs, who made day 2 and where the cuts fell; nothing for another event', () => {
+  it('the line says who made day 2 (how it runs in its title) and where the cuts fell; nothing for another event', () => {
     const facts = twoDayFacts(ev)!;
     const html = renderToStaticMarkup(<TwoDayLine setup={setup} facts={facts} />);
     expect(html).toContain('Day 1: 2 Swiss rounds. Players with 3 or more match points (3 a win) play 1 more on day 2');
     expect(html).toContain('3 of 4 made day 2');
-    expect(html).toContain('the nearest miss was 0 points (1 deck)');
-    expect(html).toContain('The top 2 was cut at 6 points');
+    expect(html).toContain('nearest miss 0 points (1 deck)');
+    expect(html).toContain('Top 2 cut at 6 points');
     expect(renderToStaticMarkup(<TwoDayLine setup={{ ...setup, day2: undefined }} facts={null} />)).toBe('');
     // one through: no day 2
     const line6 = { ...setup, day2: { minPoints: 6, rounds: 1 } };
     const one = twoDayFacts({ ...ev, rounds: ev.rounds.slice(0, 2), bracket: [], seeds: undefined, setup: line6 })!;
-    expect(renderToStaticMarkup(<TwoDayLine setup={line6} facts={one} />)).toContain('1 of 4 made day 2</b>: fewer than two');
+    expect(renderToStaticMarkup(<TwoDayLine setup={line6} facts={one} />)).toContain('1 of 4 made day 2</b>: no day 2 or top cut');
   });
   it('rounds show under Day 1 and Day 2, and the standings mark who went on', () => {
     const html = renderToStaticMarkup(<RoundList rounds={ev.rounds} onOpen={() => undefined} day1={2} />);

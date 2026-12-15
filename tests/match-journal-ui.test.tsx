@@ -91,7 +91,7 @@ describe('the page', () => {
   it('a journal saved by a newer version is left alone, with no editor', () => {
     localStorage.setItem(JOURNAL_KEY, JSON.stringify({ kind: 'nct-match-journal', schema: 5, events: [] }));
     const html = renderToStaticMarkup(<JournalPage sub="" />);
-    expect(html).toContain('saved by a newer version');
+    expect(html).toContain('Saved by a newer version');
     expect(html).not.toContain('Start the event');
   });
 

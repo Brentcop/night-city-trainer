@@ -73,9 +73,17 @@ export function SideboardPage({ q }: { q: URLSearchParams }) {
   }, []);
   return (
     <div className="grid sideboard-page">
-      <PageHead kicker="Tournaments" title="Sideboard guide">
-        Pick your deck and what you are facing: a deck from the library, or the one to three Legends you saw. For each card in your sideboard the guide says in or
-        out, and why: from the matchup runs’ held-out games where they exist, and as a labelled estimate where they do not. It never calls a card statistic a gain.
+      <PageHead
+        kicker="Tournaments"
+        title="Sideboard guide"
+        more={
+          <>
+            Pick your deck and what you are facing: a deck from the library, or the one to three Legends you saw. For each card in your sideboard the guide says in or out, and why: from the
+            matchup runs’ held-out games where they exist, and as a labelled estimate where they do not. It never calls a card statistic a gain.
+          </>
+        }
+      >
+        In or out for each sideboard card, by matchup.
       </PageHead>
       {data === undefined ? (
         <p className="muted" aria-live="polite">
@@ -202,16 +210,20 @@ export function SideboardTool({ data, h2h, initial }: { data: SideboardData; h2h
 
       {answer && (
         <section className="panel" aria-labelledby="sb-answer">
-          <h2 id="sb-answer">Your answer</h2>
+          <h2 id="sb-answer">
+            Your answer{' '}
+            <span className="tag" title={`From ${data.runs.length} matchup runs of bot games on simulator v${data.simVersion}; an estimate is labelled where nothing measured it`}>
+              bot games · v{data.simVersion}
+            </span>
+          </h2>
           {answer.decks.length === 1 ? <DeckView my={my} a={answer.decks[0]!} data={data} h2h={h2h} lib={infos} /> : <FieldView my={my} f={answer} data={data} />}
         </section>
       )}
 
       <section className="panel" aria-labelledby="sb-general">
         <h2 id="sb-general">General: against the likely field</h2>
-        <p className="muted small">
-          The likely field is taken to be the library’s {showdown.length} Night City Showdown winning lists, each counted once and equally: an assumption, since how
-          often each is played at a regional is not known.
+        <p className="muted small" title="How often each is played at a regional is not known, so each counts once and equally">
+          The library’s {showdown.length} Showdown winners, equally (an assumption).
         </p>
         {showdown.length ? <FieldView my={my} f={adviceOver(my, showdown.map((deck) => ({ deck, weight: 1 / showdown.length })), data, pool)} data={data} compact /> : <p className="muted">The library has no Showdown winners.</p>}
       </section>
@@ -232,8 +244,12 @@ export function SideboardTool({ data, h2h, initial }: { data: SideboardData; h2h
         )}
       </section>
 
-      <section className="panel" aria-labelledby="sb-how">
-        <h2 id="sb-how">How to read this</h2>
+      <details className="panel" aria-labelledby="sb-how">
+        <summary>
+          <h2 id="sb-how" style={{ display: 'inline' }}>
+            How to read this
+          </h2>
+        </summary>
         <ul className="small">
           <li>
             A swap’s figure is its paired gain on held-out games: the same seeds played with and without the swap, after a screening pass that only nominated it.
@@ -263,7 +279,7 @@ export function SideboardTool({ data, h2h, initial }: { data: SideboardData; h2h
             {data.leftOut.length ? `; ${data.leftOut.length} older or changed run(s) left out` : ''}.
           </li>
         </ul>
-      </section>
+      </details>
     </>
   );
 }

@@ -161,31 +161,48 @@ export function TournamentsPage({ initial }: { initial?: string }) {
   };
   return (
     <div className="grid">
-      <PageHead kicker="Tournaments" title="Tournament history" actions={runLink}>
-        {CONSTRUCTED.length} events · {CONSTRUCTED.reduce((a, e) => a + e.games, 0).toLocaleString()} games · every deck in the library. A standard event is Swiss
-        rounds of best-of-3 matches (the loser of a game goes first next game), then a top-8 single-elimination bracket. Click a match to watch its games.
-        {customCount > 0 && (
+      <PageHead
+        kicker="Tournaments"
+        title="Tournament history"
+        actions={runLink}
+        more={
           <>
-            {' '}
-            {customCount} {customCount === 1 ? 'event is' : 'events are'} marked <b>custom</b> (two days, a drawn field that entered a list twice, another format, or pairings set
-            by hand): their games count for ratings and head-to-heads.{' '}
-            {notCounted > 0
-              ? `${notCounted === customCount ? (customCount === 1 ? 'It does' : 'They do') : `${notCounted} of them (another format, or arranged by hand) ${notCounted === 1 ? 'does' : 'do'}`} not count for titles, top 8s or Swiss records.`
-              : `Their places count for titles, top 8s and Swiss records as well.`}
+            Every deck in the library. A standard event is Swiss rounds of best-of-3 matches (the loser of a game goes first next game), then a top-8 single-elimination bracket. Click a match
+            to watch its games.
+            {customCount > 0 && (
+              <>
+                {' '}
+                {customCount} {customCount === 1 ? 'event is' : 'events are'} marked <b>custom</b> (two days, a drawn field that entered a list twice, another format, or pairings set by hand):
+                their games count for ratings and head-to-heads.{' '}
+                {notCounted > 0
+                  ? `${notCounted === customCount ? (customCount === 1 ? 'It does' : 'They do') : `${notCounted} of them (another format, or arranged by hand) ${notCounted === 1 ? 'does' : 'do'}`} not count for titles, top 8s or Swiss records.`
+                  : `Their places count for titles, top 8s and Swiss records as well.`}
+              </>
+            )}
+            {otherFormats > 0 && (
+              <>
+                {' '}
+                {otherFormats} more {otherFormats === 1 ? 'is' : 'are'} in another format (sealed or team play), marked with it: {otherFormats === 1 ? 'its' : 'their'} games count for nothing here.
+              </>
+            )}
+            <RecordedAt iso={CONSTRUCTED[CONSTRUCTED.length - 1]?.date} prefix=" The latest was recorded " suffix="." />
+            {historical > 0 && (
+              <>
+                {' '}
+                {historical === CONSTRUCTED.length ? 'All' : historical} of these events were recorded before the current simulator (v{CURRENT_SIM_VERSION}): their games no longer replay
+                exactly.
+              </>
+            )}
           </>
-        )}
-        {otherFormats > 0 && (
-          <>
-            {' '}
-            {otherFormats} more {otherFormats === 1 ? 'is' : 'are'} in another format (sealed or team play), marked with it: {otherFormats === 1 ? 'its' : 'their'} games count for nothing here.
-          </>
-        )}
-        <RecordedAt iso={CONSTRUCTED[CONSTRUCTED.length - 1]?.date} prefix=" The latest was recorded " suffix="." />
+        }
+      >
+        {CONSTRUCTED.length} event{CONSTRUCTED.length === 1 ? '' : 's'} · {CONSTRUCTED.reduce((a, e) => a + e.games, 0).toLocaleString()} games
         {historical > 0 && (
           <>
             {' '}
-            {historical === CONSTRUCTED.length ? 'All' : historical} of these events were recorded before the current simulator (v{CURRENT_SIM_VERSION}): their games no longer replay
-            exactly.
+            <span className="tag ratings-caveat" title={`Recorded before the current simulator (v${CURRENT_SIM_VERSION}): their games no longer replay exactly`}>
+              {historical === CONSTRUCTED.length ? 'older sim' : `${historical} on an older sim`}
+            </span>
           </>
         )}
       </PageHead>
@@ -234,13 +251,14 @@ export function TournamentsPage({ initial }: { initial?: string }) {
             )}
             <TwoDayLine setup={full?.setup} facts={days} />
             {playFormatNote(ev) && <p className="small muted">{playFormatNote(ev)}</p>}
-            {days && counted && !evCounts && <p className="small muted">Its games count for ratings; it is not counted for titles or top 8s.</p>}
-            {full?.setup && arrangedNote(full.setup) && <p className="small muted">{arrangedNote(full.setup)}{counted && !evCounts && ' Its games count for ratings; it is not counted for titles or top 8s.'}</p>}
+            {days && counted && !evCounts && <p className="small muted">Counts for ratings, not titles or top 8s.</p>}
+            {full?.setup && arrangedNote(full.setup) && <p className="small muted">{arrangedNote(full.setup)}{counted && !evCounts && ' Counts for ratings, not titles or top 8s.'}</p>}
             {ev.champion && (
               <Champion
                 name={ev.champion}
                 lib={lib}
-                note={!counted ? `${playFormatLabel(ev)}: not counted as a title` : !evCounts ? 'custom event: not counted as a title' : `${titles.get(lib.base(ev.champion)) ?? 1} title${(titles.get(lib.base(ev.champion)) ?? 1) > 1 ? 's' : ''} across counted events (titles are partly luck)`}
+                note={!counted ? `${playFormatLabel(ev)}: not counted as a title` : !evCounts ? 'custom event: not counted as a title' : `${titles.get(lib.base(ev.champion)) ?? 1} title${(titles.get(lib.base(ev.champion)) ?? 1) > 1 ? 's' : ''}`}
+                noteTitle={counted && evCounts ? 'Across counted events; titles are partly luck' : undefined}
                 list={full?.decks[ev.champion]}
                 team={full ? readTeams(full)?.teams[ev.champion]?.map((p) => ({ player: p, list: full.decks[p]!, href: deckLink(p) })) : undefined}
               />
@@ -288,15 +306,15 @@ export function TournamentsPage({ initial }: { initial?: string }) {
               )}
               {!lib.players && (
                 <p className="small muted" style={{ marginBottom: 0 }}>
-                  Sim: each deck’s tier now, from every recorded event (not only this one). <a href="#/ratings">How tiers work</a>
+                  <span title="Each deck’s tier now, from every recorded event (not only this one)">Sim: tier from all events.</span> <a href="#/ratings">How tiers work</a>
                 </p>
               )}
             </div>
             <div className="panel">
               <h3 style={{ marginTop: 0 }}>Rounds</h3>
               {!full && !loadError && <p className="muted small">Loading round details…</p>}
-              {loadError && <p className="small" style={{ color: 'var(--red)' }}>Couldn't load this event's round details ({loadError}). Standings and bracket above are still correct.</p>}
-              {full && (full.rounds.length ? <RoundList rounds={full.rounds} lib={lib} day1={days?.day1Rounds} onOpen={(m) => m.games && setMatch(m as MatchView & { games: GameRec[] })} /> : <p className="muted small">A bracket only: every match is in the bracket above.</p>)}
+              {loadError && <p className="small" style={{ color: 'var(--red)' }}>Couldn't load the rounds ({loadError}). Standings and bracket above are correct.</p>}
+              {full && (full.rounds.length ? <RoundList rounds={full.rounds} lib={lib} day1={days?.day1Rounds} onOpen={(m) => m.games && setMatch(m as MatchView & { games: GameRec[] })} /> : <p className="muted small">Bracket only: see above.</p>)}
             </div>
           </div>
         </>

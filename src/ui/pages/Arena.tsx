@@ -164,10 +164,17 @@ export function ArenaPage({ q }: { q?: URLSearchParams }) {
 
   return (
     <div className="grid">
-      <PageHead kicker="Tournaments" title="Matchup Lab">
-        Run bot-vs-bot games in your browser to test any deck — including ones you build or import. Both seats are played by the same bot, half the
-        games on the play and half on the draw.{' '}
-        <span title="For the site owner: npm run sim -- review">Bigger runs are made offline by the site’s owner.</span>
+      <PageHead
+        kicker="Tournaments"
+        title="Matchup Lab"
+        more={
+          <>
+            Test any deck, including ones you build or import. Both seats are played by the same bot, half the games on the play and half on the draw.{' '}
+            <span title="For the site owner: npm run sim -- review">Bigger runs are made offline by the site’s owner.</span>
+          </>
+        }
+      >
+        Test any matchup with bot games in your browser.
       </PageHead>
       <div className="panel grid flair">
         <div className="vs-preview">
@@ -273,8 +280,8 @@ export function ArenaPage({ q }: { q?: URLSearchParams }) {
               ))}
             </tbody>
           </table>
-          <p className="small muted">
-            Win% is the raw record, coloured by itself; the word beside it needs {VERDICT_MIN_GAMES} games and a 95% range clear of 50%. Each run draws new games, so running it again adds to what you know.
+          <p className="small muted" title={`Win% is the raw record, coloured by itself; the word beside it needs ${VERDICT_MIN_GAMES} games and a 95% range clear of 50%. Each run draws new games, so running it again adds to what you know.`}>
+            Raw record; a verdict needs {VERDICT_MIN_GAMES}+ games and a 95% range clear of 50%.
           </p>
           <RunDetails m={manifest} />
         </div>

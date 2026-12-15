@@ -1,7 +1,7 @@
 // Breeding seasons (#/seasons, lazy): the all-time leaderboard and each season's panel (new decks, standings, and
 // "Bred decks, then and now"). Rows of the leaderboard whose games come from an older simulator are marked
 // (staleLeaderRow, src/lib/parentStrength.ts), and the intro says the breeder chooses parents by today's power ratings,
-// not by the leaderboard (since 2026-11-24). Which seasons are historical comes from each season's own version (seasonsSimWords; each panel's header
+// not by the leaderboard (since 2026-11-24); when every row is, the header's one "older sim" badge says it instead. Which seasons are historical comes from each season's own version (seasonsSimWords; each panel's header
 // names its simulator), never from the seasons file's manifest, whose version is the oldest season's. "Then and now" puts each bred deck's win rate in its own season's round robin beside its power rating now and
 // its best parent's (today's parent strength), with the season's test of it when one was recorded; it computes no
 // difference between them (src/lib/bredDecks.ts). Decks a season's test did not let in are listed under the table.
@@ -15,6 +15,7 @@ import { shortCredit, type LibraryDeck } from '../../lib/library';
 import { DeckTile, LegendStrip, OriginBadge } from '../components/DeckIdentity';
 import { PageHead } from '../components/PageHead';
 import { CURRENT_SIM_VERSION } from '../../lib/playedRecord';
+import { leadPlusMinus } from '../../lib/deckLead';
 import { rankLibraryParents, seasonVersions, staleLeaderRow } from '../../lib/parentStrength';
 import { botWord } from '../../lib/evidence';
 import {
@@ -65,6 +66,8 @@ export function SeasonsView({ data: D, ratings, lib, current = CURRENT_SIM_VERSI
   const ranked = useMemo(() => rankLibraryParents(lib, ratings.decks), [lib, ratings]);
   const rows = D.leaderboard.filter((r) => !filter || (r.name + r.origin + r.colors + r.arch).toLowerCase().includes(filter.toLowerCase()));
   const staleWords = leaderboardStaleWords(stale.size, D.leaderboard.length - stale.size);
+  // a caveat said once (docs/systems/ui-copy.md rule 3): rows are marked only when some are current
+  const markRows = stale.size < D.leaderboard.length;
   // each season's own version, never the file's minimum (src/data/seasons.json manifest.simVersion is the oldest season's)
   const simWords = seasonsSimWords(versions, current);
   const hasCounter = D.seasons.some((s) => s.bred.some((b) => b.method === 'counter') || s.gate?.decks.some((d) => d.method === 'counter'));
@@ -83,13 +86,25 @@ export function SeasonsView({ data: D, ratings, lib, current = CURRENT_SIM_VERSI
         kicker="Tournaments"
         title="Seasons & all-time leaderboard"
         actions={<input aria-label="Filter the leaderboard" placeholder="Filter (name, origin, colours, archetype)…" value={filter} onChange={(e) => setFilter(e.target.value)} />}
+        more={
+          <>
+            Each season the breeder makes 8 new decks from the data. A season may test each one before it enters (its panel says which entered and which did not), and the ones that enter
+            are measured against the meta. <b>Season rating</b> = win rate vs the meta decks, adjusted for sample size.
+            {hasCounter && <> {COUNTER_NOTE}</>}
+            {simWords && <> {simWords}</>}
+            {staleWords && <> {markRows ? staleWords : 'Every row includes games of an older simulator. The breeder does not use the leaderboard to choose parents: it uses today’s power ratings.'}</>}
+          </>
+        }
       >
-        Each season the breeder makes 8 new decks from the data. A season may test each one before it enters (its panel says which entered
-        and which did not), and the ones that enter are measured against the meta. <b>Season rating</b> = win rate vs the meta decks, adjusted
-        for sample size.
-        {hasCounter && <> {COUNTER_NOTE}</>}
-        {simWords && <> {simWords}</>}
-        {staleWords && <> {staleWords}</>}
+        8 bred decks a season, rated against the meta.
+        {simWords && (
+          <>
+            {' '}
+            <span className="tag ratings-caveat" title={simWords}>
+              older sim
+            </span>
+          </>
+        )}
       </PageHead>
       <div className="panel scroll-x flair">
         <h2 style={{ marginTop: 0 }}>All-time leaderboard</h2>
@@ -127,7 +142,7 @@ export function SeasonsView({ data: D, ratings, lib, current = CURRENT_SIM_VERSI
                           <OriginBadge deck={libByFile.get(r.file)!} />
                         </div>
                       )}
-                      {stale.has(r.name) && (
+                      {markRows && stale.has(r.name) && (
                         <div>
                           <span className="tag muted" title={STALE_ROW_TITLE}>
                             {STALE_ROW_MARK}
@@ -170,7 +185,7 @@ export function SeasonsView({ data: D, ratings, lib, current = CURRENT_SIM_VERSI
           <h2 className="rule-head" style={{ marginTop: 0 }}>
             Season {s.season}{' '}
             <span className="muted small">
-              ({s.date.slice(0, 10)} · {s.games} games per pairing · {botWord(s.bot)} bot · <SimNote v={versions[String(s.season)]} current={current} />)
+              {s.date.slice(0, 10)} · {s.games} games a pairing · {botWord(s.bot)} bot · <SimNote v={versions[String(s.season)]} current={current} />
             </span>
           </h2>
           {/* one column on a phone: a 320 px minimum would be wider than the panel there */}
@@ -226,20 +241,27 @@ function MethodTag({ method }: { method: string }) {
   );
 }
 
-/** A season panel's simulator version: "simulator v9", or "simulator v5, historical" with a tooltip saying why. */
+/** A season panel's simulator version: "v9", or "v5" with an "older sim" badge whose tooltip says why. */
 function SimNote({ v, current }: { v: number | null | undefined; current: number }) {
   const n = seasonSimNote(v, current);
-  return n.historical ? <span title={SEASON_OLD_TITLE}>{n.text}</span> : <>{n.text}</>;
+  const short = typeof v === 'number' && Number.isFinite(v) ? `v${v}` : 'no version';
+  return n.historical ? (
+    <>
+      {short}{' '}
+      <span className="tag ratings-caveat" title={SEASON_OLD_TITLE}>
+        older sim
+      </span>
+    </>
+  ) : (
+    <>{short}</>
+  );
 }
 
 function RatingCell({ r }: { r: RatingNow | null }) {
   if (!r) return <span className="muted">not rated</span>;
   return (
     <div title={ratingNowWords(r)}>
-      <Wr v={r.wr} n={r.games} digits={1} strong />
-      <div className="muted">
-        90% range {(r.lo * 100).toFixed(1)}–{(r.hi * 100).toFixed(1)}%
-      </div>
+      <Wr v={r.wr} n={r.games} digits={1} strong /> <span className="muted">{leadPlusMinus({ v: r.wr, lo: r.lo, hi: r.hi, games: r.games, small: false, historical: false })}</span>
       <div className="muted">{r.games.toLocaleString('en-US')} games</div>
     </div>
   );
@@ -266,7 +288,8 @@ function BredThenAndNow({ season: s, rows, ratings }: { season: SeasonRecord; ro
   return (
     <>
       <h3>Bred decks, then and now</h3>
-      <p className="small muted" style={{ marginTop: 0 }}>
+      <details className="small muted" style={{ marginTop: 0 }}>
+        <summary>Two different measures</summary>
         {thenAndNowIntro({
           season: s.season,
           seasonBot: s.bot,
@@ -274,7 +297,7 @@ function BredThenAndNow({ season: s, rows, ratings }: { season: SeasonRecord; ro
           ratingsBot: rm?.bot?.level ?? null,
           ratingsSim: typeof rm?.simVersion === 'number' ? rm.simVersion : null,
         })}
-      </p>
+      </details>
       <div className="scroll-x">
         <table className="small">
           <thead>

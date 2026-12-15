@@ -5,6 +5,7 @@ import { CHOOM_TABLE } from '../../content/choomTable';
 import { allDecks } from '../../lib/browserLibrary';
 import { DeckTile, LegendStrip } from '../components/DeckIdentity';
 import { PageHead } from '../components/PageHead';
+import { RatingsCaveat } from '../components/TierBadges';
 
 interface MetaEntry {
   slug: string;
@@ -31,13 +32,23 @@ export function MetaPage() {
   const short = (s: string) => (s.length > 16 ? s.slice(0, 15) + '…' : s);
   return (
     <div className="grid">
-      <PageHead kicker="Tournaments" title="Night City meta">
-        Two views of the format: choom.gg's hand-rated archetype tiers (expert opinion, Oct–Nov 2026), and this trainer's own bot-vs-bot
-        round robin (measured, but only as good as the bots). Use the disagreements to decide what to test by hand.
+      <PageHead
+        kicker="Tournaments"
+        title="Night City meta"
+        more={
+          <>
+            Two views of the format: choom.gg's hand-rated archetype tiers (expert opinion, Oct–Nov 2026), and this trainer's own bot-vs-bot round robin (measured, but only as good as the
+            bots). Use the disagreements to decide what to test by hand.
+          </>
+        }
+      >
+        choom.gg's expert tiers beside our bot round robin.
       </PageHead>
 
       <div className="panel flair">
-        <h2 style={{ marginTop: 0 }}>Archetype tiers (choom.gg editorial)</h2>
+        <h2 style={{ marginTop: 0 }}>
+          Archetype tiers (choom.gg editorial) <RatingsCaveat />
+        </h2>
         {(['S', 'A', 'B', 'C'] as const).map((tier) => {
           const rows = sorted.filter((m) => m.tier === tier);
           if (!rows.length) return null;
@@ -52,7 +63,10 @@ export function MetaPage() {
                       {d && <DeckTile d={d} href={`#/deck?d=${encodeURIComponent(d.file)}`} />}
                       <div className="small" style={{ padding: '6px 2px' }}>
                         <span className="stat" style={{ fontSize: '1.1rem' }}>{m.power}</span>
-                        <span className="muted"> /100 · {m.complexity}</span>
+                        <span className="muted" title="choom.gg power score out of 100, and complexity">
+                          {' '}
+                          /100 · {m.complexity}
+                        </span>
                         <div>{m.tagline}</div>
                         <div className="row" style={{ marginTop: 4 }}>
                           <a href={`#/guides?g=${m.slug}`}>Strategy</a>
@@ -73,8 +87,10 @@ export function MetaPage() {
       <div className="panel scroll-x">
         <h2>Bot round robin</h2>
         <p className="small muted">
-          {R.decks.length} decks, {R.games} games per pairing (alternating who goes first), run {R.date.slice(0, 10)}. Going first won{' '}
-          <span title="For the site owner: npm run sim -- review --field all">{Math.round(R.firstPlayerWinRate * 100)}% of these games.</span>
+          <span title="Every deck against every other, alternating who goes first">
+            {R.decks.length} decks · {R.games} games a pairing · {R.date.slice(0, 10)}
+          </span>{' '}
+          · <span title="For the site owner: npm run sim -- review --field all">going first won {Math.round(R.firstPlayerWinRate * 100)}%</span>
         </p>
         <table>
           <thead>
@@ -106,7 +122,7 @@ export function MetaPage() {
             ))}
           </tbody>
         </table>
-        <h3>Matchup matrix (row's win % against column)</h3>
+        <h3 title="The row deck's win % against the column deck">Matchups (row vs column, win %)</h3>
         <table className="heat small">
           <thead>
             <tr>

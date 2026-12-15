@@ -6,11 +6,11 @@ import { allDecks, BUILTIN } from '../../lib/browserLibrary';
 import { byName } from '../deckLookup';
 import { LegendStrip, OriginBadge, originKind } from '../components/DeckIdentity';
 import { PageHead } from '../components/PageHead';
-import { TITLES_LUCK } from '../../lib/deckLead';
+import { deckLead, leadPlusMinus, leadRange, TITLES_LUCK } from '../../lib/deckLead';
 import { OVERLAP_WORDS, RANGE_LIMITS_WORDS, rankRangeText, RANK_RANGE_MEANS, seatEdgeWords } from '../../lib/rankWords';
 import { CURRENT_SIM_VERSION, ordinal, ratingsHistorical } from '../../lib/playedRecord';
 import { bandOf, bandWords, SIM_TIER_LETTERS, SIM_TIER_MIN_GAMES, SIM_TIER_STRADDLE_BANDS, simTier, simTierFieldWords, simTierVersionNote } from '../../lib/simTier';
-import { SimTierBadge } from '../components/TierBadges';
+import { RatingsCaveat, SimTierBadge } from '../components/TierBadges';
 import { YourDecks } from '../components/YourStats';
 import { OutsidePictureSection } from '../components/OutsidePicture';
 import { useFeature } from '../useSiteConfig';
@@ -22,7 +22,6 @@ const BestDeckLine = lazy(() => import('../components/luck/BestDeckLine'));
 const MetaOverlaySection = lazy(() => import('../components/MetaOverlay'));
 
 const R = RATINGS;
-const pct = (x: number | null | undefined) => (typeof x === 'number' && Number.isFinite(x) ? `${(x * 100).toFixed(1)}%` : '—');
 
 /** The table's group filters: an origin kind (components/DeckIdentity originKind) and its label; '' is every deck. */
 export const RATING_GROUPS: [string, string][] = [
@@ -62,19 +61,27 @@ export function RatingsPage() {
     <div className="grid">
       <PageHead kicker="Tournaments" title="Power ratings">
         <b>
-          {R.events} events{R.runs ? ` and ${R.runs} rating run${R.runs === 1 ? '' : 's'}` : ''} · {R.games.toLocaleString()} games.
+          {R.events} events{R.runs ? ` + ${R.runs} rating run${R.runs === 1 ? '' : 's'}` : ''} · {R.games.toLocaleString()} games
         </b>{' '}
-        One model fitted to every tournament game every deck has played: each deck's <b>expected win rate against the whole field</b> (going first and going second
-        averaged), with a bar for the 90% confidence range. {OVERLAP_WORDS} {RANGE_LIMITS_WORDS} {R.ranks && <>The range beside a rank says {RANK_RANGE_MEANS}.</>} {seatEdgeWords(R.firstPlayerEdge)} {TITLES_LUCK}
-        {ratingsHistorical(R) && <> These games were recorded before the current simulator (v{CURRENT_SIM_VERSION}), so the ratings are historical.</>}
+        <RatingsCaveat />
+        <br />
+        Power: expected win rate vs the field, with its 90% range.
       </PageHead>
+      <details className="panel small ratings-how">
+        <summary>How ratings work</summary>
+        <p>
+          One model fitted to every tournament game every deck has played: each deck's <b>expected win rate against the whole field</b> (going first and going second averaged), with a bar
+          for the 90% confidence range. {OVERLAP_WORDS} {RANGE_LIMITS_WORDS} {R.ranks && <>The range beside a rank says {RANK_RANGE_MEANS}.</>} {seatEdgeWords(R.firstPlayerEdge)} {TITLES_LUCK}
+          {ratingsHistorical(R) && <> These games were recorded before the current simulator (v{CURRENT_SIM_VERSION}), so the ratings are historical.</>}
+        </p>
+        {peopleOn && <p className="for-people-note">{FOR_PEOPLE_WORDS}</p>}
+      </details>
       {luckOn && !ratingsHistorical(R) && (
         <Suspense fallback={null}>
           <BestDeckLine />
         </Suspense>
       )}
       <SimTierNote />
-      {peopleOn && <p className="small muted for-people-note">{FOR_PEOPLE_WORDS}</p>}
       <div className="seg" style={{ alignSelf: 'flex-start' }}>
         {groups.map(([k, label]) => (
           <button key={k} className={group === k ? 'on' : ''} aria-pressed={group === k} onClick={() => setGroup(k)}>
@@ -89,9 +96,11 @@ export function RatingsPage() {
               <th title={`Place by power rating, and its 90% range: ${RANK_RANGE_MEANS}`}>{R.ranks ? 'Rank (90% range)' : '#'}</th>
               <th title={`Our tier from this table: the band the expected win rate ${simTierFieldWords(R.decks.length)} falls in`}>Sim tier</th>
               <th>Deck</th>
-              <th style={{ minWidth: 220 }}>Expected win % vs field (90% range)</th>
+              <th style={{ minWidth: 220 }} title="Expected win rate against the whole field, going first and going second averaged, ± its 90% range">
+                Power (90% range)
+              </th>
               {peopleOn && <th title={FOR_PEOPLE_WORDS}>{FOR_PEOPLE_LABEL}</th>}
-              <th title="The same model's expected win rate against the choom.gg meta decks only">Expected vs meta decks</th>
+              <th title="The same model's expected win rate against the choom.gg meta decks only">vs meta</th>
               <th title={TITLES_LUCK}>Titles</th>
               <th title={TITLES_LUCK}>Top 8</th>
               <th>Avg finish</th>
@@ -102,13 +111,16 @@ export function RatingsPage() {
             {rows.map((r, i) => {
               const d = lib.get(r.name);
               const band = bandOf(r.wrField);
+              const lead = deckLead(r, R);
               const prev = rows[i - 1];
               return (
                 <Fragment key={r.name}>
                   {(!prev || bandOf(prev.wrField) !== band) && (
                     <tr className="tier-divider">
                       <th colSpan={peopleOn ? 10 : 9} scope="rowgroup">
-                        Sim tier {band} · {bandWords(band)} expected {simTierFieldWords(R.decks.length)}
+                        <span title={`Expected win rate ${simTierFieldWords(R.decks.length)}`}>
+                          Sim tier {band} · {bandWords(band)}
+                        </span>
                       </th>
                     </tr>
                   )}
@@ -144,7 +156,7 @@ export function RatingsPage() {
                       <div className="ci-dot" style={{ left: x(r.wrField) }} />
                     </div>
                     <div className="muted">
-                      <Wr v={r.wrField} n={r.games} digits={1} strong /> ({pct(r.wrFieldLo)}–{pct(r.wrFieldHi)})
+                      <Wr v={r.wrField} n={r.games} digits={1} strong /> {lead && <span title={`90% range ${leadRange(lead)}%`}>{leadPlusMinus(lead)}</span>}
                     </div>
                   </td>
                   {peopleOn && <td className="muted for-people">{forPeopleShort(forPeople(r.wrField))}</td>}
@@ -184,8 +196,16 @@ function SimTierNote() {
   return (
     <details className="panel small sim-tier-note">
       <summary>
-        <b>Sim tiers</b>: our letter for each deck from this table, beside choom.gg’s editorial tier (the <span className="tierb tierb-choom t-S"><span className="tierb-src">choom</span><span className="tierb-l">S</span></span> badge), never in place of it.
+        <b>How Sim tiers work</b>
       </summary>
+      <p>
+        Our letter for each deck from this table, beside choom.gg’s editorial tier (the{' '}
+        <span className="tierb tierb-choom t-S">
+          <span className="tierb-src">choom</span>
+          <span className="tierb-l">S</span>
+        </span>{' '}
+        badge), never in place of it.
+      </p>
       <p>
         The letter is the band the deck’s <b>expected win rate against the whole field</b> falls in: the field is {simTierFieldWords(R.decks.length)} (every deck with a game on its
         current list, each counted once). The bands are fixed, but the field’s average is 50% by construction, so a letter is relative to the library as it stands: adding strong decks

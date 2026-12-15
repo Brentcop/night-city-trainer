@@ -14,8 +14,10 @@ export function TutorialNudge() {
     <IfPage path="tutorial">
       <div className="panel tut-nudge" role="note">
         <span>
-          {started ? 'Part way through the lessons? ' : 'New to the game? '}
-          <a href="#/tutorial">{started ? 'Carry on learning to play' : 'Learn to play'}</a> in short lessons on this board, a minute or two each.
+          {started ? 'Part way through? ' : 'New? '}
+          <a href="#/tutorial" title="Short lessons on this board, a minute or two each">
+            {started ? 'Carry on learning →' : 'Learn to play →'}
+          </a>
         </span>
         <button type="button" className="ghost" aria-label="Hide this tip" title="Hide this tip" onClick={() => setProgress(hideNudge())}>
           ×

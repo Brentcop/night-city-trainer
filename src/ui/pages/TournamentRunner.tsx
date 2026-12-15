@@ -580,11 +580,15 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
             Recorded events →
           </a>
         }
+        more={
+          <>
+            Swiss rounds and a top cut, a bracket you arrange, a round robin, or exactly the matches you list. Pair any round by hand, run it all at once or round by round. Games run in
+            parallel in your browser with the same engine and bots as the <span title="For the site owner: npm run tournament">recorded events</span>, and every finished match can be replayed
+            exactly. Runs stay in this browser; they never feed the recorded ratings.
+          </>
+        }
       >
-        Set up an event and watch it play out: Swiss rounds and a top cut, a bracket you arrange, a round robin, or exactly the matches you list. Pair any round by
-        hand, run it all at once or round by round. Games run in parallel in your browser with the same engine and bots as the{' '}
-        <span title="For the site owner: npm run tournament">recorded events</span>, and
-        every finished match can be replayed exactly. Runs stay in this browser; they never feed the recorded ratings.
+        Set up an event and watch the bots play it.
       </PageHead>
 
       {!running && formatNote && (
@@ -1034,7 +1038,7 @@ export function TournamentRunnerPage({ q }: { q: URLSearchParams }) {
             </div>
             <div className="panel">
               <h3 style={{ marginTop: 0 }}>Rounds</h3>
-              {ev.rounds.length ? <RoundList rounds={ev.rounds} onOpen={open} openLast={running} lib={lib} day1={days?.day1Rounds} /> : <p className="muted small">{kind === 'single-elim' ? 'A bracket only: every match is in the bracket above.' : 'No rounds yet.'}</p>}
+              {ev.rounds.length ? <RoundList rounds={ev.rounds} onOpen={open} openLast={running} lib={lib} day1={days?.day1Rounds} /> : <p className="muted small">{kind === 'single-elim' ? 'Bracket only: see above.' : 'No rounds yet.'}</p>}
             </div>
           </div>
         </>

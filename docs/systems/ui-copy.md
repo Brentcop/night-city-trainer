@@ -14,7 +14,8 @@ rules apply to every visible string on the site. Most visits are on a phone, so 
 5. **No repeats.** Drop text that restates what the screen already shows, such as the Legends' colours spelled out
    beside the colour pill, or a deck name repeated in its own subtitle.
 6. **Detail on demand.** Method notes, data timelines and long "why" text go behind a collapsed `<details>` or into the
-   page's doc, not in the first screen.
+   page's doc, not in the first screen. A page intro's detail goes in `PageHead`'s `more` prop
+   (`src/ui/components/PageHead.tsx`): a "More…" toggle under the one-line intro, at every width.
 7. **Honest, not hidden.** Shortening never drops what a figure needs to be read right. Keep the range, the
    bot / simulator version and "could not tell" where a decision rests on them, in short form ("v14", "±1.4", "can't
    tell").

@@ -250,13 +250,13 @@ describe('players, not decks', async () => {
     expect(html).toContain('8 players · 30 games');
     expect(html).toContain('<th>Player</th>');
     expect(html).toContain('6-Pack: not counted as a title');
-    expect(html).not.toContain('Sim: each deck’s tier now');
+    expect(html).not.toContain('Sim: tier from all events');
     expect(html).not.toContain('8 decks');
     // the constructed one is as before
     const std = renderToStaticMarkup(<TournamentsPage initial="1" />);
     expect(std).toContain('4 decks · 10 games');
     expect(std).toContain('<th>Deck</th>');
-    expect(std).toContain('Sim: each deck’s tier now');
+    expect(std).toContain('Sim: tier from all events');
   });
   it('a deck saved here as "Player 1" is not that player', async () => {
     savePlayer1();

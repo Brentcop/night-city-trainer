@@ -91,7 +91,7 @@ describe('Events page with custom events', async () => {
   });
   it('a standard event counts titles from standard events only', () => {
     const html = renderToStaticMarkup(<TournamentsPage initial="1" />);
-    expect(html).toContain('1 title across counted events');
+    expect(html).toContain('>1 title</span>');
     expect(html).toContain('Swiss standings');
     expect(html).toContain('class="bracket"');
   });
@@ -101,7 +101,7 @@ describe('an event of another format', async () => {
   const { TournamentsPage } = await import('../src/ui/pages/Tournaments');
   it('carries its chip, and the page counts none of it', () => {
     const std = renderToStaticMarkup(<TournamentsPage initial="1" />);
-    expect(std).toContain('1 title across counted events');
+    expect(std).toContain('>1 title</span>');
     expect(std).toContain('3 events · 17 games');
     expect(std).toContain('1 more is in another format (sealed or team play), marked with it: its games count for nothing here.');
     expect(std.split('>Pre-Release</span>').length - 1).toBe(1); // its chip in the strip
@@ -109,7 +109,7 @@ describe('an event of another format', async () => {
     expect(html.split('>Pre-Release</span>').length - 1).toBe(2); // and in its header
     expect(html).toContain('Pre-Release: not counted as a title');
     expect(html).toContain('Its games and results count for no rating, head-to-head, title or other constructed statistic.');
-    expect(html).not.toContain('Its games count for ratings;');
+    expect(html).not.toContain('Counts for ratings, not titles');
   });
 });
 

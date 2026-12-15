@@ -110,7 +110,7 @@ function DeckName({ name, lib, label }: { name: string; lib: Lib; label?: string
 }
 
 /** The event's champion. `list` is the list it played (from the event file), shown with card images on request. */
-export function Champion({ name, lib, note, list, team }: { name: string; lib: Lib; note?: string; list?: { legends: string[]; main: string[] }; /** a team's players with their lists, and their decks' pages */ team?: { player: string; list: { legends: string[]; main: string[] }; href?: string }[] }) {
+export function Champion({ name, lib, note, noteTitle, list, team }: { name: string; lib: Lib; note?: string; /** the note's long form (a tooltip) */ noteTitle?: string; list?: { legends: string[]; main: string[] }; /** a team's players with their lists, and their decks' pages */ team?: { player: string; list: { legends: string[]; main: string[] }; href?: string }[] }) {
   const d = lib.deck(name);
   return (
     <div className="champion">
@@ -125,8 +125,12 @@ export function Champion({ name, lib, note, list, team }: { name: string; lib: L
           🏆 <DeckName name={name} lib={lib} />
         </h3>
         <div className="row small">
-          {d && <OriginBadge deck={d} full />}
-          {note && <span className="muted">{note}</span>}
+          {d && <OriginBadge deck={d} />}
+          {note && (
+            <span className="muted" title={noteTitle}>
+              {note}
+            </span>
+          )}
         </div>
         {team?.map((p) => (
           <details key={p.player} className="champion-list">
@@ -386,31 +390,26 @@ export function RoundList({
 }
 
 /**
- * A two-day event's line: how it runs, and, once day 1 is over, who made day 2 and where the lines fell (from the event's
- * own matches, src/lib/eventFacts.ts). Nothing for any other event.
+ * A two-day event's line, once day 1 is over: who made day 2 and where the lines fell (from the event's own matches,
+ * src/lib/eventFacts.ts). How it runs is the header's format line already, so the long form is the line's title.
+ * Nothing for any other event, or before day 1 is over.
  */
 export function TwoDayLine({ setup, facts }: { setup: unknown; facts: TwoDayFacts | null }) {
   const note = twoDayNote(setup);
-  if (!note) return null;
   const q = facts?.qualified;
-  const missed = facts?.cutLine?.missedOnTiebreak.length ?? 0;
+  if (!note || !facts || !q) return null;
+  const missed = facts.cutLine?.missedOnTiebreak.length ?? 0;
   return (
-    <p className="small muted two-day-line" style={{ margin: '4px 0 0' }}>
-      {note}
-      {facts && q && (
-        <>
-          {' '}
-          <b>
-            {q.length} of {facts.entrants} made day 2
-          </b>
-          {q.length < 2
-            ? ': fewer than two, so there was no day 2 and no top cut, and the leader of the standings won.'
-            : facts.nearest.length
-              ? `; the nearest miss was ${facts.nearest[0]!.mp} points (${plural(facts.nearest.length, 'deck')}).`
-              : '.'}
-          {facts.cutLine && ` The top ${facts.cutLine.made.length} was cut at ${facts.cutLine.last.mp} points${missed ? `; ${plural(missed, 'deck')} missed it on tiebreakers` : ''}.`}
-        </>
-      )}
+    <p className="small muted two-day-line" style={{ margin: '4px 0 0' }} title={note}>
+      <b>
+        {q.length} of {facts.entrants} made day 2
+      </b>
+      {q.length < 2
+        ? ': no day 2 or top cut, the standings leader won.'
+        : facts.nearest.length
+          ? `; nearest miss ${facts.nearest[0]!.mp} points (${plural(facts.nearest.length, 'deck')}).`
+          : '.'}
+      {facts.cutLine && ` Top ${facts.cutLine.made.length} cut at ${facts.cutLine.last.mp} points${missed ? `; ${plural(missed, 'deck')} missed on tiebreakers` : ''}.`}
     </p>
   );
 }

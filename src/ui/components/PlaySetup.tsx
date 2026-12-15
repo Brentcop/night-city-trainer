@@ -19,6 +19,9 @@ import { TutorialNudge } from './TutorialNudge';
 
 export type Seat = 'random' | 'first' | 'second';
 
+/** One short line per difficulty card (docs/systems/ui-copy.md); the full blurb from src/ai/tiers.ts is the card's title. */
+const TIER_SHORT: Record<Tier, string> = { easy: 'Simple rules', medium: 'One move ahead', hard: 'Strongest bot' };
+
 /** The multi-day choice on the setup screen (features.multiDayGames). */
 export interface MultiDaySetup {
   on: boolean;
@@ -104,27 +107,27 @@ export function PlaySetup({
           <span className="muted small">Bot difficulty</span>
           <div className="tier-pick">
             {tiers.map((t) => (
-              <button key={t} className={`tier-btn tier-${t} ${level === t ? 'on' : ''}`} onClick={() => setLevel(t)} aria-pressed={level === t}>
+              <button key={t} className={`tier-btn tier-${t} ${level === t ? 'on' : ''}`} onClick={() => setLevel(t)} aria-pressed={level === t} title={TIERS[t].blurb}>
                 <b>{TIERS[t].label}</b>
-                <span>{TIERS[t].blurb}</span>
+                <span>{TIER_SHORT[t]}</span>
               </button>
             ))}
           </div>
         </div>
         {setCoach && (
-          <label className="row">
+          <label className="row" title="The deep advisor suggests a move, explains why, and flags threats. Also in Settings, during a game too.">
             <input type="checkbox" checked={coach} onChange={(e) => setCoach(e.target.checked)} />
-            <span>Coach mode — the deep advisor suggests a move, explains why, and flags threats (you can also turn it off or on in Settings, during a game too)</span>
+            <span>Coach mode: hints and threats</span>
           </label>
         )}
         {multiDay && (
           <div className="grid multi-day-pick">
-            <label className="row">
+            <label className="row" title="Play it whenever you like; it is kept until you finish it">
               <input type="checkbox" checked={multiDay.on} onChange={(e) => multiDay.setOn(e.target.checked)} />
-              <span>Multi-day game — play it whenever you like; it is kept until you finish it</span>
+              <span>Multi-day game</span>
             </label>
             {md && (
-              <label className="row">
+              <label className="row" title="After that you choose: finish it late, or take a loss on time">
                 <span className="muted small">Finish within</span>
                 <select value={md.days} onChange={(e) => md.setDays(+e.target.value)} aria-label="Game length in days">
                   {Array.from({ length: md.max - md.min + 1 }, (_, k) => md.min + k).map((d) => (
@@ -133,7 +136,6 @@ export function PlaySetup({
                     </option>
                   ))}
                 </select>
-                <span className="small muted">Then you choose: finish it late, or take a loss on time.</span>
               </label>
             )}
             {md?.blocked && (
@@ -178,9 +180,8 @@ export function PlaySetup({
         <div className="panel play-online-entry">
           <div>
             <b>Play a person instead</b>
-            <div className="small muted">
-              {online && 'Online: host a game and send a friend the invite, or join with theirs. '}
-              {multiDay && 'Over days: make your move whenever you like and send the turn packet by any messenger.'}
+            <div className="small muted" title={[online && 'Online: host a game and send a friend the invite, or join with theirs.', multiDay && 'Over days: make your move whenever you like and send the turn packet by any messenger.'].filter(Boolean).join(' ')}>
+              {[online && 'Online', multiDay && 'over days'].filter(Boolean).join(' or ')}
             </div>
           </div>
           <div className="row">
@@ -207,11 +208,11 @@ export function PlaySetup({
       <MatchupRead A={dA} B={dB} />
       {reviews && <RecentReviews />}
       <PracticeStats />
-      <p className="muted small">
-        Rules follow the official Comprehensive Rules (Oct 29, 2026): 3 Legends, 40–50 card decks, sell one card per turn for an Eddie,
-        one Legend Call per turn (also during your rival's attack), Units enter with Lag, attack spent Units or the Gig area, 7 Gigs at the
-        start of your turn wins, overtime after both players run out of dice.
-      </p>
+      <details className="muted small">
+        <summary>Rules: Comprehensive Rules, Oct 29, 2026</summary>
+        3 Legends, 40–50 card decks, sell one card per turn for an Eddie, one Legend Call per turn (also during your rival's attack), Units enter with Lag, attack spent Units or the Gig area, 7
+        Gigs at the start of your turn wins, overtime after both players run out of dice.
+      </details>
     </div>
   );
 }
@@ -247,7 +248,7 @@ function RecentReviews() {
 
 function PracticeStats() {
   const [games, setGames] = useState(loadPractice);
-  if (!games.length) return <p className="small muted">Your practice games are recorded here (in this browser) once you finish one.</p>;
+  if (!games.length) return <p className="small muted">Finished games show here (this browser).</p>;
   const rows = new Map<string, { w: number; l: number; d: number; c: number }>();
   for (const g of games) {
     const k = `${g.deck} vs ${g.opp}`;
