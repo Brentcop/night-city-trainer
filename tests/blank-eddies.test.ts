@@ -143,9 +143,9 @@ describe('without the option', () => {
     expect(await final('firstTurn')).toEqual(want);
     expect(await final('beforeHands')).toEqual(want);
   });
-  // 14 since 2026-12-09 for Hard's CPF settings, 15 since 2026-12-14 for Hard's modeFix (src/lib/tournament.ts), not for
-  // anything here
-  it('constructed play is unchanged, so the simulator version is', () => expect(SIM_VERSION).toBe(15));
+  // 14 since 2026-12-09 for Hard's CPF settings, 15 since 2026-12-14 for Hard's modeFix, 16 since 2026-12-15 for Hard's
+  // D6W3 (src/lib/tournament.ts), not for anything here
+  it('constructed play is unchanged, so the simulator version is', () => expect(SIM_VERSION).toBe(16));
 });
 
 describe('a blank Eddie is unknown to everyone', () => {

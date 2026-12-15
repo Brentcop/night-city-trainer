@@ -70,7 +70,8 @@ export async function playCorpusGame(lists: readonly CorpusList[], g: CorpusPlan
 /**
  * The corpus's games over `n` library decks (indices into the library in its load order): every deck in a Medium game
  * and an Easy game, four Hard-vs-Hard games and four games between different tiers, each seat going first about as often.
- * The Hard games are few because they are slow (about 1 to 3 s each alone, depending on the deal).
+ * The Hard games are few because they are slow (about 1 to 3 s each alone, depending on the deal; up to about 6 s since
+ * Hard plays D6W3, SIM_VERSION 16).
  */
 export function corpusPlan(n: number, seedBase = 7_200_000): (Omit<CorpusPlan, 'seats'> & { seats: [{ tier: Tier; deck: number }, { tier: Tier; deck: number }] })[] {
   if (n < 2) throw new Error('the corpus needs at least 2 decks');

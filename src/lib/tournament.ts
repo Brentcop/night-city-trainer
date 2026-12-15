@@ -160,9 +160,17 @@ export const gameDeck = (d: Pick<DeckList, 'name' | 'legends' | 'main'>): DeckLi
  *    on the 15 RRG/RRB lists (7,344 games); docs/BOT_TOOLKIT.md §6. Adopted on the owner's "Yes, adopt v15" (2026-12-14).
  *    Hard, hard-main, the mixed tier's Hard seats and the reviewer's Hard check play differently; Easy, Medium and the
  *    coach do not. Recorded events, rating runs and ratings stay on version 14 until the rating series re-rates.
+ * 16: Hard plays D6W3 (deep 6, deepWorlds 3, clampDeep; src/ai/tiers.ts): its best 6 main-phase options rolled out
+ *    instead of 3, each in 3 shared worlds, the play-outs clamped; drawAhead, which needs one world, no longer runs.
+ *    Measured on version-15 code against Hard v15 (duplicate format, the 7 meta lists as the field): held out 52.9%
+ *    [50.8, 54.9] (714 pairs); about 1.45 times its time a game; no more decks moved than chance in the per-deck report;
+ *    against people's Season-1 results neither closer nor farther (could not tell). docs/BOT_TOOLKIT.md §6. Adopted on the
+ *    owner's "Yes, adopt v16" (2026-12-15). Hard, hard-main, the mixed tier's Hard seats and the reviewer's Hard check
+ *    play differently; Easy, Medium and the coach do not. Recorded events, rating runs and ratings stay on the versions
+ *    they were recorded with (14 and before; none was recorded on 15) until the rating series re-rates.
  * Events without `simVersion` predate all of these and no longer replay identically.
  */
-export const SIM_VERSION = 15;
+export const SIM_VERSION = 16;
 
 export interface GameRec {
   seed: number;

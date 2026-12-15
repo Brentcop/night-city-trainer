@@ -90,13 +90,16 @@ describe('default Swiss events are unchanged', () => {
   // Re-taken 2026-12-14 for SIM_VERSION 15 (Hard's modeFix), again only the manifest's version (with SIM_VERSION set back
   // to 14 the new code gives the version-14 pins). Version 14: 377adb1ddf7bed34, 391361a287a4d0b8, d19f4a9923461197,
   // 542ee14188efee23.
+  // Re-taken 2026-12-15 for SIM_VERSION 16 (Hard's D6W3), again only the manifest's version (with SIM_VERSION set back to
+  // 15 and Hard's v15 settings the new code gives the version-15 pins). Version 15: c671db6fbc0d2884, 31e7a398960da6d8,
+  // b129243a706f4807, 6394ccb754bce2c3.
   // A default event must stay byte-identical: same pairings, seeds, seats, standings, manifest, and no new fields.
   const norm = (ev: TourneyEvent) => JSON.stringify({ ...ev, date: '', manifest: { ...ev.manifest, runId: '', createdAt: '', cardDataVersion: '' } });
   const PINS: [number, number, number, 1 | 3, number, string][] = [
-    [7, 3, 4, 3, 42, 'c671db6fbc0d2884'],
-    [8, 3, 8, 1, 7, '31e7a398960da6d8'],
-    [11, 4, 8, 3, 5, 'b129243a706f4807'],
-    [2, 1, 0, 3, 9, '6394ccb754bce2c3'],
+    [7, 3, 4, 3, 42, 'c0aaa8a2be6cafd0'],
+    [8, 3, 8, 1, 7, 'afbed28309bd189c'],
+    [11, 4, 8, 3, 5, '18c658bff58fa7e3'],
+    [2, 1, 0, 3, 9, 'ba3851c410376d9f'],
   ];
   it.each(PINS)('%i decks, %i rounds, top %i, Bo%i, seed %i', async (n, rounds, top, bestOf, seed, pin) => {
     const ev = await runTournament(field(n), { name: 'pin', rounds, top, bestOf, bot: 'medium', seed }, play, { id: seed });

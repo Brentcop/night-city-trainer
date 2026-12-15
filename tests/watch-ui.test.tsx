@@ -236,7 +236,11 @@ describe('the spectator’s dialog', () => {
     // nothing past the move shown: not the last line, not a result, not the length
     const last = real.frames[real.frames.length - 1]!.line.text;
     expect(html).not.toContain(last.replace(/'/g, '&#x27;'));
-    expect(html).not.toMatch(/ wins|Match over|after \d+ turns/);
+    // a result names a player ("<deck> wins"); card text on the board can say "wins a fight" (since SIM_VERSION 16 a Unit
+    // with it is in play at this move)
+    const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/'/g, '&#x27;').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const result = new RegExp(`(${names.map(esc).join('|')}) wins|Match over|after \\d+ turns`);
+    expect(html).not.toMatch(result);
     expect(html).toContain('Skip to the result');
     expect(html).toContain('Skip to the match result');
     // the score so far: nothing yet
@@ -245,6 +249,7 @@ describe('the spectator’s dialog', () => {
     const done = view(run(s, { type: 'skip' }));
     const who = real.winner === 0 || real.winner === 1 ? `${names[real.winner]} wins` : 'Draw';
     expect(done).toContain(`Game 1: ${who}`.replace(/'/g, '&#x27;'));
+    if (real.winner === 0 || real.winner === 1) expect(done).toMatch(result);
   });
 
   it('a face-down Legend is shown to the spectator (still marked face-down), and hidden on a player’s board', () => {

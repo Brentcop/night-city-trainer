@@ -57,7 +57,8 @@ describe('the bot’s own scores in telemetry', () => {
       } else expect(scored.every((r) => r.sc!.by === '1ply' && r.sc!.r1 === undefined)).toBe(true);
       // effect choices and the mulligan are decided by rules: no scores
       expect(on.records.filter((r) => r.w === 'effect' || r.w === 'mulligan').every((r) => !r.sc)).toBe(true);
-    }, 120_000);
+      // Hard: two games, 69 s of 120 in a busy full run once Hard played D6W3 (SIM_VERSION 16)
+    }, 240_000);
   }
 
   it('the plain recorder keeps no scores and no labels', async () => {

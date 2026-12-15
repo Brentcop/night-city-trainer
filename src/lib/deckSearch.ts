@@ -430,13 +430,14 @@ export const HARD_SD: Readonly<{ card: number; package: number; date: string; sw
 /** What Hard showed of a gain measured with Medium, over 13 changes (2026-11-15): 0.75 of it, with a standard error of 0.19. */
 export const HARD_OF_MEDIUM: Readonly<{ ratio: number; se: number; changes: number }> = Object.freeze({ ratio: 0.75, se: 0.19, changes: 13 });
 /**
- * A Hard game takes about this many times as long as a Medium one: 71 [64, 79] times on SIM_VERSION 14 (Hard = CPF +
- * drawAhead 2; 100 paired deals over the library, one thread, 2026-12-10; CPF alone 34). It was 25 to 30 for
+ * A Hard game takes about this many times as long as a Medium one: 115 [100, 131] times on SIM_VERSION 16 (Hard = D6W3;
+ * 100 paired deals over the library, one thread, 2026-12-15; Hard v15 on the same deals 72 [63, 81], so v16 takes 1.60
+ * [1.44, 1.79] times v15's time). It was 71 [64, 79] on SIM_VERSION 14 (2026-12-10; CPF alone 34), 25 to 30 for
  * REVIEW_2026-11-24 (§3, §7) and 20 on 2026-11-15.
  */
-export const HARD_TIME_RATIO = 70;
+export const HARD_TIME_RATIO = 115;
 /** When HARD_TIME_RATIO was measured. */
-export const HARD_TIME_DATE = '2026-12-10';
+export const HARD_TIME_DATE = '2026-12-15';
 
 /** A bot's canonical name (ledgerBot), or the name as given when the ledger does not know it. */
 const canonical = (bot: string): string => ledgerBot(bot).bot ?? bot;

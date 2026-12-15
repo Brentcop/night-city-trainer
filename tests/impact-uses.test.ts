@@ -17,7 +17,7 @@ describe('card impact uses', () => {
     expect(makeTierBot('hard', 1).opts.sellLookahead).toBe(3);
     expect(makeTierBot('medium', 1).opts.sellLookahead).toBe(0);
     expect(makeTierBot('easy', 1).opts.sellLookahead).toBe(0);
-    expect(fromSpec(HARD_SPEC, 1).opts).toMatchObject({ sellLookahead: 3, mulligan: 'plain', deep: 3, deepReactions: 3, impact: 0 });
+    expect(fromSpec(HARD_SPEC, 1).opts).toMatchObject({ sellLookahead: 3, mulligan: 'plain', deep: 6, deepReactions: 3, impact: 0 });
     expect(makeTierBot('hard-v1', 1).opts).toMatchObject({ impact: 40, impactSell: 40, impactCards: 40, mulligan: 'rule' });
     expect(fromSpec({ impact: 40 }, 1).opts).toMatchObject({ impactSell: 40, impactCards: 40 });
   });
@@ -35,7 +35,7 @@ describe('card impact uses', () => {
     expect(spec).toEqual(bot);
     const { name: _e, seed: _f, ...hard } = makeTierBot('hard', 1).opts;
     expect(bot).toEqual({ ...hard, deepReactions: 0, sellLookahead: 0 });
-    expect(bot).toMatchObject({ deep: 3, deepAttacks: 0, mulligan: 'plain', impact: 0, noise: 0.15 });
+    expect(bot).toMatchObject({ deep: 6, deepWorlds: 3, clampDeep: true, deepAttacks: 0, mulligan: 'plain', impact: 0, noise: 0.15 });
     expect(HARD_MAIN_SPEC).toBe(VARIANT_SPECS['hard-main']);
     // Hard itself is untouched, and the variant is never offered as a tier
     expect(TIER_SPECS.hard).toMatchObject({ deepReactions: 3, sellLookahead: 3 });
@@ -45,25 +45,36 @@ describe('card impact uses', () => {
     expect(makeTierBot('hard-main', 1).tier).toBe('hard-main');
     expect(ledgerBot('hard-main')).toEqual({ bot: 'hard-main' });
   });
-  it('Hard is the CPF arm with drawAhead 2 since SIM_VERSION 14 and modeFix since 15: Hard v13 plus the spec strings the owner adopted', () => {
+  it('Hard is the CPF arm with drawAhead 2 since SIM_VERSION 14, modeFix since 15 and D6W3 since 16: Hard v13 plus the spec strings the owner adopted', () => {
     const CPF = { weights: { engineGear: 10, engineCall: 20, heldTrick: 10, valueFix: 1, planFix: 1, sellState: 3 }, payEngine: true, freeCallFirst: true };
     const DA2 = { drawAhead: 2 };
     const MF = { modeFix: true };
+    const D6W3 = { deep: 6, deepWorlds: 3, clampDeep: true };
     expect(HARD_WEIGHT_CHANGES).toEqual(CPF.weights);
     expect(HARD_WEIGHTS).toEqual({ ...DEFAULT_WEIGHTS, ...CPF.weights });
-    const { weights: _w, payEngine: _p, freeCallFirst: _f, drawAhead: _d, modeFix: _m, ...v13 } = HARD_SPEC;
+    const { weights: _w, payEngine: _p, freeCallFirst: _f, drawAhead: _d, modeFix: _m, deepWorlds: _dw, clampDeep: _c, ...v13d6 } = HARD_SPEC;
+    const v13 = { ...v13d6, deep: 3 };
     expect(v13).toEqual({ noise: 0.15, deep: 3, deepAttacks: 0, deepReactions: 3, sellLookahead: 3, mulligan: 'plain' });
     const strip = (o: object) => {
       const { name: _a, seed: _b, ...rest } = o as { name?: unknown; seed?: unknown };
       return rest;
     };
     const v14 = mergeSpec(mergeSpec(v13, CPF), DA2);
-    expect(strip(fromSpec(mergeSpec(v14, MF), 1).opts)).toEqual(strip(makeTierBot('hard', 1).opts));
-    expect(HARD_SPEC).toEqual(mergeSpec(v14, MF));
+    const v15 = mergeSpec(v14, MF);
+    expect(strip(fromSpec(mergeSpec(v15, D6W3), 1).opts)).toEqual(strip(makeTierBot('hard', 1).opts));
+    expect(HARD_SPEC).toEqual(mergeSpec(v15, D6W3));
     // the calibration arms of 2026-12-09: CPF is v14 with drawAhead off
     expect(mergeSpec(v14, { drawAhead: 0 })).toEqual({ ...mergeSpec(v13, CPF), drawAhead: 0 });
     // the arms measured 2026-12-13: `hard+{"modeFix":true}` on v14 is Hard v15, and Hard with modeFix off is v14
-    expect(mergeSpec(HARD_SPEC, { modeFix: false })).toEqual({ ...v14, modeFix: false });
+    expect(mergeSpec(v15, { modeFix: false })).toEqual({ ...v14, modeFix: false });
+    // the arms measured 2026-12-14/15: `hard+{"deep":6,"deepWorlds":3,"clampDeep":true}` on v15 is Hard v16, and
+    // `hard+{"deep":3,"deepWorlds":0,"clampDeep":false}` on v16 is v15 (the same bot: deepWorlds 0 and clampDeep false are the defaults)
+    expect(strip(fromSpec(mergeSpec(HARD_SPEC, { deep: 3, deepWorlds: 0, clampDeep: false }), 1).opts)).toEqual(strip(fromSpec(v15, 1).opts));
+    const v15Spec = parseConfig('hard+{"deep":3,"deepWorlds":0,"clampDeep":false}');
+    expect('spec' in v15Spec && strip(fromSpec(v15Spec.spec, 1).opts)).toEqual(strip(fromSpec(v15, 1).opts));
+    expect(makeTierBot('hard', 1).opts).toMatchObject(D6W3);
+    expect(makeTierBot('hard-main', 1).opts).toMatchObject(D6W3);
+    for (const t of ['easy', 'medium'] as const) expect(makeTierBot(t, 1).opts, t).toMatchObject({ deepWorlds: 0, clampDeep: false });
     expect(makeTierBot('hard', 1).opts.modeFix).toBe(true);
     expect(makeTierBot('hard-main', 1).opts.modeFix).toBe(true);
     expect(makeTierBot('medium', 1).opts.modeFix).toBe(false);

@@ -31,5 +31,6 @@ describe('the sell comparison options', () => {
 
   it('replay a game identically from its seed when on', async () => {
     for (const extra of [{ sellHorizon: 1 }, { sellLeaf: 5, sellLeafSim: 1 }] as Record<string, number>[]) expect(await play(extra, 4242)).toBe(await play(extra, 4242));
-  }, 60_000);
+    // four Hard games: 59 s of 60 in a full run on a busy machine once Hard played D6W3 (SIM_VERSION 16), so 180 s
+  }, 180_000);
 });

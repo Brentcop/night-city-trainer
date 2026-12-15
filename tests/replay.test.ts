@@ -79,9 +79,12 @@ const GOLDEN: Record<string, { seed: number; first: 0 | 1; winner: 0 | 1 | 'tie'
   // Re-pinned 2026-12-14 for SIM_VERSION 15 (Hard plays modeFix, the owner's "Yes, adopt v15"): both Hard games moved,
   // winners unchanged; game 1 now ends on turn 11 (was 13), game 2 still on turn 14; Easy and Medium do not move.
   // Version 14: hard 13/9c55e05f, 7b2911fb.
+  // Re-pinned 2026-12-15 for SIM_VERSION 16 (Hard plays D6W3, the owner's "Yes, adopt v16"): both Hard games moved; game
+  // 1's winner and length unchanged, game 2 now won by seat 1 on turn 11 (was seat 0 on turn 14); Easy and Medium do not
+  // move. Version 15: hard 84042d45, 0/14/8ef793af.
   hard: [
-    { seed: 301, first: 0, winner: 0, turns: 11, log: '84042d45' },
-    { seed: 302, first: 1, winner: 0, turns: 14, log: '8ef793af' },
+    { seed: 301, first: 0, winner: 0, turns: 11, log: '09b5940a' },
+    { seed: 302, first: 1, winner: 1, turns: 11, log: '7984df58' },
   ],
 };
 

@@ -32,8 +32,10 @@ function inAttack(g: Game, attacker: number, attackerPlayer: PlayerId) {
 }
 
 const on = () => new HeuristicAgent({ modeFix: true, seed: 1 });
-/** Hard v14: Hard's spec with the option off (the arm it was measured against). */
-const HARD_V14 = mergeSpec(HARD_SPEC, { modeFix: false });
+/** Hard v15: Hard's spec without the D6W3 search of SIM_VERSION 16 (botcheck's 'hard+{"deep":3,"deepWorlds":0,"clampDeep":false}'). */
+const HARD_V15 = mergeSpec(HARD_SPEC, { deep: 3, deepWorlds: 0, clampDeep: false });
+/** Hard v14: Hard v15 with the option off (the arm it was measured against). */
+const HARD_V14 = mergeSpec(HARD_V15, { modeFix: false });
 const offBots = () => [new HeuristicAgent({ seed: 1 }), makeTierBot('easy', 1), makeTierBot('medium', 1), fromSpec(HARD_V14, 1)];
 const onBots = () => [on(), makeTierBot('hard', 1), makeTierBot('hard-main', 1), fromSpec(HARD_SPEC, 1)];
 const pick = async (bot: HeuristicAgent, g: Game, d: Decision) => (await bot.decide(g, d))[0];
@@ -202,14 +204,14 @@ describe('modeFix on: the fixed rule (Hard since SIM_VERSION 15)', () => {
       }
     });
 
-  it("Hard draws with Muamar outside an attack, Hard v14 (botcheck's 'hard+{\"modeFix\":false}') protects", async () => {
-    const parsed = parseConfig('hard+{"modeFix":false}');
+  it("Hard draws with Muamar outside an attack, Hard v14 (botcheck's 'hard+{\"deep\":3,\"deepWorlds\":0,\"clampDeep\":false,\"modeFix\":false}') protects", async () => {
+    const parsed = parseConfig('hard+{"deep":3,"deepWorlds":0,"clampDeep":false,"modeFix":false}');
     if (!('spec' in parsed)) throw new Error('expected a spec');
     expect(parsed.spec).toEqual(HARD_V14);
     const old = fromSpec(parsed.spec, 1);
     const { name: _a, ...a } = old.opts;
-    const { name: _b, ...b } = fromSpec(HARD_SPEC, 1).opts;
-    expect(a).toEqual({ ...b, modeFix: false }); // nothing else of Hard changes
+    const { name: _b, ...b } = fromSpec(HARD_V15, 1).opts;
+    expect(a).toEqual({ ...b, modeFix: false }); // nothing else of Hard v15 changes
     const { g, d } = CASES[0].build();
     expect(await pick(makeTierBot('hard', 1), g, d)).toBe(1);
     expect(await pick(old, g, d)).toBe(0);

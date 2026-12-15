@@ -14,7 +14,11 @@
 //            "test it first"). Since SIM_VERSION 15 it also plays modeFix: a Legend's Call outside an attack takes the
 //            draw, inside one the fight effect, and the effect-mode misfires M1-M6 are fixed (bot audit 2026-12-13; held
 //            out against Hard v14, 52.4% [51.8, 53.1] on the Muamar lists and 51.8% [51.1, 52.5] on the RRG/RRB lists;
-//            adopted on the owner's "Yes, adopt v15", 2026-12-14).
+//            adopted on the owner's "Yes, adopt v15", 2026-12-14). Since SIM_VERSION 16 it plays D6W3: its best 6 main-phase
+//            options rolled out (was 3), each in 3 shared worlds, the play-outs clamped as reactions are (deep 6, deepWorlds
+//            3, clampDeep; drawAhead needs one world, so it no longer runs). Held out against Hard v15 on the meta field,
+//            52.9% [50.8, 54.9] (714 pairs, SIM_VERSION 15 code); about 1.45 times its time; adopted on the owner's "Yes,
+//            adopt v16", 2026-12-15.
 // Medium and Hard (and the coach) evaluate with DEFAULT_WEIGHTS, the fitted set since SIM_VERSION 6 (goSolo 0 since 8),
 // the same for every matchup since SIM_VERSION 12 (no matchup profiles; the legacy `deep` and `hard-v1` bots keep them);
 // since SIM_VERSION 14 Hard (and hard-main) add HARD_WEIGHT_CHANGES to it (HARD_WEIGHTS); Medium and the coach do not.
@@ -24,7 +28,8 @@
 // Bot time per game (one thread, meta decks, SIM_VERSION 8, 2026-11-13): Easy 0.004 s, Medium 0.04 s, Hard 1.0 s; the
 // speed-ups of 2026-11-16 (no decision changed) made Hard about 35% faster, Medium a third and Easy a quarter. A Hard game
 // took about as long as 25 to 30 Medium games (docs/REVIEW_2026-11-24.md §3 and §7); on SIM_VERSION 14 (CPF + drawAhead 2) about
-// 70 (1.6 s a game on one thread, 2026-12-10; HARD_TIME_RATIO in src/lib/deckSearch.ts).
+// 70 (1.6 s a game on one thread, 2026-12-10); on SIM_VERSION 16 (D6W3) about 115 [100, 131], 1.6 times v15 (3.7 s a game
+// against 2.3 s on 100 deals over the library, one thread, 2026-12-15; HARD_TIME_RATIO in src/lib/deckSearch.ts).
 // Tournaments can also mix Hard and Medium: each seat of each game is Hard or Medium, decided by the game seed,
 // so a replay rebuilds exactly the same bots.
 // Bot fixes change play for every tier and the legacy names alike (the owner chose to fix forward, 2026-11-10): events
@@ -36,7 +41,7 @@ import { DEFAULT_WEIGHTS, type EvalWeights } from './eval';
 export type Tier = 'easy' | 'medium' | 'hard';
 
 /** A tier's settings as plain data (the HeuristicOptions a tier sets; `profiles: 'best'` = BEST_PROFILES). */
-export type TierSettings = Pick<HeuristicOptions, 'lookahead' | 'noise' | 'deep' | 'deepAttacks' | 'deepReactions' | 'sellLookahead' | 'holdTrick' | 'holdEngine' | 'engineGear' | 'payEngine' | 'freeCallFirst' | 'comboTricks' | 'sellHorizon' | 'sellLeaf' | 'sellLeafSim' | 'sellIdle' | 'sellIdleMin' | 'engineFade' | 'engineLive' | 'sellLeafEngine' | 'sellHorizonGate' | 'drawAhead' | 'modeFix' | 'mulligan' | 'easyGuard' | 'weights'> & { profiles?: 'best' };
+export type TierSettings = Pick<HeuristicOptions, 'lookahead' | 'noise' | 'deep' | 'deepAttacks' | 'deepReactions' | 'sellLookahead' | 'holdTrick' | 'holdEngine' | 'engineGear' | 'payEngine' | 'freeCallFirst' | 'comboTricks' | 'sellHorizon' | 'sellLeaf' | 'sellLeafSim' | 'sellIdle' | 'sellIdleMin' | 'engineFade' | 'engineLive' | 'sellLeafEngine' | 'sellHorizonGate' | 'drawAhead' | 'modeFix' | 'deepWorlds' | 'clampDeep' | 'mulligan' | 'easyGuard' | 'weights'> & { profiles?: 'best' };
 
 /**
  * Hard's evaluation weights over DEFAULT_WEIGHTS since SIM_VERSION 14 (2026-12-09), with `payEngine` and
@@ -67,11 +72,14 @@ export const HARD_WEIGHTS: Readonly<EvalWeights> = { ...DEFAULT_WEIGHTS, ...HARD
  *    results the owner asked for (docs/BOT_TOOLKIT.md §6 "SIM_VERSION 14, continued").
  *  - Hard: modeFix since SIM_VERSION 15 (2026-12-14, the owner's "Yes, adopt v15"; docs/BOT_TOOLKIT.md §6 "SIM_VERSION 15").
  *    Easy, Medium and the coach keep the old effect-mode rule (only Hard was measured).
+ *  - Hard: D6W3 since SIM_VERSION 16 (2026-12-15, the owner's "Yes, adopt v16"; docs/BOT_TOOLKIT.md §6 "SIM_VERSION 16"):
+ *    deep 6, deepWorlds 3, clampDeep, over v15's settings as measured (drawAhead stays set and is inert with shared worlds).
+ *    hard-main inherits it; Easy, Medium and the coach (which already plays shared worlds and clampDeep) do not change.
  */
 export const TIER_SETTINGS: Readonly<Record<Tier, Readonly<TierSettings>>> = {
   easy: { lookahead: false, noise: 0, easyGuard: true },
   medium: { noise: 0.15 },
-  hard: { noise: 0.15, deep: 3, deepAttacks: 0, deepReactions: 3, sellLookahead: 3, mulligan: 'plain', weights: HARD_WEIGHTS, payEngine: true, freeCallFirst: true, drawAhead: 2, modeFix: true },
+  hard: { noise: 0.15, deep: 6, deepAttacks: 0, deepReactions: 3, sellLookahead: 3, mulligan: 'plain', weights: HARD_WEIGHTS, payEngine: true, freeCallFirst: true, drawAhead: 2, modeFix: true, deepWorlds: 3, clampDeep: true },
 };
 
 /**
@@ -94,7 +102,7 @@ export type BotChoice = Tier | 'mixed';
 export const TIERS: Record<Tier, { label: string; blurb: string; speed: string }> = {
   easy: { label: 'Easy', blurb: 'Plays by simple rules. Good for learning the game.', speed: 'instant' },
   medium: { label: 'Medium', blurb: 'Looks one move ahead before each action.', speed: 'fast' },
-  hard: { label: 'Hard', blurb: 'Plays out your whole reply, and its own blocks, before it acts. The strongest bot.', speed: '~0.25 s a move' },
+  hard: { label: 'Hard', blurb: 'Plays out your whole reply, and its own blocks, before it acts. The strongest bot.', speed: '~0.4 s a move' },
 };
 export const TOURNEY_BOTS: { key: BotChoice; label: string; blurb: string }[] = [
   { key: 'hard', label: 'All Hard', blurb: 'Most accurate results, slowest' },

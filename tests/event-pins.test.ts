@@ -5,6 +5,8 @@
 // simVersion fields set back to 13 each pin is the version-13 one (bba55506…, 2a2da47e…, fa430199…, 79054635…).
 // Re-taken 2026-12-14 for SIM_VERSION 15 (Hard's modeFix): Easy plays every game as before, and with SIM_VERSION set back
 // to 14 each pin is the version-14 one (91c59284…, 4a5134fb…, 3c74a635…, a2dd0dc2…).
+// Re-taken 2026-12-15 for SIM_VERSION 16 (Hard's D6W3): Easy plays every game as before, and with SIM_VERSION set back to
+// 15 and Hard's v15 settings each pin is the version-15 one (1b457408…, 56011ee4…, cfd460bf…, a8ec337f…).
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,7 +37,7 @@ describe('events are what they were before team events', () => {
     const decks = Object.entries(e.decks).slice(0, 4).map(([name, d]) => ({ name, legends: d.legends, main: d.main, sideboard: [] }));
     const n = noting();
     const ev = await runTournament(decks, { name: 'pin', rounds: 2, top: 2, bestOf: 3, bot: 'easy', seed: 7 }, n.play, { id: 7 });
-    expect(pin(ev, n.jobs)).toBe('1b45740809e4465d');
+    expect(pin(ev, n.jobs)).toBe('9004ca2d2a9eb395');
   });
   it('each sealed format', async () => {
     const pins: string[] = [];
@@ -44,6 +46,6 @@ describe('events are what they were before team events', () => {
       const ev = await runSealed({ ...sealedDefaults(f), players: 5, rounds: 3, bestOf: 1, top: 2, seed: 900, bot: 'easy' }, n.play, { id: 900 });
       pins.push(pin(ev, n.jobs));
     }
-    expect(pins).toEqual(['56011ee43b0cffca', 'cfd460bfccb7ea5f', 'a8ec337f907c5e48']);
+    expect(pins).toEqual(['17c49b7aa8444ec0', '705d9c304bb5d534', 'a6a8900ff5ffb89a']);
   });
 });

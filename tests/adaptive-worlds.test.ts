@@ -71,7 +71,8 @@ describe('adaptive worlds', () => {
 
   it('is off by default and reaches a spec', () => {
     expect(new HeuristicAgent().opts).toMatchObject({ adaptWorlds: null, adaptMargin: 80, adaptEqual: 0, ownWorld: false, clampDeep: false });
-    expect(makeTierBot('hard', 1).opts).toMatchObject({ adaptWorlds: null, ownWorld: false, clampDeep: false });
+    // Hard plays 3 shared worlds and clampDeep since SIM_VERSION 16 (D6W3), never adaptive worlds or ownWorld
+    expect(makeTierBot('hard', 1).opts).toMatchObject({ adaptWorlds: null, ownWorld: false, deepWorlds: 3, clampDeep: true });
     expect(fromSpec({ ...HARD_SPEC, deep: 6, deepWorlds: 3, adaptWorlds: 'race', adaptMargin: 120, adaptEqual: 6, ownWorld: true, clampDeep: true }, 1).opts).toMatchObject({
       deep: 6,
       deepWorlds: 3,

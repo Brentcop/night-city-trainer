@@ -1,7 +1,8 @@
 // The game corpus (data/benchmark/game-corpus.json, built by scripts/game-corpus.ts): seeded games over every library
 // deck on Easy, Medium and Hard, each pinned by the SHA-256 of its final state with the log on. Same code + same seed =
 // same game, so a change that is not meant to change play (a speed-up, a refactor of the engine or the bots) must leave
-// every hash as it is. Each Hard game has its own test: alone they take 1 to 2 s, several times that with every core busy.
+// every hash as it is. Each Hard game has its own test: alone they took 1 to 2 s, several times that with every core busy;
+// since SIM_VERSION 16 (D6W3, about 1.6 times v15's time) up to 6 s alone and 25 s in a busy full run, so they get 60 s.
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SIM_VERSION } from '../src/lib/tournament';
@@ -50,6 +51,6 @@ describe('game corpus: the same seed gives the same game', () => {
         const now = `${r.winner} on turn ${r.turns}`;
         expect(r.hash, `game ${g.id} (seed ${g.seed}) no longer ends in the recorded state (recorded: ${was}; now: ${now}). ${WHAT_TO_DO}`).toBe(g.hash);
       }
-    });
+    }, group.some((g) => g.seats.some((s) => s.tier === 'hard')) ? 60_000 : undefined);
   }
 });

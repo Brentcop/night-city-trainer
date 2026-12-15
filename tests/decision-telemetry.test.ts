@@ -63,7 +63,8 @@ describe('decision telemetry only observes', () => {
       expect(on.records.map((r) => r.i)).toEqual(on.records.map((_, k) => k));
       expect(on.records.some((r) => r.w === 'main')).toBe(true);
       expect(on.records.every((r) => r.o.length <= MAX_OPTION_CODES && r.ch.length === r.c.length)).toBe(true);
-    }, 60_000);
+      // Hard: two games; since SIM_VERSION 16 (D6W3, about 1.6 times v15's time) up to 45 s of 60 in a busy full run
+    }, 120_000);
   }
 
   it('board snapshots (the synergy observer) only observe too: the same game, one snapshot per turn at least', async () => {
@@ -80,7 +81,8 @@ describe('decision telemetry only observes', () => {
     const plain = await playTier('easy', 101, 0, true);
     expect(plain.rec!.boards).toEqual([]);
     expect(plain.rec!.sightings).toEqual([]);
-  }, 60_000);
+    // two Hard games, as above
+  }, 120_000);
 
   it('a clone never carries the recorder, and playing on a clone writes no record', async () => {
     const { g } = scene();
