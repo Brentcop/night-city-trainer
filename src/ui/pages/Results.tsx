@@ -64,6 +64,7 @@ function TopCard({ row, d }: { row: ResultRow; d: LibraryDeck | undefined }) {
         </div>
         <b className="res-card-name">{d ? trioOf(d.deck.name) : 'List not shared'}</b>
         <Pill pill={pillOf(row.colours)} />
+        <PowerMark d={d} />
       </div>
     </>
   );
@@ -97,6 +98,13 @@ function Bars({ groups, label }: { groups: readonly ResultGroup[]; label: (g: Re
   );
 }
 
+/** The Power ⓘ note: what Power is, its simulator (older, when it is), and how many lists have none, if any. */
+export function powerNoteWords(simVersion: number | undefined, historical: boolean, unrated: number, lists: number): string {
+  const sim = typeof simVersion === 'number' ? ` (simulator v${simVersion}${historical ? ', an older one' : ''})` : '';
+  const missing = unrated > 0 ? ` ${unrated} of the ${lists} lists ${unrated === 1 ? 'has' : 'have'} no rating yet.` : '';
+  return `Power: the simulator's expected win rate against our deck library, from bot games${sim}. It is not a forecast of people's results.${missing}`;
+}
+
 export function ResultsPage() {
   const lib = allDecks();
   const decks = useMemo(() => byFile(lib), [lib]);
@@ -119,9 +127,11 @@ export function ResultsPage() {
   const champDeck = champ ? deckOf(champ) : undefined;
   const shown = pill ? rows.filter((r) => pillOf(r.colours) === pill) : rows;
   const isRated = (d: LibraryDeck | undefined) => !!d && leadOf(d) !== null;
-  const rated = rows.some((r) => isRated(deckOf(r)));
-  const v = RATINGS.manifest?.simVersion;
-  const powerNote = `Power: the simulator's expected win rate against our deck library, from bot games${typeof v === 'number' ? ` (simulator v${v}${ratingsHistorical(RATINGS) ? ', an older one' : ''})` : ''}. It is not a forecast of people's results. Most of these lists have no rating yet.`;
+  // each list once: a place that played another place's list shows that list's Power
+  const lists = [...new Set(rows.flatMap((r) => (r.deck ? [r.deck] : [])))];
+  const unrated = lists.filter((f) => !isRated(decks.get(f))).length;
+  const rated = unrated < lists.length;
+  const powerNote = powerNoteWords(RATINGS.manifest?.simVersion, ratingsHistorical(RATINGS), unrated, lists.length);
   return (
     <div className="grid res-page">
       <PageHead kicker="Tournaments" title={EOR_CHICAGO_TITLE} />

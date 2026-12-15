@@ -9,10 +9,14 @@ import { EOR_CHICAGO, EOR_CHICAGO_TITLE, eventDays, groupRows, parseRecord, pill
 import { BUILTIN } from '../src/lib/browserLibrary';
 import { eorChicagoPlace } from '../src/lib/importedOrigin';
 import { deckColors } from '../src/engine/deck';
-import { ResultsPage } from '../src/ui/pages/Results';
+import { powerNoteWords, ResultsPage } from '../src/ui/pages/Results';
 import { EorHero } from '../src/ui/components/eventResults/EorHero';
 import { setArtEnabled } from '../src/ui/art';
+import { RATINGS, type RatingsRow } from '../src/data/index';
+import { CURRENT_SIM_VERSION, ratingsHistorical } from '../src/lib/playedRecord';
+import { leadPct } from '../src/lib/deckLead';
 import { importGraph, rel, ROOT } from './importGraph';
+import { ratedRow, ratingsWith } from './ratingsFixture';
 
 const rows = EOR_CHICAGO.rows;
 const lib = new Map(BUILTIN.map((d) => [d.file, d] as const));
@@ -112,5 +116,93 @@ describe('the page and Home’s hero', () => {
     const graph = [...importGraph([path.join(ROOT, 'src/main.tsx')])].map(rel);
     expect(graph).toContain('src/ui/components/eventResults/EorHero.tsx');
     expect(graph).not.toContain('src/ui/pages/Results.tsx');
+  });
+});
+
+describe('Power on every surface (fixture ratings: the bundled file moves with every rating run)', () => {
+  const placeFile = (place: number) => rows.find((r) => r.place === place)!.deck!;
+  const LISTS = [...new Set(rows.flatMap((r) => (r.deck ? [r.deck] : [])))];
+  /** A row for each of these files, its figures made from the place so each one reads apart. */
+  const rowsFor = (files: readonly string[]): RatingsRow[] =>
+    files.map((f, k) => {
+      const wr = 0.4 + 0.004 * k;
+      return ratedRow(lib.get(f)!.deck.name, f, { wr, lo: wr - 0.03, hi: wr + 0.03, games: 500 + k });
+    });
+  // the champion, places 2 to 8 but 5th, and 21st (whose list 26th played): the rest of the lists have none
+  const SOME = [1, 2, 3, 4, 6, 7, 8, 21].map(placeFile);
+  const power = (fix: RatingsRow[], f: string) => `Power ${leadPct(fix.find((r) => r.file === f)!.wrField)}`;
+  const page = async (ratings: ReturnType<typeof ratingsWith>) => {
+    vi.resetModules();
+    vi.doMock('../src/data/index', async (orig) => ({ ...(await orig<typeof import('../src/data/index')>()), RATINGS: ratings }));
+    const { ResultsPage: Page } = await import('../src/ui/pages/Results');
+    const { EorHero: Hero } = await import('../src/ui/components/eventResults/EorHero');
+    const strip = (h: string) => h.replace(/<!-- -->/g, '');
+    return { html: strip(renderToStaticMarkup(<Page />)), hero: strip(renderToStaticMarkup(<Hero lib={BUILTIN} allLink />)) };
+  };
+  afterEach(() => {
+    vi.doUnmock('../src/data/index');
+    vi.resetModules();
+  });
+  const between = (html: string, from: string, to: string) => html.slice(html.indexOf(from), html.indexOf(to, html.indexOf(from)));
+  const note = (html: string) => /aria-label="(Power: [^"]*)"/.exec(html)?.[1]?.replace(/&#x27;/g, "'") ?? null;
+
+  it('the hero, the top 8 cards and the standings show each rated list’s Power; a repeat shows its list’s', async () => {
+    const fix = rowsFor(SOME);
+    const { html, hero } = await page(ratingsWith(RATINGS, fix, CURRENT_SIM_VERSION));
+    // Home's hero: the champion and every rated place of 2 to 8, and nothing for 5th
+    for (const f of SOME.slice(0, 7)) expect(hero, f).toContain(power(fix, f));
+    expect(hero.match(/class="res-power"/g)?.length).toBe(7);
+    // the page: the champion block, the top 8 cards (each its own), and the standings
+    expect(between(html, 'aria-label="Champion"', '</section>')).toContain(power(fix, SOME[0]!));
+    const top8 = between(html, 'class="res-top8"', '</ol>');
+    for (const f of SOME.slice(1, 7)) expect(top8, f).toContain(power(fix, f));
+    expect(top8.match(/class="res-power"/g)?.length).toBe(6);
+    const standings = between(html, 'class="res-rows"', '</ol>');
+    const rowOf = (place: number) => standings.split('<li>').find((x) => new RegExp(`^<(a|div) class="res-row"[^>]*><span class="res-place num">${place}</span>`).test(x))!;
+    for (const [i, f] of SOME.entries()) expect(rowOf([1, 2, 3, 4, 6, 7, 8, 21][i]!), f).toContain(power(fix, f));
+    // 26th played 21st's list: the same Power, beside "same list as #21"
+    expect(rowOf(26)).toContain('same list as #21');
+    expect(rowOf(26)).toContain(power(fix, placeFile(21)));
+    expect(rowOf(5)).not.toContain('res-power');
+    expect(rowOf(23)).not.toContain('res-power');
+    // the note counts the lists without a rating, and the ratings are the current simulator's: no "older one"
+    expect(note(html)).toBe(
+      `Power: the simulator's expected win rate against our deck library, from bot games (simulator v${CURRENT_SIM_VERSION}). It is not a forecast of people's results. ${LISTS.length - SOME.length} of the ${LISTS.length} lists have no rating yet.`,
+    );
+  });
+
+  it('every list rated: the note names no missing one; ratings of an older simulator say so once, in the note', async () => {
+    const fix = rowsFor(LISTS);
+    const now = await page(ratingsWith(RATINGS, fix, CURRENT_SIM_VERSION));
+    expect(note(now.html)).toBe(`Power: the simulator's expected win rate against our deck library, from bot games (simulator v${CURRENT_SIM_VERSION}). It is not a forecast of people's results.`);
+    expect(now.html.match(/class="res-power"/g)?.length).toBe(1 + 7 + 63);
+    const old = await page(ratingsWith(RATINGS, fix, CURRENT_SIM_VERSION - 1));
+    expect(note(old.html)).toBe(`Power: the simulator's expected win rate against our deck library, from bot games (simulator v${CURRENT_SIM_VERSION - 1}, an older one). It is not a forecast of people's results.`);
+    expect(old.html.match(/an older one/g)?.length).toBe(2); // the note's title and its accessible name, nothing else
+  });
+
+  it('no list rated: no Power anywhere and no note', async () => {
+    const { html, hero } = await page(ratingsWith(RATINGS, [], CURRENT_SIM_VERSION));
+    expect(html).not.toContain('res-power');
+    expect(hero).not.toContain('res-power');
+    expect(note(html)).toBeNull();
+  });
+
+  it('on the bundled ratings, whatever they hold: the note counts the lists they leave without a rating', () => {
+    const named = new Set(RATINGS.decks.filter((d) => d.games > 0 && Number.isFinite(d.wrField)).map((d) => d.name));
+    const unrated = LISTS.filter((f) => !named.has(lib.get(f)!.deck.name)).length;
+    const html = renderToStaticMarkup(<ResultsPage />);
+    const n = note(html);
+    if (unrated === LISTS.length) expect(n).toBeNull();
+    else expect(n).toBe(powerNoteWords(RATINGS.manifest?.simVersion, ratingsHistorical(RATINGS), unrated, LISTS.length));
+    expect(html).not.toContain('Most of these lists');
+  });
+
+  it('the note in words', () => {
+    expect(powerNoteWords(16, false, 0, 58)).toBe("Power: the simulator's expected win rate against our deck library, from bot games (simulator v16). It is not a forecast of people's results.");
+    expect(powerNoteWords(14, true, 1, 58)).toBe(
+      "Power: the simulator's expected win rate against our deck library, from bot games (simulator v14, an older one). It is not a forecast of people's results. 1 of the 58 lists has no rating yet.",
+    );
+    expect(powerNoteWords(undefined, true, 57, 58)).toBe("Power: the simulator's expected win rate against our deck library, from bot games. It is not a forecast of people's results. 57 of the 58 lists have no rating yet.");
   });
 });

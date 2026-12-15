@@ -45,7 +45,10 @@ export function EorHero({ lib, allLink }: { lib: readonly LibraryDeck[]; allLink
             const inner = (
               <>
                 <span className="res-place num">{r.place}</span>
-                <span className="res-trio-name">{x ? trioOf(x.deck.name) : 'List not shared'}</span>
+                <span className="res-trio">
+                  <span className="res-trio-name">{x ? trioOf(x.deck.name) : 'List not shared'}</span>
+                  <PowerMark d={x} />
+                </span>
                 <Pill pill={pillOf(r.colours)} />
                 <Record row={r} />
               </>

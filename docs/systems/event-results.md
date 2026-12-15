@@ -17,6 +17,11 @@ front end update for the EOR results display", with the copy rules of `docs/syst
   champion with Open deck and Practice, the rest of the top 8 as cards, "Top 64 by colour" (pills and Legend trios, each
   with its best place), and the standings with a filter by pill, a "same list as #N" mark on repeats and a small Power
   where a list is rated (what Power means is the `Power ⓘ` tooltip).
+- **Power** (`PowerMark` in `ResultParts.tsx`, the bundled ratings' row of the place's library list): on the champion,
+  the top 8 cards, Home's places 2 to 8 and the standings rows; a repeat shows its list's Power. The `Power ⓘ` note
+  (`powerNoteWords`) counts the lists without a rating ("3 of the 58 lists have no rating yet", nothing when all are
+  rated) and says "an older one" only while the ratings are an older simulator's. The tests render the page and the
+  hero on fixture ratings (`tests/ratingsFixture.ts`), so they hold on any rating run.
 - **Home:** `src/ui/components/eventResults/EorHero.tsx` (the champion, places 2 to 8, "See all 64"), in Home's
   `featuredDeck` section; shared pieces in `ResultParts.tsx`, styles in `src/ui/results.css`. Home reaches the hero and
   the data (about 10 KB), never the page. The Events page links to the page at its top.
