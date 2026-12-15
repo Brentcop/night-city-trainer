@@ -79,6 +79,7 @@ const SeasonsPage = lazy(() => import('./ui/pages/Seasons').then((m) => ({ defau
 const CreditsPage = lazy(() => import('./ui/pages/Credits').then((m) => ({ default: m.CreditsPage })));
 const DeckProfilePage = lazy(() => import('./ui/pages/DeckProfile').then((m) => ({ default: m.DeckProfilePage })));
 const TournamentsPage = lazy(() => import('./ui/pages/Tournaments').then((m) => ({ default: m.TournamentsPage })));
+const ResultsPage = lazy(() => import('./ui/pages/Results').then((m) => ({ default: m.ResultsPage })));
 const RatingsPage = lazy(() => import('./ui/pages/Ratings').then((m) => ({ default: m.RatingsPage })));
 const ForecastPage = lazy(() => import('./ui/pages/Forecast').then((m) => ({ default: m.ForecastPage })));
 const SideboardPage = lazy(() => import('./ui/pages/Sideboard').then((m) => ({ default: m.SideboardPage })));
@@ -102,6 +103,7 @@ const ROUTES: { path: string; label: string; el: (q: URLSearchParams, sub: strin
   { path: 'evidence', label: 'Evidence', el: (q, sub) => <EvidencePage sub={sub} q={q} /> },
   { path: 'play', label: 'Play vs Bot', el: (q, sub) => <PlayPage initialDeck={q.get('d') ?? undefined} initialOpp={q.get('o') ?? undefined} initialTier={q.get('tier') ?? undefined} sub={sub} mode={q.get('mode')} /> },
   { path: 'tournaments', label: 'Events', el: (q) => <TournamentsPage initial={q.get('e') ?? undefined} /> },
+  { path: 'results', label: 'EOR results', el: () => <ResultsPage /> },
   { path: 'run', label: 'Run a tournament', el: (q) => <TournamentRunnerPage q={q} /> },
   { path: 'ratings', label: 'Power ratings', el: () => <RatingsPage /> },
   { path: 'forecast', label: 'Regionals forecast', el: () => <ForecastPage /> },

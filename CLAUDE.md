@@ -35,6 +35,7 @@ One line each: what it is, where it starts, where the detail is.
 - **Bots:** `src/ai/heuristic.ts`, `src/ai/eval.ts`, `src/ai/tiers.ts`, `src/ai/packages.ts`, the position benchmark and the game corpus. `docs/systems/bots.md`, `docs/BOT_TOOLKIT.md`.
 - **Sims and run manifests:** `npm run sim`, worker pools (`src/lib/workPool.ts`), the game cache, botcheck, tune, rank stability, deck sensitivity, `src/lib/runManifest.ts`. `docs/systems/sims.md`.
 - **Tournaments:** `src/lib/tournament.ts`, `src/lib/eventFormats.ts`, the runner `#/run`, two-day events, drawn fields, format key, played events, your tournaments. `docs/systems/tournaments.md`.
+- **Event results:** real events' standings without names, `src/data/events/eorChicago2026.json`, `src/lib/eventResults.ts`, the page `#/results`, Home's hero `components/eventResults/EorHero.tsx`. `docs/systems/event-results.md`.
 - **Sealed and team events:** `src/content/sealed/packContents.ts`, `src/lib/sealedPools.ts`, `src/lib/sealedBuild.ts`, `src/lib/sealedEvent.ts`, `src/lib/teamRecord.ts`. `docs/systems/sealed-and-teams.md`, `docs/SEALED.md`, `docs/CHOOMS.md`.
 - **Watch:** `src/lib/watchGame.ts`, `src/ui/components/watch/`. `docs/systems/watch.md`.
 - **Match journal:** `src/lib/matchJournal.ts`, `src/ui/pages/Journal.tsx`. `docs/systems/match-journal.md`.

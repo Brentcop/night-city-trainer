@@ -1,9 +1,13 @@
 // The Home page is in the entry chunk, so it bundles only what its first paint needs: the deck library, cards,
-// ratings, seasons and the round robin. The recommended deck's finals and head-to-heads (deckReports.json, ~110 KB)
+// ratings, seasons, the round robin and the Chicago EOR's results (src/data/events/eorChicago2026.json, 10 KB; the
+// results page itself, #/results, loads on demand). Since 2026-12-15 (the owner: "less overly wordy descriptions
+// everywhere", docs/systems/ui-copy.md) Home leads with the EOR results; the pre-event pick is one line, and the data
+// timeline is folded away. The recommended deck's finals and head-to-heads (deckReports.json, ~110 KB)
 // load at runtime (useDeckReports); their tile keeps its place with a placeholder until then. Every block names when its
 // figures were measured, and the data timeline (src/lib/homeTimeline.ts) lists them all, newest first (2026-12-04).
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import '../deckprofile.css';
+import '../home.css';
 import { RATINGS, SEASONS } from '../../data/index';
 import type { DeckReports } from '../../data/deckReportsData';
 import { RECOMMENDATION, RECOMMENDATION_FACTS } from '../../content/recommendation';
@@ -15,13 +19,16 @@ import { bredInfo, currentFigures, deckStats, pct } from '../../lib/deckStats';
 import { mergeStamps, stamp, stampOld, stampWords } from '../../lib/dataStamp';
 import { dayOf, homeTimeline, measuredWords, pickStaleNote, relativeDay, shortDay, type RecommendationFacts, type TimelineInput } from '../../lib/homeTimeline';
 import { DataTimelineView } from '../components/DataTimeline';
-import { leadExpected, leadPct, NOT_RATED, swissWords } from '../../lib/deckLead';
-import { finalsGamesWords, isHistorical, ordinal, tileRecord } from '../../lib/playedRecord';
+import { leadExpected, leadPct, leadPlusMinus, leadTitle, NOT_RATED, swissWords } from '../../lib/deckLead';
+import { finalsGamesWords, isHistorical, ordinal, ratingsHistorical, tileRecord } from '../../lib/playedRecord';
 import { isConstructedEvent, playFormatLabel } from '../../lib/playFormat';
 import { entrantDeckName } from '../../lib/entrants';
 import { RecordedAt } from '../components/RecordedAt';
-import { DeckTile, LegendStrip, OriginBadge, ColorPips } from '../components/DeckIdentity';
-import { leadOf, recordedRow } from '../components/TierBadges';
+import { LegendStrip, OriginBadge, ColorPips } from '../components/DeckIdentity';
+import { leadOf, RATED_FIELD, recordedRow } from '../components/TierBadges';
+import { deckColors } from '../../engine/deck';
+import { EOR_CHICAGO } from '../../lib/eventResults';
+import { EorHero } from '../components/eventResults/EorHero';
 import { isTournamentBuild } from '../../lib/listTwin';
 import { ok, profileHref, StatTile, WrBar } from '../components/DeckStats';
 
@@ -103,14 +110,19 @@ export function PickWhen({ facts, now = Date.now() }: { facts: RecommendationFac
   );
 }
 
-/** "82,071 games from 25 events and 9 rating runs · Hard bot · simulator v13 · updated Dec 4 (today)" */
+/** "⚠ v14 · 82,071 games from 25 events · updated Dec 4 (today)": the ratings' one caveat line on Home, with the bot and
+ *  simulator in its title and a short mark when they are an older simulator's. */
 export function RatingsWhen({ now = Date.now() }: { now?: number }) {
   const day = dayOf(RATINGS.updated);
   const runs = RATINGS.runs ?? 0;
+  const v = RATINGS.manifest?.simVersion;
+  const measured = measuredWords({ bot: RATINGS.manifest?.bot?.level, simVersion: v });
+  const old = ratingsHistorical(RATINGS);
   return (
-    <div className="small muted" style={{ marginTop: 4 }}>
+    <div className="small muted" style={{ marginTop: 4 }} title={`Power: expected win rate against the library${measured ? ` · ${measured}` : ''}${old ? ' (an older simulator)' : ''}`}>
+      {old && typeof v === 'number' && <span className="tag">older sim · v{v}</span>}
+      {old && typeof v === 'number' && ' '}
       {RATINGS.games.toLocaleString('en-US')} games from {RATINGS.events} events{runs ? ` and ${runs} rating run${runs === 1 ? '' : 's'}` : ''}
-      {measuredWords({ bot: RATINGS.manifest?.bot?.level, simVersion: RATINGS.manifest?.simVersion }) ? ` · ${measuredWords({ bot: RATINGS.manifest?.bot?.level, simVersion: RATINGS.manifest?.simVersion })}` : ''}
       {day ? ` · updated ${shortDay(day)} (${relativeDay(day, now)})` : ''}
     </div>
   );
@@ -305,38 +317,47 @@ export function LatestEventsView({ events, lib }: { events: readonly LatestEvent
   if (events.length === 0) return null;
   const files = new Map(lib.map((d) => [d.deck.name, d.file] as const));
   const isDeck = (name: string) => files.has(name);
+  const old = events.some((e) => isHistorical(e.simVersion));
   return (
-    <ol style={{ listStyle: 'none', padding: 0, margin: '8px 0 0', display: 'grid', gap: 10 }}>
-      {events.map((e) => {
-        const base = e.champion ? entrantDeckName(null, e.champion, isDeck) : null;
-        const file = base ? files.get(base) : undefined;
-        const facts = [e.format ?? '', typeof e.entrants === 'number' ? `${e.entrants} entrants` : ''].filter(Boolean).join(' · ');
-        return (
-          <li key={e.id} style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-            <div>
-              <a href={`#/tournaments?e=${encodeURIComponent(String(e.id))}`}>
-                <b>Event {e.id}</b>
-              </a>
-              <RecordedAt iso={e.date} compact prefix={<span className="small muted"> · recorded </span>} className="small muted" />
-              {isHistorical(e.simVersion) && <span className="small muted"> · older simulator</span>}
-            </div>
-            {facts && <div className="small muted">{facts}</div>}
-            {e.champion && (
-              <div className="small">
-                Champion:{' '}
-                {file ? (
-                  <a href={profileHref(file)} title={base !== e.champion ? `An entry of ${base}` : undefined}>
-                    {e.champion}
-                  </a>
-                ) : (
-                  e.champion
+    <>
+      <ol style={{ listStyle: 'none', padding: 0, margin: '8px 0 0', display: 'grid', gap: 10 }}>
+        {events.map((e) => {
+          const base = e.champion ? entrantDeckName(null, e.champion, isDeck) : null;
+          const file = base ? files.get(base) : undefined;
+          const facts = [e.format ?? '', typeof e.entrants === 'number' ? `${e.entrants} entrants` : ''].filter(Boolean).join(' · ');
+          return (
+            <li key={e.id} style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+              <div>
+                <a href={`#/tournaments?e=${encodeURIComponent(String(e.id))}`}>
+                  <b>Event {e.id}</b>
+                </a>
+                <RecordedAt iso={e.date} compact prefix={<span className="small muted"> · recorded </span>} className="small muted" />
+                {isHistorical(e.simVersion) && (
+                  <span className="small muted" title="older simulator">
+                    {' '}
+                    ⚠
+                  </span>
                 )}
               </div>
-            )}
-          </li>
-        );
-      })}
-    </ol>
+              {facts && <div className="small muted">{facts}</div>}
+              {e.champion && (
+                <div className="small">
+                  Champion:{' '}
+                  {file ? (
+                    <a href={profileHref(file)} title={base !== e.champion ? `An entry of ${base}` : undefined}>
+                      {e.champion}
+                    </a>
+                  ) : (
+                    e.champion
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {old && <p className="small muted" style={{ margin: '8px 0 0' }}>⚠ older simulator</p>}
+    </>
   );
 }
 
@@ -431,13 +452,36 @@ function HomeDataTimeline({ lib, pick, own, cfg, now }: { lib: readonly LibraryD
   const loading = (facts !== undefined && rep === undefined) || summary === undefined || latest === undefined;
   if (!entries.length) return null;
   return (
-    <div className="panel flair">
-      <h2 style={{ margin: 0 }}>Data timeline</h2>
-      <p className="small muted" style={{ margin: '4px 0 0' }}>
-        When each figure on this page was last measured, newest first. A ⚠ marks figures from an older simulator, or a pick made before its ratings changed.
-      </p>
+    <details className="panel flair home-dates">
+      <summary title="When each figure on this page was last measured, newest first. A ⚠ marks figures from an older simulator, or a pick made before its ratings changed.">
+        <b>Data dates</b>
+      </summary>
       <DataTimelineView entries={entries} now={now} loading={loading} />
-    </div>
+    </details>
+  );
+}
+
+/** Home's compact deck tile: art, name, colour pill and Power (the ratings' caveat is said once, above the tiles). */
+function HomeTile({ d }: { d: LibraryDeck }) {
+  const lead = leadOf(d);
+  return (
+    <a className="home-tile" href={profileHref(d.file)}>
+      <LegendStrip legends={d.deck.legends} height={64} />
+      <span className="home-tile-body">
+        <b className="home-tile-name">{d.deck.name}</b>
+        <span className="row small">
+          <ColorPips legends={d.deck.legends} />
+          <span className="tag">{deckColors(d.deck)}</span>
+          {lead ? (
+            <span title={leadTitle(lead, RATED_FIELD)}>
+              <b className="num">{leadPct(lead.v)}</b> <span className="muted">{leadPlusMinus(lead)}</span>
+            </span>
+          ) : (
+            <span className="muted">{NOT_RATED}</span>
+          )}
+        </span>
+      </span>
+    </a>
   );
 }
 
@@ -458,13 +502,14 @@ export function Home() {
   const ev = cfg.home.nextEvent;
   const start = configTime(ev.start, 'start') ?? 0;
   const now = useMinute();
+  const champion = EOR_CHICAGO.rows.find((r) => r.place === 1)?.deck ?? undefined;
   // once the event's end date has passed the bar is not shown (APP-12): it would say "next" about a past event
   const actions = (
     [
-      ['🎓', 'Learn to play', 'New to the game? Short lessons on the real board, from your first turn to your first win.', '#/tutorial', 'tutorial'],
-      ['▶', 'Practice', 'Play the recommended deck against the bot, with a coach.', `#/play?d=${encodeURIComponent(pick?.file ?? '')}`, 'play'],
-      ['▤', 'Browse decks', 'Every deck with its origin, art and full stats.', '#/decks', 'decks'],
-      ['🏆', 'Tournaments', 'Brackets, standings and replays of every simulated event.', '#/tournaments', 'tournaments'],
+      ['🎓', 'Learn to play', 'Short lessons on the real board.', '#/tutorial', 'tutorial'],
+      ['▶', 'Practice', 'The champion’s deck vs the bot.', `#/play?d=${encodeURIComponent(champion ?? pick?.file ?? '')}`, 'play'],
+      ['▤', 'Browse decks', 'Every list, with stats.', '#/decks', 'decks'],
+      ['🏆', 'Tournaments', 'Brackets, standings, replays.', '#/tournaments', 'tournaments'],
     ] as const
   ).filter((a) => pageOn(cfg, a[4]));
   const parts: Record<SiteConfig['home']['sections'][number]['id'], React.ReactNode> = {
@@ -477,7 +522,19 @@ export function Home() {
         <Countdown start={start} now={now} />
       </div>
     ),
-    featuredDeck: pick && <RecommendedHero d={pick} backup={backup} lib={lib} own={own} />,
+    // the Chicago EOR's results lead; the owner's featured deck (home.featuredDeck) keeps its hero, the generated pre-event
+    // pick is one line linking to its deck (its long "why" stays off Home)
+    featuredDeck: (
+      <>
+        <EorHero lib={lib} allLink={pageOn(cfg, 'results')} />
+        {pick && own && <RecommendedHero d={pick} backup={backup} lib={lib} own />}
+        {pick && !own && (
+          <p className="small muted" style={{ margin: 0 }}>
+            Pre-event pick: <a href={profileHref(pick.file)}>{pick.deck.name}</a>
+          </p>
+        )}
+      </>
+    ),
     dataTimeline: <HomeDataTimeline lib={lib} pick={pick} own={own} cfg={cfg} now={now} />,
     quickActions: actions.length > 0 && (
       <div className="quick-actions">
@@ -494,15 +551,15 @@ export function Home() {
     topDecks: top.length > 0 && (
       <div className="panel flair">
         <div className="spread" style={{ padding: 0, flexWrap: 'wrap' }}>
-          <h2 style={{ margin: 0 }}>{fromRatings.length ? 'Top 5 by power rating' : 'All-time leaderboard'}</h2>
+          <h2 style={{ margin: 0 }}>{fromRatings.length ? 'Top 5 by Power' : 'All-time leaderboard'}</h2>
           <a className="small" href={fromRatings.length ? '#/ratings' : '#/seasons'}>
             See all →
           </a>
         </div>
         {fromRatings.length > 0 && <RatingsWhen now={now} />}
-        <div className="deck-grid" style={{ marginTop: 8 }}>
+        <div className="home-tiles">
           {top.map((d) => (
-            <DeckTile key={d.file} d={d} href={profileHref(d.file)} />
+            <HomeTile key={d.file} d={d} />
           ))}
         </div>
       </div>

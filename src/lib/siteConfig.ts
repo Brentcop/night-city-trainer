@@ -182,7 +182,7 @@ export const NAV_CATALOG: readonly { id: SectionId; label: string; icon: string;
   { id: 'home', label: 'Home', icon: '⌂', pages: ['home'], extra: [], subnav: false },
   { id: 'decks', label: 'Decks', icon: '▤', pages: ['decks', 'tuned', 'lab', 'evidence'], extra: ['deck'], subnav: true },
   { id: 'play', label: 'Play', icon: '▶', pages: ['play'], extra: [], subnav: false },
-  { id: 'tournaments', label: 'Tournaments', icon: '🏆', pages: ['tournaments', 'run', 'ratings', 'forecast', 'sideboard', 'seasons', 'meta', 'arena', 'journal'], extra: [], subnav: true },
+  { id: 'tournaments', label: 'Tournaments', icon: '🏆', pages: ['tournaments', 'results', 'run', 'ratings', 'forecast', 'sideboard', 'seasons', 'meta', 'arena', 'journal'], extra: [], subnav: true },
   { id: 'learn', label: 'Learn', icon: '♟', pages: ['tutorial', 'guides', 'cards', 'glossary', 'insights', 'credits', 'search'], extra: [], subnav: true },
   { id: 'profile', label: 'Profile', icon: '◉', pages: ['profile'], extra: ['u'], subnav: false },
 ];
@@ -197,6 +197,7 @@ export const PAGE_LABEL: Readonly<Record<string, string>> = {
   deck: 'Deck',
   play: 'Play vs Bot',
   tournaments: 'Events',
+  results: 'EOR results',
   run: 'Run a tournament',
   ratings: 'Power ratings',
   forecast: 'Regionals forecast',

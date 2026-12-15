@@ -189,6 +189,11 @@ export function TournamentsPage({ initial }: { initial?: string }) {
           </>
         )}
       </PageHead>
+      <IfPage path="results">
+        <a className="panel flair res-link" href="#/results">
+          Chicago EOR results →
+        </a>
+      </IfPage>
 
       <div className="event-strip">
         {I.events.map((e) => (
