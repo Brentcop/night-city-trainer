@@ -171,7 +171,9 @@ describe('the evidence files', () => {
     const a = [...evidenceTexts(buildEvidence({ ...small, events: CONSTRUCTED }))];
     expect(a.length).toBeGreaterThan(10);
     same(a, [...evidenceTexts(buildEvidence({ ...small, events: ALL }))]);
-  }, 60_000);
+    // two evidence builds: 65.1 s alone on a quiet machine on 2026-12-16, after the SIM_VERSION 16 re-rating (303 rated
+    // lists, 96,498 findings; 246 and 64,617 on version 14); raised from 60 s
+  }, 180_000);
 });
 
 describe('upsets and luck', () => {

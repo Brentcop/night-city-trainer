@@ -87,7 +87,9 @@ describe('what the site ships', () => {
     expect(siteRecords(built.records).length).toBe(shipped.length);
   });
 
-  it('is public, keeps only the fields a result needs, and links only to shipped records', () => {
+  // 19.5 s alone on a quiet machine on 2026-12-16, after the SIM_VERSION 16 re-rating (303 rated lists, 96,498
+  // evidence findings), over the default 15 s
+  it('is public, keeps only the fields a result needs, and links only to shipped records', { timeout: 60_000 }, () => {
     const ids = new Set(shipped.map((r) => r.id));
     for (const r of shipped) {
       expect(r.scope).toBe('public');
@@ -103,7 +105,8 @@ describe('what the site ships', () => {
   it('builds the same bytes twice', async () => {
     const again = sitePartFiles((await buildFromSources(ROOT, { raw: false })).records);
     expect(again.map((f) => [f.name, f.hash, f.json])).toEqual(files.map((f) => [f.name, f.hash, f.json]));
-  }, 90_000);
+    // 146.8 s alone on a quiet machine on 2026-12-16, after the SIM_VERSION 16 re-rating; raised from 90 s
+  }, 450_000);
 
   // a whole pack built twice: about 12 s alone on 2026-11-24 (15 s was too close in a full run); see the test above
   it.runIf(rawPresent(ROOT))('is the same bytes with data/raw present, and holds none of its wording', async () => {
@@ -115,7 +118,8 @@ describe('what the site ships', () => {
     const sentences = withRaw.records.filter((r) => r.scope === 'local').flatMap((r) => r.text.split(/(?<=[.!?])\s+|\n/).map((x) => x.trim()).filter((x) => x.length >= 60));
     expect(sentences.length).toBeGreaterThan(100);
     expect(sentences.filter((x) => all.includes(x))).toEqual([]);
-  }, 90_000);
+    // 162.8 s alone on a quiet machine on 2026-12-16, after the SIM_VERSION 16 re-rating; raised from 90 s
+  }, 480_000);
 });
 
 describe('groups, parts and manifest', () => {
@@ -380,7 +384,9 @@ describe('searching what is loaded', () => {
 
   // about 200 questions against the whole pack: since 2026-11-24 the card and package statistics cover 71 lists (9 parts, not
   // 2), and the comparison takes about 17 s alone, so it has a longer limit than the default 15 s
-  it('ranks a question that does not ask for statistics exactly as the whole site pack does', { timeout: 90_000 }, () => {
+  // 50.5 s alone on a quiet machine on 2026-12-16, after the SIM_VERSION 16 re-rating (82 s with the machine busy);
+  // raised from 90 s
+  it('ranks a question that does not ask for statistics exactly as the whole site pack does', { timeout: 180_000 }, () => {
     const titles = groupRecords(FIRST)
       .filter((_, i) => i % 4 === 0)
       .map((r) => r.title);
@@ -663,7 +669,8 @@ describe('kb-eval --scope site', () => {
     expect(res[0]!.rank).toBe(1);
     expect(res[2]!.refused).toBe(true);
     expect(EVAL_SPEC.scope).toBeDefined();
-  }, 90_000);
+    // 123.1 s alone on a quiet machine on 2026-12-16, after the SIM_VERSION 16 re-rating; raised from 90 s
+  }, 360_000);
 });
 
 describe('budgets', () => {

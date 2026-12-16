@@ -53,7 +53,12 @@
 // and the code merged since 2026-12-08 (SIM_VERSION 14 among it) had already used 22 kB of the review
 // worker's room. 77 kB keeps the review worker 11.5 kB of room (game 446.0, coach 463.1, review 475.5, watch 451.9,
 // bot 443.6, playout 443.1, recordReview 509.0 kB).
-export const WORKER_BUDGET_KB: Readonly<Record<string, number>> = { game: 467, coach: 482, review: 487, watch: 472, bot: 467, playout: 467, recordReview: 526 };
+// All raised by 37 kB on 2026-12-16 for the SIM_VERSION 16 re-rating (rating runs 26 to 31): it rated all 303 library
+// lists where version 14's table held 246 (the 57 Chicago EOR lists imported since then among them), so
+// src/data/impact.json went from 165.5 to 202.7 kB and each worker by 35.8 kB (measured: game 447.3 → 483.1, coach
+// 464.5 → 500.3, review 476.8 → 512.6, watch 453.2 → 489.0, bot 445.0 → 480.7, playout 444.5 → 480.3, recordReview
+// 510.4 → 546.2 kB). 37 kB keeps the review worker the 11.4 kB of room it was given on 2026-12-10.
+export const WORKER_BUDGET_KB: Readonly<Record<string, number>> = { game: 504, coach: 519, review: 524, watch: 509, bot: 504, playout: 504, recordReview: 563 };
 
 /** "game.worker-CqcC5VWM.js" → "game"; null for a file that is not a worker bundle. */
 export function workerName(file: string): string | null {

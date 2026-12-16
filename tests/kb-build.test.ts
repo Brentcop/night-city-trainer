@@ -588,7 +588,9 @@ describe('the real public sources', async () => {
     expect(dec.manifest!.simVersion).toBe(cells[0]!.stamps!.simVersion);
   });
 
-  it('the evidence cells join a search only when it asks for statistics, and are always found by id and as neighbours', () => {
+  // an index over every public record: 10.1 s alone on a quiet machine on 2026-12-16, after the SIM_VERSION 16
+  // re-rating (96,498 evidence findings), and 13.9 s with the machine busy, against the default 15 s
+  it('the evidence cells join a search only when it asks for statistics, and are always found by id and as neighbours', { timeout: 60_000 }, () => {
     const ix = buildIndex(a.records);
     const kinds = (q: string) => search(ix, q, { k: 20 }).hits.map((h) => h.record.kind);
     const cells = (q: string) => kinds(q).filter((k) => k === 'cardstat' || k === 'pkgstat');

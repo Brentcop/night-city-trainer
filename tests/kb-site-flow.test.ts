@@ -21,8 +21,10 @@ const DEPTH = 100;
 const view = (r: SearchResult) => ({ noMatch: r.noMatch, total: r.total, hits: r.hits.map((h) => [h.record.id, h.score] as const) });
 
 describe('the page flow over the question set', () => {
-  // a whole pack build and about 350 questions on a few indexes: about 20 s alone on 2026-12-03
-  it('gives every question exactly what the search over every group gives, and needs the stand-in statistics to', { timeout: 180_000 }, async () => {
+  // a whole pack build and about 350 questions on a few indexes: about 20 s alone on 2026-12-03; 182.3 s alone on a quiet
+  // machine on 2026-12-16 after the SIM_VERSION 16 re-rating (303 rated lists, 96,498 evidence findings), with the
+  // pack build cached (tests/kbBuild.ts); raised from 180 s
+  it('gives every question exactly what the search over every group gives, and needs the stand-in statistics to', { timeout: 540_000 }, async () => {
     const qs = (JSON.parse(fs.readFileSync(path.join(ROOT, 'data/kb/questions.json'), 'utf8')) as KbQuestionFile).questions;
     expect(qs.length).toBeGreaterThan(300);
     const files = sitePartFiles((await publicBuild()).records);
