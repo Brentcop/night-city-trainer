@@ -2086,5 +2086,7 @@ export const IMPORTED_OBJECTIVES: ObjectiveTable = {
   'import-eor-chicago-62-v-jackie-padre-rgg.txt': importedPlaceholder('f7566ffba616224d', ['jackie_welles_mama_s_favorite', 'padre_man_of_the_cross', 'v_streetkid']),
   'import-eor-chicago-63-smasher-river-viktor-ryy.txt': importedPlaceholder('bddb3ec7edb8f46a', ['adam_smasher_ender_of_legends', 'river_ward_detective_on_the_hunt', 'viktor_vektor_sit_down_and_relax']),
   'import-eor-chicago-64-v-hanako-jackie-bgg.txt': importedPlaceholder('2c780e3d480f6fb3', ['hanako_arasaka_daughter_of_the_emperor', 'jackie_welles_mama_s_favorite', 'v_corporate_exile']),
+  'import-collectors-campus-friendly-7-smasher-hanako-padre-rgg.txt': importedPlaceholder('745dface41aec226', ['hanako_arasaka_daughter_of_the_emperor', 'adam_smasher_ender_of_legends', 'padre_man_of_the_cross']),
+  'import-collectors-campus-friendly-8-v-smasher-saburo-rrg.txt': importedPlaceholder('20afee571644a210', ['v_streetkid', 'adam_smasher_ender_of_legends', 'saburo_arasaka_stubborn_patriarch']),
   // new imported decks are added above this line (scripts/import-links.ts)
 };

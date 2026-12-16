@@ -1,0 +1,39 @@
+// Collectors Campus Friendly #8: V / Smasher / Saburo (RRG)
+// Origin: Imported from cyberpunk-tcg-sim.online (placed 8th)
+// Author: JohnGG
+// Source: https://cyberpunk-tcg-sim.online/deck-builder/?deck=cb-v-streetkid:1,cb-adam-smasher-ender-of-legends:1,cb-saburo-arasaka-stubborn-patriarch:1,cb-all-is-lost:2,cb-animals-wrecker:3,cb-appetite-for-destruction:1,cb-bonnie-and-clyde:3,cb-carnage-at-the-colosseum:3,cb-detonate:1,cb-field-operator:1,cb-gunpoint-diplomacy:2,cb-industrial-assembly:3,cb-maelstrom-zealots:1,cb-mantis-blades:3,cb-memory-relapse:2,cb-meredith-stout-stone-cold-corpo:2,cb-peace-offering:3,cb-pepe-najarro-working-doubles:3,cb-synapse-burnout:2,cb-v-roamer-of-the-badlands:2,cb-yorinobu-arasaka-steel-dragon:3&sideboard=cb-appetite-for-destruction:1,cb-detonate:1,cb-johnny-silverhand-never-stop-fighting:2,cb-maelstrom-zealots:1,cb-riot-shield:2&type=cyberpunk&name=JohnGG%20-%20Collector%E2%80%99s%20Campus%20Online%20Friendly%20Brawl%20(8th)
+// Via: Collector’s Campus Online Friendly Brawl Results & Top 8 Decklists | Cyberpunk TCG https://cyberpunk-tcg-sim.online/meta/collector-s-campus-online-friendly-brawl (published 2026-11-23, collected 2026-12-16)
+// Added: 2026-12-16
+// Format: Constructed
+
+// Legends
+1 V: Streetkid
+1 Adam Smasher: Ender of Legends
+1 Saburo Arasaka: Stubborn Patriarch
+
+// Main Deck
+2 All is Lost
+3 Animals Wrecker
+1 Appetite for Destruction
+3 Bonnie and Clyde
+3 Carnage at the Colosseum
+1 Detonate
+1 Field Operator
+2 Gunpoint Diplomacy
+3 Industrial Assembly
+1 Maelstrom Zealots
+3 Mantis Blades
+2 Memory Relapse
+2 Meredith Stout: Stone Cold Corpo
+3 Peace Offering
+3 Pepe Najarro: Working Doubles
+2 Synapse Burnout
+2 V: Roamer of the Badlands
+3 Yorinobu Arasaka: Steel Dragon
+
+// Sideboard
+1 Appetite for Destruction
+1 Detonate
+2 Johnny Silverhand: Never Stop Fighting
+1 Maelstrom Zealots
+2 Riot Shield
