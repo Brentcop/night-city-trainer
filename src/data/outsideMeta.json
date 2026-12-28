@@ -1,8 +1,465 @@
 {
  "kind": "nct-outside-meta",
  "schema": 1,
- "updated": "2026-11-23",
+ "updated": "2026-12-28",
  "sources": [
+  {
+   "id": "sim:christmas-9k-celebration-tournament",
+   "site": "cyberpunk-tcg-sim.online",
+   "title": "Christmas 9k celebration tournament meta report",
+   "link": "https://cyberpunk-tcg-sim.online/meta/christmas-9k-celebration-tournament",
+   "collected": "2026-12-28",
+   "published": "2026-12-26",
+   "kind": "tournament",
+   "shareOf": "players in the event",
+   "date": "2026-12-26",
+   "totals": {
+    "players": 28,
+    "registered": 81,
+    "rounds": 5,
+    "games": 55,
+    "trios": 20
+   },
+   "field": [
+    {
+     "trio": {
+      "names": [
+       "Adam Smasher",
+       "River Ward",
+       "Viktor Vektor"
+      ],
+      "ids": [
+       "adam_smasher_ender_of_legends",
+       "river_ward_detective_on_the_hunt",
+       "viktor_vektor_sit_down_and_relax"
+      ]
+     },
+     "share": 14.3,
+     "players": 4,
+     "winRate": 47.4,
+     "wins": 9,
+     "losses": 10,
+     "top8": 0,
+     "best": 3
+    },
+    {
+     "trio": {
+      "names": [
+       "Alt Cunningham",
+       "Hanako Arasaka",
+       "Jackie Welles: Pour One Out For Me"
+      ],
+      "ids": [
+       "alt_cunningham_soulkiller_architect",
+       "hanako_arasaka_daughter_of_the_emperor",
+       "jackie_welles_pour_one_out_for_me"
+      ]
+     },
+     "share": 10.7,
+     "players": 3,
+     "winRate": 53.8,
+     "wins": 7,
+     "losses": 6,
+     "top8": 0,
+     "best": 4
+    },
+    {
+     "trio": {
+      "names": [
+       "Adam Smasher",
+       "Saburo Arasaka",
+       "V: Streetkid"
+      ],
+      "ids": [
+       "adam_smasher_ender_of_legends",
+       "saburo_arasaka_stubborn_patriarch",
+       "v_streetkid"
+      ]
+     },
+     "share": 10.7,
+     "players": 3,
+     "winRate": 37.5,
+     "wins": 3,
+     "losses": 5,
+     "top8": 0,
+     "best": 10
+    },
+    {
+     "trio": {
+      "names": [
+       "Muamar Reyes",
+       "River Ward",
+       "V: Corporate Exile"
+      ],
+      "ids": [
+       "muamar_reyes_el_capitan",
+       "river_ward_detective_on_the_hunt",
+       "v_corporate_exile"
+      ]
+     },
+     "share": 7.1,
+     "players": 2,
+     "winRate": 50,
+     "wins": 4,
+     "losses": 4,
+     "top8": 0,
+     "best": 14
+    },
+    {
+     "trio": {
+      "names": [
+       "Jackie Welles: Mama's Favorite",
+       "Padre",
+       "V: Streetkid"
+      ],
+      "ids": [
+       "jackie_welles_mama_s_favorite",
+       "padre_man_of_the_cross",
+       "v_streetkid"
+      ]
+     },
+     "share": 3.6,
+     "players": 1,
+     "winRate": 100,
+     "wins": 5,
+     "losses": 0,
+     "top8": 0,
+     "best": 1
+    },
+    {
+     "trio": {
+      "names": [
+       "Goro Takemura: Hands Unclean",
+       "Jackie Welles: Mama's Favorite",
+       "Muamar Reyes"
+      ],
+      "ids": [
+       "goro_takemura_hands_unclean",
+       "jackie_welles_mama_s_favorite",
+       "muamar_reyes_el_capitan"
+      ]
+     },
+     "share": 3.6,
+     "players": 1,
+     "winRate": 80,
+     "wins": 4,
+     "losses": 1,
+     "top8": 0,
+     "best": 2
+    },
+    {
+     "trio": {
+      "names": [
+       "Evelyn Parker",
+       "River Ward",
+       "Rogue Amendiares"
+      ],
+      "ids": [
+       "evelyn_parker_beautiful_enigma",
+       "river_ward_detective_on_the_hunt",
+       "rogue_amendiares_preem_solo"
+      ]
+     },
+     "share": 3.6,
+     "players": 1,
+     "winRate": 50,
+     "wins": 2,
+     "losses": 2,
+     "top8": 0,
+     "best": 5
+    },
+    {
+     "trio": {
+      "names": [
+       "Dum Dum",
+       "River Ward",
+       "Royce"
+      ],
+      "ids": [
+       "dum_dum_maelstrom_triggerman",
+       "river_ward_detective_on_the_hunt",
+       "royce_psycho_on_the_edge"
+      ]
+     },
+     "share": 3.6,
+     "players": 1,
+     "winRate": 50,
+     "wins": 2,
+     "losses": 2,
+     "top8": 0,
+     "best": 7
+    },
+    {
+     "trio": {
+      "names": [
+       "River Ward",
+       "Royce",
+       "Viktor Vektor"
+      ],
+      "ids": [
+       "river_ward_detective_on_the_hunt",
+       "royce_psycho_on_the_edge",
+       "viktor_vektor_sit_down_and_relax"
+      ]
+     },
+     "share": 3.6,
+     "players": 1,
+     "winRate": 50,
+     "wins": 2,
+     "losses": 2,
+     "top8": 0,
+     "best": 8
+    },
+    {
+     "trio": {
+      "names": [
+       "Adam Smasher",
+       "Goro Takemura: Hands Unclean",
+       "Padre"
+      ],
+      "ids": [
+       "adam_smasher_ender_of_legends",
+       "goro_takemura_hands_unclean",
+       "padre_man_of_the_cross"
+      ]
+     },
+     "share": 3.6,
+     "players": 1,
+     "winRate": 60,
+     "wins": 3,
+     "losses": 2,
+     "top8": 0,
+     "best": 9
+    },
+    {
+     "trio": {
+      "names": [
+       "Muamar Reyes",
+       "River Ward",
+       "Rogue Amendiares"
+      ],
+      "ids": [
+       "muamar_reyes_el_capitan",
+       "river_ward_detective_on_the_hunt",
+       "rogue_amendiares_preem_solo"
+      ]
+     },
+     "share": 3.6,
+     "players": 1,
+     "winRate": 50,
+     "wins": 2,
+     "losses": 2,
+     "top8": 0,
+     "best": 11
+    },
+    {
+     "trio": {
+      "names": [
+       "Dexter DeShawn",
+       "Jackie Welles: Mama's Favorite",
+       "Muamar Reyes"
+      ],
+      "ids": [
+       "dexter_deshawn_off_the_grid",
+       "jackie_welles_mama_s_favorite",
+       "muamar_reyes_el_capitan"
+      ]
+     },
+     "share": 3.6,
+     "players": 1,
+     "winRate": 60,
+     "wins": 3,
+     "losses": 2,
+     "top8": 0,
+     "best": 12
+    },
+    {
+     "trio": {
+      "names": [
+       "Evelyn Parker",
+       "Goro Takemura: Hands Unclean",
+       "Jackie Welles: Mama's Favorite"
+      ],
+      "ids": [
+       "evelyn_parker_beautiful_enigma",
+       "goro_takemura_hands_unclean",
+       "jackie_welles_mama_s_favorite"
+      ]
+     },
+     "share": 3.6,
+     "players": 1,
+     "winRate": 60,
+     "wins": 3,
+     "losses": 2,
+     "top8": 0,
+     "best": 13
+    },
+    {
+     "trio": {
+      "names": [
+       "Jackie Welles: Mama's Favorite",
+       "Panam Palmer",
+       "River Ward"
+      ],
+      "ids": [
+       "jackie_welles_mama_s_favorite",
+       "panam_palmer_nomad_cavalry",
+       "river_ward_detective_on_the_hunt"
+      ]
+     },
+     "share": 3.6,
+     "players": 1,
+     "winRate": 66.7,
+     "wins": 2,
+     "losses": 1,
+     "top8": 0,
+     "best": 15
+    },
+    {
+     "trio": {
+      "names": [
+       "Goro Takemura: Hands Unclean",
+       "Saburo Arasaka",
+       "Yorinobu Arasaka"
+      ],
+      "ids": [
+       "goro_takemura_hands_unclean",
+       "saburo_arasaka_stubborn_patriarch",
+       "yorinobu_arasaka_embracing_destruction"
+      ]
+     },
+     "share": 3.6,
+     "players": 1,
+     "winRate": 33.3,
+     "wins": 1,
+     "losses": 2,
+     "top8": 0,
+     "best": 17
+    }
+   ],
+   "topCut": [
+    {
+     "place": 1,
+     "trio": {
+      "names": [
+       "Jackie Welles: Mama's Favorite",
+       "Padre",
+       "V: Streetkid"
+      ],
+      "ids": [
+       "jackie_welles_mama_s_favorite",
+       "padre_man_of_the_cross",
+       "v_streetkid"
+      ]
+     }
+    },
+    {
+     "place": 2,
+     "trio": {
+      "names": [
+       "Goro Takemura: Hands Unclean",
+       "Jackie Welles: Mama's Favorite",
+       "Muamar Reyes"
+      ],
+      "ids": [
+       "goro_takemura_hands_unclean",
+       "jackie_welles_mama_s_favorite",
+       "muamar_reyes_el_capitan"
+      ]
+     }
+    },
+    {
+     "place": 3,
+     "trio": {
+      "names": [
+       "Adam Smasher",
+       "River Ward",
+       "Viktor Vektor"
+      ],
+      "ids": [
+       "adam_smasher_ender_of_legends",
+       "river_ward_detective_on_the_hunt",
+       "viktor_vektor_sit_down_and_relax"
+      ]
+     }
+    },
+    {
+     "place": 4,
+     "trio": {
+      "names": [
+       "Alt Cunningham",
+       "Hanako Arasaka",
+       "Jackie Welles: Pour One Out For Me"
+      ],
+      "ids": [
+       "alt_cunningham_soulkiller_architect",
+       "hanako_arasaka_daughter_of_the_emperor",
+       "jackie_welles_pour_one_out_for_me"
+      ]
+     }
+    },
+    {
+     "place": 5,
+     "trio": {
+      "names": [
+       "Evelyn Parker",
+       "River Ward",
+       "Rogue Amendiares"
+      ],
+      "ids": [
+       "evelyn_parker_beautiful_enigma",
+       "river_ward_detective_on_the_hunt",
+       "rogue_amendiares_preem_solo"
+      ]
+     }
+    },
+    {
+     "place": 6,
+     "trio": {
+      "names": [
+       "Alt Cunningham",
+       "Hanako Arasaka",
+       "Jackie Welles: Pour One Out For Me"
+      ],
+      "ids": [
+       "alt_cunningham_soulkiller_architect",
+       "hanako_arasaka_daughter_of_the_emperor",
+       "jackie_welles_pour_one_out_for_me"
+      ]
+     }
+    },
+    {
+     "place": 7,
+     "trio": {
+      "names": [
+       "Dum Dum",
+       "River Ward",
+       "Royce"
+      ],
+      "ids": [
+       "dum_dum_maelstrom_triggerman",
+       "river_ward_detective_on_the_hunt",
+       "royce_psycho_on_the_edge"
+      ]
+     }
+    },
+    {
+     "place": 8,
+     "trio": {
+      "names": [
+       "River Ward",
+       "Royce",
+       "Viktor Vektor"
+      ],
+      "ids": [
+       "river_ward_detective_on_the_hunt",
+       "royce_psycho_on_the_edge",
+       "viktor_vektor_sit_down_and_relax"
+      ]
+     }
+    }
+   ]
+  },
   {
    "id": "sim:collector-s-campus-online-friendly-brawl",
    "site": "cyberpunk-tcg-sim.online",
